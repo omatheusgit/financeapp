@@ -1,5 +1,8 @@
 # AGENTS.md
 
+> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002
+> **Summary:** Personal finance app built on the ezBookkeeping core (path B). Keep the backend, add finance modules in `pkg/finance/`, replace name, texts and look in stages. Read `docs/README.md` for how decisions and context are kept.
+
 Rules for every coding agent (Claude Code, Antigravity, Herdr, Duet or others) working in this repository.
 This file is the only versioned agent instruction file. `CLAUDE.md`, `GEMINI.md` and similar files are ignored by Git; locally they may only point here.
 
@@ -8,6 +11,17 @@ This file is the only versioned agent instruction file. `CLAUDE.md`, `GEMINI.md`
 `financeapp` is a personal finance system built on top of [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) (MIT).
 It replaces a spreadsheet: manual entries, installments, recurring bills, cards, monthly limits and goals.
 The approved plan and the decision records live in `docs/adr/`.
+
+## Context and decisions
+
+Branches can live for days, so decisions may change while you work. Before starting and whenever in doubt:
+
+1. Read the `AGENTS.md` nearest to the files you change. Its first lines say when it was last updated and which ADRs are in force.
+2. Read the ADRs it lists in `docs/adr/`.
+3. Compare with the latest `main`: `git fetch origin main && git log origin/main --since=<your branch date> -- docs/ '**/AGENTS.md'`. If `main` has a newer ADR or `AGENTS.md`, **`main` wins**. Rebase or merge `main` before continuing.
+4. If something is still unclear, stop and ask in the issue. Do not guess against an ADR.
+
+When your change alters a decision, write a new ADR (never edit an accepted one; mark the old one `substituída por ADR-NNNN`) and update the header of every affected `AGENTS.md` in the same PR.
 
 ## Languages
 

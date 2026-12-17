@@ -1,5 +1,8 @@
 # pkg/finance
 
+> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002
+> **Summary:** New backend modules (installments, cards, limits, goals) on top of ezBookkeeping. Own tables, own routes, money in int64 centavos, schema changes only additive via `database update`.
+
 New finance modules that extend ezBookkeeping. Read the root `AGENTS.md` first.
 
 - One package per module: `installments`, `cards`, `goals`, `savings`, `limits`.
