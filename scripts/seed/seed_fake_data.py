@@ -75,7 +75,7 @@ CATEGORY_STYLE = {
     "Alimentação": ("1", "e67e22"),
     "Mercado": ("5102", None), "Restaurante": ("2", None), "Delivery": ("10", None), "Padaria": ("13", None),
     "Moradia": ("200", "8d6e63"),
-    "Aluguel": ("200", None), "Condomínio": ("911", None),
+    "Aluguel": ("200", None), "Condomínio": ("290", None),
     "Contas da casa": ("231", "fbc02d"),
     "Luz": ("231", None), "Internet": ("440", None), "Celular": ("420", None), "Água": ("270", None),
     "Transporte": ("330", "1e88e5"),

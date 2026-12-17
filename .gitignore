@@ -202,3 +202,5 @@ GEMINI.md
 *.gpg
 backups/
 /deploy/data/
+__pycache__/
+*.pyc
