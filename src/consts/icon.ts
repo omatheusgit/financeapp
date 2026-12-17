@@ -1,4 +1,5 @@
 import type { SystemIconInfo } from '@/core/icon.ts';
+import { BRAND_ACCOUNT_ICONS, BRAND_CATEGORY_ICONS } from '@/consts/brand_icon.ts';
 
 export const DEFAULT_ACCOUNT_ICON_ID = '1';
 
@@ -161,7 +162,9 @@ export const ALL_ACCOUNT_ICONS: Record<string, SystemIconInfo> = {
     },
     '8303': {
         icon: 'lab la-line'
-    }
+    },
+    // 90000 - 99999 : financeapp brand icons (generated, see scripts/brands)
+    ...BRAND_ACCOUNT_ICONS
 };
 
 export const DEFAULT_ACCOUNT_ICON: SystemIconInfo = ALL_ACCOUNT_ICONS[DEFAULT_ACCOUNT_ICON_ID] as SystemIconInfo;
@@ -894,7 +897,9 @@ export const ALL_CATEGORY_ICONS: Record<string, SystemIconInfo> = {
     },
     '9101': {
         icon: 'lab la-bitbucket'
-    }
+    },
+    // 90000 - 99999 : financeapp brand icons (generated, see scripts/brands)
+    ...BRAND_CATEGORY_ICONS
 };
 
 export const DEFAULT_CATEGORY_ICON: SystemIconInfo = ALL_CATEGORY_ICONS[DEFAULT_CATEGORY_ICON_ID] as SystemIconInfo;

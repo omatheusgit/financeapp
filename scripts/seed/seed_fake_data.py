@@ -73,7 +73,7 @@ CATEGORIES = {
 # Children inherit the parent's color; an icon of their own is optional.
 CATEGORY_STYLE = {
     "Alimentação": ("1", "e67e22"),
-    "Mercado": ("5102", None), "Restaurante": ("2", None), "Delivery": ("10", None), "Padaria": ("13", None),
+    "Mercado": ("5102", None), "Restaurante": ("2", None), "Delivery": ("90100", None), "Padaria": ("13", None),
     "Moradia": ("200", "8d6e63"),
     "Aluguel": ("200", None), "Condomínio": ("290", None),
     "Contas da casa": ("231", "fbc02d"),
@@ -83,7 +83,7 @@ CATEGORY_STYLE = {
     "Saúde": ("500", "e53935"),
     "Farmácia": ("862", None), "Consultas": ("840", None), "Academia": ("510", None),
     "Assinaturas": ("450", "8e24aa"),
-    "Streaming": ("550", None), "Música": ("553", None), "Nuvem": ("1022", None),
+    "Streaming": ("90300", None), "Música": ("553", None), "Nuvem": ("90600", None),
     "Compras": ("5100", "d81b60"),
     "Eletrodomésticos": ("230", None), "Eletrônicos": ("431", None), "Roupas": ("110", None), "Casa": ("220", None),
     "Beleza": ("190", "f06292"),
@@ -112,12 +112,13 @@ CATEGORY_STYLE = {
 }
 
 # Account icon ids come from ALL_ACCOUNT_ICONS in src/consts/icon.ts.
+# 90000+ are brand icons (src/consts/brand_icon.ts): 90000 Nubank, 90001 Itau, 90006 Inter.
 ACCOUNT_STYLE = {
-    "Corrente (teste)": ("110", "1e88e5"),
+    "Corrente (teste)": ("90000", "820ad1"),
     "Reserva (teste)": ("30", "2e7d32"),
-    "Cartão A (teste)": ("100", "8e24aa"),
-    "Cartão B (teste)": ("100", "ef6c00"),
-    "Conta PJ (teste)": ("911", "455a64"),
+    "Cartão A (teste)": ("90000", "820ad1"),
+    "Cartão B (teste)": ("90001", "ec7000"),
+    "Conta PJ (teste)": ("90006", "ff7a00"),
 }
 
 
