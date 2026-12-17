@@ -1,0 +1,7 @@
+# Changes here need the owner's review and are never merged automatically.
+/.github/                  @omatheusgit
+/testdata/finance/         @omatheusgit
+/docs/domain/reference-cases.md @omatheusgit
+/pkg/auth/                 @omatheusgit
+/pkg/middlewares/          @omatheusgit
+/deploy/                   @omatheusgit
