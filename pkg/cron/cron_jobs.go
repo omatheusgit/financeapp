@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 )
 
@@ -28,5 +29,17 @@ var CreateScheduledTransactionJob = &CronJob{
 	},
 	Run: func(c *core.CronContext) error {
 		return services.Transactions.CreateScheduledTransactions(c, time.Now().Unix(), c.GetInterval())
+	},
+}
+
+// CreateDueInstallmentsJob represents the cron job which periodically creates due installments (prototype, issue #11)
+var CreateDueInstallmentsJob = &CronJob{
+	Name:        "CreateDueInstallments",
+	Description: "Periodically create due installments of installment plans.",
+	Period: CronJobEvery15MinutesPeriod{
+		Second: 30,
+	},
+	Run: func(c *core.CronContext) error {
+		return installments.RunJob(c)
 	},
 }
