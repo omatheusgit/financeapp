@@ -181,7 +181,11 @@
             "ruleCount": "{count} rules",
             "accountActivationAndResendValidationEmailTip": "Account activation link has been sent to your email address: {email}, If you don't receive the mail, please fill password again and click the button below to resend the validation mail.",
             "resendValidationEmailTip": "If you don't receive the mail, please fill password again and click the button below to resend the validation mail to: {email}",
-            "oauth2bindTip": "You're signing in to the {userName} user using {providerName}. Please enter your ezBookkeeping password to verify."
+            "oauth2bindTip": "You're signing in to the {userName} user using {providerName}. Please enter your ezBookkeeping password to verify.",
+            "installmentPreviewEqual": "{count} installments of {amount}",
+            "installmentPreviewWithRest": "{count} installments: the first {first} of {firstAmount}, the rest of {amount}",
+            "installmentsPosted": "{count} installment(s) posted",
+            "installmentsFailed": "{count} installment(s) could not be posted. Check that the card and category still exist and are visible."
         }
     },
     "dataExport": {
@@ -3060,5 +3064,26 @@
     "Parameter Invalid": "Parameter Invalid",
     "Numeric Overflow": "Numeric Overflow",
     "Invalid date range": "Invalid date range",
-    "Click to close": "Click to close"
+    "Click to close": "Click to close",
+    "Installments": "Installments",
+    "New installment purchase": "New installment purchase",
+    "Post due installments now": "Post due installments now",
+    "installmentsPageHint": "Each installment is posted to the card or account on its due date, automatically.",
+    "No installment purchases yet": "No installment purchases yet",
+    "Paid": "Paid",
+    "Remaining": "Remaining",
+    "Total": "Total",
+    "Next installment": "Next installment",
+    "Fully paid": "Fully paid",
+    "What did you buy?": "What did you buy?",
+    "e.g. Fridge": "e.g. Fridge",
+    "Total amount": "Total amount",
+    "Already paid": "Already paid",
+    "Card or account": "Card or account",
+    "Next due date": "Next due date",
+    "Due day": "Due day",
+    "Installment purchase saved": "Installment purchase saved",
+    "Unable to retrieve installment purchases": "Unable to retrieve installment purchases",
+    "Unable to save installment purchase": "Unable to save installment purchase",
+    "Unable to post due installments": "Unable to post due installments"
 }
