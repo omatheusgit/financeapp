@@ -1,7 +1,7 @@
 # ADR-0001: Começar pelo ezBookkeeping
 
 - **Status:** aceita
-- **Data:** 2026-12-17
+- **Data:** 2026-12-17T00:28-03:00
 
 ## Contexto
 

@@ -1,5 +1,8 @@
 # AGENTS.md
 
+> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002
+> **Summary:** Personal finance app built on the ezBookkeeping core (path B). Keep the backend, add finance modules in `pkg/finance/`, replace name, texts and look in stages. Read `docs/README.md` for how decisions and context are kept.
+
 Rules for every coding agent (Claude Code, Antigravity, Herdr, Duet or others) working in this repository.
 This file is the only versioned agent instruction file. `CLAUDE.md`, `GEMINI.md` and similar files are ignored by Git; locally they may only point here.
 
@@ -8,6 +11,17 @@ This file is the only versioned agent instruction file. `CLAUDE.md`, `GEMINI.md`
 `financeapp` is a personal finance system built on top of [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) (MIT).
 It replaces a spreadsheet: manual entries, installments, recurring bills, cards, monthly limits and goals.
 The approved plan and the decision records live in `docs/adr/`.
+
+## Context and decisions
+
+Branches can live for days, so decisions may change while you work. Before starting and whenever in doubt:
+
+1. Read the `AGENTS.md` nearest to the files you change. Its first lines say when it was last updated and which ADRs are in force.
+2. Read the ADRs it lists in `docs/adr/`.
+3. Compare with the latest `main`: `git fetch origin main && git log origin/main --since=<your branch date> -- docs/ AGENTS.md ':(glob)**/AGENTS.md'`. If `main` has a newer ADR or `AGENTS.md`, **`main` wins**. Rebase or merge `main` before continuing.
+4. If something is still unclear, stop and ask in the issue. Do not guess against an ADR.
+
+When your change alters a decision, write a new ADR (never edit an accepted one; mark the old one `substituída por ADR-NNNN`) and update the header of every affected `AGENTS.md` in the same PR.
 
 ## Languages
 
@@ -20,6 +34,7 @@ The approved plan and the decision records live in `docs/adr/`.
 - Pick only issues labeled `ready`. Set `in-progress` when you start.
 - One issue, one branch, one PR. Branch names: `<type>/<issue-number>-<short-slug>`, for example `feat/11-installment-prototype`.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `ci:`).
+- Agents are credited as co-authors. Commits by Claude carry its `Co-Authored-By` trailer. A commit that fixes a Gemini review finding also carries the `Co-Authored-By` trailer printed at the end of that review.
 - A PR links its issue (`Closes #N`) and fills the PR template.
 - You may open issues labeled `proposal`. Only the owner moves an issue to `ready`.
 - After three failed attempts at the same problem, stop, comment the cause on the issue and set `blocked`.
@@ -54,6 +69,7 @@ The approved plan and the decision records live in `docs/adr/`.
 - Backend: `go build ./...`, `go vet ./...`, `go test ./...`.
 - Frontend: `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 - The owner's notebook is never a GitHub Actions runner. Heavy builds run on GitHub-hosted runners.
+- CI cost gate (ADR-0004): heavy CI runs only after the Gemini reviewer adds `gemini:ok`, or when someone adds `ci:run`. Do not add `ci:run` just to skip a review; use it when the reviewer is offline. The only required check is "CI result".
 
 ## Metrics
 
