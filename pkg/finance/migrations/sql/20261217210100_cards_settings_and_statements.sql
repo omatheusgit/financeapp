@@ -24,14 +24,13 @@ CREATE TABLE finance_card_statement (
     closing_unix_time      BIGINT      NOT NULL,
     due_unix_time          BIGINT      NOT NULL,
     status                 VARCHAR(16) NOT NULL DEFAULT 'open',
-    closed_amount          BIGINT      NOT NULL DEFAULT 0,
+    closed_amount          BIGINT      NOT NULL DEFAULT 0, -- negative when refunds exceed purchases (credit)
     paid_amount            BIGINT      NOT NULL DEFAULT 0,
     paid_unix_time         BIGINT      NOT NULL DEFAULT 0,
     payment_transaction_id BIGINT      NOT NULL DEFAULT 0,
     created_unix_time      BIGINT      NOT NULL DEFAULT 0,
     updated_unix_time      BIGINT      NOT NULL DEFAULT 0,
     CHECK (reference_month BETWEEN 1 AND 12),
-    CHECK (closed_amount >= 0),
     CHECK (paid_amount >= 0)
 );
 

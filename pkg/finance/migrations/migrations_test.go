@@ -216,6 +216,7 @@ func TestChecksRejectInvalidValues(t *testing.T) {
 		{"due day 32", plan, []any{5, 359900, 18, 0, 1, 32}, false},
 		{"card closing day 0", "INSERT INTO finance_card_settings (account_id, uid, closing_day, due_day) VALUES ($1, 7, $2, $3)", []any{1, 0, 10}, false},
 		{"card closing 3, due 10", "INSERT INTO finance_card_settings (account_id, uid, closing_day, due_day) VALUES ($1, 7, $2, $3)", []any{2, 3, 10}, true},
+		{"statement closed with a credit (refund larger than purchases)", "INSERT INTO finance_card_statement (statement_id, uid, account_id, reference_year, reference_month, closing_unix_time, due_unix_time, closed_amount) VALUES ($1, 7, 200, 2027, 2, 1, 2, $2)", []any{10, -40000}, true},
 		{"limit of zero", "INSERT INTO finance_category_limit (limit_id, uid, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, 7, 1, $2, 2027, 1)", []any{1, 0}, false},
 		{"limit of 500.00", "INSERT INTO finance_category_limit (limit_id, uid, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, 7, 1, $2, 2027, 1)", []any{2, 50000}, true},
 	}
