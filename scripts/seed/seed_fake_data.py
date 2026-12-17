@@ -69,6 +69,64 @@ CATEGORIES = {
     },
 }
 
+# Category icon ids come from ALL_CATEGORY_ICONS in src/consts/icon.ts.
+# Children inherit the parent's color; an icon of their own is optional.
+CATEGORY_STYLE = {
+    "Alimentação": ("1", "e67e22"),
+    "Mercado": ("5102", None), "Restaurante": ("2", None), "Delivery": ("10", None), "Padaria": ("13", None),
+    "Moradia": ("200", "8d6e63"),
+    "Aluguel": ("200", None), "Condomínio": ("911", None),
+    "Contas da casa": ("231", "fbc02d"),
+    "Luz": ("231", None), "Internet": ("440", None), "Celular": ("420", None), "Água": ("270", None),
+    "Transporte": ("330", "1e88e5"),
+    "Combustível": ("341", None), "Aplicativo": ("320", None), "Estacionamento": ("300", None),
+    "Saúde": ("500", "e53935"),
+    "Farmácia": ("862", None), "Consultas": ("840", None), "Academia": ("510", None),
+    "Assinaturas": ("450", "8e24aa"),
+    "Streaming": ("550", None), "Música": ("553", None), "Nuvem": ("1022", None),
+    "Compras": ("5100", "d81b60"),
+    "Eletrodomésticos": ("230", None), "Eletrônicos": ("431", None), "Roupas": ("110", None), "Casa": ("220", None),
+    "Beleza": ("190", "f06292"),
+    "Cabelo": ("190", None),
+    "Lazer": ("560", "43a047"),
+    "Cinema": ("550", None), "Passeios": ("595", None),
+    "Viagens": ("390", "00897b"),
+    "Hospedagem": ("597", None), "Passagens": ("390", None),
+    "Educação": ("640", "3949ab"),
+    "Cursos": ("660", None), "Livros": ("611", None),
+    "Presentes": ("710", "c2185b"),
+    "Pets": ("580", "6d4c41"),
+    "Ração": ("589", None), "Veterinário": ("840", None),
+    "Impostos e taxas": ("970", "546e7a"),
+    "Tarifas": ("920", None), "IPVA": ("330", None),
+    "Imprevistos": ("211", "757575"),
+    "Empresa": ("2000", "455a64"),
+    "DAS": ("950", None), "Ferramentas": ("250", None), "Fornecedores": ("470", None),
+    "Salário": ("2010", "2e7d32"),
+    "Receita da empresa": ("2000", "388e3c"),
+    "Serviços": ("1021", None),
+    "Rendimentos": ("2101", "00796b"),
+    "Reserva": ("981", None),
+    "Transferências": ("4000", "607d8b"),
+    "Pagamento de fatura": ("980", None), "Aporte": ("981", None), "Pró-labore": ("2010", None),
+}
+
+# Account icon ids come from ALL_ACCOUNT_ICONS in src/consts/icon.ts.
+ACCOUNT_STYLE = {
+    "Corrente (teste)": ("110", "1e88e5"),
+    "Reserva (teste)": ("30", "2e7d32"),
+    "Cartão A (teste)": ("100", "8e24aa"),
+    "Cartão B (teste)": ("100", "ef6c00"),
+    "Conta PJ (teste)": ("911", "455a64"),
+}
+
+
+def category_style(name, parent=None):
+    icon, color = CATEGORY_STYLE.get(name, ("1", None))
+    if color is None:
+        color = CATEGORY_STYLE.get(parent, ("1", "607d8b"))[1] or "607d8b"
+    return icon, color
+
 
 class Api:
     def __init__(self, base):
@@ -129,15 +187,17 @@ def ensure_categories(api):
         for parent, children in tree.items():
             pid = by_key.get((ctype, "0", parent))
             if not pid:
+                icon, color = category_style(parent)
                 pid = api.call("POST", "/api/v1/transaction/categories/add.json", {
-                    "name": parent, "type": ctype, "parentId": "0", "icon": "1", "color": "607d8b",
+                    "name": parent, "type": ctype, "parentId": "0", "icon": icon, "color": color,
                     "clientSessionId": f"seed-cat-{n}"})["id"]
                 n += 1
             for child in children:
                 cid = by_key.get((ctype, pid, child))
                 if not cid:
+                    icon, color = category_style(child, parent)
                     cid = api.call("POST", "/api/v1/transaction/categories/add.json", {
-                        "name": child, "type": ctype, "parentId": pid, "icon": "1", "color": "607d8b",
+                        "name": child, "type": ctype, "parentId": pid, "icon": icon, "color": color,
                         "clientSessionId": f"seed-cat-{n}"})["id"]
                     n += 1
                 ids[(parent, child)] = cid
@@ -152,11 +212,44 @@ def ensure_accounts(api):
     start = int(dt.datetime(2026, 9, 1, 8, 0, tzinfo=TZ).timestamp())
     ids = {}
     for i, (name, cat, bal, stmt) in enumerate(ACCOUNTS):
-        body = {"name": name, "category": cat, "type": 1, "icon": "1", "color": "1e88e5", "currency": "BRL",
+        icon, color = ACCOUNT_STYLE.get(name, ("1", "1e88e5"))
+        body = {"name": name, "category": cat, "type": 1, "icon": icon, "color": color, "currency": "BRL",
                 "balance": str(bal), "balanceTime": start, "comment": "dados fictícios",
                 "creditCardStatementDate": stmt, "clientSessionId": f"seed-acc-{i}"}
         ids[name] = api.call("POST", "/api/v1/accounts/add.json", body)["id"]
     return ids
+
+
+def restyle(api):
+    """Apply CATEGORY_STYLE and ACCOUNT_STYLE to data that was seeded before icons existed."""
+    parents = {}
+    cats = list(flatten_categories(api.call("GET", "/api/v1/transaction/categories/list.json")))
+    for c in cats:
+        parents[c["id"]] = c["name"]
+    changed = 0
+    for c in cats:
+        if c["name"] not in CATEGORY_STYLE:
+            continue
+        icon, color = category_style(c["name"], parents.get(c.get("parentId", "0")))
+        if str(c.get("icon")) == icon and c.get("color") == color:
+            continue
+        api.call("POST", "/api/v1/transaction/categories/modify.json", {
+            "id": c["id"], "name": c["name"], "parentId": c.get("parentId", "0"), "icon": icon, "iconType": 0,
+            "color": color, "comment": c.get("comment", ""), "hidden": c.get("hidden", False)})
+        changed += 1
+    for a in flatten_accounts(api.call("GET", "/api/v1/accounts/list.json")):
+        if a["name"] not in ACCOUNT_STYLE:
+            continue
+        icon, color = ACCOUNT_STYLE[a["name"]]
+        if str(a.get("icon")) == icon and a.get("color") == color:
+            continue
+        api.call("POST", "/api/v1/accounts/modify.json", {
+            "id": a["id"], "name": a["name"], "category": a["category"], "icon": icon, "iconType": 0,
+            "color": color, "comment": a.get("comment", ""), "hidden": a.get("hidden", False),
+            "creditCardStatementDate": a.get("creditCardStatementDate", 0),
+            "clientSessionId": f"seed-restyle-{a['id']}"})
+        changed += 1
+    print(f"Restyled {changed} categories and accounts.")
 
 
 def build_transactions(acc, cat, today):
@@ -262,12 +355,18 @@ def main():
     ap.add_argument("--user", default="teste")
     ap.add_argument("--password-file", required=True)
     ap.add_argument("--today", default=None, help="YYYY-MM-DD; transactions after it are skipped")
+    ap.add_argument("--restyle", action="store_true",
+                    help="only update icons and colors of already seeded categories and accounts")
     args = ap.parse_args()
 
     today = dt.date.fromisoformat(args.today) if args.today else dt.datetime.now(TZ).date()
     api = Api(args.url)
     api.token = api.call("POST", "/api/authorize.json", {
         "loginName": args.user, "password": read_password(args.password_file)})["token"]
+
+    if args.restyle:
+        restyle(api)
+        return
 
     acc = ensure_accounts(api)
     cat = ensure_categories(api)
