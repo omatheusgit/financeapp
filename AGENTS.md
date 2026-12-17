@@ -54,6 +54,7 @@ The approved plan and the decision records live in `docs/adr/`.
 - Backend: `go build ./...`, `go vet ./...`, `go test ./...`.
 - Frontend: `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 - The owner's notebook is never a GitHub Actions runner. Heavy builds run on GitHub-hosted runners.
+- CI cost gate (ADR-0004): heavy CI runs only after the Gemini reviewer adds `gemini:ok`, or when someone adds `ci:run`. Do not add `ci:run` just to skip a review; use it when the reviewer is offline. The only required check is "CI result".
 
 ## Metrics
 

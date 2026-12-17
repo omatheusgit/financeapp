@@ -1,21 +1,109 @@
 name: CI
 
+# Cost policy (docs/adr/0004-custo-do-ci.md):
+# 1. Every non-draft PR push runs only the cheap "Changes and quick checks" job.
+# 2. The Gemini reviewer (runs on the owner's laptop, no Actions minutes) labels the PR
+#    `gemini:ok` or `gemini:contested` after each review and removes its old label on new commits.
+# 3. Heavy jobs run when `gemini:ok` is added, when `ci:run` is present (manual override,
+#    e.g. laptop offline) or for Dependabot PRs. Docs-only PRs never run heavy jobs.
+# 4. "CI result" is the single required check: it fails while a code PR waits for the gate.
+
 on:
   pull_request:
-  push:
-    branches: [main]
-  merge_group:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Labels that do not open the gate get their own group so they never cancel a running build.
+  group: >-
+    ci-${{ github.ref }}-${{
+      (github.event.action == 'labeled'
+        && github.event.label.name != 'gemini:ok'
+        && github.event.label.name != 'ci:run')
+      && github.run_id || 'main' }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Changes and quick checks
+    if: >-
+      github.event_name != 'pull_request' || (
+        !github.event.pull_request.draft && (
+          github.event.action != 'labeled'
+          || github.event.label.name == 'gemini:ok'
+          || github.event.label.name == 'ci:run'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+      heavy: ${{ steps.gate.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Classify changed files
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"; echo "frontend=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BASE...$HEAD")
+          printf '%s\n' "$files"
+          backend=false; frontend=false
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            case "$f" in
+              docs/*|*.md|LICENSE|NOTICE|.github/ISSUE_TEMPLATE/*|.github/CODEOWNERS|.github/rulesets/*) ;;
+              .github/workflows/ci.yml) backend=true; frontend=true ;;
+              src/*|public/*|package.json|package-lock.json|vite.config.ts|vitest.config.ts|tsconfig.json|eslint.config.mjs|postcss.config.js) frontend=true ;;
+              *) backend=true ;;
+            esac
+          done <<< "$files"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "backend=$backend frontend=$frontend"
+      - name: gofmt on changed Go files
+        if: github.event_name == 'pull_request' && steps.diff.outputs.backend == 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mapfile -t go_files < <(git diff --name-only --diff-filter=ACMR "$BASE...$HEAD" -- '*.go')
+          [ ${#go_files[@]} -eq 0 ] && exit 0
+          bad=$(gofmt -l "${go_files[@]}")
+          if [ -n "$bad" ]; then echo "::error::Run gofmt on: $bad"; exit 1; fi
+      - name: Gate (Gemini review or manual override)
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HAS_CI_RUN: ${{ contains(github.event.pull_request.labels.*.name, 'ci:run') }}
+        run: |
+          heavy=false
+          if [ "$EVENT" != "pull_request" ]; then heavy=true
+          elif [ "$ACTION" = "labeled" ]; then heavy=true   # job only runs for gemini:ok / ci:run
+          elif [ "$HAS_CI_RUN" = "true" ] || [ "$AUTHOR" = "dependabot[bot]" ]; then heavy=true
+          fi
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
+          echo "heavy=$heavy"
+
   backend:
     name: Backend (build, vet, test)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true' && needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -37,11 +125,12 @@ jobs:
 
   frontend:
     name: Frontend (lint, test, build)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true' && needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       # ESLint over the whole tree peaks near Node's default 2 GB heap.
-      # Private-repo runners have less headroom, so raise the limit explicitly.
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,3 +150,35 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  result:
+    name: CI result
+    needs: [changes, backend, frontend]
+    if: always() && needs.changes.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Decide
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          HEAVY: ${{ needs.changes.outputs.heavy }}
+          NEED_BACKEND: ${{ needs.changes.outputs.backend }}
+          NEED_FRONTEND: ${{ needs.changes.outputs.frontend }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+        run: |
+          [ "$CHANGES" = "success" ] || { echo "::error::Quick checks failed"; exit 1; }
+          if [ "$NEED_BACKEND" != "true" ] && [ "$NEED_FRONTEND" != "true" ]; then
+            echo "Docs-only change: nothing to build."; exit 0
+          fi
+          if [ "$HEAVY" != "true" ]; then
+            echo "::error::Waiting for the Gemini review (label gemini:ok). Add ci:run to build without it."
+            exit 1
+          fi
+          for pair in "$NEED_BACKEND:$BACKEND" "$NEED_FRONTEND:$FRONTEND"; do
+            case "$pair" in
+              true:success|false:*) ;;
+              *) echo "::error::Heavy job did not succeed ($pair)"; exit 1 ;;
+            esac
+          done
+          echo "All required jobs passed."
