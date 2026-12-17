@@ -181,7 +181,10 @@
             "ruleCount": "{count} rules",
             "accountActivationAndResendValidationEmailTip": "O link de ativação da conta foi enviado para seu endereço de e-mail: {email}. Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação.",
             "resendValidationEmailTip": "Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação para: {email}",
-            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do ezBookkeeping para verificar."
+            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do ezBookkeeping para verificar.",
+            "installmentPreviewEqual": "{count} parcelas de {amount}",
+            "installmentPreviewWithRest": "{count} parcelas: as {first} primeiras de {firstAmount} e as demais de {amount}",
+            "installmentsPosted": "{count} parcela(s) lançada(s)"
         }
     },
     "dataExport": {
@@ -3059,5 +3062,26 @@
     "Parameter Invalid": "Parâmetro inválido",
     "Numeric Overflow": "Estouro numérico",
     "Invalid date range": "Período inválido",
-    "Click to close": "Clique para fechar"
+    "Click to close": "Clique para fechar",
+    "Installments": "Parcelas",
+    "New installment purchase": "Nova compra parcelada",
+    "Post due installments now": "Lançar parcelas vencidas agora",
+    "installmentsPageHint": "Cada parcela é lançada sozinha no cartão ou na conta no dia do vencimento.",
+    "No installment purchases yet": "Nenhuma compra parcelada ainda",
+    "Paid": "Pago",
+    "Remaining": "Falta",
+    "Total": "Total",
+    "Next installment": "Próxima parcela",
+    "Fully paid": "Tudo pago",
+    "What did you buy?": "O que você comprou?",
+    "e.g. Fridge": "ex.: Geladeira",
+    "Total amount": "Valor total",
+    "Already paid": "Já pagas",
+    "Card or account": "Cartão ou conta",
+    "Next due date": "Próximo vencimento",
+    "Due day": "Dia do vencimento",
+    "Installment purchase saved": "Compra parcelada salva",
+    "Unable to retrieve installment purchases": "Não foi possível carregar as compras parceladas",
+    "Unable to save installment purchase": "Não foi possível salvar a compra parcelada",
+    "Unable to post due installments": "Não foi possível lançar as parcelas vencidas"
 }

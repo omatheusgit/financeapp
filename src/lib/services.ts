@@ -228,6 +228,12 @@ import {
     getBrowserTimezoneName,
     getCurrentUnixTime
 } from './datetime.ts';
+import type {
+    InstallmentPlanResponse,
+    InstallmentPlanCreateRequest,
+    InstallmentGenerateResponse
+} from '@/models/finance_installment.ts';
+
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
 
@@ -860,6 +866,15 @@ export default {
     },
     deleteTransactionTagGroup: (req: TransactionTagGroupDeleteRequest): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/transaction/tags/groups/delete.json', req);
+    },
+    getAllInstallmentPlans: (): ApiResponsePromise<InstallmentPlanResponse[]> => {
+        return axios.get<ApiResponse<InstallmentPlanResponse[]>>('v1/finance/installments/list.json');
+    },
+    addInstallmentPlan: (req: InstallmentPlanCreateRequest): ApiResponsePromise<InstallmentPlanResponse> => {
+        return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/add.json', req);
+    },
+    generateDueInstallments: (): ApiResponsePromise<InstallmentGenerateResponse> => {
+        return axios.post<ApiResponse<InstallmentGenerateResponse>>('v1/finance/installments/generate.json', {});
     },
     getAllTransactionTags: (): ApiResponsePromise<TransactionTagInfoResponse[]> => {
         return axios.get<ApiResponse<TransactionTagInfoResponse[]>>('v1/transaction/tags/list.json');

@@ -1,0 +1,356 @@
+<template>
+    <main-page-layout no-navbar>
+        <template #content>
+            <v-row class="match-height">
+                <v-col cols="12">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center">
+                                <span>{{ tt('Installments') }}</span>
+                                <v-btn class="ms-3" color="primary" variant="flat" :prepend-icon="mdiPlus"
+                                       :disabled="loading || submitting" @click="openAddDialog">{{ tt('New installment purchase') }}</v-btn>
+                                <v-btn density="compact" color="default" variant="text" class="ms-2"
+                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                                       :loading="loading" @click="reload">
+                                    <template #loader>
+                                        <v-progress-circular indeterminate size="20"/>
+                                    </template>
+                                    <v-icon :icon="mdiRefresh" size="24" />
+                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+                                </v-btn>
+                                <v-spacer/>
+                                <v-btn color="default" variant="outlined" :disabled="loading || submitting"
+                                       @click="generateNow">{{ tt('Post due installments now') }}</v-btn>
+                            </div>
+                        </template>
+
+                        <v-card-text>
+                            <div class="text-medium-emphasis mb-4">{{ tt('installmentsPageHint') }}</div>
+
+                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && plans.length < 1">
+                                {{ tt('No installment purchases yet') }}
+                            </div>
+
+                            <v-row>
+                                <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
+                                    <v-card variant="tonal" class="h-100">
+                                        <v-card-item>
+                                            <v-card-title class="text-wrap">{{ plan.description }}</v-card-title>
+                                            <v-card-subtitle>{{ getAccountName(plan.accountId) }} · {{ getCategoryName(plan.categoryId) }}</v-card-subtitle>
+                                        </v-card-item>
+                                        <v-card-text>
+                                            <div class="d-flex align-center justify-space-between mb-1">
+                                                <span class="text-h6">{{ plan.progress?.paid ?? 0 }}/{{ plan.count }}</span>
+                                                <span>{{ formatPercent(plan.progress?.percent ?? 0) }}</span>
+                                            </div>
+                                            <v-progress-linear color="primary" height="10" rounded
+                                                               :model-value="plan.progress?.percent ?? 0" />
+                                            <div class="d-flex justify-space-between mt-3">
+                                                <span class="text-medium-emphasis">{{ tt('Paid') }}</span>
+                                                <span>{{ formatCents(plan.progress?.paidAmount ?? 0, plan.accountId) }}</span>
+                                            </div>
+                                            <div class="d-flex justify-space-between">
+                                                <span class="text-medium-emphasis">{{ tt('Remaining') }}</span>
+                                                <span>{{ formatCents(plan.progress?.remaining ?? 0, plan.accountId) }}</span>
+                                            </div>
+                                            <div class="d-flex justify-space-between">
+                                                <span class="text-medium-emphasis">{{ tt('Total') }}</span>
+                                                <span>{{ formatCents(plan.totalAmount, plan.accountId) }}</span>
+                                            </div>
+                                            <div class="d-flex justify-space-between mt-2" v-if="plan.progress?.nextNumber">
+                                                <span class="text-medium-emphasis">{{ tt('Next installment') }}</span>
+                                                <span>{{ plan.progress.nextNumber }}/{{ plan.count }} · {{ formatCents(plan.progress.nextAmount ?? 0, plan.accountId) }} · {{ formatDueDate(plan.progress.nextDueUnixTime) }}</span>
+                                            </div>
+                                            <div class="mt-2 text-success" v-else>{{ tt('Fully paid') }}</div>
+                                        </v-card-text>
+                                    </v-card>
+                                </v-col>
+                            </v-row>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+            </v-row>
+
+            <v-dialog width="560" v-model="showAddDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('New installment purchase') }}</template>
+                    <v-card-text>
+                        <v-form>
+                            <v-row>
+                                <v-col cols="12">
+                                    <v-text-field :label="tt('What did you buy?')" :placeholder="tt('e.g. Fridge')"
+                                                  :counter="maxDescriptionLength" v-model="form.description" />
+                                </v-col>
+                                <v-col cols="12" sm="6">
+                                    <v-text-field :label="tt('Total amount')" inputmode="decimal" v-model="form.totalAmountText" />
+                                </v-col>
+                                <v-col cols="6" sm="3">
+                                    <v-text-field :label="tt('Installments')" type="number" min="1" max="360" v-model.number="form.count" />
+                                </v-col>
+                                <v-col cols="6" sm="3">
+                                    <v-text-field :label="tt('Already paid')" type="number" min="0" v-model.number="form.alreadyPaid" />
+                                </v-col>
+                                <v-col cols="12">
+                                    <v-select :label="tt('Card or account')" item-title="name" item-value="id"
+                                              :items="availableAccounts" v-model="form.accountId" />
+                                </v-col>
+                                <v-col cols="12">
+                                    <v-select :label="tt('Category')" item-title="title" item-value="id"
+                                              :items="availableCategories" v-model="form.categoryId" />
+                                </v-col>
+                                <v-col cols="6">
+                                    <v-text-field :label="tt('Next due date')" type="month" v-model="form.nextDueMonth" />
+                                </v-col>
+                                <v-col cols="6">
+                                    <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="form.dueDay" />
+                                </v-col>
+                            </v-row>
+                        </v-form>
+                        <div class="text-medium-emphasis" v-if="previewText">{{ previewText }}</div>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showAddDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSubmit || submitting" @click="submit">{{ tt('Save') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+        </template>
+    </main-page-layout>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+
+import { CategoryType } from '@/core/category.ts';
+import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/models/finance_installment.ts';
+
+import services from '@/lib/services.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
+import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
+import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
+
+import { mdiPlus, mdiRefresh } from '@mdi/js';
+
+interface CategoryOption {
+    id: string;
+    title: string;
+}
+
+interface InstallmentForm {
+    description: string;
+    totalAmountText: string;
+    count: number;
+    alreadyPaid: number;
+    accountId: string;
+    categoryId: string;
+    nextDueMonth: string;
+    dueDay: number;
+}
+
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals, parseAmountFromLocalizedNumerals } = useI18n();
+
+const accountsStore = useAccountsStore();
+const categoriesStore = useTransactionCategoriesStore();
+const desktopPageStore = useDesktopPageStore();
+
+const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
+
+const loading = ref<boolean>(true);
+const submitting = ref<boolean>(false);
+const plans = ref<InstallmentPlanResponse[]>([]);
+const showAddDialog = ref<boolean>(false);
+const form = ref<InstallmentForm>(emptyForm());
+
+const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+
+const availableCategories = computed<CategoryOption[]>(() => {
+    const result: CategoryOption[] = [];
+    const primaries = categoriesStore.allTransactionCategories[CategoryType.Expense] ?? [];
+
+    for (const primary of primaries) {
+        if (primary.hidden) {
+            continue;
+        }
+
+        for (const sub of primary.subCategories ?? []) {
+            if (!sub.hidden) {
+                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
+            }
+        }
+    }
+
+    return result;
+});
+
+const totalCents = computed<number>(() => {
+    const text = form.value.totalAmountText.trim();
+    return text ? parseAmountFromLocalizedNumerals(text) : 0;
+});
+
+const canSubmit = computed<boolean>(() => {
+    const f = form.value;
+    return !!f.description.trim() && f.description.length <= maxDescriptionLength
+        && totalCents.value > 0 && f.count >= 1 && f.count <= 360
+        && f.alreadyPaid >= 0 && f.alreadyPaid <= f.count
+        && !!f.accountId && !!f.categoryId && /^\d{4}-\d{2}$/.test(f.nextDueMonth)
+        && f.dueDay >= 1 && f.dueDay <= 31;
+});
+
+const previewText = computed<string>(() => {
+    if (totalCents.value <= 0 || form.value.count < 1) {
+        return '';
+    }
+
+    const parts = getInstallmentSplit(totalCents.value, form.value.count);
+
+    if (!parts.length) {
+        return '';
+    }
+
+    const first = parts[0] as number;
+    const last = parts[parts.length - 1] as number;
+    const withExtraCent = parts.filter(part => part === first).length;
+
+    if (first === last) {
+        return tt('format.misc.installmentPreviewEqual', { count: form.value.count, amount: formatCents(first, form.value.accountId) });
+    }
+
+    return tt('format.misc.installmentPreviewWithRest', {
+        count: form.value.count,
+        first: withExtraCent,
+        firstAmount: formatCents(first, form.value.accountId),
+        amount: formatCents(last, form.value.accountId)
+    });
+});
+
+function emptyForm(): InstallmentForm {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+    return {
+        description: '',
+        totalAmountText: '',
+        count: 12,
+        alreadyPaid: 0,
+        accountId: '',
+        categoryId: '',
+        nextDueMonth: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`,
+        dueDay: 10
+    };
+}
+
+function getAccountName(accountId: string): string {
+    return accountsStore.allAccountsMap[accountId]?.name ?? '';
+}
+
+function getCategoryName(categoryId: string): string {
+    return categoriesStore.allTransactionCategoriesMap[categoryId]?.name ?? '';
+}
+
+function formatCents(cents: number, accountId: string): string {
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), accountsStore.allAccountsMap[accountId]?.currency ?? '');
+}
+
+function formatPercent(percent: number): string {
+    return formatPercentToLocalizedNumerals(percent, 1, '<0.1');
+}
+
+function formatDueDate(unixTime?: number): string {
+    if (!unixTime) {
+        return '';
+    }
+
+    return new Date(unixTime * 1000).toLocaleDateString();
+}
+
+function handleError(error: unknown, fallback: string): void {
+    const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean };
+
+    if (e?.response?.data?.errorMessage) {
+        desktopPageStore.addErrorToast({ error: e.response.data as never });
+    } else if (!e?.processed) {
+        desktopPageStore.addErrorToast(fallback);
+    }
+}
+
+function reload(): Promise<void> {
+    loading.value = true;
+
+    return Promise.all([
+        accountsStore.loadAllAccounts({ force: false }),
+        categoriesStore.loadAllCategories({ force: false }),
+        services.getAllInstallmentPlans()
+    ]).then(([, , response]) => {
+        plans.value = response.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve installment purchases');
+    }).finally(() => {
+        loading.value = false;
+    });
+}
+
+function openAddDialog(): void {
+    form.value = emptyForm();
+    showAddDialog.value = true;
+}
+
+function submit(): void {
+    if (!canSubmit.value) {
+        return;
+    }
+
+    const f = form.value;
+    const [year, month] = f.nextDueMonth.split('-').map(Number) as [number, number];
+
+    const req: InstallmentPlanCreateRequest = {
+        description: f.description.trim(),
+        totalAmount: totalCents.value,
+        count: f.count,
+        alreadyPaid: f.alreadyPaid,
+        accountId: f.accountId,
+        categoryId: f.categoryId,
+        goalName: '',
+        nextDueYear: year,
+        nextDueMonth: month,
+        dueDay: f.dueDay,
+        timezoneUtcOffset: getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
+    };
+
+    submitting.value = true;
+
+    services.addInstallmentPlan(req).then(() => {
+        showAddDialog.value = false;
+        desktopPageStore.addToast('Installment purchase saved');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save installment purchase');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function generateNow(): void {
+    submitting.value = true;
+
+    services.generateDueInstallments().then(response => {
+        const created = response.data?.result?.created ?? 0;
+        desktopPageStore.addToast(tt('format.misc.installmentsPosted', { count: created }));
+        accountsStore.updateAccountListInvalidState(true);
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to post due installments');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+onMounted(() => {
+    reload();
+});
+</script>
