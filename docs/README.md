@@ -27,3 +27,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 |---|---|---|---|
 | [0001](adr/0001-comecar-pelo-ezbookkeeping.md) | 2026-12-17T00:28-03:00 | aceita | Começar pelo ezBookkeeping e testar antes de decidir |
 | [0002](adr/0002-caminho-apos-teste.md) | 2026-12-17T16:58-03:00 | aceita | Caminho B: manter o core, trocar nome, textos e visual em etapas |
+| [0003](adr/0003-esquema-e-migracoes-do-mvp.md) | 2026-12-17T18:05-03:00 | proposta | Esquema do MVP e migrações numeradas com goose, só adições |

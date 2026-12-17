@@ -1,7 +1,7 @@
 # pkg/finance
 
-> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002
-> **Summary:** New backend modules (installments, cards, limits, goals) on top of ezBookkeeping. Own tables, own routes, money in int64 centavos, new tables only through additive numbered SQL migrations (`goose`); upstream tables keep the base's automatic sync.
+> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0003
+> **Summary:** New backend modules (accounts, cards, installments, bills, limits, goals, savings) on top of ezBookkeeping. Own tables, own routes, money in int64 centavos, new tables only through additive numbered SQL migrations (`goose`); upstream tables keep the base's automatic sync.
 
 New finance modules that extend ezBookkeeping. Read the root `AGENTS.md` first.
 
