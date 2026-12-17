@@ -25,7 +25,7 @@ Settings that make automatic merge safe. They need admin rights, so they are app
 Apply or update:
 
 ```sh
-cd /home/cabelim/github/financeapp && git pull
+cd ~/github/financeapp && git pull
 id=$(gh api repos/omatheusgit/financeapp/rulesets --jq '.[] | select(.name=="main") | .id')
 if [ -z "$id" ]; then
   gh api -X POST repos/omatheusgit/financeapp/rulesets --input .github/rulesets/main.json
