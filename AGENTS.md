@@ -34,6 +34,7 @@ When your change alters a decision, write a new ADR (never edit an accepted one;
 - Pick only issues labeled `ready`. Set `in-progress` when you start.
 - One issue, one branch, one PR. Branch names: `<type>/<issue-number>-<short-slug>`, for example `feat/11-installment-prototype`.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `ci:`).
+- Agents are credited as co-authors. Commits by Claude carry its `Co-Authored-By` trailer. A commit that fixes a Gemini review finding also carries the `Co-Authored-By` trailer printed at the end of that review.
 - A PR links its issue (`Closes #N`) and fills the PR template.
 - You may open issues labeled `proposal`. Only the owner moves an issue to `ready`.
 - After three failed attempts at the same problem, stop, comment the cause on the issue and set `blocked`.
