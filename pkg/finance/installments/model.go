@@ -42,6 +42,9 @@ type Entry struct {
 func (Entry) TableName() string { return "finance_installment_entry" }
 
 // Validate checks the plan fields that do not depend on the database.
+// MaxDescriptionLength leaves room for the " NNN/NNN" suffix in the 255-character transaction comment.
+const MaxDescriptionLength = 245
+
 func (p *Plan) Validate() error {
 	if _, err := Split(p.TotalAmount, p.Count); err != nil {
 		return err
@@ -57,6 +60,14 @@ func (p *Plan) Validate() error {
 
 	if p.DueDay < 1 || p.DueDay > 31 {
 		return errInvalid("dueDay must be between 1 and 31")
+	}
+
+	if len([]rune(p.Description)) > MaxDescriptionLength {
+		return errInvalid("description is too long")
+	}
+
+	if p.TimezoneUtcOffset < -720 || p.TimezoneUtcOffset > 840 {
+		return errInvalid("timezoneUtcOffset must be between -720 and 840 minutes")
 	}
 
 	if p.AccountId <= 0 || p.CategoryId <= 0 {

@@ -10,7 +10,8 @@ import (
 type Store interface {
 	// ListActivePlans returns non-deleted plans of one user, or of every user when uid is 0.
 	ListActivePlans(ctx context.Context, uid int64) ([]*Plan, error)
-	// CreatedNumbers returns the installment numbers already created for a plan.
+	// CreatedNumbers returns the installment numbers whose transaction was created for a plan.
+	// Claims still without a transaction are not included.
 	CreatedNumbers(ctx context.Context, plan *Plan) ([]int, error)
 	// ClaimEntry inserts the entry for (plan, number). It returns false, nil when the
 	// entry already exists, so a second run never creates a duplicate.
@@ -31,6 +32,8 @@ type Result struct {
 	Created int `json:"created"`
 	Skipped int `json:"skipped"`
 	Failed  int `json:"failed"`
+	// Errors describes each failed installment (plan id, number and cause) for logs.
+	Errors []string `json:"errors,omitempty"`
 }
 
 // Generator creates the installments that are due.
@@ -55,6 +58,7 @@ func (g *Generator) GenerateDue(ctx context.Context, uid int64, now time.Time) (
 		res.Created += r.Created
 		res.Skipped += r.Skipped
 		res.Failed += r.Failed
+		res.Errors = append(res.Errors, r.Errors...)
 
 		if err != nil {
 			return res, fmt.Errorf("plan %d: %w", plan.PlanId, err)
@@ -115,6 +119,7 @@ func (g *Generator) generatePlan(ctx context.Context, plan *Plan, now time.Time)
 		txId, err := g.Creator.CreateInstallmentExpense(ctx, plan, n, entry.Amount, due)
 		if err != nil {
 			res.Failed++
+			res.Errors = append(res.Errors, fmt.Sprintf("plan %d installment %d/%d: %v", plan.PlanId, n, plan.Count, err))
 			if relErr := g.Store.ReleaseEntry(ctx, entry); relErr != nil {
 				return res, fmt.Errorf("create transaction: %v; release entry: %w", err, relErr)
 			}

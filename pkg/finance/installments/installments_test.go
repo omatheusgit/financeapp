@@ -3,6 +3,7 @@ package installments
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -237,6 +238,9 @@ func TestGenerateReleasesEntryWhenLedgerFails(t *testing.T) {
 	if res.Failed != 1 || len(store.entries) != 0 {
 		t.Fatalf("result %+v, entries left %d", res, len(store.entries))
 	}
+	if len(res.Errors) != 1 || !strings.Contains(res.Errors[0], "plan 1 installment 11/18") {
+		t.Fatalf("errors %v, want one error naming plan 1 installment 11/18", res.Errors)
+	}
 
 	creator := &fakeCreator{}
 	g.Creator = creator
@@ -270,5 +274,23 @@ func TestValidate(t *testing.T) {
 	p.AlreadyPaid = 19
 	if err := p.Validate(); err == nil {
 		t.Fatal("alreadyPaid > count accepted")
+	}
+
+	for _, offset := range []int16{-721, 841, -10800} {
+		p := fridgePlan()
+		p.TimezoneUtcOffset = offset
+		if err := p.Validate(); err == nil {
+			t.Fatalf("timezone offset %d accepted", offset)
+		}
+	}
+
+	p = fridgePlan()
+	p.Description = strings.Repeat("a", MaxDescriptionLength)
+	if err := p.Validate(); err != nil {
+		t.Fatalf("description of %d runes rejected: %v", MaxDescriptionLength, err)
+	}
+	p.Description += "a"
+	if err := p.Validate(); err == nil {
+		t.Fatal("description longer than the transaction comment allows was accepted")
 	}
 }
