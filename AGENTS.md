@@ -18,7 +18,7 @@ Branches can live for days, so decisions may change while you work. Before start
 
 1. Read the `AGENTS.md` nearest to the files you change. Its first lines say when it was last updated and which ADRs are in force.
 2. Read the ADRs it lists in `docs/adr/`.
-3. Compare with the latest `main`: `git fetch origin main && git log origin/main --since=<your branch date> -- docs/ '**/AGENTS.md'`. If `main` has a newer ADR or `AGENTS.md`, **`main` wins**. Rebase or merge `main` before continuing.
+3. Compare with the latest `main`: `git fetch origin main && git log origin/main --since=<your branch date> -- docs/ AGENTS.md ':(glob)**/AGENTS.md'`. If `main` has a newer ADR or `AGENTS.md`, **`main` wins**. Rebase or merge `main` before continuing.
 4. If something is still unclear, stop and ask in the issue. Do not guess against an ADR.
 
 When your change alters a decision, write a new ADR (never edit an accepted one; mark the old one `substituída por ADR-NNNN`) and update the header of every affected `AGENTS.md` in the same PR.
