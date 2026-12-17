@@ -1,24 +1,25 @@
+# Upstream (ezBookkeeping) owns the Go, npm and Docker dependency versions; we take them
+# through upstream syncs (docs/runbooks/upstream-sync.md). Version-update PRs are off for those
+# ecosystems (limit 0); Dependabot security updates still open PRs.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
-    labels: ["proposal", "area:infra", "risk:low"]
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    labels: ["proposal", "area:infra", "risk:low"]
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     labels: ["proposal", "area:infra", "risk:high"]
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
-    labels: ["proposal", "area:infra", "risk:low"]
