@@ -12,7 +12,7 @@ Settings that make automatic merge safe. They need admin rights, so they are app
 | Secret scanning + push protection | on | 2026-12-17 |
 | Private vulnerability reporting | on | 2026-12-17 |
 | Actions | GitHub-owned actions only, read-only token, cannot approve PRs | 2026-12-17 |
-| Ruleset `main` | see below | pending |
+| Ruleset `main` (id 29774789) | see below | 2026-12-17 |
 
 ## Ruleset `main`
 
