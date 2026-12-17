@@ -45,7 +45,7 @@
     "ua-parser-js": "1.0.41",
     "vue": "3.5.44",
     "vue-echarts": "8.3.2",
-    "vue-i18n": "11.4.17",
+    "vue-i18n": "11.5.0",
     "vue-router": "5.4.0",
     "vuedraggable": "4.1.0",
     "vuetify": "4.3.1"
