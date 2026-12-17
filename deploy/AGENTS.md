@@ -1,0 +1,8 @@
+# deploy
+
+Local deployment for the owner's notebook (WSL, Docker). Read the root `AGENTS.md` first.
+
+- No port is exposed to the internet. Remote access is only through Tailscale.
+- Secrets come from an ignored `.env`; `.env.example` holds fake values only.
+- Data lives in named Docker volumes. Never delete a volume in a script.
+- Backups are encrypted before they leave the machine. A backup is valid only after a restore test.

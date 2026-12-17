@@ -165,3 +165,42 @@ ezbookkeeping
 /data/
 /storage/
 /log/
+
+### financeapp
+# Agent instruction files: only AGENTS.md is versioned
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+GEMINI.md
+**/GEMINI.md
+.gemini/
+
+# Secrets
+.env.*
+!.env.example
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+
+# Real financial data must never be committed; fixtures live in testdata/
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*.csv
+*.ofx
+*.qif
+*.pdf
+!testdata/**
+!public/**/*.pdf
+
+# Backups and database dumps
+*.dump
+*.sql.gz
+*.age
+*.gpg
+backups/
+/deploy/data/
+__pycache__/
+*.pyc
