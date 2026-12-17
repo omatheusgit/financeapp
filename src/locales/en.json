@@ -184,7 +184,8 @@
             "oauth2bindTip": "You're signing in to the {userName} user using {providerName}. Please enter your ezBookkeeping password to verify.",
             "installmentPreviewEqual": "{count} installments of {amount}",
             "installmentPreviewWithRest": "{count} installments: the first {first} of {firstAmount}, the rest of {amount}",
-            "installmentsPosted": "{count} installment(s) posted"
+            "installmentsPosted": "{count} installment(s) posted",
+            "installmentsFailed": "{count} installment(s) could not be posted. Check that the card and category still exist and are visible."
         }
     },
     "dataExport": {

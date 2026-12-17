@@ -184,7 +184,8 @@
             "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do ezBookkeeping para verificar.",
             "installmentPreviewEqual": "{count} parcelas de {amount}",
             "installmentPreviewWithRest": "{count} parcelas: as {first} primeiras de {firstAmount} e as demais de {amount}",
-            "installmentsPosted": "{count} parcela(s) lançada(s)"
+            "installmentsPosted": "{count} parcela(s) lançada(s)",
+            "installmentsFailed": "{count} parcela(s) não puderam ser lançadas. Confira se o cartão e a categoria ainda existem e estão visíveis."
         }
     },
     "dataExport": {

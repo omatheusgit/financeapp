@@ -82,7 +82,8 @@
                                                   :counter="maxDescriptionLength" v-model="form.description" />
                                 </v-col>
                                 <v-col cols="12" sm="6">
-                                    <v-text-field :label="tt('Total amount')" inputmode="decimal" v-model="form.totalAmountText" />
+                                    <amount-input :label="tt('Total amount')" :currency="selectedCurrency" :show-currency="true"
+                                                  :persistent-placeholder="true" v-model="form.totalAmount" />
                                 </v-col>
                                 <v-col cols="6" sm="3">
                                     <v-text-field :label="tt('Installments')" type="number" min="1" max="360" v-model.number="form.count" />
@@ -125,9 +126,14 @@ import { useI18n } from '@/locales/helpers.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useTransactionsStore } from '@/stores/transaction.ts';
+import { useOverviewStore } from '@/stores/overview.ts';
+import { useStatisticsStore } from '@/stores/statistics.ts';
+import { useExplorersStore } from '@/stores/explorer.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { CategoryType } from '@/core/category.ts';
+import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
@@ -144,7 +150,7 @@ interface CategoryOption {
 
 interface InstallmentForm {
     description: string;
-    totalAmountText: string;
+    totalAmount: number;
     count: number;
     alreadyPaid: number;
     accountId: string;
@@ -153,10 +159,14 @@ interface InstallmentForm {
     dueDay: number;
 }
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals, parseAmountFromLocalizedNumerals } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals } = useI18n();
 
 const accountsStore = useAccountsStore();
 const categoriesStore = useTransactionCategoriesStore();
+const transactionsStore = useTransactionsStore();
+const overviewStore = useOverviewStore();
+const statisticsStore = useStatisticsStore();
+const explorersStore = useExplorersStore();
 const desktopPageStore = useDesktopPageStore();
 
 const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
@@ -188,22 +198,39 @@ const availableCategories = computed<CategoryOption[]>(() => {
     return result;
 });
 
-const totalCents = computed<number>(() => {
-    const text = form.value.totalAmountText.trim();
-    return text ? parseAmountFromLocalizedNumerals(text) : 0;
+const selectedCurrency = computed<string>(() => accountsStore.allAccountsMap[form.value.accountId]?.currency ?? '');
+
+const totalCents = computed<number>(() => form.value.totalAmount);
+
+const nextDue = computed<{ year: number, month: number } | null>(() => {
+    const match = /^(\d{4})-(\d{2})$/.exec(form.value.nextDueMonth);
+
+    if (!match) {
+        return null;
+    }
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+
+    return year >= 2000 && month >= 1 && month <= 12 ? { year, month } : null;
 });
+
+function isIntegerBetween(value: unknown, min: number, max: number): boolean {
+    return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
 
 const canSubmit = computed<boolean>(() => {
     const f = form.value;
     return !!f.description.trim() && f.description.length <= maxDescriptionLength
-        && totalCents.value > 0 && f.count >= 1 && f.count <= 360
-        && f.alreadyPaid >= 0 && f.alreadyPaid <= f.count
-        && !!f.accountId && !!f.categoryId && /^\d{4}-\d{2}$/.test(f.nextDueMonth)
-        && f.dueDay >= 1 && f.dueDay <= 31;
+        && isIntegerBetween(totalCents.value, 1, TRANSACTION_MAX_AMOUNT)
+        && isIntegerBetween(f.count, 1, 360)
+        && isIntegerBetween(f.alreadyPaid, 0, f.count)
+        && !!f.accountId && !!f.categoryId && !!nextDue.value
+        && isIntegerBetween(f.dueDay, 1, 31);
 });
 
 const previewText = computed<string>(() => {
-    if (totalCents.value <= 0 || form.value.count < 1) {
+    if (!isIntegerBetween(totalCents.value, 1, TRANSACTION_MAX_AMOUNT) || !isIntegerBetween(form.value.count, 1, 360)) {
         return '';
     }
 
@@ -235,7 +262,7 @@ function emptyForm(): InstallmentForm {
 
     return {
         description: '',
-        totalAmountText: '',
+        totalAmount: 0,
         count: 12,
         alreadyPaid: 0,
         accountId: '',
@@ -306,7 +333,11 @@ function submit(): void {
     }
 
     const f = form.value;
-    const [year, month] = f.nextDueMonth.split('-').map(Number) as [number, number];
+    const due = nextDue.value;
+
+    if (!due) {
+        return;
+    }
 
     const req: InstallmentPlanCreateRequest = {
         description: f.description.trim(),
@@ -316,8 +347,8 @@ function submit(): void {
         accountId: f.accountId,
         categoryId: f.categoryId,
         goalName: '',
-        nextDueYear: year,
-        nextDueMonth: month,
+        nextDueYear: due.year,
+        nextDueMonth: due.month,
         dueDay: f.dueDay,
         timezoneUtcOffset: getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
     };
@@ -340,8 +371,21 @@ function generateNow(): void {
 
     services.generateDueInstallments().then(response => {
         const created = response.data?.result?.created ?? 0;
-        desktopPageStore.addToast(tt('format.misc.installmentsPosted', { count: created }));
-        accountsStore.updateAccountListInvalidState(true);
+        const failed = response.data?.result?.failed ?? 0;
+
+        if (failed > 0) {
+            desktopPageStore.addErrorToast(tt('format.misc.installmentsFailed', { count: failed }));
+        } else {
+            desktopPageStore.addToast(tt('format.misc.installmentsPosted', { count: created }));
+        }
+
+        if (created > 0) {
+            accountsStore.updateAccountListInvalidState(true);
+            transactionsStore.updateTransactionListInvalidState(true);
+            overviewStore.updateTransactionOverviewInvalidState(true);
+            statisticsStore.updateTransactionStatisticsInvalidState(true);
+            explorersStore.updateTransactionExplorerInvalidState(true);
+        }
         return reload();
     }).catch(error => {
         handleError(error, 'Unable to post due installments');
