@@ -1,0 +1,45 @@
+name: Compose smoke test
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - ".github/workflows/compose-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Local stack starts and is healthy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create throwaway env file
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "EBK_SECURITY_SECRET_KEY=$(openssl rand -hex 32)"
+            echo "EBK_USER_ENABLE_REGISTER=false"
+          } > deploy/.env
+      - name: Start stack
+        run: docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --wait --wait-timeout 180
+      - name: Health endpoint
+        run: curl -fsS http://127.0.0.1:8080/healthz.json
+      - name: Registration is closed
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            -d '{"username":"smoke","password":"smoke-test-123","email":"smoke@example.com","nickname":"smoke","defaultCurrency":"BRL","firstDayOfWeek":0}' \
+            http://127.0.0.1:8080/api/register.json)
+          echo "register returned HTTP $code"
+          test "$code" != "200"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose.yaml --env-file deploy/.env logs --tail 200
