@@ -39,6 +39,10 @@ jobs:
     name: Frontend (lint, test, build)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # ESLint over the whole tree peaks near Node's default 2 GB heap.
+      # Private-repo runners have less headroom, so raise the limit explicitly.
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
