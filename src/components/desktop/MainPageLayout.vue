@@ -99,6 +99,17 @@
                                     </v-btn>
                                 </router-link>
 
+                                <router-link to="/finance/installments"
+                                             :aria-current="isTopNavigationActive('/finance/installments') ? 'page' : undefined">
+                                    <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
+                                           :aria-label="tt('Installments')" :icon="true"
+                                           :active="isTopNavigationActive('/finance/installments')"
+                                           :color="isTopNavigationActive('/finance/installments') ? 'primary' : 'default'">
+                                        <v-icon :icon="isTopNavigationActive('/finance/installments') ? mdiCalendarCheck : mdiCalendarCheckOutline" size="24" />
+                                        <v-tooltip activator="parent">{{ tt('Installments') }}</v-tooltip>
+                                    </v-btn>
+                                </router-link>
+
                                 <router-link class="d-inline-flex align-center" to="/transaction/list?pageType=0&dateType=7"
                                              v-if="showAddTransactionButtonInDesktopNavbar">
                                     <v-btn class="add-transaction-button ms-2" color="primary" density="comfortable" variant="flat"
@@ -216,6 +227,8 @@ import {
     mdiListBoxOutline,
     mdiCreditCard,
     mdiCreditCardOutline,
+    mdiCalendarCheck,
+    mdiCalendarCheckOutline,
     mdiChartPie,
     mdiChartPieOutline,
     mdiChartBox,
