@@ -30,6 +30,9 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Test
+        env:
+          # Skip upstream tests that call third-party exchange rate APIs (upstream convention)
+          BUILD_PIPELINE: "1"
         run: go test ./...
 
   frontend:
