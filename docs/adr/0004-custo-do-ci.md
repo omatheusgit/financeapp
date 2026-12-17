@@ -14,7 +14,7 @@ Em 17/12/2026 o repositório ficou privado por algumas horas. No plano grátis i
 
 O repositório volta a ser público. O CI fica em três etapas: checagem rápida a cada push, depois a revisão do Gemini, e o build pesado só com aprovação.
 
-1. Todo push em PR que não é rascunho roda só o job "Changes and quick checks" (classifica os arquivos e roda `gofmt` nos `.go` alterados).
+1. Todo push em PR, inclusive rascunho, roda só o job "Changes and quick checks": procura segredos com o gitleaks nos commits do PR, classifica os arquivos e roda `gofmt` nos `.go` alterados. A rodada semanal procura segredos no histórico inteiro.
 2. O Gemini revisa no notebook, sem gastar Actions. Depois de cada revisão ele aplica `gemini:ok` ou `gemini:contested`, e tira o label antigo quando chega commit novo.
 3. Backend e frontend rodam quando `gemini:ok` é aplicado, com `ci:run` (forçar o CI sem o Gemini, por exemplo com o notebook desligado) ou em PR do Dependabot, e só na parte que mudou.
 4. PR só de documentação não roda build.

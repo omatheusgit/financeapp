@@ -1,7 +1,7 @@
 name: CI
 
 # Cost policy (docs/adr/0004-custo-do-ci.md):
-# 1. Every non-draft PR push runs only the cheap "Changes and quick checks" job.
+# 1. Every PR push runs only the cheap "Changes and quick checks" job (secret scan, changed files, gofmt).
 # 2. The Gemini reviewer (runs on the owner's laptop, no Actions minutes) labels the PR
 #    `gemini:ok` or `gemini:contested` after each review and removes its old label on new commits.
 # 3. Heavy jobs run when `gemini:ok` is added, when `ci:run` is present (manual override,
@@ -32,11 +32,10 @@ jobs:
   changes:
     name: Changes and quick checks
     if: >-
-      github.event_name != 'pull_request' || (
-        !github.event.pull_request.draft && (
-          github.event.action != 'labeled'
-          || github.event.label.name == 'gemini:ok'
-          || github.event.label.name == 'ci:run'))
+      github.event_name != 'pull_request'
+      || github.event.action != 'labeled'
+      || github.event.label.name == 'gemini:ok'
+      || github.event.label.name == 'ci:run'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -48,6 +47,22 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tarball"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          # PRs scan their own commits; scheduled and manual runs scan the whole history.
+          if [ "$EVENT" = "pull_request" ]; then range="$BASE..$HEAD"; else range="--all"; fi
+          "$RUNNER_TEMP/gitleaks" git --log-opts="$range" --redact --no-banner .
       - name: Classify changed files
         id: diff
         env:
@@ -90,10 +105,12 @@ jobs:
           ACTION: ${{ github.event.action }}
           LABEL: ${{ github.event.label.name }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
+          DRAFT: ${{ github.event.pull_request.draft }}
           HAS_CI_RUN: ${{ contains(github.event.pull_request.labels.*.name, 'ci:run') }}
         run: |
           heavy=false
           if [ "$EVENT" != "pull_request" ]; then heavy=true
+          elif [ "$DRAFT" = "true" ]; then heavy=false
           elif [ "$ACTION" = "labeled" ]; then heavy=true   # job only runs for gemini:ok / ci:run
           elif [ "$HAS_CI_RUN" = "true" ] || [ "$AUTHOR" = "dependabot[bot]" ]; then heavy=true
           fi
