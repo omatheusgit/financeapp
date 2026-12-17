@@ -1,6 +1,8 @@
 package datastore
 
 import (
+	"database/sql"
+
 	"xorm.io/xorm"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
@@ -91,4 +93,10 @@ func (db *XOrmDatabase) RollbackToSavePoint(sess DatabaseSession, savePointName 
 // SyncStructs updates database structs by database models
 func (db *XOrmDatabase) SyncStructs(beans ...any) error {
 	return db.engineGroup.Sync2(beans...)
+}
+
+// SqlDB returns the underlying database handle of the master engine and the database type.
+// financeapp: used by pkg/finance/migrations to run numbered SQL migrations (ADR-0003).
+func (db *XOrmDatabase) SqlDB() (*sql.DB, string) {
+	return db.engineGroup.Master().DB().DB, db.databaseType
 }
