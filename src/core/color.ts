@@ -24,8 +24,8 @@ export class PresetAmountColor implements TypeAndName {
     public static readonly Blue = new PresetAmountColor(5, 'Blue', '#3873bf', '#3873bf', 'expense-amount-color-blue', 'income-amount-color-blue');
     public static readonly BlackOrWhite = new PresetAmountColor(4, 'Black or White', '#413935', '#fcf0e3', 'expense-amount-color-blackorwhite', 'income-amount-color-blackorwhite');
 
-    public static readonly DefaultExpenseColor = PresetAmountColor.Green;
-    public static readonly DefaultIncomeColor = PresetAmountColor.Red;
+    public static readonly DefaultExpenseColor = PresetAmountColor.Red;
+    public static readonly DefaultIncomeColor = PresetAmountColor.Green;
 
     public readonly type: number;
     public readonly name: string;
