@@ -12,8 +12,8 @@ Resultado do teste descrito na [ADR-0001](0001-comecar-pelo-ezbookkeeping.md), f
 
 | Pergunta | Resultado | Evidência |
 |---|---|---|
-| Lançar é rápido? | Sim | 10 despesas lançadas pela web, de 4 a 13 cliques cada |
-| Os números batem? | Sim | Corrente 2.430,07 → 2.028,75 após a fatura; cartão 401,32 → 0; total 971,25; saldo gravado igual ao recalculado no banco |
+| Lançar é rápido? | Sim, com ressalva | 10 despesas lançadas pela web no notebook (navegador automatizado), de 4 a 13 cliques e de 2,7 a 6,1 s cada. O teste no iPhone com cronômetro não foi feito, porque o acesso externo (#13) foi adiado; fica pendente para quando o acesso pelo celular existir |
+| Os números batem? | Sim | Base: corrente 2.430,07 → 2.028,75 após a fatura; cartão 401,32 → 0; total 971,25; saldo gravado igual ao recalculado no banco. Protótipo de parcelas (PR #18) num build local com SQLite, não no notebook: só a parcela 11/18 de 199,94 foi criada, o cartão ficou em -199,94 e uma segunda execução não duplicou |
 | O código aceita extensão? | Sim | Protótipo de parcelas (PR #18) entra como pacote próprio, com tabelas, rotas e job, sem mexer no núcleo |
 | O visual serve? | Parcialmente | Base boa (tema claro/escuro, mobile, gráficos, ícones), mas com cara corporativa, termos de contabilidade, despesa em verde, nome do upstream e falta de metas e relatórios comparativos |
 
