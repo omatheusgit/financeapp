@@ -1,7 +1,7 @@
 <template>
     <main-page-layout no-navbar>
         <template #content>
-            <overview-dashboard :layout="layout" :loading="loadingOverview" @refresh="reload" />
+            <overview-dashboard class="home-dashboard-with-fab" :layout="layout" :loading="loadingOverview" @refresh="reload" />
             <v-btn class="add-expense-fab" color="primary" size="x-large" rounded="pill" elevation="6"
                    :prepend-icon="mdiPlus" :aria-label="tt('Add Expense')"
                    @click="addExpense">
@@ -190,6 +190,10 @@ if (isUserLogined() && isUserUnlocked()) {
     inline-size: 5rem;
     inset-block-end: 0.5rem;
     inset-inline-end: 1rem;
+}
+
+.home-dashboard-with-fab {
+    padding-bottom: 88px;
 }
 
 .add-expense-fab.v-btn {
