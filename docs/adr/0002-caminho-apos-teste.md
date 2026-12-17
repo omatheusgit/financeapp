@@ -1,8 +1,10 @@
 # ADR-0002: Caminho após o teste da base
 
 - **Status:** aceita
-- **Data:** 2026-12-17
-- **Decidido por:** Matheus (card de decisão, 17/12/2026)
+- **Data:** 2026-12-17T16:58-03:00
+- **Decidido por:** Matheus (card de decisão)
+- **Substitui:** nenhuma
+- **Afeta:** `src/`, `pkg/finance/`
 
 ## Contexto
 
