@@ -1,5 +1,5 @@
 # Build backend binary file
-FROM golang:1.27.4-alpine3.24 AS be-builder
+FROM golang:1.27.5-alpine3.24 AS be-builder
 ARG RELEASE_BUILD
 ARG BUILD_PIPELINE
 ARG BUILD_UNIXTIME
