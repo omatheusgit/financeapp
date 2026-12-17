@@ -1,5 +1,8 @@
 # deploy
 
+> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001
+> **Summary:** Local Docker Compose stack for the owner's notebook (WSL). No public ports; remote access postponed.
+
 Local deployment for the owner's notebook (WSL, Docker). Read the root `AGENTS.md` first.
 
 - No port is exposed to the internet. Remote access is only through Tailscale.
