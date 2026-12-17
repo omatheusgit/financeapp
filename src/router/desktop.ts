@@ -17,6 +17,7 @@ import TransactionListPage from '@/views/desktop/transactions/ListPage.vue';
 import StatisticsTransactionPage from '@/views/desktop/statistics/TransactionPage.vue';
 
 import InsightsExplorerPage from '@/views/desktop/insights/ExplorerPage.vue';
+import FinanceReportsPage from '@/views/desktop/finance/ReportsPage.vue';
 
 import AccountListPage from '@/views/desktop/accounts/ListPage.vue';
 
@@ -147,6 +148,11 @@ const router = createRouter({
                 initTrendDateAggregationType: route.query['trendDateAggregationType'],
                 initAssetTrendsDateAggregationType: route.query['assetTrendsDateAggregationType']
             })
+        },
+        {
+            path: '/finance/reports',
+            component: FinanceReportsPage,
+            beforeEnter: checkLogin
         },
         {
             path: '/insights/explorer',

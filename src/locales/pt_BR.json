@@ -181,7 +181,13 @@
             "ruleCount": "{count} rules",
             "accountActivationAndResendValidationEmailTip": "O link de ativação da conta foi enviado para seu endereço de e-mail: {email}. Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação.",
             "resendValidationEmailTip": "Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação para: {email}",
-            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do ezBookkeeping para verificar."
+            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do ezBookkeeping para verificar.",
+            "averageSpendingOnWeekday": "Média de saídas ({weekday})",
+            "latestWeekdayVsAverage": "{weekday} mais recente vs média",
+            "mostExpensiveWeekday": "Dia mais caro ({weekday})",
+            "weekdaysWithoutSpending": "Dias sem gastos ({weekday})",
+            "spentMoreOnFirstDay": "Em {first} você gastou {amount} a mais que em {second}.",
+            "spentLessOnFirstDay": "Em {first} você gastou {amount} a menos que em {second}."
         }
     },
     "dataExport": {
@@ -3059,5 +3065,28 @@
     "Parameter Invalid": "Parâmetro inválido",
     "Numeric Overflow": "Estouro numérico",
     "Invalid date range": "Invalid date range",
-    "Click to close": "Clique para fechar"
+    "Click to close": "Clique para fechar",
+    "Reports": "Relatórios",
+    "Compare days": "Comparar dias",
+    "Day against day": "Dia contra dia",
+    "First day": "Primeiro dia",
+    "Second day": "Segundo dia",
+    "Outflows": "Saídas",
+    "Inflows": "Entradas",
+    "Month by month": "Mês a mês",
+    "Month": "Mês",
+    "Left over": "Sobrou",
+    "Outflows vs previous month": "Saídas vs mês anterior",
+    "Average": "Média",
+    "Last 4 weeks": "1 mês",
+    "Last 8 weeks": "2 meses",
+    "Last 13 weeks": "3 meses",
+    "Last 26 weeks": "6 meses",
+    "Last 52 weeks": "1 ano",
+    "You spent the same on both days.": "Você gastou o mesmo nos dois dias.",
+    "Cards": "Cartões",
+    "Used": "Usado",
+    "Limit": "Limite",
+    "No credit cards yet": "Nenhum cartão de crédito ainda",
+    "Period": "Período"
 }

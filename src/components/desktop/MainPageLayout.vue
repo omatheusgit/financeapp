@@ -66,6 +66,17 @@
                                     </v-btn>
                                 </router-link>
 
+                                <router-link to="/finance/reports"
+                                             :aria-current="isTopNavigationActive('/finance/reports') ? 'page' : undefined">
+                                    <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
+                                           :aria-label="tt('Reports')" :icon="true"
+                                           :active="isTopNavigationActive('/finance/reports')"
+                                           :color="isTopNavigationActive('/finance/reports') ? 'primary' : 'default'">
+                                        <v-icon :icon="isTopNavigationActive('/finance/reports') ? mdiChartBox : mdiChartBoxOutline" size="24" />
+                                        <v-tooltip activator="parent">{{ tt('Reports') }}</v-tooltip>
+                                    </v-btn>
+                                </router-link>
+
                                 <router-link to="/insights/explorer"
                                              :aria-current="isTopNavigationActive('/insights/explorer') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
@@ -207,6 +218,8 @@ import {
     mdiCreditCardOutline,
     mdiChartPie,
     mdiChartPieOutline,
+    mdiChartBox,
+    mdiChartBoxOutline,
     mdiCompass,
     mdiCompassOutline,
     mdiPlus,
