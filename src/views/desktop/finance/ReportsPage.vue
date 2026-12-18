@@ -100,6 +100,28 @@
 
                     <p class="text-body-medium mt-4" v-if="firstDayTotals && secondDayTotals">{{ dayAgainstDayText }}</p>
                     <p class="text-body-medium text-warning mt-4" v-if="hasDateOutsideHistory">{{ tt('Pick dates from the last 13 months.') }}</p>
+
+                    <div class="text-title-small mt-6 mb-2" v-if="firstDayTotals && secondDayTotals">{{ tt('By category') }}</div>
+                    <v-progress-linear indeterminate v-if="categoryRowsLoading" />
+                    <p class="text-body-medium" v-else-if="firstDayTotals && secondDayTotals && !categoryRows.length">{{ tt('No spending on these days') }}</p>
+                    <v-table density="compact" v-else-if="categoryRows.length">
+                        <tbody>
+                        <tr :key="row.categoryId" v-for="row in categoryRows">
+                            <td>
+                                <div class="d-flex align-center">
+                                    <ItemIcon size="1.25rem" :icon-type="getCategoryIconType(getCategory(row.categoryId)?.iconType)"
+                                              :icon-id="getCategory(row.categoryId)?.icon ?? ''" :color="getCategory(row.categoryId)?.color" />
+                                    <span class="text-truncate ms-2">{{ getCategory(row.categoryId)?.name ?? '-' }}</span>
+                                </div>
+                            </td>
+                            <td class="text-right">{{ formatAmount(row.first) }}</td>
+                            <td class="text-right">{{ formatAmount(row.second) }}</td>
+                            <td class="text-right" :class="{ 'text-error': row.difference.isPositive(), 'text-success': row.difference.isNegative() }">
+                                {{ row.difference.isPositive() ? '+' : '' }}{{ formatAmount(row.difference) }}
+                            </td>
+                        </tr>
+                        </tbody>
+                    </v-table>
                 </v-card-text>
             </v-card>
         </v-col>
@@ -197,7 +219,7 @@ import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
 import { getYearMonthFirstUnixTime } from '@/lib/datetime.ts';
-import { getAccountIconType } from '@/lib/icon.ts';
+import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
 
 import {
     mdiRefresh,
@@ -231,6 +253,9 @@ const {
     dayAgainstDayText,
     monthlyTotals,
     cards,
+    categoryRows,
+    categoryRowsLoading,
+    getCategory,
     formatAmount,
     formatChange,
     formatDate,

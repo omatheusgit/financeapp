@@ -58,6 +58,25 @@
         </f7-list>
         <f7-block class="margin-vertical-half" v-if="dayAgainstDayText">{{ dayAgainstDayText }}</f7-block>
         <f7-block class="margin-vertical-half text-color-orange" v-if="hasDateOutsideHistory">{{ tt('Pick dates from the last 13 months.') }}</f7-block>
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': categoryRowsLoading }"
+                 v-if="firstDayTotals && secondDayTotals">
+            <f7-list-item group-title :title="tt('By category')" />
+            <f7-list-item :title="tt('No spending on these days')" v-if="!categoryRows.length && !categoryRowsLoading" />
+            <f7-list-item :key="row.categoryId" :title="getCategory(row.categoryId)?.name ?? '-'" v-for="row in categoryRows">
+                <template #media>
+                    <ItemIcon :icon-type="getCategoryIconType(getCategory(row.categoryId)?.iconType)"
+                              :icon-id="getCategory(row.categoryId)?.icon ?? ''" :color="getCategory(row.categoryId)?.color" />
+                </template>
+                <template #after>
+                    <div class="text-align-right">
+                        <div>{{ formatAmount(row.first) }} · {{ formatAmount(row.second) }}</div>
+                        <small :class="{ 'text-color-red': row.difference.isPositive(), 'text-color-green': row.difference.isNegative() }">
+                            {{ row.difference.isPositive() ? '+' : '' }}{{ formatAmount(row.difference) }}
+                        </small>
+                    </div>
+                </template>
+            </f7-list-item>
+        </f7-list>
 
         <f7-block-title>{{ tt('Month by month') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
@@ -111,7 +130,7 @@ import { useEnvironmentsStore } from '@/stores/environment.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
 
-import { getAccountIconType } from '@/lib/icon.ts';
+import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
 
 const { tt } = useI18n();
 const { showToast } = useI18nUIComponents();
@@ -137,6 +156,9 @@ const {
     dayAgainstDayText,
     monthlyTotals,
     cards,
+    categoryRows,
+    categoryRowsLoading,
+    getCategory,
     formatAmount,
     formatChange,
     formatDate,
