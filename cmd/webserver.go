@@ -25,7 +25,6 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
 	"github.com/mayswind/ezbookkeeping/pkg/requestid"
-	"github.com/mayswind/ezbookkeeping/pkg/services"
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
 	"github.com/mayswind/ezbookkeeping/pkg/validators"
@@ -82,9 +81,6 @@ func startWebServer(c *core.CliContext) error {
 		log.BootErrorf(c, "[webserver.startWebServer] initializes oauth 2.0 provider failed, because %s", err.Error())
 		return err
 	}
-
-	// Finance: month overrides and idempotency for scheduled transactions (issue #77)
-	services.ScheduledTransactionHookInstance = schedules.Default
 
 	err = cron.InitializeCronJobSchedulerContainer(c, config, true)
 
