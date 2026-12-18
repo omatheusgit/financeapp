@@ -233,6 +233,10 @@ import type {
     InstallmentPlanCreateRequest,
     InstallmentGenerateResponse
 } from '@/models/finance_installment.ts';
+import type {
+    ScheduleOverrideResponse,
+    ScheduleOverrideCreateRequest
+} from '@/models/finance_schedule.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
@@ -875,6 +879,15 @@ export default {
     },
     generateDueInstallments: (): ApiResponsePromise<InstallmentGenerateResponse> => {
         return axios.post<ApiResponse<InstallmentGenerateResponse>>('v1/finance/installments/generate.json', {});
+    },
+    getScheduleOverrides: ({ fromYear, fromMonth }: { fromYear: number, fromMonth: number }): ApiResponsePromise<ScheduleOverrideResponse[]> => {
+        return axios.get<ApiResponse<ScheduleOverrideResponse[]>>(`v1/finance/schedules/overrides/list.json?from_year=${fromYear}&from_month=${fromMonth}`);
+    },
+    addScheduleOverride: (req: ScheduleOverrideCreateRequest): ApiResponsePromise<ScheduleOverrideResponse> => {
+        return axios.post<ApiResponse<ScheduleOverrideResponse>>('v1/finance/schedules/overrides/add.json', req);
+    },
+    deleteScheduleOverride: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/schedules/overrides/delete.json', { id });
     },
     getAllTransactionTags: (): ApiResponsePromise<TransactionTagInfoResponse[]> => {
         return axios.get<ApiResponse<TransactionTagInfoResponse[]>>('v1/transaction/tags/list.json');
