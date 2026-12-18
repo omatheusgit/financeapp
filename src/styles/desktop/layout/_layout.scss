@@ -7,17 +7,20 @@
 
 .layout-content-wrapper {
     display: flex;
-    min-height: calc(var(--vh, 1vh) * 100);
+    min-height: calc(var(--vh, 1vh) * 100 - var(--ebk-navbar-height));
     flex-direction: column;
     padding-inline-start: var(--ebk-sidebar-width);
     transition: padding-inline-start var(--ebk-transition-base);
 }
 
+// Page sidebar (filters, settings sections...). It sits next to the main menu drawer,
+// below the app bar; --v-layout-* come from the v-main that contains it.
 .layout-vertical-nav {
     position: fixed;
     z-index: 1100;
-    inset-block: 0;
-    inset-inline-start: 0;
+    inset-block-start: var(--v-layout-top, var(--ebk-navbar-height));
+    inset-block-end: 0;
+    inset-inline-start: var(--v-layout-left, 0px);
     display: flex;
     width: var(--ebk-sidebar-width);
     flex-direction: column;
@@ -26,7 +29,7 @@
         linear-gradient(180deg, rgba(var(--v-theme-primary), 0.045), transparent 13rem),
         rgba(var(--ebk-surface), 0.97);
     box-shadow: var(--ebk-shadow-sm);
-    transition: transform var(--ebk-transition-base), box-shadow var(--ebk-transition-base);
+    transition: transform var(--ebk-transition-base), box-shadow var(--ebk-transition-base), inset-inline-start var(--ebk-transition-base);
 
     .nav-header {
         position: relative;
@@ -238,15 +241,6 @@
     color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
 }
 
-@media (min-width: 1145px) {
-    .app-top-toolbar-without-navbar {
-        position: absolute;
-        inset-block-start: 50%;
-        inset-inline-start: calc(var(--ebk-sidebar-width) + var(--ebk-space-5));
-        transform: translateY(-50%);
-    }
-}
-
 @media (max-width: 1144px) {
     .layout-content-wrapper {
         padding-inline-start: 0;
@@ -254,7 +248,7 @@
 
     .layout-vertical-nav.overlay-nav {
         box-shadow: var(--ebk-shadow-lg);
-        transform: translateX(-105%);
+        transform: translateX(calc(-105% - var(--v-layout-left, 0px)));
 
         &.visible {
             transform: translateX(0);
@@ -262,7 +256,7 @@
     }
 
     [dir='rtl'] .layout-vertical-nav.overlay-nav {
-        transform: translateX(105%);
+        transform: translateX(calc(105% + var(--v-layout-left, 0px)));
 
         &.visible {
             transform: translateX(0);
