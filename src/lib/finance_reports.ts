@@ -343,3 +343,67 @@ export function compareCategories(first: Map<string, BigDecimal>, second: Map<st
 
     return rows;
 }
+
+export interface StatementLike {
+    readonly accountId: string;
+    readonly year: number;
+    readonly month: number;
+    readonly amount: number;
+    readonly status: 'open' | 'closed' | 'paid';
+    readonly overdue: boolean;
+}
+
+export interface CardBillSummary<T extends StatementLike> {
+    readonly accountId: string;
+    /** Oldest first, without empty closed bills before the first purchase. */
+    readonly statements: T[];
+    /** The earliest statement still open, which is the one collecting purchases now. */
+    readonly open: T | null;
+    /** The most recent statement that already closed (paid or not). */
+    readonly lastClosed: T | null;
+    /** Average of closed statements, in centavos, truncated. Null without closed statements. */
+    readonly averageClosed: number | null;
+    /** Last closed statement against the one before it, in percent. */
+    readonly lastClosedChangePercent: number | null;
+    readonly overdueCount: number;
+}
+
+/** Groups card statements by card and summarizes each card's bills. Amounts stay integer centavos. */
+export function summarizeCardBills<T extends StatementLike>(items: T[]): CardBillSummary<T>[] {
+    const byCard = new Map<string, T[]>();
+
+    for (const item of items) {
+        const list = byCard.get(item.accountId) ?? [];
+        list.push(item);
+        byCard.set(item.accountId, list);
+    }
+
+    const result: CardBillSummary<T>[] = [];
+
+    for (const [ accountId, list ] of byCard) {
+        const sorted = [ ...list ].sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month));
+        // empty closed bills before the first purchase only add noise
+        const firstUsed = sorted.findIndex(statement => statement.amount !== 0 || statement.status === 'open');
+        const statements = firstUsed < 0 ? sorted : sorted.slice(firstUsed);
+        const closed = statements.filter(statement => statement.status !== 'open');
+        // the bill collecting purchases now is the earliest open one; later ones are future months
+        const open = statements.find(statement => statement.status === 'open') ?? null;
+        const lastClosed = closed[closed.length - 1] ?? null;
+        const previousClosed = closed[closed.length - 2] ?? null;
+        const totalClosed = closed.reduce((sum, statement) => sum + statement.amount, 0);
+
+        result.push({
+            accountId,
+            statements,
+            open,
+            lastClosed,
+            averageClosed: closed.length ? Math.trunc(totalClosed / closed.length) : null,
+            lastClosedChangePercent: lastClosed && previousClosed
+                ? getChangePercent(parseBigDecimal(lastClosed.amount), parseBigDecimal(previousClosed.amount))
+                : null,
+            overdueCount: statements.filter(statement => statement.overdue).length
+        });
+    }
+
+    return result;
+}

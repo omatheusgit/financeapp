@@ -190,6 +190,35 @@
                                     <v-spacer />
                                     <span v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.currency) }}</span>
                                 </div>
+                                <template v-if="card.bills">
+                                    <v-divider class="my-3" />
+                                    <div class="d-flex text-body-small" v-if="card.bills.open">
+                                        <span>{{ tt('Bill open') }}: <b>{{ formatCentavos(card.bills.open.amount, card.currency) }}</b></span>
+                                        <v-spacer />
+                                        <span>{{ tt('format.misc.billDueOn', { date: formatUnixDate(card.bills.open.dueUnixTime) }) }}</span>
+                                    </div>
+                                    <div class="d-flex text-body-small mt-1" v-if="card.bills.lastClosed">
+                                        <span>{{ tt('Last bill') }}: <b>{{ formatCentavos(card.bills.lastClosed.amount, card.currency) }}</b>
+                                            <span :class="changeClass(card.bills.lastClosedChangePercent)" v-if="card.bills.lastClosedChangePercent !== null"> ({{ formatChange(card.bills.lastClosedChangePercent) }})</span>
+                                        </span>
+                                        <v-spacer />
+                                        <v-chip size="x-small" :color="card.bills.lastClosed.overdue ? 'error' : card.bills.lastClosed.status === 'paid' ? 'success' : 'warning'">
+                                            {{ getBillStatusName(card.bills.lastClosed.status, card.bills.lastClosed.overdue) }}
+                                        </v-chip>
+                                    </div>
+                                    <div class="reports-bill-bars mt-3">
+                                        <div class="reports-bill-bar-column" :key="`${statement.year}-${statement.month}`" v-for="statement in card.bills.statements">
+                                            <div class="reports-bill-bar-track">
+                                                <div class="reports-bill-bar" :class="{ 'reports-bill-bar-open': statement.status === 'open' }"
+                                                     :style="{ height: billBarHeight(card.bills.statements, statement.amount) + '%', backgroundColor: amountColors.expenseAmountColor }"></div>
+                                            </div>
+                                            <span class="text-label-small">{{ formatBillMonth(statement.year, statement.month) }}</span>
+                                            <v-tooltip activator="parent">{{ formatBillMonth(statement.year, statement.month) }}: {{ formatCentavos(statement.amount, card.currency) }} · {{ getBillStatusName(statement.status, statement.overdue) }}</v-tooltip>
+                                        </div>
+                                    </div>
+                                    <div class="text-body-small mt-1" v-if="card.bills.averageClosed !== null">{{ tt('Average bill') }}: {{ formatCentavos(card.bills.averageClosed, card.currency) }}</div>
+                                </template>
+                                <router-link class="text-body-small mt-2" to="/finance/bills" v-else>{{ tt('Set closing and due days to see bills') }}</router-link>
                             </div>
                         </v-col>
                     </v-row>
@@ -261,6 +290,10 @@ const {
     formatDate,
     formatDateWithWeekday,
     formatMonth,
+    formatUnixDate,
+    formatCentavos,
+    formatBillMonth,
+    getBillStatusName,
     loadData
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
 
@@ -328,6 +361,11 @@ const weekdayChartOptions = computed<object>(() => {
     };
 });
 
+function billBarHeight(statements: { amount: number }[], amount: number): number {
+    const max = Math.max(0, ...statements.map(statement => statement.amount));
+    return max > 0 ? Math.max(2, Math.round(Math.max(0, amount) / max * 100)) : 2;
+}
+
 function changeClass(percent: number | null): string {
     if (percent === null || percent === 0) {
         return '';
@@ -377,6 +415,36 @@ reload();
     padding: 16px;
     border-radius: 16px;
     background-color: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.reports-bill-bars {
+    display: flex;
+    gap: 6px;
+    align-items: flex-end;
+}
+
+.reports-bill-bar-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.reports-bill-bar-track {
+    width: 100%;
+    height: 56px;
+    display: flex;
+    align-items: flex-end;
+}
+
+.reports-bill-bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+}
+
+.reports-bill-bar-open {
+    opacity: 0.45;
 }
 
 .reports-weekday-chart {

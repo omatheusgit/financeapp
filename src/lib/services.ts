@@ -240,6 +240,8 @@ import type {
     CardSettingsResponse,
     CardSettingsDeleteRequest,
     CardStatementResponse,
+    CardStatementListItemResponse,
+    CardStatementsRequest,
     CardStatementMarkPaidRequest,
     CardStatementUnmarkPaidRequest,
     RecurringBillResponse,
@@ -916,6 +918,9 @@ export default {
     },
     getFinanceCards: (req: YearMonthRequest): ApiResponsePromise<CardResponse[]> => {
         return axios.get<ApiResponse<CardResponse[]>>(`v1/finance/cards/list.json?year=${req.year}&month=${req.month}`);
+    },
+    getFinanceCardStatements: (req: CardStatementsRequest): ApiResponsePromise<CardStatementListItemResponse[]> => {
+        return axios.get<ApiResponse<CardStatementListItemResponse[]>>(`v1/finance/cards/statements.json?accountId=${req.accountId || '0'}&fromYear=${req.fromYear}&fromMonth=${req.fromMonth}&toYear=${req.toYear}&toMonth=${req.toMonth}`);
     },
     saveFinanceCardSettings: (req: CardSettingsSaveRequest): ApiResponsePromise<CardSettingsResponse> => {
         return axios.post<ApiResponse<CardSettingsResponse>>('v1/finance/cards/settings/save.json', req);

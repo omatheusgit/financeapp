@@ -197,7 +197,8 @@
             "mostExpensiveWeekday": "Dia mais caro ({weekday})",
             "weekdaysWithoutSpending": "Dias sem gastos ({weekday})",
             "spentMoreOnFirstDay": "Em {first} você gastou {amount} a mais que em {second}.",
-            "spentLessOnFirstDay": "Em {first} você gastou {amount} a menos que em {second}."
+            "spentLessOnFirstDay": "Em {first} você gastou {amount} a menos que em {second}.",
+            "billDueOn": "vence em {date}"
         }
     },
     "dataExport": {
@@ -3186,5 +3187,11 @@
     "Period": "Período",
     "Pick dates from the last 13 months.": "Escolha datas dos últimos 13 meses.",
     "By category": "Por categoria",
-    "No spending on these days": "Nenhuma saída nesses dias"
+    "No spending on these days": "Nenhuma saída nesses dias",
+    "Bill open": "Fatura aberta",
+    "Last bill": "Última fatura",
+    "Bill paid": "Paga",
+    "Bill closed": "Fechada",
+    "Average bill": "Média das faturas",
+    "Set closing and due days to see bills": "Defina o fechamento e o vencimento para ver as faturas"
 }

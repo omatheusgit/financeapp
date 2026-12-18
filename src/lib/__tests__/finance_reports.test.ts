@@ -19,6 +19,7 @@ import {
     getMonthlyTotals,
     getWeekday,
     isValidDate,
+    summarizeCardBills,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
 
@@ -255,5 +256,33 @@ describe('category breakdown', () => {
 
         expect(rows.map(r => r.categoryId)).toEqual(['40', '10']);
         expect(rows.map(r => r.difference.toString())).toEqual(['-12000', '-7200']);
+    });
+});
+
+describe('summarizeCardBills', () => {
+    const st = (accountId: string, year: number, month: number, amount: number, status: 'open' | 'closed' | 'paid', overdue = false) =>
+        ({ accountId, year, month, amount, status, overdue });
+
+    test('groups by card, sorts by due month and compares the last two closed bills', () => {
+        const [ cardA, cardB ] = summarizeCardBills([
+            st('A', 2027, 1, 40132, 'open'),
+            st('A', 2026, 11, 120000, 'paid'),
+            st('A', 2026, 12, 150000, 'closed', true),
+            st('A', 2026, 10, 90001, 'paid'),
+            st('A', 2026, 9, 0, 'closed'),
+            st('A', 2027, 2, 0, 'open'),
+            st('B', 2026, 12, 0, 'open')
+        ]);
+
+        expect(cardA?.statements.map(s => s.month)).toEqual([10, 11, 12, 1, 2]);
+        expect(cardA?.open?.amount).toBe(40132);
+        expect(cardA?.lastClosed?.month).toBe(12);
+        expect(cardA?.averageClosed).toBe(120000);
+        expect(cardA?.lastClosedChangePercent).toBe(25);
+        expect(cardA?.overdueCount).toBe(1);
+
+        expect(cardB?.lastClosed).toBeNull();
+        expect(cardB?.averageClosed).toBeNull();
+        expect(cardB?.lastClosedChangePercent).toBeNull();
     });
 });

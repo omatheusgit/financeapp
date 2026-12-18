@@ -18,13 +18,16 @@ import { KnownDateTimeFormat } from '@/core/datetime.ts';
 import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 import { TimezoneTypeForStatistics } from '@/core/timezone.ts';
 import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
+import type { CardStatementListItemResponse } from '@/models/finance_bills.ts';
 
 import {
     getCurrentDateTime,
     getTodayLastUnixTime,
+    parseDateTimeFromUnixTime,
     parseDateTimeFromKnownDateTimeFormat
 } from '@/lib/datetime.ts';
 import {
+    type CardBillSummary,
     type CardUsage,
     type CategoryComparisonRow,
     type CategoryLookup,
@@ -43,6 +46,7 @@ import {
     getMonthlyTotals,
     getWeekday,
     isValidDate,
+    summarizeCardBills,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
@@ -65,8 +69,13 @@ export function getDateUnixTimeRange(date: string): { minTime: number, maxTime: 
     return { minTime, maxTime: minTime + 24 * 60 * 60 - 1 };
 }
 
+export const REPORTS_BILL_MONTHS_BACK = 5;
+export const REPORTS_BILL_MONTHS_AHEAD = 1;
+
 export interface CardReportItem {
     readonly account: Account;
+    /** Bills of this card, or null when closing and due days are not set. */
+    readonly bills: CardBillSummary<CardStatementListItemResponse> | null;
     readonly currency: string;
     readonly limit: BigDecimal;
     readonly usage: CardUsage;
@@ -78,7 +87,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         getAllWeekDays,
         formatAmountToLocalizedNumeralsWithCurrency,
         formatDateTimeToShortDate,
-        formatDateTimeToGregorianLikeLongYearMonth
+        formatDateTimeToGregorianLikeLongYearMonth,
+        formatDateTimeToGregorianLikeShortMonth
     } = useI18n();
 
     const settingsStore = useSettingsStore();
@@ -92,6 +102,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
     const loading = ref<boolean>(true);
     const dailyAmounts = ref<TransactionDailyAmountsResponseItem[]>([]);
+    const cardStatements = ref<CardStatementListItemResponse[]>([]);
     const weekday = ref<number>(getWeekday(today));
     const weekCount = ref<number>(13);
     const firstDate = ref<string>(today);
@@ -149,6 +160,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const monthlyTotals = computed<MonthTotals[]>(() => trimLeadingEmptyMonths(getMonthlyTotals(dailyTotals.value, today, REPORTS_CHART_MONTHS)));
 
     // A card with sub-accounts keeps its limit on the parent; its used amount is the sum of the visible sub-accounts.
+    const billsByAccount = computed(() => new Map(summarizeCardBills(cardStatements.value).map(summary => [ summary.accountId, summary ])));
+
     const cards = computed<CardReportItem[]>(() => {
         const result: CardReportItem[] = [];
 
@@ -184,7 +197,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 }
             }
 
-            result.push({ account, currency, limit, usage: getCardUsage(balance, limit) });
+            result.push({ account, bills: billsByAccount.value.get(account.id) ?? null, currency, limit, usage: getCardUsage(balance, limit) });
         }
 
         return result;
@@ -292,6 +305,27 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         return name ? `${name}, ${formatDate(date)}` : formatDate(date);
     }
 
+    function formatCentavos(value: number, currency?: string): string {
+        return formatAmount(parseBigDecimal(value), currency);
+    }
+
+    function formatUnixDate(unixTime: number): string {
+        return unixTime > 0 ? formatDateTimeToShortDate(parseDateTimeFromUnixTime(unixTime)) : '-';
+    }
+
+    function formatBillMonth(year: number, month: number): string {
+        const dateTime = parseDateTimeFromKnownDateTimeFormat(`${year}-${String(month).padStart(2, '0')}-01`, KnownDateTimeFormat.DefaultDate);
+        return dateTime ? formatDateTimeToGregorianLikeShortMonth(dateTime) : `${month}/${year}`;
+    }
+
+    function getBillStatusName(status: string, overdue: boolean): string {
+        if (overdue) {
+            return tt('Overdue');
+        }
+
+        return status === 'paid' ? tt('Bill paid') : status === 'open' ? tt('Bill open') : tt('Bill closed');
+    }
+
     function formatMonth(month: string): string {
         const dateTime = parseDateTimeFromKnownDateTimeFormat(month + '-01', KnownDateTimeFormat.DefaultDate);
         return dateTime ? formatDateTimeToGregorianLikeLongYearMonth(dateTime) : month;
@@ -303,6 +337,21 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         loading.value = true;
 
         const accountsPromise = accountsStore.loadAllAccounts({ force: false });
+        const firstBillMonth = addMonths(today.substring(0, 7), -REPORTS_BILL_MONTHS_BACK).split('-').map(part => parseInt(part, 10));
+        const lastBillMonth = addMonths(today.substring(0, 7), REPORTS_BILL_MONTHS_AHEAD).split('-').map(part => parseInt(part, 10));
+
+        // bills are optional: a failure here must not hide the other reports
+        const statementsPromise = services.getFinanceCardStatements({
+            fromYear: firstBillMonth[0] as number,
+            fromMonth: firstBillMonth[1] as number,
+            toYear: lastBillMonth[0] as number,
+            toMonth: lastBillMonth[1] as number
+        }).then(response => {
+            cardStatements.value = response.data && response.data.success && response.data.result ? response.data.result : [];
+        }).catch(error => {
+            logger.warn('failed to load card statements', error);
+            cardStatements.value = [];
+        });
 
         return services.getTransactionDailyAmounts({
             startTime: startRange ? startRange.minTime : 0,
@@ -320,7 +369,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
             dailyAmounts.value = data.result;
             loadCategoryComparison();
-            return accountsPromise;
+            return Promise.all([ accountsPromise, statementsPromise ]);
         }).then(() => undefined).catch(error => {
             logger.error('failed to load reports data', error);
 
@@ -375,6 +424,10 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         formatDate,
         formatDateWithWeekday,
         formatMonth,
+        formatUnixDate,
+        formatCentavos,
+        formatBillMonth,
+        getBillStatusName,
         loadData
     };
 }

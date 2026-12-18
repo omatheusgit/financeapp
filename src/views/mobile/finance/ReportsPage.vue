@@ -105,6 +105,14 @@
                     <ItemIcon :icon-type="getAccountIconType(card.account.iconType)" :icon-id="card.account.icon" :color="card.account.color" />
                 </template>
                 <template #footer>
+                    <div v-if="card.bills && card.bills.open">{{ tt('Bill open') }}: {{ formatCentavos(card.bills.open.amount, card.currency) }} · {{ tt('format.misc.billDueOn', { date: formatUnixDate(card.bills.open.dueUnixTime) }) }}</div>
+                    <div v-if="card.bills && card.bills.lastClosed">
+                        {{ tt('Last bill') }}: {{ formatCentavos(card.bills.lastClosed.amount, card.currency) }}
+                        <span :class="card.bills.lastClosed.overdue ? 'text-color-red' : card.bills.lastClosed.status === 'paid' ? 'text-color-green' : 'text-color-orange'">
+                            · {{ getBillStatusName(card.bills.lastClosed.status, card.bills.lastClosed.overdue) }}
+                        </span>
+                    </div>
+                    <div v-if="!card.bills">{{ tt('Set closing and due days to see bills') }}</div>
                     <f7-progressbar class="margin-top-half" :progress="Math.min(card.usage.usedPercent ?? 0, 100)"
                                     :style="{ '--f7-progressbar-progress-color': (card.usage.usedPercent ?? 0) >= 80 ? 'var(--f7-color-red)' : '' }" />
                 </template>
@@ -163,6 +171,9 @@ const {
     formatChange,
     formatDate,
     formatMonth,
+    formatUnixDate,
+    formatCentavos,
+    getBillStatusName,
     loadData
 } = useReportsPageBase(() => environmentsStore.framework7DarkMode || false);
 

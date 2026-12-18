@@ -17,6 +17,20 @@ export interface CardStatementResponse {
     readonly paymentTransactionId: string;
 }
 
+/** One item of cards/statements.json: a statement with the card it belongs to. */
+export interface CardStatementListItemResponse extends CardStatementResponse {
+    readonly accountId: string;
+    readonly currency: string;
+}
+
+export interface CardStatementsRequest {
+    readonly accountId?: string;
+    readonly fromYear: number;
+    readonly fromMonth: number;
+    readonly toYear: number;
+    readonly toMonth: number;
+}
+
 export interface CardResponse {
     readonly accountId: string;
     readonly name: string;
