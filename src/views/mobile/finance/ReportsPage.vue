@@ -1,0 +1,228 @@
+<template>
+    <f7-page ptr @ptr:refresh="reload">
+        <f7-navbar>
+            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-title :title="tt('Reports')"></f7-nav-title>
+        </f7-navbar>
+
+        <f7-block-title>{{ tt('Compare days') }}</f7-block-title>
+        <f7-block class="margin-vertical-half">
+            <div class="reports-weekday-picker">
+                <f7-button small round :fill="weekday === item.type" :outline="weekday !== item.type"
+                           :key="item.type" v-for="item in weekdayOptions"
+                           @click="weekday = item.type">{{ item.displayName.substring(0, 3) }}</f7-button>
+            </div>
+        </f7-block>
+
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="#" :title="tt('Period')" :after="weekCountName" @click="showWeekCountPopup = true">
+                <list-item-selection-popup value-type="item" key-field="type" value-field="type"
+                                           title-field="displayName" :title="tt('Period')"
+                                           :items="weekCountOptions"
+                                           v-model:show="showWeekCountPopup"
+                                           v-model="weekCount">
+                </list-item-selection-popup>
+            </f7-list-item>
+            <f7-list-item class="list-item-with-header-and-title"
+                          :header="tt('format.misc.averageSpendingOnWeekday', { weekday: weekdayName })"
+                          :title="formatAmount(weekdayComparison.averageExpense)" />
+            <f7-list-item class="list-item-with-header-and-title"
+                          :header="tt('format.misc.latestWeekdayVsAverage', { weekday: weekdayName })">
+                <template #title>
+                    <span :class="changeClass(weekdayComparison.latestVsAverageExpensePercent)">{{ formatChange(weekdayComparison.latestVsAverageExpensePercent) }}</span>
+                </template>
+            </f7-list-item>
+            <f7-list-item class="list-item-with-header-and-title"
+                          :header="tt('format.misc.weekdaysWithoutSpending', { weekday: weekdayName })"
+                          :title="`${weekdayComparison.daysWithoutExpense} / ${weekdayComparison.days.length}`" />
+        </f7-list>
+
+        <f7-block strong inset class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
+            <div class="reports-bar-row" :key="day.date" v-for="day in reversedWeekdayDays">
+                <span class="reports-bar-label">{{ formatDate(day.date) }}</span>
+                <div class="reports-bar-track">
+                    <div class="reports-bar" :style="{ width: barWidth(day.expense) + '%', backgroundColor: amountColors.expenseAmountColor }"></div>
+                </div>
+                <span class="reports-bar-value" :class="{ 'text-bold': day.date === weekdayComparison.highestExpenseDate }">{{ formatAmount(day.expense) }}</span>
+            </div>
+        </f7-block>
+
+        <f7-block-title>{{ tt('Day against day') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-input type="date" :label="tt('First day')" :min="minDate" :max="today"
+                           :value="firstDate" @input="firstDate = $event.target.value" />
+            <f7-list-item :title="tt('Outflows')" :after="firstDayTotals ? formatAmount(firstDayTotals.expense) : '-'" />
+            <f7-list-input type="date" :label="tt('Second day')" :min="minDate" :max="today"
+                           :value="secondDate" @input="secondDate = $event.target.value" />
+            <f7-list-item :title="tt('Outflows')" :after="secondDayTotals ? formatAmount(secondDayTotals.expense) : '-'" />
+        </f7-list>
+        <f7-block class="margin-vertical-half" v-if="dayAgainstDayText">{{ dayAgainstDayText }}</f7-block>
+
+        <f7-block-title>{{ tt('Month by month') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
+            <f7-list-item class="list-item-with-header-and-title" :key="month.month" v-for="month in reversedMonthlyTotals"
+                          :header="formatMonth(month.month)">
+                <template #title>
+                    <span :class="{ 'text-color-red': month.net.isNegative() }">{{ tt('Left over') }}: {{ formatAmount(month.net) }}</span>
+                </template>
+                <template #footer>
+                    <span :style="{ color: amountColors.incomeAmountColor }">{{ tt('Inflows') }} {{ formatAmount(month.income) }}</span>
+                    <span> · </span>
+                    <span :style="{ color: amountColors.expenseAmountColor }">{{ tt('Outflows') }} {{ formatAmount(month.expense) }}</span>
+                </template>
+                <template #after>
+                    <span :class="changeClass(month.expenseChangePercent)">{{ formatChange(month.expenseChangePercent) }}</span>
+                </template>
+            </f7-list-item>
+        </f7-list>
+
+        <f7-block-title>{{ tt('Cards') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item :title="tt('No credit cards yet')" v-if="!cards.length" />
+            <f7-list-item class="list-item-with-header-and-title" :key="card.account.id" v-for="card in cards"
+                          :title="card.account.name">
+                <template #media>
+                    <ItemIcon :icon-type="getAccountIconType(card.account.iconType)" :icon-id="card.account.icon" :color="card.account.color" />
+                </template>
+                <template #footer>
+                    <f7-progressbar class="margin-top-half" :progress="Math.min(card.usage.usedPercent ?? 0, 100)"
+                                    :style="{ '--f7-progressbar-progress-color': (card.usage.usedPercent ?? 0) >= 80 ? 'var(--f7-color-red)' : '' }" />
+                </template>
+                <template #after>
+                    <div class="text-align-right">
+                        <div>{{ formatAmount(card.usage.used, card.account.currency) }}</div>
+                        <small v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.account.currency) }}</small>
+                    </div>
+                </template>
+            </f7-list-item>
+        </f7-list>
+    </f7-page>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
+import { useReportsPageBase } from '@/views/base/finance/ReportsPageBase.ts';
+
+import { useEnvironmentsStore } from '@/stores/environment.ts';
+
+import type { BigDecimal } from '@/core/numeral.ts';
+
+import { getAccountIconType } from '@/lib/icon.ts';
+
+const { tt } = useI18n();
+const { showToast } = useI18nUIComponents();
+
+const environmentsStore = useEnvironmentsStore();
+
+const {
+    loading,
+    today,
+    minDate,
+    weekday,
+    weekCount,
+    weekCountOptions,
+    weekdayOptions,
+    weekdayName,
+    firstDate,
+    secondDate,
+    amountColors,
+    weekdayComparison,
+    firstDayTotals,
+    secondDayTotals,
+    dayAgainstDayText,
+    monthlyTotals,
+    cards,
+    formatAmount,
+    formatChange,
+    formatDate,
+    formatMonth,
+    loadData
+} = useReportsPageBase(() => environmentsStore.framework7DarkMode || false);
+
+const showWeekCountPopup = ref<boolean>(false);
+
+const weekCountName = computed<string>(() => weekCountOptions.value.find(item => item.type === weekCount.value)?.displayName ?? '');
+const reversedWeekdayDays = computed(() => [ ...weekdayComparison.value.days ].reverse());
+const reversedMonthlyTotals = computed(() => [ ...monthlyTotals.value ].reverse());
+
+const maxWeekdayExpense = computed<number>(() => {
+    let max = 0;
+
+    for (const day of weekdayComparison.value.days) {
+        max = Math.max(max, day.expense.toDoubleNumber());
+    }
+
+    return max;
+});
+
+function barWidth(expense: BigDecimal): number {
+    if (maxWeekdayExpense.value <= 0) {
+        return 0;
+    }
+
+    return Math.round(expense.toDoubleNumber() / maxWeekdayExpense.value * 100);
+}
+
+function changeClass(percent: number | null): string {
+    if (percent === null || percent === 0) {
+        return '';
+    }
+
+    // more spending is bad, less spending is good
+    return percent > 0 ? 'text-color-red' : 'text-color-green';
+}
+
+function reload(done?: () => void): void {
+    loadData().then(() => {
+        done?.();
+    }).catch(error => {
+        done?.();
+
+        if (!error.processed) {
+            showToast(error.message || error);
+        }
+    });
+}
+
+reload();
+</script>
+
+<style>
+.reports-weekday-picker {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.reports-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+}
+
+.reports-bar-value {
+    min-width: 88px;
+    text-align: right;
+}
+
+.reports-bar-label {
+    min-width: 72px;
+}
+
+.reports-bar-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background-color: rgba(127, 127, 127, 0.15);
+    overflow: hidden;
+}
+
+.reports-bar {
+    height: 100%;
+    border-radius: 4px;
+}
+</style>

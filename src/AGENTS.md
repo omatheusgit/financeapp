@@ -9,3 +9,4 @@ Vue 3 + TypeScript frontend from ezBookkeeping. Read the root `AGENTS.md` first.
 - New screens live next to upstream screens in `src/views/mobile` and `src/views/desktop`, in a `finance/` subfolder when possible.
 - Mobile first: every new screen works on an iPhone-sized viewport.
 - Run `npm run lint` and `npm test` before opening a PR.
+- Code imported from `src/views/base/` must live in `src/core`, `src/consts`, `src/models`, `src/stores` or directly in `src/lib/*.ts` (not a `src/lib` subfolder). `vite.config.ts` puts only those in the shared `common` chunk; anything else lands in a page chunk and the built app fails at start with "X is not a function".
