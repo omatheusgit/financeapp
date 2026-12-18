@@ -1,0 +1,11 @@
+# Runs financeapp-update.service once a day, at night, after the daily backup (21:30).
+[Unit]
+Description=financeapp daily update check
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
