@@ -1,0 +1,14 @@
+# Daily encrypted backup of financeapp, copied to Google Drive with rclone.
+# Install: see docs/runbooks/backup.md, section "Google Drive".
+# Assumes the repository at ~/github/financeapp; edit the two paths below if it lives elsewhere.
+[Unit]
+Description=financeapp backup (encrypted, copied to Google Drive)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/github/financeapp
+EnvironmentFile=%h/.config/financeapp/backup.env
+ExecStart=%h/github/financeapp/scripts/backup/daily.sh
+Nice=10

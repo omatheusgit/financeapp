@@ -94,6 +94,8 @@ BACKUP_AGE_IDENTITY=~/.config/financeapp/backup-key.txt scripts/backup/restore.s
 
 O WSL só roda enquanto a distribuição está aberta, e o notebook pode estar desligado na hora marcada. O timer do systemd com `Persistent=true` roda o backup perdido assim que o WSL volta; por isso é a opção recomendada.
 
+O job diário é `scripts/backup/daily.sh`: roda `backup.sh` (criptografado, obrigatório) e depois `offsite.sh`, que copia o arquivo para o Google Drive (seção seguinte). Se qualquer passo falhar, termina com código diferente de zero e o erro aparece no `journalctl`. Para backup só local, sem Drive, use `backup.sh` direto no lugar de `daily.sh`.
+
 ### systemd (recomendado)
 
 Confira se o systemd está ligado no WSL: `/etc/wsl.conf` deve ter
@@ -103,41 +105,24 @@ Confira se o systemd está ligado no WSL: `/etc/wsl.conf` deve ter
 systemd=true
 ```
 
-(depois rode `wsl --shutdown` no Windows e abra o Ubuntu de novo). Crie `~/.config/systemd/user/financeapp-backup.service`:
-
-```ini
-[Unit]
-Description=financeapp backup
-
-[Service]
-Type=oneshot
-WorkingDirectory=/home/cabelim/github/financeapp
-EnvironmentFile=/home/cabelim/.config/financeapp/backup.env
-ExecStart=/home/cabelim/github/financeapp/scripts/backup/backup.sh
-```
-
-e `~/.config/systemd/user/financeapp-backup.timer`:
-
-```ini
-[Unit]
-Description=financeapp backup diário
-
-[Timer]
-OnCalendar=*-*-* 21:30
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-Ative:
+(depois rode `wsl --shutdown` no Windows e abra o Ubuntu de novo). As unidades estão no repositório, em `deploy/systemd/`: `financeapp-backup.service` (roda `daily.sh` com as variáveis de `~/.config/financeapp/backup.env`) e `financeapp-backup.timer` (todo dia às 21:30, `Persistent=true`). Elas supõem o repositório em `~/github/financeapp`; se estiver em outro lugar, ajuste os dois caminhos do `.service` depois de copiar.
 
 ```sh
+mkdir -p ~/.config/systemd/user
+cp deploy/systemd/financeapp-backup.service deploy/systemd/financeapp-backup.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now financeapp-backup.timer
 sudo loginctl enable-linger "$USER"        # roda mesmo sem terminal aberto
 systemctl --user list-timers               # próximo horário
-journalctl --user -u financeapp-backup     # resultado das execuções
+```
+
+Rodar agora, sem esperar o horário, e ver o resultado:
+
+```sh
+systemctl --user start financeapp-backup.service
+systemctl --user status financeapp-backup.service      # "status=0/SUCCESS" = deu certo
+journalctl --user -u financeapp-backup -n 50           # log da última execução
+journalctl --user -u financeapp-backup --since today
 ```
 
 ### cron (alternativa)
@@ -148,24 +133,85 @@ crontab -e
 ```
 
 ```cron
-30 21 * * * cd /home/cabelim/github/financeapp && set -a && . ~/.config/financeapp/backup.env && set +a && scripts/backup/backup.sh >> ~/financeapp-backups/backup.log 2>&1
+30 21 * * * cd /home/cabelim/github/financeapp && set -a && . ~/.config/financeapp/backup.env && set +a && scripts/backup/daily.sh >> ~/financeapp-backups/backup.log 2>&1
 ```
 
 O cron não recupera execuções perdidas e no WSL não inicia sozinho sem systemd. Confira o `backup.log` de vez em quando.
 
-## Copiar para fora do notebook
+## Google Drive
 
-Um backup que só existe no notebook não protege contra perda, roubo ou disco queimado. Só copie arquivos `.age`.
+`scripts/backup/offsite.sh [arquivo]` copia um backup para o Google Drive com o [rclone](https://rclone.org/drive/). Sem argumento, usa o `.tar.gz.age` mais novo de `BACKUP_DIR`.
 
-- **OneDrive/Google Drive do Windows:** a pasta sincronizada aparece no WSL em `/mnt/c/Users/<usuário>/OneDrive`. Depois do backup:
+- Só envia arquivos criptografados: o nome precisa ser `financeapp-backup-<data>.tar.gz.age` e o conteúdo começar com o cabeçalho do age. Um `.tar.gz` sem criptografia é recusado (ele leva o `deploy/.env` e os dados em claro).
+- Depois do envio, compara o MD5 do arquivo no Drive com o local. Se for diferente, falha.
+- Mantém no Drive só os `BACKUP_OFFSITE_KEEP` (padrão 30) backups mais novos. Só apaga arquivos com o padrão de nome dos backups; qualquer outro arquivo da pasta fica intocado. O Drive manda os apagados para a lixeira, que se esvazia sozinha em 30 dias.
+- O token do rclone fica em `~/.config/rclone/rclone.conf`, no notebook. Nunca vai para o Git nem para o backup.
 
-  ```sh
-  rsync -a --include='*.age' --exclude='*' ~/financeapp-backups/ /mnt/c/Users/<usuário>/OneDrive/financeapp-backups/
-  ```
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `BACKUP_RCLONE_REMOTE` | `gdrive:` | Remote do rclone |
+| `BACKUP_RCLONE_FOLDER` | `financeapp-backups` | Pasta dentro do remote |
+| `BACKUP_OFFSITE_KEEP` | `30` | Quantas cópias manter no Drive (`0` desliga a rotação) |
 
-  Dá para pôr essa linha num segundo `ExecStartPost=` do serviço systemd.
-- **Pendrive ou HD externo:** a mesma linha com o caminho do disco (`/mnt/d/...`), uma vez por semana.
-- **rclone** para qualquer nuvem: `rclone copy ~/financeapp-backups remoto:financeapp-backups --include '*.age'`.
+### Configuração (uma vez, no Ubuntu do WSL)
+
+1. Instale o rclone. O pacote do apt costuma ser antigo; o script oficial instala a versão atual:
+
+   ```sh
+   sudo -v ; curl https://rclone.org/install.sh | sudo bash
+   rclone version
+   ```
+
+   (alternativa: `sudo apt install rclone`).
+
+2. Crie o remote `gdrive`, do tipo `drive`, com escopo `drive.file` (o rclone só enxerga os arquivos que ele mesmo criou, não o resto do seu Drive):
+
+   ```sh
+   rclone config create gdrive drive scope=drive.file
+   ```
+
+   O rclone imprime um link `http://127.0.0.1:53682/auth?...`. Abra esse link no navegador do Windows (o WSL2 repassa o `localhost`), entre com sua conta Google e autorize. A tela "Success!" encerra o passo.
+
+   Se o link não abrir (WSL sem repasse de `localhost`), use o fluxo sem navegador: rode `rclone config`, escolha `n` (novo remote), nome `gdrive`, tipo `drive`, deixe `client_id` e `client_secret` vazios, `scope` = `drive.file`, e responda `n` em "Use web browser to automatically authenticate?". O rclone mostra um comando `rclone authorize "drive" "..."`. Rode esse comando numa máquina com navegador (no Windows: baixe o `rclone.exe` em https://rclone.org/downloads/ e rode no PowerShell), autorize, e cole de volta no WSL o token que ele imprimir.
+
+3. Teste o acesso:
+
+   ```sh
+   rclone mkdir gdrive:financeapp-backups
+   rclone lsf gdrive:financeapp-backups
+   ```
+
+4. Crie a chave do age (seção "Criptografia com age") e ponha em `~/.config/financeapp/backup.env`:
+
+   ```sh
+   BACKUP_AGE_RECIPIENT=age1...sua-chave-publica...
+   ```
+
+5. Faça um envio manual e confira no Drive (pasta `financeapp-backups`):
+
+   ```sh
+   set -a && . ~/.config/financeapp/backup.env && set +a
+   scripts/backup/daily.sh
+   ```
+
+6. Ative o timer (seção "systemd" acima) e, no dia seguinte, confira com `journalctl --user -u financeapp-backup`.
+
+### Restaurar a partir do Drive
+
+```sh
+rclone lsf gdrive:financeapp-backups | sort | tail -5                     # backups mais novos
+mkdir -p ~/financeapp-restore
+rclone copy gdrive:financeapp-backups/financeapp-backup-AAAAMMDDTHHMMSSZ.tar.gz.age ~/financeapp-restore/
+BACKUP_AGE_IDENTITY=~/.config/financeapp/backup-key.txt \
+  scripts/backup/restore.sh --force ~/financeapp-restore/financeapp-backup-AAAAMMDDTHHMMSSZ.tar.gz.age
+```
+
+Num notebook novo: instale o rclone e crie o remote `gdrive` do mesmo jeito (passo 2, com o mesmo `client_id`, ou vazio se você usou o padrão), recupere a chave privada do age do gerenciador de senhas para `~/.config/financeapp/backup-key.txt` e siga os comandos acima.
+
+### Outras cópias
+
+- **Pendrive ou HD externo:** `rsync -a --include='*.age' --exclude='*' ~/financeapp-backups/ /mnt/d/financeapp-backups/`, uma vez por semana.
+- **Outra nuvem:** qualquer remote do rclone serve, com `BACKUP_RCLONE_REMOTE=outro:`.
 
 A chave privada do age nunca vai junto com os backups. Fica no gerenciador de senhas.
 
@@ -196,10 +242,11 @@ rm -rf /tmp/drill.env /tmp/drill-backups
 
 Nunca rode `down -v` sem `-p financeapp-drill`.
 
-O teste automático dos scripts (dados fictícios, sem Docker):
+Os testes automáticos dos scripts (dados fictícios, sem Docker nem Google Drive):
 
 ```sh
 scripts/backup/test_backup.sh
+scripts/backup/test_offsite.sh      # envio ao Drive, com um rclone falso
 ```
 
 ## Restauração de verdade
