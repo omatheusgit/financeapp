@@ -233,6 +233,22 @@ import type {
     InstallmentPlanCreateRequest,
     InstallmentGenerateResponse
 } from '@/models/finance_installment.ts';
+import type {
+    CardResponse,
+    YearMonthRequest,
+    CardSettingsSaveRequest,
+    CardSettingsResponse,
+    CardSettingsDeleteRequest,
+    CardStatementResponse,
+    CardStatementMarkPaidRequest,
+    CardStatementUnmarkPaidRequest,
+    RecurringBillResponse,
+    RecurringBillSaveRequest,
+    RecurringBillDeleteRequest,
+    RecurringBillOccurrenceResponse,
+    RecurringBillMarkPaidRequest,
+    RecurringBillUnmarkPaidRequest
+} from '@/models/finance_bills.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
@@ -875,6 +891,42 @@ export default {
     },
     generateDueInstallments: (): ApiResponsePromise<InstallmentGenerateResponse> => {
         return axios.post<ApiResponse<InstallmentGenerateResponse>>('v1/finance/installments/generate.json', {});
+    },
+    getFinanceCards: (req: YearMonthRequest): ApiResponsePromise<CardResponse[]> => {
+        return axios.get<ApiResponse<CardResponse[]>>(`v1/finance/cards/list.json?year=${req.year}&month=${req.month}`);
+    },
+    saveFinanceCardSettings: (req: CardSettingsSaveRequest): ApiResponsePromise<CardSettingsResponse> => {
+        return axios.post<ApiResponse<CardSettingsResponse>>('v1/finance/cards/settings/save.json', req);
+    },
+    deleteFinanceCardSettings: (req: CardSettingsDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/cards/settings/delete.json', req);
+    },
+    markFinanceCardStatementPaid: (req: CardStatementMarkPaidRequest): ApiResponsePromise<CardStatementResponse> => {
+        return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/mark_paid.json', req);
+    },
+    unmarkFinanceCardStatementPaid: (req: CardStatementUnmarkPaidRequest): ApiResponsePromise<CardStatementResponse> => {
+        return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/unmark_paid.json', req);
+    },
+    getAllRecurringBills: (): ApiResponsePromise<RecurringBillResponse[]> => {
+        return axios.get<ApiResponse<RecurringBillResponse[]>>('v1/finance/bills/list.json');
+    },
+    addRecurringBill: (req: RecurringBillSaveRequest): ApiResponsePromise<RecurringBillResponse> => {
+        return axios.post<ApiResponse<RecurringBillResponse>>('v1/finance/bills/add.json', req);
+    },
+    modifyRecurringBill: (req: RecurringBillSaveRequest): ApiResponsePromise<RecurringBillResponse> => {
+        return axios.post<ApiResponse<RecurringBillResponse>>('v1/finance/bills/modify.json', req);
+    },
+    deleteRecurringBill: (req: RecurringBillDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/bills/delete.json', req);
+    },
+    getRecurringBillOccurrences: (req: YearMonthRequest): ApiResponsePromise<RecurringBillOccurrenceResponse[]> => {
+        return axios.get<ApiResponse<RecurringBillOccurrenceResponse[]>>(`v1/finance/bills/occurrences.json?year=${req.year}&month=${req.month}`);
+    },
+    markRecurringBillPaid: (req: RecurringBillMarkPaidRequest): ApiResponsePromise<RecurringBillOccurrenceResponse> => {
+        return axios.post<ApiResponse<RecurringBillOccurrenceResponse>>('v1/finance/bills/occurrences/mark_paid.json', req);
+    },
+    unmarkRecurringBillPaid: (req: RecurringBillUnmarkPaidRequest): ApiResponsePromise<RecurringBillOccurrenceResponse> => {
+        return axios.post<ApiResponse<RecurringBillOccurrenceResponse>>('v1/finance/bills/occurrences/unmark_paid.json', req);
     },
     getAllTransactionTags: (): ApiResponsePromise<TransactionTagInfoResponse[]> => {
         return axios.get<ApiResponse<TransactionTagInfoResponse[]>>('v1/transaction/tags/list.json');
