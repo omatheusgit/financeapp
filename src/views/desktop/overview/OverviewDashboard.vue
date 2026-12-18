@@ -48,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 
 import OverviewWidget from './OverviewWidget.vue';
 
@@ -103,7 +103,12 @@ interface DraggingPreview {
 const props = defineProps<{
     layout: DesktopOverviewLayout;
     loading: boolean;
-    editing?: boolean
+    editing?: boolean;
+    // Shrink or grow the rows (between FIT_MIN_ROW_HEIGHT and FIT_MAX_ROW_HEIGHT) so the whole
+    // layout fits the window without scrolling. Only on wide screens and outside the editor.
+    fitViewport?: boolean;
+    // Pixels kept free under the dashboard, e.g. for a floating button.
+    fitViewportBottomOffset?: number;
 }>();
 
 const emit = defineEmits<{
@@ -119,20 +124,49 @@ const { tt } = useI18n();
 
 const ROW_HEIGHT: number = 60;
 const GAP: number = 16;
+const FIT_MIN_ROW_HEIGHT: number = 44;
+const FIT_MAX_ROW_HEIGHT: number = 76;
+const FIT_MIN_VIEWPORT_WIDTH: number = 960; // below this the widgets stack in one column
 
 const grid = ref<HTMLElement | null>(null);
 const pointerAction = ref<PointerActionState | null>(null);
 const draggingPreview = ref<DraggingPreview | null>(null);
 
 const rowCount = computed<number>(() => Math.max(1, ...props.layout.widgets.map(widget => widget.y + widget.h)));
+const fittedRowHeight = ref<number | null>(null);
+const rowHeight = computed<number>(() => (!props.editing && fittedRowHeight.value) || ROW_HEIGHT);
 const sortedWidgets = computed<DesktopOverviewWidgetLayout[]>(() => [...props.layout.widgets].sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id)));
 const draggingWidget = computed<DesktopOverviewWidgetLayout | null>(() => draggingPreview.value ? props.layout.widgets.find(widget => widget.id === draggingPreview.value?.id) || null : null);
 
 const gridStyle = computed<Record<string, string>>(() => ({
-    '--overview-dashboard-row-height': `${ROW_HEIGHT}px`,
+    '--overview-dashboard-row-height': `${rowHeight.value}px`,
     '--overview-dashboard-gap': `${GAP}px`,
-    minHeight: props.layout.widgets.length ? `${rowCount.value * ROW_HEIGHT + (rowCount.value - 1) * GAP}px` : '360px'
+    minHeight: props.layout.widgets.length ? `${rowCount.value * rowHeight.value + (rowCount.value - 1) * GAP}px` : '360px'
 }));
+
+function updateFittedRowHeight(): void {
+    if (!props.fitViewport || props.editing || !grid.value || window.innerWidth < FIT_MIN_VIEWPORT_WIDTH) {
+        fittedRowHeight.value = null;
+        return;
+    }
+
+    const top: number = grid.value.getBoundingClientRect().top + window.scrollY;
+    const available: number = window.innerHeight - top - (props.fitViewportBottomOffset ?? 0);
+    const rows: number = rowCount.value;
+    const height: number = Math.floor((available - (rows - 1) * GAP) / rows);
+
+    fittedRowHeight.value = Math.min(FIT_MAX_ROW_HEIGHT, Math.max(FIT_MIN_ROW_HEIGHT, height));
+
+    // Paddings of the page around the dashboard are not known here: if the page still
+    // scrolls after the first pass, take the overflow out of the rows once.
+    nextTick(() => {
+        const overflow: number = document.documentElement.scrollHeight - window.innerHeight;
+
+        if (overflow > 0 && fittedRowHeight.value) {
+            fittedRowHeight.value = Math.max(FIT_MIN_ROW_HEIGHT, fittedRowHeight.value - Math.ceil(overflow / rows));
+        }
+    });
+}
 
 function isFixedHeightWidget(widget: DesktopOverviewWidgetLayout): boolean {
     return widget.type === OverviewWidgetType.IncomeExpenseTrend ||
@@ -152,7 +186,7 @@ function getWidgetStyle(widget: DesktopOverviewWidgetLayout): Record<string, str
     const style: Record<string, string> = getGridPositionStyle(widget);
     const preview: DraggingPreview | null = draggingPreview.value;
 
-    style['--overview-dashboard-item-height'] = `${widget.h * ROW_HEIGHT + (widget.h - 1) * GAP}px`;
+    style['--overview-dashboard-item-height'] = `${widget.h * rowHeight.value + (widget.h - 1) * GAP}px`;
 
     if (preview?.id === widget.id) {
         style['position'] = 'fixed';
@@ -278,7 +312,17 @@ function refresh(force: boolean): void {
     emit('refresh', force);
 }
 
+watch(() => [props.fitViewport, props.editing, rowCount.value], () => {
+    nextTick(updateFittedRowHeight);
+});
+
+onMounted(() => {
+    window.addEventListener('resize', updateFittedRowHeight);
+    nextTick(updateFittedRowHeight);
+});
+
 onBeforeUnmount(() => {
+    window.removeEventListener('resize', updateFittedRowHeight);
     window.removeEventListener('pointermove', handlePointerMove);
     window.removeEventListener('pointerup', finishPointerAction);
     window.removeEventListener('pointercancel', finishPointerAction);

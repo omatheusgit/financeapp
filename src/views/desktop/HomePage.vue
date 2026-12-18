@@ -1,7 +1,8 @@
 <template>
     <main-page-layout no-navbar>
         <template #content>
-            <overview-dashboard class="home-dashboard-with-fab" :layout="layout" :loading="loadingOverview" @refresh="reload" />
+            <overview-dashboard class="home-dashboard-with-fab" :layout="layout" :loading="loadingOverview"
+                                fit-viewport :fit-viewport-bottom-offset="FAB_SPACE" @refresh="reload" />
             <v-btn class="add-expense-fab" color="primary" size="x-large" rounded="pill" elevation="6"
                    :prepend-icon="mdiPlus" :aria-label="tt('Add Expense')"
                    @click="addExpense">
@@ -25,6 +26,7 @@ import { useSettingsStore } from '@/stores/setting.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
+import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
@@ -51,12 +53,16 @@ import { mdiPlus } from '@mdi/js';
 
 type EditDialogType = InstanceType<typeof EditDialog>;
 
+// Room kept under the dashboard for the floating "Add Expense" button (see .home-dashboard-with-fab).
+const FAB_SPACE: number = 88;
+
 const { tt } = useI18n();
 
 const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
+const financeLimitStatusStore = useFinanceLimitStatusStore();
 const desktopPageStore = useDesktopPageStore();
 
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
@@ -130,6 +136,10 @@ function reload(force: boolean): void {
         promises.push(overviewStore.loadCurrentMonthTransactions({
             force: force
         }));
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
+        promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

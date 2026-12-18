@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { getCurrentLimitYearMonth, getLimitLevelColor, getLimitProgressValue, shiftLimitYearMonth } from '@/lib/finance/limits.ts';
+import { getCurrentLimitYearMonth, getLimitLevelColor, getLimitProgressValue, shiftLimitYearMonth, sortLimitItemsByUrgency } from '@/lib/finance/limits.ts';
+import type { CategoryLimitLevel, CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 describe('shiftLimitYearMonth', () => {
     test.each([
@@ -40,5 +41,22 @@ describe('getLimitProgressValue', () => {
         [Number.NaN, 0]
     ])('%f shows as %f', (percent, want) => {
         expect(getLimitProgressValue(percent)).toBe(want);
+    });
+});
+
+describe('sortLimitItemsByUrgency', () => {
+    function item(limitId: string, level: CategoryLimitLevel, percent: number): CategoryLimitStatusItem {
+        return { limitId, categoryId: limitId, parentCategoryId: '0', validFromYear: 2026, validFromMonth: 12, limit: 10000, spent: percent * 100, remaining: 10000 - percent * 100, percent, level };
+    }
+
+    test('puts over first, then warning, then ok, highest percent first', () => {
+        const items = [item('a', 'ok', 10), item('b', 'over', 120), item('c', 'warning', 85), item('d', 'ok', 60), item('e', 'over', 150)];
+        expect(sortLimitItemsByUrgency(items).map(i => i.limitId)).toEqual(['e', 'b', 'c', 'd', 'a']);
+    });
+
+    test('does not change the input array', () => {
+        const items = [item('a', 'ok', 10), item('b', 'over', 120)];
+        sortLimitItemsByUrgency(items);
+        expect(items.map(i => i.limitId)).toEqual(['a', 'b']);
     });
 });

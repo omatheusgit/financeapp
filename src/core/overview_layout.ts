@@ -14,7 +14,8 @@ export enum OverviewWidgetType {
     RecentTransactions = 'recent-transactions',
     TransactionCalendar = 'transaction-calendar',
     TransactionCalendarHeatmap = 'transaction-calendar-heatmap',
-    AddTransactionButton = 'add-transaction-button'
+    AddTransactionButton = 'add-transaction-button',
+    CategoryLimits = 'category-limits'
 }
 
 export enum OverviewWidgetDataRequirement {
@@ -28,7 +29,8 @@ export enum OverviewWidgetDataRequirement {
     AssetTrends = 'assetTrends',
     RecentTransactions = 'recentTransactions',
     CurrentMonthTransactions = 'currentMonthTransactions',
-    DailyTransactionAmounts = 'dailyTransactionAmounts'
+    DailyTransactionAmounts = 'dailyTransactionAmounts',
+    CategoryLimitStatus = 'categoryLimitStatus'
 }
 
 export type OverviewWidgetSettingValue = string | number | boolean | (string | number)[];

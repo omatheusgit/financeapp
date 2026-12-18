@@ -68,6 +68,11 @@
                                    :light-background-color="widget.settings['lightBackgroundColor'] as ColorValue"
                                    :dark-background-color="widget.settings['darkBackgroundColor'] as ColorValue"
                                    v-else-if="widget.type === OverviewWidgetType.AddTransactionButton" />
+
+    <category-limits-widget :loading="loading" :title="widgetTitle"
+                            :show-title="widget.settings['showTitle'] as boolean"
+                            :item-count="widget.settings['itemCount'] as number"
+                            v-else-if="widget.type === OverviewWidgetType.CategoryLimits" />
 </template>
 
 <script setup lang="ts">
@@ -83,6 +88,7 @@ import PeriodNetIncomeAndSavingsRateWidget from './widgets/PeriodNetIncomeAndSav
 import ExpenseCategoryRankingWidget from './widgets/ExpenseCategoryRankingWidget.vue';
 import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
+import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
 import AddTransactionButtonWidget from './widgets/AddTransactionButtonWidget.vue';
 
 import type { ColorValue } from '@/core/color.ts';

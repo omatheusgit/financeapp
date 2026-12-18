@@ -1,6 +1,6 @@
 @forward 'vuetify/settings' with (
     /* Global */
-    $border-radius-root: 6px,
+    $border-radius-root: 8px,
     $grid-gutter: 16px,
     $typography: (
         'title-medium': (
@@ -30,6 +30,7 @@
     $expansion-panel-disabled-overlay: 0,
 
     /* Card */
+    $card-border-radius: 16px,
     $card-title-font-size: 1.125rem,
     $card-subtitle-opacity: 1,
     $card-text-font-size: 0.8125rem,
