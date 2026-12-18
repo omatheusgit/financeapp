@@ -186,9 +186,9 @@
                                                    :color="(card.usage.usedPercent ?? 0) >= 80 ? 'error' : 'primary'"
                                                    :model-value="Math.min(card.usage.usedPercent ?? 0, 100)" />
                                 <div class="d-flex text-body-small mt-1">
-                                    <span>{{ tt('Used') }}: <b>{{ formatAmount(card.usage.used, card.account.currency) }}</b></span>
+                                    <span>{{ tt('Used') }}: <b>{{ formatAmount(card.usage.used, card.currency) }}</b></span>
                                     <v-spacer />
-                                    <span v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.account.currency) }}</span>
+                                    <span v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.currency) }}</span>
                                 </div>
                             </div>
                         </v-col>

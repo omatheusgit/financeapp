@@ -110,8 +110,8 @@
                 </template>
                 <template #after>
                     <div class="text-align-right">
-                        <div>{{ formatAmount(card.usage.used, card.account.currency) }}</div>
-                        <small v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.account.currency) }}</small>
+                        <div>{{ formatAmount(card.usage.used, card.currency) }}</div>
+                        <small v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.currency) }}</small>
                     </div>
                 </template>
             </f7-list-item>

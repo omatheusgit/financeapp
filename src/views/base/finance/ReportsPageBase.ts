@@ -15,6 +15,7 @@ import { CategoryType } from '@/core/category.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { Account } from '@/models/account.ts';
 import { KnownDateTimeFormat } from '@/core/datetime.ts';
+import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 import { TimezoneTypeForStatistics } from '@/core/timezone.ts';
 import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
 
@@ -66,6 +67,7 @@ export function getDateUnixTimeRange(date: string): { minTime: number, maxTime: 
 
 export interface CardReportItem {
     readonly account: Account;
+    readonly currency: string;
     readonly limit: BigDecimal;
     readonly usage: CardUsage;
 }
@@ -157,19 +159,23 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
             const limit = parseBigDecimal(account.creditCardLimit || '0');
             let balance = parseBigDecimal(account.balance || '0');
+            let currency = account.currency;
 
             if (account.type === AccountType.MultiSubAccounts.type) {
+                const visibleSubAccounts = (account.subAccounts ?? []).filter(subAccount => !subAccount.hidden);
                 balance = BIG_DECIMAL_ZERO;
 
-                for (const subAccount of account.subAccounts ?? []) {
-                    if (subAccount.hidden) {
-                        continue;
-                    }
+                // a parent without its own currency follows its sub-accounts, like the accounts store does
+                if (!currency || currency === ACCOUNT_CURRENCY_NOT_SET_VALUE) {
+                    const currencies = new Set(visibleSubAccounts.map(subAccount => subAccount.currency));
+                    currency = currencies.size === 1 ? [ ...currencies ][0] as string : defaultCurrency.value;
+                }
 
+                for (const subAccount of visibleSubAccounts) {
                     let subBalance: BigDecimal | null = parseBigDecimal(subAccount.balance || '0');
 
-                    if (subAccount.currency !== account.currency) {
-                        subBalance = exchangeRatesStore.getExchangedAmount(subBalance, subAccount.currency, account.currency);
+                    if (subAccount.currency !== currency) {
+                        subBalance = exchangeRatesStore.getExchangedAmount(subBalance, subAccount.currency, currency);
                     }
 
                     if (subBalance) {
@@ -178,7 +184,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 }
             }
 
-            result.push({ account, limit, usage: getCardUsage(balance, limit) });
+            result.push({ account, currency, limit, usage: getCardUsage(balance, limit) });
         }
 
         return result;
@@ -230,6 +236,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
         if (!first || !second) {
             categoryRows.value = [];
+            categoryRowsLoading.value = false;
             return Promise.resolve();
         }
 
@@ -252,7 +259,10 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             );
         }).catch(error => {
             logger.error('failed to load category comparison', error);
-            categoryRows.value = [];
+
+            if (requestId === categoryRequestId) {
+                categoryRows.value = [];
+            }
         }).finally(() => {
             if (requestId === categoryRequestId) {
                 categoryRowsLoading.value = false;
