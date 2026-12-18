@@ -19,6 +19,7 @@ import StatisticsTransactionPage from '@/views/desktop/statistics/TransactionPag
 import InsightsExplorerPage from '@/views/desktop/insights/ExplorerPage.vue';
 
 import AccountListPage from '@/views/desktop/accounts/ListPage.vue';
+import InstallmentsPage from '@/views/desktop/finance/InstallmentsPage.vue';
 
 import TransactionCategoryListPage from '@/views/desktop/categories/ListPage.vue';
 
@@ -163,6 +164,11 @@ const router = createRouter({
         {
             path: '/account/list',
             component: AccountListPage,
+            beforeEnter: checkLogin
+        },
+        {
+            path: '/finance/installments',
+            component: InstallmentsPage,
             beforeEnter: checkLogin
         },
         {

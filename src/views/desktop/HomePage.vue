@@ -1,15 +1,25 @@
 <template>
     <main-page-layout no-navbar>
         <template #content>
-            <overview-dashboard :layout="layout" :loading="loadingOverview" @refresh="reload" />
+            <overview-dashboard class="home-dashboard-with-fab" :layout="layout" :loading="loadingOverview" @refresh="reload" />
+            <v-btn class="add-expense-fab" color="primary" size="x-large" rounded="pill" elevation="6"
+                   :prepend-icon="mdiPlus" :aria-label="tt('Add Expense')"
+                   @click="addExpense">
+                {{ tt('Add Expense') }}
+            </v-btn>
         </template>
     </main-page-layout>
+
+    <edit-dialog ref="editDialog" :type="TransactionEditPageType.Transaction" />
 </template>
 
 <script setup lang="ts">
 import OverviewDashboard from './overview/OverviewDashboard.vue';
+import EditDialog from './transactions/list/dialogs/EditDialog.vue';
 
-import { ref, computed } from 'vue';
+import { ref, computed, useTemplateRef } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useAccountsStore } from '@/stores/account.ts';
@@ -18,6 +28,8 @@ import { useOverviewStore } from '@/stores/overview.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
+import { TransactionType } from '@/core/transaction.ts';
+import { TransactionEditPageType } from '@/views/base/transactions/TransactionEditPageBase.ts';
 import { type DesktopOverviewLayout, OverviewWidgetDataRequirement } from '@/core/overview_layout.ts';
 import { DESKTOP_OVERVIEW_WIDGET_DEFINITIONS, DEFAULT_DESKTOP_OVERVIEW_LAYOUT } from '@/consts/overview_layout.ts';
 
@@ -35,11 +47,19 @@ import {
 } from '@/lib/overview_layout.ts';
 import logger from '@/lib/logger.ts';
 
+import { mdiPlus } from '@mdi/js';
+
+type EditDialogType = InstanceType<typeof EditDialog>;
+
+const { tt } = useI18n();
+
 const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const desktopPageStore = useDesktopPageStore();
+
+const editDialog = useTemplateRef<EditDialogType>('editDialog');
 
 const loadingOverview = ref<boolean>(true);
 
@@ -134,6 +154,22 @@ function reload(force: boolean): void {
     });
 }
 
+function addExpense(): void {
+    editDialog.value?.open({
+        type: TransactionType.Expense
+    }).then(result => {
+        if (result && result.message) {
+            desktopPageStore.addToast(result.message);
+        }
+
+        reload(false);
+    }).catch(error => {
+        if (error) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
+}
+
 clearShareImageCache();
 
 if (isUserLogined() && isUserUnlocked()) {
@@ -154,5 +190,19 @@ if (isUserLogined() && isUserUnlocked()) {
     inline-size: 5rem;
     inset-block-end: 0.5rem;
     inset-inline-end: 1rem;
+}
+
+.home-dashboard-with-fab {
+    padding-bottom: 88px;
+}
+
+.add-expense-fab.v-btn {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1004;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
 }
 </style>
