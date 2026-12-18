@@ -129,10 +129,12 @@ restore_compose() {
   if [ "$db_kind" = postgres ]; then
     [ -n "$(compose ps --status running -q "$BACKUP_DB_SERVICE" 2>/dev/null)" ] \
       || fail "service $BACKUP_DB_SERVICE is not running; start it with: docker compose ... up -d $BACKUP_DB_SERVICE"
-    log "restoring PostgreSQL database"
+    log "restoring PostgreSQL database (public schema is recreated, so tables created after the backup are removed)"
+    # One psql transaction: drop and recreate the public schema, then replay the dump as SQL.
+    # Any error rolls everything back, so a failed restore leaves the current database as it was.
     # shellcheck disable=SC2016  # expanded inside the container
     compose exec -T "$BACKUP_DB_SERVICE" sh -c \
-      'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --single-transaction' \
+      'set -eo pipefail; { printf "%s\n" "DROP SCHEMA public CASCADE;" "CREATE SCHEMA public;"; pg_restore --no-owner -f -; } | psql -X -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
       < "$src/db/postgres.dump" || fail "pg_restore failed"
   else
     log "archive has no database; keeping the current one"

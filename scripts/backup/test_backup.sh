@@ -180,7 +180,7 @@ case "$sub" in
     case "$*" in
       *pg_dump*) cat "$s/db.dump" ;;
       "pg_restore --list") cat > /dev/null; echo "; archive"; echo "1; 2 TABLE public account" ;;
-      *pg_restore*--clean*) cat > "$s/db.dump" ;;
+      *"DROP SCHEMA public CASCADE"*"pg_restore --no-owner -f -"*"psql"*"ON_ERROR_STOP=1"*"--single-transaction"*) cat > "$s/db.dump" ;;
       *) exit 1 ;;
     esac ;;
   run)

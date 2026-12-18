@@ -176,23 +176,25 @@ Um backup só vale depois de uma restauração de teste (`deploy/AGENTS.md`). O 
 ```sh
 cd /home/cabelim/github/financeapp
 cp deploy/.env /tmp/drill.env
-sed -i 's/^FINANCEAPP_PORT=.*//' /tmp/drill.env && echo 'FINANCEAPP_PORT=18080' >> /tmp/drill.env
+sed -i -e 's/^FINANCEAPP_PORT=.*//' -e 's/^COMPOSE_PROJECT_NAME=.*//' /tmp/drill.env
+printf 'FINANCEAPP_PORT=18080\nCOMPOSE_PROJECT_NAME=financeapp-drill\n' >> /tmp/drill.env
 export COMPOSE_PROJECT_NAME=financeapp-drill
-docker compose -f deploy/compose.yaml --env-file /tmp/drill.env up -d db
+docker compose -p financeapp-drill -f deploy/compose.yaml --env-file /tmp/drill.env up -d --wait db
 BACKUP_ENV_FILE=/tmp/drill.env BACKUP_DIR=/tmp/drill-backups \
   scripts/backup/restore.sh "$(ls -1 ~/financeapp-backups/financeapp-backup-*.tar.gz* | tail -1)"
-docker compose -f deploy/compose.yaml --env-file /tmp/drill.env up -d
+docker compose -p financeapp-drill -f deploy/compose.yaml --env-file /tmp/drill.env up -d
 ```
 
-Abra http://localhost:18080, entre com seu usuário e confira saldos de contas, a última transação lançada e uma foto. Se der certo, anote a data no fim deste arquivo. Para limpar (só a cópia do exercício):
+Abra http://localhost:18080, entre com seu usuário e confira saldos de contas, a última transação lançada e uma foto. Se der certo, anote a data no fim deste arquivo. Para limpar (só a cópia do exercício), primeiro confira com `docker compose ls` que existe o projeto `financeapp-drill`. O comando abaixo sempre passa `-p financeapp-drill`, então nunca apaga os volumes do `financeapp`, mesmo num terminal novo:
 
 ```sh
-docker compose -f deploy/compose.yaml --env-file /tmp/drill.env down -v   # -v apaga só os volumes financeapp-drill_*
+docker compose ls
+docker compose -p financeapp-drill -f deploy/compose.yaml --env-file /tmp/drill.env down -v   # apaga só os volumes financeapp-drill_*
 unset COMPOSE_PROJECT_NAME
 rm -rf /tmp/drill.env /tmp/drill-backups
 ```
 
-Confira com `docker compose ls` que o projeto apagado é `financeapp-drill`, nunca `financeapp`.
+Nunca rode `down -v` sem `-p financeapp-drill`.
 
 O teste automático dos scripts (dados fictícios, sem Docker):
 
