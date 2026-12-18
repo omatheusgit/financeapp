@@ -6,12 +6,16 @@ import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
 import type { TypeAndDisplayName } from '@/core/base.ts';
-import { AccountCategory } from '@/core/account.ts';
+import { AccountCategory, AccountType } from '@/core/account.ts';
+import { CategoryType } from '@/core/category.ts';
+import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { Account } from '@/models/account.ts';
 import { KnownDateTimeFormat } from '@/core/datetime.ts';
+import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 import { TimezoneTypeForStatistics } from '@/core/timezone.ts';
 import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
 
@@ -22,12 +26,17 @@ import {
 } from '@/lib/datetime.ts';
 import {
     type CardUsage,
+    type CategoryComparisonRow,
+    type CategoryLookup,
+    type CategoryStatisticItem,
     type DatedTotals,
     type MonthTotals,
     type WeekdayComparison,
     addDays,
     addMonths,
+    compareCategories,
     compareWeekdays,
+    getExpenseByPrimaryCategory,
     getCardUsage,
     getDailyTotals,
     getDayTotals,
@@ -36,7 +45,7 @@ import {
     isValidDate,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
-import { parseBigDecimal } from '@/lib/numeral.ts';
+import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import services from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
@@ -58,6 +67,7 @@ export function getDateUnixTimeRange(date: string): { minTime: number, maxTime: 
 
 export interface CardReportItem {
     readonly account: Account;
+    readonly currency: string;
     readonly limit: BigDecimal;
     readonly usage: CardUsage;
 }
@@ -75,6 +85,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const userStore = useUserStore();
     const exchangeRatesStore = useExchangeRatesStore();
     const accountsStore = useAccountsStore();
+    const transactionCategoriesStore = useTransactionCategoriesStore();
 
     const today = getCurrentDateTime().getGregorianCalendarYearDashMonthDashDay() as string;
     const minDate = addMonths(today.substring(0, 7), -(REPORTS_HISTORY_MONTHS - 1)) + '-01';
@@ -106,8 +117,11 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
     const weekdayComparison = computed<WeekdayComparison>(() => compareWeekdays(dailyTotals.value, today, weekday.value, weekCount.value));
 
-    const firstDayTotals = computed<DatedTotals | null>(() => isValidDate(firstDate.value) ? getDayTotals(dailyTotals.value, firstDate.value) : null);
-    const secondDayTotals = computed<DatedTotals | null>(() => isValidDate(secondDate.value) ? getDayTotals(dailyTotals.value, secondDate.value) : null);
+    // only dates inside the loaded history have real totals; a typed date outside it shows no data instead of zero
+    const isLoadedDate = (date: string): boolean => isValidDate(date) && date >= minDate && date <= today;
+    const firstDayTotals = computed<DatedTotals | null>(() => isLoadedDate(firstDate.value) ? getDayTotals(dailyTotals.value, firstDate.value) : null);
+    const secondDayTotals = computed<DatedTotals | null>(() => isLoadedDate(secondDate.value) ? getDayTotals(dailyTotals.value, secondDate.value) : null);
+    const hasDateOutsideHistory = computed<boolean>(() => !isLoadedDate(firstDate.value) || !isLoadedDate(secondDate.value));
 
     const dayAgainstDayText = computed<string>(() => {
         const first = firstDayTotals.value;
@@ -134,12 +148,127 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
     const monthlyTotals = computed<MonthTotals[]>(() => trimLeadingEmptyMonths(getMonthlyTotals(dailyTotals.value, today, REPORTS_CHART_MONTHS)));
 
-    const cards = computed<CardReportItem[]>(() => accountsStore.allPlainAccounts
-        .filter(account => account.category === AccountCategory.CreditCard.type && !account.hidden)
-        .map(account => {
+    // A card with sub-accounts keeps its limit on the parent; its used amount is the sum of the visible sub-accounts.
+    const cards = computed<CardReportItem[]>(() => {
+        const result: CardReportItem[] = [];
+
+        for (const account of accountsStore.allAccounts) {
+            if (account.category !== AccountCategory.CreditCard.type || account.hidden) {
+                continue;
+            }
+
             const limit = parseBigDecimal(account.creditCardLimit || '0');
-            return { account, limit, usage: getCardUsage(parseBigDecimal(account.balance || '0'), limit) };
-        }));
+            let balance = parseBigDecimal(account.balance || '0');
+            let currency = account.currency;
+
+            if (account.type === AccountType.MultiSubAccounts.type) {
+                const visibleSubAccounts = (account.subAccounts ?? []).filter(subAccount => !subAccount.hidden);
+                balance = BIG_DECIMAL_ZERO;
+
+                // a parent without its own currency follows its sub-accounts, like the accounts store does
+                if (!currency || currency === ACCOUNT_CURRENCY_NOT_SET_VALUE) {
+                    const currencies = new Set(visibleSubAccounts.map(subAccount => subAccount.currency));
+                    currency = currencies.size === 1 ? [ ...currencies ][0] as string : defaultCurrency.value;
+                }
+
+                for (const subAccount of visibleSubAccounts) {
+                    let subBalance: BigDecimal | null = parseBigDecimal(subAccount.balance || '0');
+
+                    if (subAccount.currency !== currency) {
+                        subBalance = exchangeRatesStore.getExchangedAmount(subBalance, subAccount.currency, currency);
+                    }
+
+                    if (subBalance) {
+                        balance = balance.add(subBalance.truncate());
+                    }
+                }
+            }
+
+            result.push({ account, currency, limit, usage: getCardUsage(balance, limit) });
+        }
+
+        return result;
+    });
+
+    const categoryRows = ref<CategoryComparisonRow[]>([]);
+    const categoryRowsLoading = ref<boolean>(false);
+    let categoryRequestId = 0;
+
+    const categoryLookup: CategoryLookup = {
+        getPrimaryExpenseCategoryId: (categoryId: string): string | null => {
+            const category = transactionCategoriesStore.allTransactionCategoriesMap[categoryId];
+
+            if (!category || category.type !== CategoryType.Expense) {
+                return null;
+            }
+
+            return category.parentId && category.parentId !== '0' ? category.parentId : category.id;
+        },
+        getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null
+    };
+
+    function getCategory(categoryId: string): TransactionCategory | undefined {
+        return transactionCategoriesStore.allTransactionCategoriesMap[categoryId];
+    }
+
+    function loadDayCategoryItems(date: string): Promise<CategoryStatisticItem[]> {
+        const range = getDateUnixTimeRange(date);
+
+        if (!range) {
+            return Promise.resolve([]);
+        }
+
+        return services.getTransactionStatistics({
+            startTime: range.minTime,
+            endTime: range.maxTime,
+            tagFilter: '',
+            keyword: '',
+            matchMode: 0,
+            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+        }).then(response => response.data && response.data.success && response.data.result ? response.data.result.items : []);
+    }
+
+    /** Spending per top-level category on the two chosen days. Older responses are dropped if the dates changed meanwhile. */
+    function loadCategoryComparison(): Promise<void> {
+        const first = firstDayTotals.value;
+        const second = secondDayTotals.value;
+        const requestId = ++categoryRequestId;
+
+        if (!first || !second) {
+            categoryRows.value = [];
+            categoryRowsLoading.value = false;
+            return Promise.resolve();
+        }
+
+        categoryRowsLoading.value = true;
+
+        return Promise.all([
+            transactionCategoriesStore.loadAllCategories({ force: false }),
+            accountsStore.loadAllAccounts({ force: false }),
+            loadDayCategoryItems(first.date),
+            loadDayCategoryItems(second.date)
+        ]).then(([ , , firstItems, secondItems ]) => {
+            if (requestId !== categoryRequestId) {
+                return;
+            }
+
+            const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
+            categoryRows.value = compareCategories(
+                getExpenseByPrimaryCategory(firstItems, categoryLookup, defaultCurrency.value, convert),
+                getExpenseByPrimaryCategory(secondItems, categoryLookup, defaultCurrency.value, convert)
+            );
+        }).catch(error => {
+            logger.error('failed to load category comparison', error);
+
+            if (requestId === categoryRequestId) {
+                categoryRows.value = [];
+            }
+        }).finally(() => {
+            if (requestId === categoryRequestId) {
+                categoryRowsLoading.value = false;
+            }
+        });
+    }
 
     function formatAmount(value: BigDecimal, currency?: string): string {
         return formatAmountToLocalizedNumeralsWithCurrency(value, currency || defaultCurrency.value);
@@ -190,6 +319,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             }
 
             dailyAmounts.value = data.result;
+            loadCategoryComparison();
             return accountsPromise;
         }).then(() => undefined).catch(error => {
             logger.error('failed to load reports data', error);
@@ -203,6 +333,10 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             loading.value = false;
         });
     }
+
+    watch([ firstDate, secondDate ], () => {
+        loadCategoryComparison();
+    });
 
     // keep "day against day" on the same weekday as the selected one when the user switches weekdays
     watch(weekday, value => {
@@ -228,10 +362,14 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         weekdayComparison,
         firstDayTotals,
         secondDayTotals,
+        hasDateOutsideHistory,
         dayAgainstDayText,
         monthlyTotals,
         cards,
+        categoryRows,
+        categoryRowsLoading,
         // functions
+        getCategory,
         formatAmount,
         formatChange,
         formatDate,
