@@ -195,8 +195,18 @@ GEMINI.md
 !testdata/**
 !public/**/*.pdf
 
-# Backups and database dumps
+# Backups and database dumps (scripts/backup writes them outside the repository)
 *.dump
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.tar.gz
+*.tgz
+financeapp-backup-*
+financeapp-prerestore-*
 *.sql.gz
 *.age
 *.gpg

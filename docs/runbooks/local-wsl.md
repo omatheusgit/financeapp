@@ -41,4 +41,5 @@ Deleting the named volumes erases all data. Do it only with fictitious data, by 
 ## Notes
 
 - The port is bound to `127.0.0.1`, so nothing is exposed to the local network. Remote access (Tailscale) is postponed.
-- Data lives in the named volumes `financeapp_app-data` and `financeapp_db-data`.
+- Data lives in the named volumes `financeapp_app-data`, `financeapp_app-storage` and `financeapp_db-data`.
+- Backup and restore: `docs/runbooks/backup.md` (`scripts/backup/backup.sh`, `scripts/backup/restore.sh`).

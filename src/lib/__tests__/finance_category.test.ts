@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+
+import { type PresetCategory, CategoryType } from '@/core/category.ts';
+import { ALL_CATEGORY_ICONS } from '@/consts/icon.ts';
+import { ALL_CATEGORY_COLORS } from '@/consts/color.ts';
+import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '@/consts/category.ts';
+import { FINANCEAPP_EXPENSE_CATEGORIES, FINANCEAPP_INCOME_CATEGORIES } from '@/consts/finance_category.ts';
+import { getFinanceAppPresetCategories } from '@/lib/finance_category.ts';
+
+// Greens and green-like tones from ALL_CATEGORY_COLORS (green, teal, lime).
+const GREEN_COLORS = ['4cd964', '009688', 'cddc39'];
+
+const presets: [string, PresetCategory[]][] = [
+    ['expense', FINANCEAPP_EXPENSE_CATEGORIES],
+    ['income', FINANCEAPP_INCOME_CATEGORIES]
+];
+
+function allColors(categories: PresetCategory[]): string[] {
+    return categories.flatMap(c => [c.color, ...c.subCategories.map(s => s.color)]);
+}
+
+describe.each(presets)('financeapp %s preset', (_, categories) => {
+    it('has unique primary category names', () => {
+        const names = categories.map(c => c.name);
+        expect(new Set(names).size).toBe(names.length);
+    });
+
+    it('has unique subcategory names inside each primary category', () => {
+        for (const category of categories) {
+            const names = category.subCategories.map(s => s.name);
+            expect(new Set(names).size, category.name).toBe(names.length);
+        }
+    });
+
+    it('gives every primary category at least one subcategory', () => {
+        for (const category of categories) {
+            expect(category.subCategories.length, category.name).toBeGreaterThan(0);
+        }
+    });
+
+    it('uses only existing category icons', () => {
+        for (const category of categories) {
+            expect(ALL_CATEGORY_ICONS[category.categoryIconId], category.name).toBeDefined();
+
+            for (const sub of category.subCategories) {
+                expect(ALL_CATEGORY_ICONS[sub.categoryIconId], sub.name).toBeDefined();
+            }
+        }
+    });
+
+    it('uses only existing category colors', () => {
+        for (const color of allColors(categories)) {
+            expect(ALL_CATEGORY_COLORS).toContain(color);
+        }
+    });
+});
+
+describe('financeapp expense preset colors', () => {
+    it('never uses a green color', () => {
+        for (const color of allColors(FINANCEAPP_EXPENSE_CATEGORIES)) {
+            expect(GREEN_COLORS).not.toContain(color);
+        }
+    });
+});
+
+describe('getFinanceAppPresetCategories', () => {
+    const cases: { locale: string; type: CategoryType; expected: PresetCategory[] | null }[] = [
+        { locale: 'pt-BR', type: CategoryType.Expense, expected: FINANCEAPP_EXPENSE_CATEGORIES },
+        { locale: 'pt-BR', type: CategoryType.Income, expected: FINANCEAPP_INCOME_CATEGORIES },
+        { locale: 'pt-BR', type: CategoryType.Transfer, expected: null },
+        { locale: 'en', type: CategoryType.Expense, expected: null },
+        { locale: 'pt', type: CategoryType.Income, expected: null }
+    ];
+
+    it.each(cases)('returns the right preset for $locale / type $type', ({ locale, type, expected }) => {
+        expect(getFinanceAppPresetCategories(type, locale)).toBe(expected);
+    });
+
+    it('leaves the upstream presets untouched', () => {
+        expect(DEFAULT_EXPENSE_CATEGORIES[0]?.name).toBe('Food & Drink');
+        expect(DEFAULT_INCOME_CATEGORIES.length).toBeGreaterThan(0);
+    });
+});
