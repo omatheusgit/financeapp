@@ -9,7 +9,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
 import type { TypeAndDisplayName } from '@/core/base.ts';
-import { AccountCategory } from '@/core/account.ts';
+import { AccountCategory, AccountType } from '@/core/account.ts';
 import type { Account } from '@/models/account.ts';
 import { KnownDateTimeFormat } from '@/core/datetime.ts';
 import { TimezoneTypeForStatistics } from '@/core/timezone.ts';
@@ -36,7 +36,7 @@ import {
     isValidDate,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
-import { parseBigDecimal } from '@/lib/numeral.ts';
+import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import services from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
@@ -106,8 +106,11 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
     const weekdayComparison = computed<WeekdayComparison>(() => compareWeekdays(dailyTotals.value, today, weekday.value, weekCount.value));
 
-    const firstDayTotals = computed<DatedTotals | null>(() => isValidDate(firstDate.value) ? getDayTotals(dailyTotals.value, firstDate.value) : null);
-    const secondDayTotals = computed<DatedTotals | null>(() => isValidDate(secondDate.value) ? getDayTotals(dailyTotals.value, secondDate.value) : null);
+    // only dates inside the loaded history have real totals; a typed date outside it shows no data instead of zero
+    const isLoadedDate = (date: string): boolean => isValidDate(date) && date >= minDate && date <= today;
+    const firstDayTotals = computed<DatedTotals | null>(() => isLoadedDate(firstDate.value) ? getDayTotals(dailyTotals.value, firstDate.value) : null);
+    const secondDayTotals = computed<DatedTotals | null>(() => isLoadedDate(secondDate.value) ? getDayTotals(dailyTotals.value, secondDate.value) : null);
+    const hasDateOutsideHistory = computed<boolean>(() => !isLoadedDate(firstDate.value) || !isLoadedDate(secondDate.value));
 
     const dayAgainstDayText = computed<string>(() => {
         const first = firstDayTotals.value;
@@ -134,12 +137,43 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
     const monthlyTotals = computed<MonthTotals[]>(() => trimLeadingEmptyMonths(getMonthlyTotals(dailyTotals.value, today, REPORTS_CHART_MONTHS)));
 
-    const cards = computed<CardReportItem[]>(() => accountsStore.allPlainAccounts
-        .filter(account => account.category === AccountCategory.CreditCard.type && !account.hidden)
-        .map(account => {
+    // A card with sub-accounts keeps its limit on the parent; its used amount is the sum of the visible sub-accounts.
+    const cards = computed<CardReportItem[]>(() => {
+        const result: CardReportItem[] = [];
+
+        for (const account of accountsStore.allAccounts) {
+            if (account.category !== AccountCategory.CreditCard.type || account.hidden) {
+                continue;
+            }
+
             const limit = parseBigDecimal(account.creditCardLimit || '0');
-            return { account, limit, usage: getCardUsage(parseBigDecimal(account.balance || '0'), limit) };
-        }));
+            let balance = parseBigDecimal(account.balance || '0');
+
+            if (account.type === AccountType.MultiSubAccounts.type) {
+                balance = BIG_DECIMAL_ZERO;
+
+                for (const subAccount of account.subAccounts ?? []) {
+                    if (subAccount.hidden) {
+                        continue;
+                    }
+
+                    let subBalance: BigDecimal | null = parseBigDecimal(subAccount.balance || '0');
+
+                    if (subAccount.currency !== account.currency) {
+                        subBalance = exchangeRatesStore.getExchangedAmount(subBalance, subAccount.currency, account.currency);
+                    }
+
+                    if (subBalance) {
+                        balance = balance.add(subBalance.truncate());
+                    }
+                }
+            }
+
+            result.push({ account, limit, usage: getCardUsage(balance, limit) });
+        }
+
+        return result;
+    });
 
     function formatAmount(value: BigDecimal, currency?: string): string {
         return formatAmountToLocalizedNumeralsWithCurrency(value, currency || defaultCurrency.value);
@@ -228,6 +262,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         weekdayComparison,
         firstDayTotals,
         secondDayTotals,
+        hasDateOutsideHistory,
         dayAgainstDayText,
         monthlyTotals,
         cards,

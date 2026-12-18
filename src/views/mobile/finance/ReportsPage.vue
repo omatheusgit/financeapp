@@ -57,6 +57,7 @@
             <f7-list-item :title="tt('Outflows')" :after="secondDayTotals ? formatAmount(secondDayTotals.expense) : '-'" />
         </f7-list>
         <f7-block class="margin-vertical-half" v-if="dayAgainstDayText">{{ dayAgainstDayText }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-orange" v-if="hasDateOutsideHistory">{{ tt('Pick dates from the last 13 months.') }}</f7-block>
 
         <f7-block-title>{{ tt('Month by month') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
@@ -132,6 +133,7 @@ const {
     weekdayComparison,
     firstDayTotals,
     secondDayTotals,
+    hasDateOutsideHistory,
     dayAgainstDayText,
     monthlyTotals,
     cards,

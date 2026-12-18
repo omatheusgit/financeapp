@@ -99,6 +99,7 @@
                     </v-table>
 
                     <p class="text-body-medium mt-4" v-if="firstDayTotals && secondDayTotals">{{ dayAgainstDayText }}</p>
+                    <p class="text-body-medium text-warning mt-4" v-if="hasDateOutsideHistory">{{ tt('Pick dates from the last 13 months.') }}</p>
                 </v-card-text>
             </v-card>
         </v-col>
@@ -189,8 +190,6 @@ import type { ECElementEvent } from 'echarts/core';
 import { useI18n } from '@/locales/helpers.ts';
 import { useReportsPageBase, getDateUnixTimeRange } from '@/views/base/finance/ReportsPageBase.ts';
 
-import { useOverviewStore } from '@/stores/overview.ts';
-
 import { ThemeType } from '@/core/theme.ts';
 import { DateRange } from '@/core/datetime.ts';
 import { TrendChartType } from '@/core/statistics.ts';
@@ -228,6 +227,7 @@ const {
     weekdayComparison,
     firstDayTotals,
     secondDayTotals,
+    hasDateOutsideHistory,
     dayAgainstDayText,
     monthlyTotals,
     cards,
@@ -238,8 +238,6 @@ const {
     formatMonth,
     loadData
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
-
-const overviewStore = useOverviewStore();
 
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
 
@@ -327,12 +325,8 @@ function clickWeekdayChart(e: ECElementEvent): void {
         return;
     }
 
-    router.push(`/transaction/list?${overviewStore.getTransactionListPageParams({
-        type: TransactionType.Expense,
-        dateType: DateRange.Custom.type,
-        minTime: range.minTime,
-        maxTime: range.maxTime
-    })}`);
+    // built directly so the list does not apply the home page filters, which this report does not use
+    router.push(`/transaction/list?type=${TransactionType.Expense}&dateType=${DateRange.Custom.type}&minTime=${range.minTime}&maxTime=${range.maxTime}`);
 }
 
 function reload(): void {
