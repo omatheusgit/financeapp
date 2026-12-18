@@ -384,7 +384,10 @@ export function summarizeCardBills<T extends StatementLike>(items: T[]): CardBil
         const sorted = [ ...list ].sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month));
         // empty closed bills before the first purchase only add noise
         const firstUsed = sorted.findIndex(statement => statement.amount !== 0 || statement.status === 'open');
-        const statements = firstUsed < 0 ? sorted : sorted.slice(firstUsed);
+        const trimmed = firstUsed < 0 ? sorted : sorted.slice(firstUsed);
+        // future months after the current open bill stay out until they have purchases
+        const firstOpen = trimmed.findIndex(statement => statement.status === 'open');
+        const statements = firstOpen < 0 ? trimmed : trimmed.filter((statement, index) => index <= firstOpen || statement.amount !== 0);
         const closed = statements.filter(statement => statement.status !== 'open');
         // the bill collecting purchases now is the earliest open one; later ones are future months
         const open = statements.find(statement => statement.status === 'open') ?? null;
@@ -406,4 +409,39 @@ export function summarizeCardBills<T extends StatementLike>(items: T[]): CardBil
     }
 
     return result;
+}
+
+/**
+ * Merges the statements of several accounts (the sub-accounts of one card) into one statement per due month.
+ * Amounts add up; the month is open if any part is open, paid only if every part is paid, overdue if any part is.
+ */
+export function mergeStatementsByMonth<T extends StatementLike>(items: T[], accountId: string): T[] {
+    const byMonth = new Map<number, T>();
+
+    for (const item of items) {
+        const key = item.year * 12 + item.month;
+        const current = byMonth.get(key);
+
+        if (!current) {
+            byMonth.set(key, { ...item, accountId });
+            continue;
+        }
+
+        let status: StatementLike['status'] = 'closed';
+
+        if (current.status === 'open' || item.status === 'open') {
+            status = 'open';
+        } else if (current.status === 'paid' && item.status === 'paid') {
+            status = 'paid';
+        }
+
+        byMonth.set(key, {
+            ...current,
+            amount: current.amount + item.amount,
+            status,
+            overdue: current.overdue || item.overdue
+        });
+    }
+
+    return [ ...byMonth.entries() ].sort((a, b) => a[0] - b[0]).map(entry => entry[1]);
 }

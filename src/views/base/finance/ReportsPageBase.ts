@@ -46,6 +46,7 @@ import {
     getMonthlyTotals,
     getWeekday,
     isValidDate,
+    mergeStatementsByMonth,
     summarizeCardBills,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
@@ -70,7 +71,8 @@ export function getDateUnixTimeRange(date: string): { minTime: number, maxTime: 
 }
 
 export const REPORTS_BILL_MONTHS_BACK = 5;
-export const REPORTS_BILL_MONTHS_AHEAD = 1;
+// two months ahead: when the closing day is after the due day, the open bill is due two months from now
+export const REPORTS_BILL_MONTHS_AHEAD = 2;
 
 export interface CardReportItem {
     readonly account: Account;
@@ -103,6 +105,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const loading = ref<boolean>(true);
     const dailyAmounts = ref<TransactionDailyAmountsResponseItem[]>([]);
     const cardStatements = ref<CardStatementListItemResponse[]>([]);
+    const cardStatementsFailed = ref<boolean>(false);
     const weekday = ref<number>(getWeekday(today));
     const weekCount = ref<number>(13);
     const firstDate = ref<string>(today);
@@ -197,7 +200,26 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 }
             }
 
-            result.push({ account, bills: billsByAccount.value.get(account.id) ?? null, currency, limit, usage: getCardUsage(balance, limit) });
+            let bills = billsByAccount.value.get(account.id) ?? null;
+
+            // bill settings live on the sub-accounts of a multi-account card: merge their bills per due month
+            if (account.type === AccountType.MultiSubAccounts.type) {
+                const subAccounts = new Map((account.subAccounts ?? []).filter(subAccount => !subAccount.hidden).map(subAccount => [ subAccount.id, subAccount ]));
+                const subStatements = cardStatements.value
+                    .filter(statement => subAccounts.has(statement.accountId))
+                    .map(statement => {
+                        if (statement.currency === currency) {
+                            return statement;
+                        }
+
+                        const exchanged = exchangeRatesStore.getExchangedAmount(parseBigDecimal(statement.amount), statement.currency, currency);
+                        return { ...statement, currency, amount: exchanged ? exchanged.truncate().toSafeIntegerNumber() : 0 };
+                    });
+
+                bills = subStatements.length ? summarizeCardBills(mergeStatementsByMonth(subStatements, account.id))[0] ?? null : null;
+            }
+
+            result.push({ account, bills, currency, limit, usage: getCardUsage(balance, limit) });
         }
 
         return result;
@@ -348,9 +370,11 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             toMonth: lastBillMonth[1] as number
         }).then(response => {
             cardStatements.value = response.data && response.data.success && response.data.result ? response.data.result : [];
+            cardStatementsFailed.value = false;
         }).catch(error => {
             logger.warn('failed to load card statements', error);
             cardStatements.value = [];
+            cardStatementsFailed.value = true;
         });
 
         return services.getTransactionDailyAmounts({
@@ -415,6 +439,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         dayAgainstDayText,
         monthlyTotals,
         cards,
+        cardStatementsFailed,
         categoryRows,
         categoryRowsLoading,
         // functions

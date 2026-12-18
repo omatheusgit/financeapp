@@ -112,7 +112,7 @@
                             · {{ getBillStatusName(card.bills.lastClosed.status, card.bills.lastClosed.overdue) }}
                         </span>
                     </div>
-                    <div v-if="!card.bills">{{ tt('Set closing and due days to see bills') }}</div>
+                    <div v-if="!card.bills && !cardStatementsFailed">{{ tt('Set closing and due days to see bills') }}</div>
                     <f7-progressbar class="margin-top-half" :progress="Math.min(card.usage.usedPercent ?? 0, 100)"
                                     :style="{ '--f7-progressbar-progress-color': (card.usage.usedPercent ?? 0) >= 80 ? 'var(--f7-color-red)' : '' }" />
                 </template>
@@ -164,6 +164,7 @@ const {
     dayAgainstDayText,
     monthlyTotals,
     cards,
+    cardStatementsFailed,
     categoryRows,
     categoryRowsLoading,
     getCategory,

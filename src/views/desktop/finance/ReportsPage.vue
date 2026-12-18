@@ -218,7 +218,7 @@
                                     </div>
                                     <div class="text-body-small mt-1" v-if="card.bills.averageClosed !== null">{{ tt('Average bill') }}: {{ formatCentavos(card.bills.averageClosed, card.currency) }}</div>
                                 </template>
-                                <router-link class="text-body-small mt-2" to="/finance/bills" v-else>{{ tt('Set closing and due days to see bills') }}</router-link>
+                                <router-link class="text-body-small mt-2" to="/finance/bills" v-else-if="!cardStatementsFailed">{{ tt('Set closing and due days to see bills') }}</router-link>
                             </div>
                         </v-col>
                     </v-row>
@@ -282,6 +282,7 @@ const {
     dayAgainstDayText,
     monthlyTotals,
     cards,
+    cardStatementsFailed,
     categoryRows,
     categoryRowsLoading,
     getCategory,

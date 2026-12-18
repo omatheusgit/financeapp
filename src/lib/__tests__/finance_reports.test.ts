@@ -19,6 +19,7 @@ import {
     getMonthlyTotals,
     getWeekday,
     isValidDate,
+    mergeStatementsByMonth,
     summarizeCardBills,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
@@ -274,7 +275,7 @@ describe('summarizeCardBills', () => {
             st('B', 2026, 12, 0, 'open')
         ]);
 
-        expect(cardA?.statements.map(s => s.month)).toEqual([10, 11, 12, 1, 2]);
+        expect(cardA?.statements.map(s => s.month)).toEqual([10, 11, 12, 1]);
         expect(cardA?.open?.amount).toBe(40132);
         expect(cardA?.lastClosed?.month).toBe(12);
         expect(cardA?.averageClosed).toBe(120000);
@@ -284,5 +285,23 @@ describe('summarizeCardBills', () => {
         expect(cardB?.lastClosed).toBeNull();
         expect(cardB?.averageClosed).toBeNull();
         expect(cardB?.lastClosedChangePercent).toBeNull();
+    });
+});
+
+describe('mergeStatementsByMonth', () => {
+    test('adds sub-account bills of the same due month', () => {
+        const merged = mergeStatementsByMonth([
+            { accountId: 's1', year: 2026, month: 12, amount: 1000, status: 'paid' as const, overdue: false },
+            { accountId: 's2', year: 2026, month: 12, amount: 500, status: 'closed' as const, overdue: true },
+            { accountId: 's1', year: 2027, month: 1, amount: 300, status: 'open' as const, overdue: false },
+            { accountId: 's2', year: 2027, month: 1, amount: 200, status: 'closed' as const, overdue: false },
+            { accountId: 's2', year: 2026, month: 11, amount: 700, status: 'paid' as const, overdue: false }
+        ], 'card');
+
+        expect(merged.map(s => [ s.accountId, s.month, s.amount, s.status, s.overdue ])).toEqual([
+            [ 'card', 11, 700, 'paid', false ],
+            [ 'card', 12, 1500, 'closed', true ],
+            [ 'card', 1, 500, 'open', false ]
+        ]);
     });
 });
