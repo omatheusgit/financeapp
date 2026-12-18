@@ -121,6 +121,17 @@
                                     </v-btn>
                                 </router-link>
 
+                                <router-link to="/finance/bills"
+                                             :aria-current="isTopNavigationActive('/finance/bills') ? 'page' : undefined">
+                                    <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
+                                           :aria-label="tt('Bills and statements')" :icon="true"
+                                           :active="isTopNavigationActive('/finance/bills')"
+                                           :color="isTopNavigationActive('/finance/bills') ? 'primary' : 'default'">
+                                        <v-icon :icon="isTopNavigationActive('/finance/bills') ? mdiReceiptText : mdiReceiptTextOutline" size="24" />
+                                        <v-tooltip activator="parent">{{ tt('Bills and statements') }}</v-tooltip>
+                                    </v-btn>
+                                </router-link>
+
                                 <router-link to="/finance/goals"
                                              :aria-current="isTopNavigationActive('/finance/goals') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
@@ -253,6 +264,8 @@ import {
     mdiCalendarCheckOutline,
     mdiPiggyBank,
     mdiPiggyBankOutline,
+    mdiReceiptText,
+    mdiReceiptTextOutline,
     mdiSpeedometer,
     mdiSpeedometerMedium,
     mdiChartPie,
