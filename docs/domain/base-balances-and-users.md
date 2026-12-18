@@ -38,8 +38,8 @@ After the MVP, a `business` module can add DAS, pró-labore and 12-month revenue
 | Item | Finding | Action before real data |
 |---|---|---|
 | Password hashing | PBKDF2-SHA256, 10,000 iterations, 48-byte key, per-user salt (`utils.EncodePassword`) | Acceptable for a private network; note the iteration count is low by current guidance |
-| Tokens | JWT signed with `secret_key`, 30-day expiry by default | Set a random `EBK_SECURITY_SECRET_KEY` (done in `deploy/.env`) |
-| Secret key | Defaults to `ezbookkeeping` when unset | Never run without `EBK_SECURITY_SECRET_KEY` |
+| Tokens | Encrypted textual token keyed by `secret_key` plus a per-session secret in `token_record` (legacy JWT still accepted), 30-day expiry by default | Set a random `EBK_SECURITY_SECRET_KEY` (done in `deploy/.env`); see `security-review.md` |
+| Secret key | Defaults to `ezbookkeeping` when unset | Never run without `EBK_SECURITY_SECRET_KEY`; since #82 the server refuses weak keys in production |
 | Login throttling | 5 failures per IP and per user per minute | Keep defaults |
 | Two-factor | Available (`enable_two_factor = true`) | Optional in the MVP, mandatory before exposure |
 | Registration | Open by default | Closed in `deploy/compose.yaml` |
