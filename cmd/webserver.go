@@ -467,6 +467,7 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: card statements (issue #69)
 			apiV1Route.GET("/finance/cards/list.json", bindApi(cards.ListHandler, config))
+			apiV1Route.GET("/finance/cards/statements.json", bindApi(cards.StatementsHandler, config))
 			apiV1Route.POST("/finance/cards/settings/save.json", bindApi(cards.SaveSettingsHandler, config))
 			apiV1Route.POST("/finance/cards/settings/delete.json", bindApi(cards.DeleteSettingsHandler, config))
 			apiV1Route.POST("/finance/cards/statement/mark_paid.json", bindApi(cards.MarkPaidHandler, config))

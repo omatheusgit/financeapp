@@ -232,6 +232,90 @@ func (s *Service) ListCards(ctx context.Context, uid int64, year, month int, now
 	return result, nil
 }
 
+// MaxStatementRangeMonths limits how many due months one statements request can cover.
+const MaxStatementRangeMonths = 36
+
+// CardStatementView is one statement of one card, for range listings such as reports.
+type CardStatementView struct {
+	AccountId int64  `json:"accountId,string"`
+	Currency  string `json:"currency"`
+	*StatementView
+}
+
+// MonthsBetween returns every (year, month) from the first to the last pair, inclusive.
+// It returns nil when the range is empty, invalid or longer than MaxStatementRangeMonths.
+func MonthsBetween(fromYear, fromMonth, toYear, toMonth int) [][2]int {
+	if !validMonth(fromYear, fromMonth) || !validMonth(toYear, toMonth) {
+		return nil
+	}
+
+	start := fromYear*12 + fromMonth - 1
+	end := toYear*12 + toMonth - 1
+
+	if end < start || end-start+1 > MaxStatementRangeMonths {
+		return nil
+	}
+
+	result := make([][2]int, 0, end-start+1)
+	for m := start; m <= end; m++ {
+		result = append(result, [2]int{m / 12, m%12 + 1})
+	}
+
+	return result
+}
+
+// ListStatements returns the statements of the configured cards of uid (or only accountId when it
+// is not zero) due in every month of the range, oldest first. The open statement is included with
+// the amount so far.
+func (s *Service) ListStatements(ctx context.Context, uid, accountId int64, months [][2]int, now time.Time, loc *time.Location) ([]*CardStatementView, *errs.Error) {
+	accounts, err := s.Accounts.ListAccounts(ctx, uid)
+	if err != nil {
+		return nil, errs.ErrOperationFailed
+	}
+
+	all, err := s.Store.ListSettings(ctx, uid)
+	if err != nil {
+		return nil, errs.ErrOperationFailed
+	}
+
+	byAccount := make(map[int64]*Settings, len(all))
+	for _, st := range all {
+		byAccount[st.AccountId] = st
+	}
+
+	result := make([]*CardStatementView, 0)
+	found := accountId == 0
+
+	for _, account := range accounts {
+		if accountId != 0 && account.AccountId != accountId {
+			continue
+		}
+		if CheckCardAccount(account, uid) != nil {
+			continue
+		}
+		found = true
+
+		settings, ok := byAccount[account.AccountId]
+		if !ok {
+			continue
+		}
+
+		for _, ym := range months {
+			view, _, _, err := s.statementView(ctx, uid, settings, ym[0], ym[1], now, loc)
+			if err != nil {
+				return nil, errs.ErrOperationFailed
+			}
+			result = append(result, &CardStatementView{AccountId: account.AccountId, Currency: account.Currency, StatementView: view})
+		}
+	}
+
+	if !found {
+		return nil, errs.ErrAccountNotFound
+	}
+
+	return result, nil
+}
+
 // MarkPaidRequest marks the statement of a card for a reference month as paid.
 type MarkPaidRequest struct {
 	AccountId            int64

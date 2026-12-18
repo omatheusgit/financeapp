@@ -14,6 +14,15 @@ type ListRequest struct {
 	Month int `form:"month" binding:"required,min=1,max=12"`
 }
 
+// StatementsRequest is the query of statements.json. AccountId 0 means every configured card.
+type StatementsRequest struct {
+	AccountId int64 `form:"accountId" binding:"min=0"`
+	FromYear  int   `form:"fromYear" binding:"required,min=2000,max=9999"`
+	FromMonth int   `form:"fromMonth" binding:"required,min=1,max=12"`
+	ToYear    int   `form:"toYear" binding:"required,min=2000,max=9999"`
+	ToMonth   int   `form:"toMonth" binding:"required,min=1,max=12"`
+}
+
 // SaveSettingsRequest is the body of settings/save.json.
 type SaveSettingsRequest struct {
 	AccountId  int64 `json:"accountId,string" binding:"required,min=1"`
@@ -66,6 +75,21 @@ func ListHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	return cards, nil
+}
+
+// StatementsHandler lists the statements of the current user's cards due in a month range.
+func StatementsHandler(c *core.WebContext) (any, *errs.Error) {
+	var req StatementsRequest
+	if err := c.ShouldBindQuery(&req); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	months := MonthsBetween(req.FromYear, req.FromMonth, req.ToYear, req.ToMonth)
+	if months == nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("month range is empty or longer than 36 months"))
+	}
+
+	return Default.ListStatements(c, c.GetCurrentUid(), req.AccountId, months, time.Now(), clientLocation(c))
 }
 
 // SaveSettingsHandler sets the closing and due day of one of the current user's cards.

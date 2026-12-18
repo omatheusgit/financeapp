@@ -493,3 +493,75 @@ func TestMarkPaidRejects(t *testing.T) {
 		}
 	}
 }
+
+func TestMonthsBetween(t *testing.T) {
+	cases := []struct {
+		name                   string
+		fromY, fromM, toY, toM int
+		wantLen                int
+		wantFirst, wantLast    [2]int
+	}{
+		{"one month", 2027, 1, 2027, 1, 1, [2]int{2027, 1}, [2]int{2027, 1}},
+		{"across year", 2026, 11, 2027, 2, 4, [2]int{2026, 11}, [2]int{2027, 2}},
+		{"max range", 2025, 1, 2027, 12, 36, [2]int{2025, 1}, [2]int{2027, 12}},
+		{"too long", 2025, 1, 2028, 1, 0, [2]int{}, [2]int{}},
+		{"reversed", 2027, 2, 2027, 1, 0, [2]int{}, [2]int{}},
+		{"invalid month", 2027, 13, 2027, 12, 0, [2]int{}, [2]int{}},
+	}
+
+	for _, tc := range cases {
+		got := MonthsBetween(tc.fromY, tc.fromM, tc.toY, tc.toM)
+		if len(got) != tc.wantLen {
+			t.Errorf("%s: len = %d, want %d", tc.name, len(got), tc.wantLen)
+			continue
+		}
+		if tc.wantLen > 0 && (got[0] != tc.wantFirst || got[len(got)-1] != tc.wantLast) {
+			t.Errorf("%s: first %v last %v", tc.name, got[0], got[len(got)-1])
+		}
+	}
+}
+
+func TestListStatementsRange(t *testing.T) {
+	svc, _ := newService()
+	if _, e := svc.SaveSettings(context.Background(), userA, cardA, 3, 10); e != nil {
+		t.Fatal(e)
+	}
+
+	months := MonthsBetween(2026, 12, 2027, 2)
+	now := date(2027, time.January, 2)
+
+	cases := []struct {
+		name      string
+		uid       int64
+		accountId int64
+		wantLen   int
+		wantErr   bool
+	}{
+		{"all cards", userA, 0, 3, false},
+		{"one card", userA, cardA, 3, false},
+		{"not a card", userA, 11, 0, true},
+		{"other user's card", userA, cardB, 0, true},
+		{"user without configured cards", userB, 0, 0, false},
+	}
+
+	for _, tc := range cases {
+		got, e := svc.ListStatements(context.Background(), tc.uid, tc.accountId, months, now, brt)
+		if (e != nil) != tc.wantErr {
+			t.Fatalf("%s: err = %v", tc.name, e)
+		}
+		if len(got) != tc.wantLen {
+			t.Fatalf("%s: len = %d, want %d", tc.name, len(got), tc.wantLen)
+		}
+	}
+
+	got, _ := svc.ListStatements(context.Background(), userA, 0, months, now, brt)
+	wantAmounts := []int64{1000, 2000 + 3000 - 500, 4000}
+	for i, st := range got {
+		if st.AccountId != cardA || st.Amount != wantAmounts[i] {
+			t.Errorf("statement %d = account %d amount %d, want %d", i, st.AccountId, st.Amount, wantAmounts[i])
+		}
+	}
+	if got[1].Status != StatusOpen {
+		t.Errorf("January 2027 statement on 2027-01-02 should be open, got %s", got[1].Status)
+	}
+}
