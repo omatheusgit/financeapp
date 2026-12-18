@@ -224,6 +224,37 @@
                 </v-card>
             </v-dialog>
 
+            <v-dialog width="460" v-model="showPaymentDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Pay statement') }}</template>
+                    <template #subtitle>{{ paymentForm.cardName }} · {{ paymentForm.reference }}</template>
+                    <v-card-text>
+                        <v-row>
+                            <v-col cols="12" sm="7">
+                                <amount-input :label="tt('Amount paid')" :currency="paymentForm.currency" :show-currency="true"
+                                              :persistent-placeholder="true" v-model="paymentForm.amount" />
+                            </v-col>
+                            <v-col cols="12" sm="5">
+                                <v-text-field :label="tt('Payment date')" type="date" v-model="paymentForm.date" />
+                            </v-col>
+                            <v-col cols="12">
+                                <v-switch color="primary" hide-details :label="tt('Create the transfer')" v-model="paymentForm.createTransfer" />
+                                <div class="text-caption text-medium-emphasis">{{ tt('cardPaymentTransferHint') }}</div>
+                            </v-col>
+                            <v-col cols="12" v-if="paymentForm.createTransfer">
+                                <v-select :label="tt('Pay with account')" item-title="name" item-value="id"
+                                          :items="paymentSources" :no-data-text="tt('No account in this currency')"
+                                          v-model="paymentForm.sourceAccountId" />
+                            </v-col>
+                        </v-row>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showPaymentDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canPay || submitting" @click="payStatement">{{ tt('Mark as paid') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
             <v-dialog width="420" v-model="showCardDialog">
                 <v-card class="pa-2">
                     <template #title>{{ cardForm.name }}</template>
@@ -258,6 +289,10 @@ import { useI18n } from '@/locales/helpers.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useUserStore } from '@/stores/user.ts';
+import { useTransactionsStore } from '@/stores/transaction.ts';
+import { useOverviewStore } from '@/stores/overview.ts';
+import { useStatisticsStore } from '@/stores/statistics.ts';
+import { useExplorersStore } from '@/stores/explorer.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { CategoryType } from '@/core/category.ts';
@@ -273,6 +308,13 @@ import type {
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCurrentUnixTime, getYearMonthDayDateTime } from '@/lib/datetime.ts';
+import {
+    CARD_PAYMENT_LAST_SOURCE_KEY,
+    getCardPaymentSourceAccounts,
+    getCardPaymentUnixTime,
+    pickCardPaymentSourceAccount,
+    toDateInputValue
+} from '@/lib/finance/cardPayment.ts';
 
 import {
     mdiPlus,
@@ -309,11 +351,28 @@ interface CardForm {
     dueDay: number;
 }
 
+interface PaymentForm {
+    accountId: string;
+    cardName: string;
+    currency: string;
+    year: number;
+    month: number;
+    reference: string;
+    amount: number;
+    date: string;
+    sourceAccountId: string;
+    createTransfer: boolean;
+}
+
 const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
 
 const accountsStore = useAccountsStore();
 const categoriesStore = useTransactionCategoriesStore();
 const userStore = useUserStore();
+const transactionsStore = useTransactionsStore();
+const overviewStore = useOverviewStore();
+const statisticsStore = useStatisticsStore();
+const explorersStore = useExplorersStore();
 const desktopPageStore = useDesktopPageStore();
 
 const today = new Date();
@@ -329,6 +388,8 @@ const showBillDialog = ref<boolean>(false);
 const showCardDialog = ref<boolean>(false);
 const billForm = ref<BillForm>(emptyBillForm());
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
+const showPaymentDialog = ref<boolean>(false);
+const paymentForm = ref<PaymentForm>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', amount: 0, date: '', sourceAccountId: '', createTransfer: true });
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 
@@ -402,6 +463,19 @@ const canSaveBill = computed<boolean>(() => {
     }
 
     return isIntegerBetween(f.expectedAmount, 0, TRANSACTION_MAX_AMOUNT) && isIntegerBetween(f.dueDay, 1, 31);
+});
+
+const paymentSources = computed(() => getCardPaymentSourceAccounts(accountsStore.allVisiblePlainAccounts, paymentForm.value.currency)
+    .map(account => ({ id: account.id, name: account.name })));
+
+const canPay = computed<boolean>(() => {
+    const f = paymentForm.value;
+
+    if (!isIntegerBetween(f.amount, 0, TRANSACTION_MAX_AMOUNT) || !getCardPaymentUnixTime(f.date)) {
+        return false;
+    }
+
+    return !f.createTransfer || (f.amount > 0 && !!f.sourceAccountId);
 });
 
 const canSaveCard = computed<boolean>(() => {
@@ -534,17 +608,96 @@ function toggleCardPaid(card: CardResponse, paid: boolean): void {
         return;
     }
 
-    const base = { accountId: card.accountId, year: card.statement.year, month: card.statement.month };
-    const request = paid
-        ? services.markFinanceCardStatementPaid({ ...base, paidAmount: Math.max(card.statement.amount, 0), paidUnixTime: getCurrentUnixTime() })
-        : services.unmarkFinanceCardStatementPaid(base);
+    if (paid) {
+        openPaymentDialog(card, card.statement);
+        return;
+    }
 
+    const hadTransfer = card.statement.paymentTransferCreated;
     submitting.value = true;
 
-    request.then(response => {
+    services.unmarkFinanceCardStatementPaid({ accountId: card.accountId, year: card.statement.year, month: card.statement.month }).then(response => {
         if (response.data?.result) {
             replaceCardStatement(card.accountId, response.data.result);
         }
+        if (hadTransfer) {
+            invalidateLedgerStores();
+        }
+    }).catch(error => {
+        handleError(error, 'Unable to update the statement');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function readLastPaymentSource(): string | null {
+    try {
+        return localStorage.getItem(CARD_PAYMENT_LAST_SOURCE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function rememberPaymentSource(accountId: string): void {
+    try {
+        localStorage.setItem(CARD_PAYMENT_LAST_SOURCE_KEY, accountId);
+    } catch {
+        // storage unavailable: the choice is just not remembered
+    }
+}
+
+function openPaymentDialog(card: CardResponse, statement: CardStatementResponse): void {
+    const sources = getCardPaymentSourceAccounts(accountsStore.allVisiblePlainAccounts, card.currency);
+
+    paymentForm.value = {
+        accountId: card.accountId,
+        cardName: card.name,
+        currency: card.currency,
+        year: statement.year,
+        month: statement.month,
+        reference: `${String(statement.month).padStart(2, '0')}/${statement.year}`,
+        amount: Math.max(statement.amount, 0),
+        date: toDateInputValue(new Date()),
+        sourceAccountId: pickCardPaymentSourceAccount(sources, readLastPaymentSource()),
+        createTransfer: true
+    };
+    showPaymentDialog.value = true;
+}
+
+function invalidateLedgerStores(): void {
+    accountsStore.updateAccountListInvalidState(true);
+    transactionsStore.updateTransactionListInvalidState(true);
+    overviewStore.updateTransactionOverviewInvalidState(true);
+    statisticsStore.updateTransactionStatisticsInvalidState(true);
+    explorersStore.updateTransactionExplorerInvalidState(true);
+}
+
+function payStatement(): void {
+    if (!canPay.value) {
+        return;
+    }
+
+    const f = paymentForm.value;
+    submitting.value = true;
+
+    services.markFinanceCardStatementPaid({
+        accountId: f.accountId,
+        year: f.year,
+        month: f.month,
+        paidAmount: f.amount,
+        paidUnixTime: getCardPaymentUnixTime(f.date),
+        createTransfer: f.createTransfer,
+        sourceAccountId: f.createTransfer ? f.sourceAccountId : undefined
+    }).then(response => {
+        if (response.data?.result) {
+            replaceCardStatement(f.accountId, response.data.result);
+        }
+        if (f.createTransfer) {
+            rememberPaymentSource(f.sourceAccountId);
+            invalidateLedgerStores();
+            desktopPageStore.addToast('Statement paid and transfer created');
+        }
+        showPaymentDialog.value = false;
     }).catch(error => {
         handleError(error, 'Unable to update the statement');
     }).finally(() => {

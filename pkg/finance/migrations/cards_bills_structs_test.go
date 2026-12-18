@@ -32,7 +32,7 @@ func TestCardsAndBillsStructsFitMigratedTables(t *testing.T) {
 		wantErr bool
 	}{
 		{"card settings", &cards.Settings{AccountId: 10, Uid: 7, ClosingDay: 25, DueDay: 5}, false},
-		{"statement", &cards.Statement{StatementId: 101, Uid: 7, AccountId: 10, ReferenceYear: 2027, ReferenceMonth: 1, ClosingUnixTime: 1, DueUnixTime: 2, Status: cards.StatusPaid, ClosedAmount: 45000, PaidAmount: 45000, PaidUnixTime: 3}, false},
+		{"statement", &cards.Statement{StatementId: 101, Uid: 7, AccountId: 10, ReferenceYear: 2027, ReferenceMonth: 1, ClosingUnixTime: 1, DueUnixTime: 2, Status: cards.StatusPaid, ClosedAmount: 45000, PaidAmount: 45000, PaidUnixTime: 3, PaymentTransactionId: 501, PaymentTransferCreated: true}, false},
 		{"second statement for the same card and month", &cards.Statement{StatementId: 102, Uid: 7, AccountId: 10, ReferenceYear: 2027, ReferenceMonth: 1, Status: cards.StatusOpen}, true},
 		{"statement for the next month", &cards.Statement{StatementId: 103, Uid: 7, AccountId: 10, ReferenceYear: 2027, ReferenceMonth: 2, Status: cards.StatusOpen}, false},
 		{"bill", &bills.Bill{BillId: 201, Uid: 7, Name: "Aluguel", ExpectedAmount: 150000, DueDay: 31, StartYear: 2027, StartMonth: 1, Active: true}, false},
@@ -60,7 +60,7 @@ func TestCardsAndBillsStructsFitMigratedTables(t *testing.T) {
 	if found, err := engine.ID(int64(101)).Get(st); err != nil || !found {
 		t.Fatalf("get statement: found=%v err=%v", found, err)
 	}
-	if st.Status != cards.StatusPaid || st.PaidAmount != 45000 {
+	if st.Status != cards.StatusPaid || st.PaidAmount != 45000 || st.PaymentTransactionId != 501 || !st.PaymentTransferCreated {
 		t.Fatalf("statement read back wrong: %+v", st)
 	}
 }

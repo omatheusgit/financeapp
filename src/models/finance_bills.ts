@@ -15,6 +15,7 @@ export interface CardStatementResponse {
     readonly paidAmount: number;
     readonly paidUnixTime: number;
     readonly paymentTransactionId: string;
+    readonly paymentTransferCreated: boolean;
 }
 
 export interface CardResponse {
@@ -54,6 +55,8 @@ export interface CardStatementMarkPaidRequest {
     readonly month: number;
     readonly paidAmount: number;
     readonly paidUnixTime: number;
+    readonly createTransfer?: boolean;
+    readonly sourceAccountId?: string;
 }
 
 export interface CardStatementUnmarkPaidRequest {

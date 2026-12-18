@@ -38,8 +38,11 @@ type Statement struct {
 	PaidAmount           int64  `xorm:"NOT NULL"`
 	PaidUnixTime         int64  `xorm:"NOT NULL"`
 	PaymentTransactionId int64  `xorm:"NOT NULL"`
-	CreatedUnixTime      int64
-	UpdatedUnixTime      int64
+	// PaymentTransferCreated is true when the module created the payment transfer itself, so
+	// unmarking the statement deletes it. A transfer linked by the user is never deleted.
+	PaymentTransferCreated bool `xorm:"NOT NULL"`
+	CreatedUnixTime        int64
+	UpdatedUnixTime        int64
 }
 
 // TableName returns the database table name.

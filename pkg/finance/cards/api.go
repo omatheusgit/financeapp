@@ -43,6 +43,11 @@ type MarkPaidBody struct {
 	PaidAmount           int64 `json:"paidAmount" binding:"min=0"`
 	PaidUnixTime         int64 `json:"paidUnixTime" binding:"required,min=1"`
 	PaymentTransactionId int64 `json:"paymentTransactionId,string" binding:"min=0"`
+	// CreateTransfer asks the server to create the payment transfer from SourceAccountId to the
+	// card. CategoryId is optional (0 = default transfer category).
+	CreateTransfer  bool  `json:"createTransfer"`
+	SourceAccountId int64 `json:"sourceAccountId,string" binding:"min=0"`
+	CategoryId      int64 `json:"categoryId,string" binding:"min=0"`
 }
 
 // UnmarkBody is the body of statement/unmark_paid.json.
@@ -116,7 +121,7 @@ func DeleteSettingsHandler(c *core.WebContext) (any, *errs.Error) {
 	return true, nil
 }
 
-// MarkPaidHandler marks a statement as paid. No transfer is created.
+// MarkPaidHandler marks a statement as paid and, when asked, creates the payment transfer.
 func MarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 	var req MarkPaidBody
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -130,6 +135,9 @@ func MarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 		PaidAmount:           req.PaidAmount,
 		PaidUnixTime:         req.PaidUnixTime,
 		PaymentTransactionId: req.PaymentTransactionId,
+		CreateTransfer:       req.CreateTransfer,
+		SourceAccountId:      req.SourceAccountId,
+		CategoryId:           req.CategoryId,
 	}, time.Now(), clientLocation(c))
 }
 

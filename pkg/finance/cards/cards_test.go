@@ -235,7 +235,28 @@ func (s *fakeStore) SaveStatement(_ context.Context, st *Statement) error {
 	for i, e := range s.statements {
 		if e.StatementId == st.StatementId {
 			c := *st
+			c.PaymentTransferCreated = e.PaymentTransferCreated // like XormStore: not updated here
 			s.statements[i] = &c
+		}
+	}
+	return nil
+}
+
+func (s *fakeStore) ClaimPaymentTransfer(_ context.Context, uid, statementId, staleTransactionId int64) (bool, error) {
+	for _, e := range s.statements {
+		if e.StatementId == statementId && e.Uid == uid && (!e.PaymentTransferCreated || (staleTransactionId > 0 && e.PaymentTransactionId == staleTransactionId)) {
+			e.PaymentTransferCreated = true
+			e.PaymentTransactionId = 0
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (s *fakeStore) ReleasePaymentTransfer(_ context.Context, uid, statementId int64) error {
+	for _, e := range s.statements {
+		if e.StatementId == statementId && e.Uid == uid {
+			e.PaymentTransferCreated = false
 		}
 	}
 	return nil
@@ -268,7 +289,10 @@ type fakeTx struct {
 	t              *models.Transaction
 }
 
-type fakeLedger struct{ txs []fakeTx }
+type fakeLedger struct {
+	txs       []fakeTx
+	transfers *fakeTransfers
+}
 
 func (f fakeLedger) Transactions(_ context.Context, uid, accountId int64, start, end time.Time) ([]*models.Transaction, error) {
 	var out []*models.Transaction
@@ -277,10 +301,28 @@ func (f fakeLedger) Transactions(_ context.Context, uid, accountId int64, start,
 			out = append(out, x.t)
 		}
 	}
+	if f.transfers != nil { // created payment transfers, seen from both accounts
+		for _, p := range f.transfers.created {
+			at := time.Unix(p.UnixTime, 0)
+			if p.Uid != uid || at.Before(start) || at.After(end) {
+				continue
+			}
+			if p.CardAccountId == accountId {
+				out = append(out, &models.Transaction{Type: models.TRANSACTION_DB_TYPE_TRANSFER_IN, Amount: p.Amount})
+			} else if p.SourceAccountId == accountId {
+				out = append(out, &models.Transaction{Type: models.TRANSACTION_DB_TYPE_TRANSFER_OUT, Amount: p.Amount})
+			}
+		}
+	}
 	return out, nil
 }
 
 func (f fakeLedger) TransactionExists(_ context.Context, uid, transactionId int64) (bool, error) {
+	if f.transfers != nil {
+		if p, ok := f.transfers.created[transactionId]; ok {
+			return p.Uid == uid, nil
+		}
+	}
 	return uid == 7 && transactionId == 900, nil
 }
 
@@ -298,9 +340,13 @@ func expense(account int64, at time.Time, amount int64) fakeTx {
 func newService() (*Service, *fakeStore) {
 	store := newFakeStore()
 	accounts := fakeAccounts{accounts: []*models.Account{
-		{AccountId: cardA, Uid: userA, Name: "Cartão A", Category: models.ACCOUNT_CATEGORY_CREDIT_CARD, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
-		{AccountId: 11, Uid: userA, Name: "Conta", Category: models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
-		{AccountId: cardB, Uid: userB, Name: "Cartão B", Category: models.ACCOUNT_CATEGORY_CREDIT_CARD, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
+		{AccountId: cardA, Uid: userA, Name: "Cartão A", Currency: "BRL", Category: models.ACCOUNT_CATEGORY_CREDIT_CARD, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
+		{AccountId: 11, Uid: userA, Name: "Conta", Currency: "BRL", Category: models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
+		{AccountId: 12, Uid: userA, Name: "Conta em dólar", Currency: "USD", Category: models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
+		{AccountId: 13, Uid: userA, Name: "Conta oculta", Currency: "BRL", Category: models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT, Hidden: true},
+		{AccountId: 14, Uid: userA, Name: "Conta mãe", Currency: "BRL", Category: models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, Type: models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS},
+		{AccountId: cardB, Uid: userB, Name: "Cartão B", Currency: "BRL", Category: models.ACCOUNT_CATEGORY_CREDIT_CARD, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
+		{AccountId: 21, Uid: userB, Name: "Conta B", Currency: "BRL", Category: models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT},
 	}}
 	// closing 3, due 10: the January 2027 statement covers 2026-12-04 00:00 .. 2027-01-03 23:59:59.
 	ledger := fakeLedger{txs: []fakeTx{
@@ -312,7 +358,9 @@ func newService() (*Service, *fakeStore) {
 		expense(11, date(2026, time.December, 20), 99999), // other account
 	}}
 
-	return &Service{Store: store, Accounts: accounts, Ledger: ledger}, store
+	ledger.transfers = &fakeTransfers{created: map[int64]PaymentTransfer{}, categoryId: 300}
+
+	return &Service{Store: store, Accounts: accounts, Ledger: ledger, Transfers: ledger.transfers}, store
 }
 
 func TestStatementPeriodBoundaries(t *testing.T) {

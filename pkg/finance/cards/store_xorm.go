@@ -119,3 +119,31 @@ func (XormStore) SaveStatement(ctx context.Context, st *Statement) error {
 	_, err = sess.Insert(st)
 	return err
 }
+
+// ClaimPaymentTransfer implements Store. The conditional update lets only one request create the
+// payment transfer of a statement, even when "mark paid" is sent twice at the same time.
+func (XormStore) ClaimPaymentTransfer(ctx context.Context, uid, statementId, staleTransactionId int64) (bool, error) {
+	st := &Statement{PaymentTransferCreated: true, PaymentTransactionId: 0, UpdatedUnixTime: time.Now().Unix()}
+	sess := userDB(uid).NewSession(coreContext(ctx))
+
+	if staleTransactionId > 0 {
+		sess = sess.Where("statement_id=? AND uid=? AND (payment_transfer_created=? OR payment_transaction_id=?)", statementId, uid, false, staleTransactionId)
+	} else {
+		sess = sess.Where("statement_id=? AND uid=? AND payment_transfer_created=?", statementId, uid, false)
+	}
+
+	affected, err := sess.Cols("payment_transfer_created", "payment_transaction_id", "updated_unix_time").Update(st)
+	if err != nil {
+		return false, err
+	}
+
+	return affected == 1, nil
+}
+
+// ReleasePaymentTransfer implements Store.
+func (XormStore) ReleasePaymentTransfer(ctx context.Context, uid, statementId int64) error {
+	st := &Statement{PaymentTransferCreated: false, UpdatedUnixTime: time.Now().Unix()}
+	_, err := userDB(uid).NewSession(coreContext(ctx)).Where("statement_id=? AND uid=?", statementId, uid).
+		Cols("payment_transfer_created", "updated_unix_time").Update(st)
+	return err
+}

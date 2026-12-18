@@ -2,6 +2,7 @@ package cards
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -19,6 +20,14 @@ type Store interface {
 	GetStatement(ctx context.Context, uid, accountId int64, year, month int) (*Statement, error)
 	// SaveStatement inserts the statement when StatementId is 0, otherwise updates it.
 	SaveStatement(ctx context.Context, st *Statement) error
+	// SaveStatement never changes PaymentTransferCreated on update: only the two calls below do.
+	//
+	// ClaimPaymentTransfer sets PaymentTransferCreated and clears PaymentTransactionId on a stored
+	// statement only if the flag was false or, when staleTransactionId > 0, the stored id is still
+	// staleTransactionId (the user deleted that transfer). It reports whether this call claimed it.
+	ClaimPaymentTransfer(ctx context.Context, uid, statementId, staleTransactionId int64) (bool, error)
+	// ReleasePaymentTransfer clears PaymentTransferCreated.
+	ReleasePaymentTransfer(ctx context.Context, uid, statementId int64) error
 }
 
 // Accounts reads the base accounts of a user.
@@ -37,9 +46,10 @@ type Ledger interface {
 
 // Service holds the card rules.
 type Service struct {
-	Store    Store
-	Accounts Accounts
-	Ledger   Ledger
+	Store     Store
+	Accounts  Accounts
+	Ledger    Ledger
+	Transfers Transfers
 }
 
 // StatementView is one statement as shown to the user.
@@ -55,6 +65,8 @@ type StatementView struct {
 	PaidAmount           int64  `json:"paidAmount"`
 	PaidUnixTime         int64  `json:"paidUnixTime"`
 	PaymentTransactionId int64  `json:"paymentTransactionId,string"`
+	// PaymentTransferCreated is true when the payment transfer was created by the module.
+	PaymentTransferCreated bool `json:"paymentTransferCreated"`
 }
 
 // CardView is one credit card account with its settings and the statement of the asked month.
@@ -181,6 +193,7 @@ func (s *Service) statementView(ctx context.Context, uid int64, settings *Settin
 		view.PaidAmount = stored.PaidAmount
 		view.PaidUnixTime = stored.PaidUnixTime
 		view.PaymentTransactionId = stored.PaymentTransactionId
+		view.PaymentTransferCreated = stored.PaymentTransferCreated
 	} else {
 		view.Overdue = period.OverdueAt(now) && view.Amount > 0
 	}
@@ -317,6 +330,9 @@ func (s *Service) ListStatements(ctx context.Context, uid, accountId int64, mont
 }
 
 // MarkPaidRequest marks the statement of a card for a reference month as paid.
+// With CreateTransfer the service also creates the payment transfer from SourceAccountId to the
+// card (see transfer.go); PaymentTransactionId must then be 0. CategoryId is the transfer
+// category; 0 picks the user's default one.
 type MarkPaidRequest struct {
 	AccountId            int64
 	Year                 int
@@ -324,6 +340,9 @@ type MarkPaidRequest struct {
 	PaidAmount           int64
 	PaidUnixTime         int64
 	PaymentTransactionId int64
+	CreateTransfer       bool
+	SourceAccountId      int64
+	CategoryId           int64
 }
 
 func validMonth(year, month int) bool {
@@ -346,7 +365,8 @@ func (s *Service) configured(ctx context.Context, uid, accountId int64) (*Settin
 	return settings, nil
 }
 
-// MarkPaid stores the payment of a statement. It does not create any transfer.
+// MarkPaid stores the payment of a statement and, when asked, creates the payment transfer.
+// Marking a statement paid again keeps the transfer the module already created.
 func (s *Service) MarkPaid(ctx context.Context, uid int64, req MarkPaidRequest, now time.Time, loc *time.Location) (*StatementView, *errs.Error) {
 	if !validMonth(req.Year, req.Month) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("reference month is invalid"))
@@ -354,10 +374,27 @@ func (s *Service) MarkPaid(ctx context.Context, uid int64, req MarkPaidRequest, 
 	if req.PaidAmount < 0 || req.PaidUnixTime <= 0 {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("paid amount and date are required"))
 	}
+	if req.CreateTransfer && req.PaymentTransactionId > 0 {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("link a transaction or create the transfer, not both"))
+	}
+	if req.CreateTransfer && req.PaidAmount == 0 {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("the payment transfer needs an amount"))
+	}
+
+	card, e := s.cardAccount(ctx, uid, req.AccountId)
+	if e != nil {
+		return nil, e
+	}
 
 	settings, e := s.configured(ctx, uid, req.AccountId)
 	if e != nil {
 		return nil, e
+	}
+
+	if req.CreateTransfer {
+		if e := s.checkSourceAccount(ctx, uid, card, req.SourceAccountId); e != nil {
+			return nil, e
+		}
 	}
 
 	if req.PaymentTransactionId > 0 {
@@ -375,8 +412,53 @@ func (s *Service) MarkPaid(ctx context.Context, uid int64, req MarkPaidRequest, 
 		return nil, errs.ErrOperationFailed
 	}
 
+	if stored != nil && stored.PaymentTransferCreated {
+		done, e := s.existingTransfer(ctx, uid, stored)
+		if e != nil {
+			return nil, e
+		}
+		if done {
+			// Idempotent: the module already created the transfer; never create a second one.
+			// Unmark the statement first to change its payment.
+			return paidView(view, stored), nil
+		}
+	}
+
 	if stored == nil {
-		stored = &Statement{Uid: uid, AccountId: req.AccountId, ReferenceYear: req.Year, ReferenceMonth: req.Month}
+		// Insert the row first so the transfer can be claimed on it. The unique key
+		// (account_id, reference_year, reference_month) refuses a concurrent second row.
+		stored = &Statement{Uid: uid, AccountId: req.AccountId, ReferenceYear: req.Year, ReferenceMonth: req.Month,
+			ClosingUnixTime: period.Closing.Unix(), DueUnixTime: period.Due.Unix(), Status: period.StatusAt(now), ClosedAmount: view.Amount}
+		if err := s.Store.SaveStatement(ctx, stored); err != nil {
+			return nil, errs.ErrOperationFailed
+		}
+	}
+
+	previous := *stored
+
+	if !req.CreateTransfer && stored.PaymentTransferCreated {
+		// The module's transfer was deleted by hand: forget it before storing a linked one, so
+		// unmarking never deletes a transaction the user linked.
+		if err := s.Store.ReleasePaymentTransfer(ctx, uid, stored.StatementId); err != nil {
+			return nil, errs.ErrOperationFailed
+		}
+		stored.PaymentTransferCreated = false
+	}
+
+	if req.CreateTransfer {
+		claimed, err := s.Store.ClaimPaymentTransfer(ctx, uid, stored.StatementId, stored.PaymentTransactionId)
+		if err != nil {
+			return nil, errs.ErrOperationFailed
+		}
+		if !claimed {
+			// Another request created, or is creating, the transfer of this statement.
+			current, err := s.Store.GetStatement(ctx, uid, req.AccountId, req.Year, req.Month)
+			if err == nil && current != nil && current.Status == StatusPaid && current.PaymentTransferCreated && current.PaymentTransactionId > 0 {
+				return paidView(view, current), nil
+			}
+			return nil, errs.ErrOperationFailed
+		}
+		stored.PaymentTransferCreated = true
 	}
 
 	stored.ClosingUnixTime = period.Closing.Unix()
@@ -387,17 +469,42 @@ func (s *Service) MarkPaid(ctx context.Context, uid int64, req MarkPaidRequest, 
 	stored.PaidUnixTime = req.PaidUnixTime
 	stored.PaymentTransactionId = req.PaymentTransactionId
 
-	if err := s.Store.SaveStatement(ctx, stored); err != nil {
+	if req.CreateTransfer {
+		if e := s.createPaymentTransfer(ctx, uid, card, req, stored, &previous, loc); e != nil {
+			return nil, e
+		}
+	} else if err := s.Store.SaveStatement(ctx, stored); err != nil {
 		return nil, errs.ErrOperationFailed
 	}
 
+	return paidView(view, stored), nil
+}
+
+// existingTransfer reports whether the transfer the module created for a statement still exists.
+// A claim left without a transaction id means another request is still creating it.
+func (s *Service) existingTransfer(ctx context.Context, uid int64, stored *Statement) (bool, *errs.Error) {
+	if stored.PaymentTransactionId == 0 {
+		return false, errs.ErrOperationFailed
+	}
+
+	exists, err := s.Ledger.TransactionExists(ctx, uid, stored.PaymentTransactionId)
+	if err != nil {
+		return false, errs.ErrOperationFailed
+	}
+
+	// When the user deleted the transfer by hand, the claim is taken again over the stale id.
+	return exists, nil
+}
+
+func paidView(view *StatementView, stored *Statement) *StatementView {
 	view.Status = StatusPaid
 	view.Overdue = false
 	view.PaidAmount = stored.PaidAmount
 	view.PaidUnixTime = stored.PaidUnixTime
 	view.PaymentTransactionId = stored.PaymentTransactionId
+	view.PaymentTransferCreated = stored.PaymentTransferCreated
 
-	return view, nil
+	return view
 }
 
 // Unmark clears the payment of a statement; its status goes back to open or closed.
@@ -416,7 +523,22 @@ func (s *Service) Unmark(ctx context.Context, uid, accountId int64, year, month 
 		return nil, errs.ErrOperationFailed
 	}
 
-	if stored != nil && stored.Status == StatusPaid {
+	if stored != nil && stored.PaymentTransferCreated {
+		if stored.PaymentTransactionId > 0 {
+			// Only the transfer the module created is deleted; a linked one is left alone.
+			if err := s.Transfers.DeleteTransfer(ctx, uid, stored.PaymentTransactionId); err != nil && !errors.Is(err, errs.ErrTransactionNotFound) {
+				return nil, errs.ErrOperationFailed
+			}
+		}
+
+		// Also frees a claim left behind by a request that stopped before creating the transfer.
+		if err := s.Store.ReleasePaymentTransfer(ctx, uid, stored.StatementId); err != nil {
+			return nil, errs.ErrOperationFailed
+		}
+		stored.PaymentTransferCreated = false
+	}
+
+	if stored != nil && (stored.Status == StatusPaid || stored.PaymentTransactionId > 0) {
 		stored.Status = period.StatusAt(now)
 		stored.PaidAmount = 0
 		stored.PaidUnixTime = 0
@@ -432,6 +554,7 @@ func (s *Service) Unmark(ctx context.Context, uid, accountId int64, year, month 
 	view.PaidAmount = 0
 	view.PaidUnixTime = 0
 	view.PaymentTransactionId = 0
+	view.PaymentTransferCreated = false
 
 	return view, nil
 }
