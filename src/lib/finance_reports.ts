@@ -271,3 +271,75 @@ export function trimLeadingEmptyMonths(months: MonthTotals[]): MonthTotals[] {
 
     return months.slice(first);
 }
+
+export interface CategoryStatisticItem {
+    readonly categoryId: string;
+    readonly accountId: string;
+    readonly amount: string;
+}
+
+export interface CategoryLookup {
+    /** Id of the top-level category, or null when the category is unknown or is not an expense category. */
+    getPrimaryExpenseCategoryId(categoryId: string): string | null;
+    getAccountCurrency(accountId: string): string | null;
+}
+
+export interface CategoryComparisonRow {
+    readonly categoryId: string;
+    readonly first: BigDecimal;
+    readonly second: BigDecimal;
+    readonly difference: BigDecimal;
+}
+
+/** Sums expense statistic items per top-level category, in the default currency. */
+export function getExpenseByPrimaryCategory(items: CategoryStatisticItem[], lookup: CategoryLookup, defaultCurrency: string, exchange: ExchangeAmountFunction): Map<string, BigDecimal> {
+    const result = new Map<string, BigDecimal>();
+
+    for (const item of items) {
+        const primaryId = lookup.getPrimaryExpenseCategoryId(item.categoryId);
+        const currency = lookup.getAccountCurrency(item.accountId);
+
+        if (!primaryId || !currency) {
+            continue;
+        }
+
+        let amount: BigDecimal | null = parseBigDecimal(item.amount || '0');
+
+        if (currency !== defaultCurrency) {
+            amount = exchange(amount, currency, defaultCurrency);
+        }
+
+        if (!amount) {
+            continue;
+        }
+
+        result.set(primaryId, (result.get(primaryId) ?? BIG_DECIMAL_ZERO).add(amount.truncate()));
+    }
+
+    return result;
+}
+
+/** One row per category spent on either day, biggest spending first. Difference is first minus second. */
+export function compareCategories(first: Map<string, BigDecimal>, second: Map<string, BigDecimal>): CategoryComparisonRow[] {
+    const ids = new Set<string>([ ...first.keys(), ...second.keys() ]);
+    const rows: CategoryComparisonRow[] = [];
+
+    for (const categoryId of ids) {
+        const a = first.get(categoryId) ?? BIG_DECIMAL_ZERO;
+        const b = second.get(categoryId) ?? BIG_DECIMAL_ZERO;
+
+        if (a.isZero() && b.isZero()) {
+            continue;
+        }
+
+        rows.push({ categoryId, first: a, second: b, difference: a.subtract(b) });
+    }
+
+    rows.sort((x, y) => {
+        const maxX = x.first.greaterThan(x.second) ? x.first : x.second;
+        const maxY = y.first.greaterThan(y.second) ? y.first : y.second;
+        return maxY.compareTo(maxX) || x.categoryId.localeCompare(y.categoryId);
+    });
+
+    return rows;
+}
