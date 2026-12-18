@@ -234,6 +234,12 @@ import type {
     InstallmentGenerateResponse
 } from '@/models/finance_installment.ts';
 import type {
+    GoalResponse,
+    GoalSaveRequest,
+    GoalContributionResponse,
+    GoalContributionCreateRequest
+} from '@/models/finance_goal.ts';
+import type {
     CardResponse,
     YearMonthRequest,
     CardSettingsSaveRequest,
@@ -949,6 +955,27 @@ export default {
     },
     unmarkRecurringBillPaid: (req: RecurringBillUnmarkPaidRequest): ApiResponsePromise<RecurringBillOccurrenceResponse> => {
         return axios.post<ApiResponse<RecurringBillOccurrenceResponse>>('v1/finance/bills/occurrences/unmark_paid.json', req);
+    },
+    getAllGoals: (): ApiResponsePromise<GoalResponse[]> => {
+        return axios.get<ApiResponse<GoalResponse[]>>('v1/finance/goals/list.json');
+    },
+    addGoal: (req: GoalSaveRequest): ApiResponsePromise<GoalResponse> => {
+        return axios.post<ApiResponse<GoalResponse>>('v1/finance/goals/add.json', req);
+    },
+    modifyGoal: (req: GoalSaveRequest): ApiResponsePromise<GoalResponse> => {
+        return axios.post<ApiResponse<GoalResponse>>('v1/finance/goals/modify.json', req);
+    },
+    deleteGoal: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/goals/delete.json', { id });
+    },
+    getGoalContributions: ({ goalId }: { goalId: string }): ApiResponsePromise<GoalContributionResponse[]> => {
+        return axios.get<ApiResponse<GoalContributionResponse[]>>(`v1/finance/goals/contributions/list.json?id=${encodeURIComponent(goalId)}`);
+    },
+    addGoalContribution: (req: GoalContributionCreateRequest): ApiResponsePromise<GoalContributionResponse> => {
+        return axios.post<ApiResponse<GoalContributionResponse>>('v1/finance/goals/contributions/add.json', req);
+    },
+    deleteGoalContribution: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/goals/contributions/delete.json', { id });
     },
     getAllTransactionTags: (): ApiResponsePromise<TransactionTagInfoResponse[]> => {
         return axios.get<ApiResponse<TransactionTagInfoResponse[]>>('v1/transaction/tags/list.json');
