@@ -1,14 +1,18 @@
 # pkg/finance
 
-> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002
-> **Summary:** New backend modules (installments, cards, limits, goals) on top of ezBookkeeping. Own tables, own routes, money in int64 centavos, new tables only through additive numbered SQL migrations (`goose`); upstream tables keep the base's automatic sync.
+> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0003
+> **Summary:** New backend modules (accounts, cards, installments, bills, limits, goals, savings) on top of ezBookkeeping. Own tables, own routes, money in int64 centavos, new tables only through additive numbered SQL migrations (`goose`); upstream tables keep the base's automatic sync.
 
 New finance modules that extend ezBookkeeping. Read the root `AGENTS.md` first.
 
-- One package per module: `installments`, `cards`, `goals`, `savings`, `limits`.
+- One package per module: `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings`.
 - Each module exposes a Go interface; other modules depend on that interface, never on its tables or structs.
 - Money is `int64` centavos. Rounding rule for splits: leftover cents go to the first parts (100.00 in 3 = 33.34 + 33.33 + 33.33).
 - Scheduled jobs are idempotent: running a job twice creates nothing new. Enforce it with a unique key in the database, not only in code.
-- New tables use numbered SQL migrations with up and down (`goose`). Add first; remove only in a later release.
+- Schema changes are goose migrations in `migrations/sql/`, named `<YYYYMMDDHHMMSS>_<module>_<description>.sql`, with Up and Down (ADR-0003). Never use `SyncStructs` for finance tables.
+- Up sections only add. A new `NOT NULL` column needs a `DEFAULT`. Dropping or renaming needs its own ADR, cited as `-- finance:allow-destructive ADR-NNNN`; `TestMigrationFilesAreAdditive` enforces it.
+- One SQL file serves PostgreSQL and SQLite: portable types, no autoincrement. Primary keys are generated in Go with `uuid.Container.GenerateUuid`.
+- Enum-like strings (`status`, `*_kind`) are validated in Go, not with database `CHECK`s.
+- Test migrations on PostgreSQL too: `FINANCE_TEST_POSTGRES_DSN=postgres://... go test ./pkg/finance/migrations/` (the database is wiped).
 - Every business rule has a table-driven test. Financial reference cases live in `testdata/finance/` and change only with owner review.
-- Hook points in upstream code are kept small: `cmd/database.go`, `cmd/webserver.go`, `pkg/cron/cron_jobs.go`.
+- Hook points in upstream code are kept small: `cmd/database.go`, `cmd/webserver.go`, `pkg/cron/cron_jobs.go`, `pkg/datastore/database.go` (`SqlDB`).

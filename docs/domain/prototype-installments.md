@@ -40,7 +40,7 @@ Upstream tests are unchanged and pass.
 
 ## Not production-ready
 
-- Tables are created by the base's `SyncStructs`; the MVP moves them to numbered migrations (`goose`).
+- Tables come from the goose migrations in `pkg/finance/migrations` (ADR-0003); ids are generated with `uuid.Container`.
 - No screen yet; the API is the interface.
 - Plans cannot be edited or deleted yet.
 
