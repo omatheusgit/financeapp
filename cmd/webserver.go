@@ -19,6 +19,8 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/cron"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
@@ -462,6 +464,22 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/installments/list.json", bindApi(installments.ListHandler, config))
 			apiV1Route.POST("/finance/installments/add.json", bindApi(installments.AddHandler, config))
 			apiV1Route.POST("/finance/installments/generate.json", bindApi(installments.GenerateHandler, config))
+
+			// Finance: card statements (issue #69)
+			apiV1Route.GET("/finance/cards/list.json", bindApi(cards.ListHandler, config))
+			apiV1Route.POST("/finance/cards/settings/save.json", bindApi(cards.SaveSettingsHandler, config))
+			apiV1Route.POST("/finance/cards/settings/delete.json", bindApi(cards.DeleteSettingsHandler, config))
+			apiV1Route.POST("/finance/cards/statement/mark_paid.json", bindApi(cards.MarkPaidHandler, config))
+			apiV1Route.POST("/finance/cards/statement/unmark_paid.json", bindApi(cards.UnmarkPaidHandler, config))
+
+			// Finance: recurring bills (issue #69)
+			apiV1Route.GET("/finance/bills/list.json", bindApi(bills.ListHandler, config))
+			apiV1Route.POST("/finance/bills/add.json", bindApi(bills.AddHandler, config))
+			apiV1Route.POST("/finance/bills/modify.json", bindApi(bills.ModifyHandler, config))
+			apiV1Route.POST("/finance/bills/delete.json", bindApi(bills.DeleteHandler, config))
+			apiV1Route.GET("/finance/bills/occurrences.json", bindApi(bills.OccurrencesHandler, config))
+			apiV1Route.POST("/finance/bills/occurrences/mark_paid.json", bindApi(bills.MarkPaidHandler, config))
+			apiV1Route.POST("/finance/bills/occurrences/unmark_paid.json", bindApi(bills.UnmarkPaidHandler, config))
 
 			// Transaction Templates
 			apiV1Route.GET("/transaction/templates/list.json", bindApi(api.TransactionTemplates.TemplateListHandler, config))
