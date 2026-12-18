@@ -8,11 +8,13 @@ import {
     type DayTotals,
     addDays,
     addMonths,
+    compareCategories,
     compareWeekdays,
     getCardUsage,
     getChangePercent,
     getDailyTotals,
     getDayTotals,
+    getExpenseByPrimaryCategory,
     getLastWeekdayDates,
     getMonthlyTotals,
     getWeekday,
@@ -219,5 +221,39 @@ describe('trimLeadingEmptyMonths', () => {
         const result = trimLeadingEmptyMonths(getMonthlyTotals(new Map(), '2026-12-17', 12));
 
         expect(result.map(m => m.month)).toEqual(['2026-12']);
+    });
+});
+
+describe('category breakdown', () => {
+    // Fictitious categories: 10 Food (expense) > 11 Groceries, 12 Delivery; 20 Transport; 30 Salary (income)
+    const parents: Record<string, string> = { '10': '10', '11': '10', '12': '10', '20': '20' };
+    const currencies: Record<string, string> = { a1: 'BRL', a2: 'USD', a3: 'EUR' };
+    const lookup = {
+        getPrimaryExpenseCategoryId: (id: string) => parents[id] ?? null,
+        getAccountCurrency: (id: string) => currencies[id] ?? null
+    };
+
+    test('groups subcategories under the top-level category and converts currencies', () => {
+        const result = getExpenseByPrimaryCategory([
+            { categoryId: '11', accountId: 'a1', amount: '4590' },
+            { categoryId: '12', accountId: 'a2', amount: '1000' },
+            { categoryId: '20', accountId: 'a1', amount: '2500' },
+            { categoryId: '30', accountId: 'a1', amount: '500000' },
+            { categoryId: '20', accountId: 'a3', amount: '700' },
+            { categoryId: '11', accountId: 'unknown', amount: '100' }
+        ], lookup, 'BRL', exchange);
+
+        expect(result.get('10')?.toString()).toBe('9590');
+        expect(result.get('20')?.toString()).toBe('2500');
+        expect(result.has('30')).toBe(false);
+    });
+
+    test('compares two days, biggest spending first', () => {
+        const first = new Map<string, BigDecimal>([[ '10', parseBigDecimal(1800) ], [ '20', parseBigDecimal(0) ]]);
+        const second = new Map<string, BigDecimal>([[ '10', parseBigDecimal(9000) ], [ '40', parseBigDecimal(12000) ]]);
+        const rows = compareCategories(first, second);
+
+        expect(rows.map(r => r.categoryId)).toEqual(['40', '10']);
+        expect(rows.map(r => r.difference.toString())).toEqual(['-12000', '-7200']);
     });
 });
