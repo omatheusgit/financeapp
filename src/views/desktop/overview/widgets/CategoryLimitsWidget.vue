@@ -1,0 +1,176 @@
+<template>
+    <v-card class="overview-widget category-limits-widget h-100" :class="{ disabled: loading || loadingLimits }">
+        <template #title>
+            <overview-widget-header :title="title || tt('Limits')" :icon="mdiSpeedometer">
+                <v-btn density="compact" variant="text" size="small" class="text-none" color="primary"
+                       to="/finance/limits" :disabled="editing">{{ tt('See all') }}</v-btn>
+            </overview-widget-header>
+        </template>
+
+        <v-card-text class="overview-widget__body">
+            <div class="category-limits-widget__summary text-caption mb-2" v-if="items.length">
+                <span class="text-error" v-if="overCount">{{ tt('format.misc.limitsOverCount', { count: overCount }) }}</span>
+                <span class="text-warning" v-else-if="warningCount">{{ tt('format.misc.limitsWarningCount', { count: warningCount }) }}</span>
+                <span class="text-medium-emphasis" v-else>{{ tt('All limits under control') }}</span>
+            </div>
+
+            <router-link class="category-limits-widget__item link-no-color" :key="item.limitId"
+                         :to="editing ? '' : '/finance/limits'" v-for="item in visibleItems">
+                <ItemIcon size="28px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
+                          :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color" />
+                <div class="category-limits-widget__content">
+                    <div class="category-limits-widget__label-row">
+                        <span class="text-truncate" :title="getCategoryName(item.categoryId)">{{ getCategoryName(item.categoryId) }}</span>
+                        <span class="overview-widget__amount category-limits-widget__percent" :class="`text-${getLimitLevelColor(item.level)}`">
+                            {{ formatPercent(item.percent) }}
+                        </span>
+                    </div>
+                    <v-progress-linear rounded :height="6" :bg-opacity="0.12" :aria-label="getCategoryName(item.categoryId)"
+                                       :color="getLimitLevelColor(item.level)"
+                                       :model-value="getLimitProgressValue(item.percent)" />
+                    <div class="category-limits-widget__detail text-caption">
+                        <span>{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</span>
+                        <span class="text-error" v-if="item.remaining < 0">{{ tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) }}</span>
+                        <span v-else>{{ tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}</span>
+                    </div>
+                </div>
+            </router-link>
+
+            <div v-if="(loading || loadingLimits) && !items.length">
+                <v-skeleton-loader class="skeleton-no-margin py-3" type="text" :key="idx" :loading="true" v-for="idx in itemCount"></v-skeleton-loader>
+            </div>
+
+            <div class="overview-widget__empty" v-if="!loading && !loadingLimits && !items.length">
+                <v-icon :icon="mdiSpeedometer" size="32" />
+                <span>{{ tt('No limits for this month') }}</span>
+                <v-btn size="small" variant="tonal" color="primary" class="text-none" to="/finance/limits" :disabled="editing">{{ tt('New limit') }}</v-btn>
+            </div>
+        </v-card-text>
+    </v-card>
+</template>
+
+<script setup lang="ts">
+import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
+
+import { ref, computed, watch, onMounted } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useUserStore } from '@/stores/user.ts';
+
+import type { TransactionCategory } from '@/models/transaction_category.ts';
+import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
+
+import services from '@/lib/services.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
+import { getCategoryIconType } from '@/lib/icon.ts';
+import logger from '@/lib/logger.ts';
+import {
+    getCurrentLimitYearMonth,
+    getLimitLevelColor,
+    getLimitProgressValue,
+    sortLimitItemsByUrgency
+} from '@/lib/finance/limits.ts';
+
+import { mdiSpeedometer } from '@mdi/js';
+
+const props = defineProps<{
+    loading: boolean;
+    editing?: boolean;
+    title?: string;
+    itemCount: number;
+}>();
+
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals } = useI18n();
+
+const categoriesStore = useTransactionCategoriesStore();
+const userStore = useUserStore();
+
+const loadingLimits = ref<boolean>(true);
+const items = ref<CategoryLimitStatusItem[]>([]);
+
+const visibleItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByUrgency(items.value).slice(0, props.itemCount || 4));
+const overCount = computed<number>(() => items.value.filter(item => item.level === 'over').length);
+const warningCount = computed<number>(() => items.value.filter(item => item.level === 'warning').length);
+
+function getCategory(categoryId: string): TransactionCategory | undefined {
+    return categoriesStore.allTransactionCategoriesMap[categoryId];
+}
+
+function getCategoryName(categoryId: string): string {
+    return getCategory(categoryId)?.name ?? '';
+}
+
+function formatCents(cents: number): string {
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), userStore.currentUserDefaultCurrency);
+}
+
+function formatPercent(percent: number): string {
+    return formatPercentToLocalizedNumerals(percent, 0, '<1');
+}
+
+function reloadLimits(): void {
+    loadingLimits.value = true;
+
+    services.getCategoryLimitMonthStatus(getCurrentLimitYearMonth()).then(response => {
+        items.value = response.data?.result?.items ?? [];
+    }).catch(error => {
+        logger.warn('failed to load category limits for the home dashboard', error);
+        items.value = [];
+    }).finally(() => {
+        loadingLimits.value = false;
+    });
+}
+
+// The dashboard toggles "loading" on every refresh (including after adding an expense),
+// so the limits follow the rest of the widgets.
+watch(() => props.loading, (loading, wasLoading) => {
+    if (!loading && wasLoading) {
+        reloadLimits();
+    }
+});
+
+onMounted(() => {
+    reloadLimits();
+});
+</script>
+
+<style scoped>
+.category-limits-widget__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 6px;
+    text-decoration: none;
+}
+
+.category-limits-widget__content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.category-limits-widget__label-row,
+.category-limits-widget__detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.category-limits-widget__label-row {
+    font-weight: 500;
+}
+
+.category-limits-widget__percent {
+    flex: 0 0 auto;
+    font-weight: 700;
+}
+
+.category-limits-widget__detail {
+    opacity: 0.7;
+}
+</style>

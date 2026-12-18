@@ -657,9 +657,34 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         dataRequirements: [
             OverviewWidgetDataRequirement.DailyTransactionAmounts
         ]
+    },
+    [OverviewWidgetType.CategoryLimits]: {
+        type: OverviewWidgetType.CategoryLimits,
+        name: 'Category Limits',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            {
+                settingType: 'itemCountSelect',
+                settingName: 'itemCount',
+                displayName: 'Item Count',
+                itemCountValues: [2, 3, 4, 5, 6, 8]
+            }
+        ],
+        defaultSettings: {
+            itemCount: 4
+        },
+        defaultWidth: 4,
+        defaultHeight: 4,
+        minWidth: 3,
+        minHeight: 3,
+        dataRequirements: [
+            OverviewWidgetDataRequirement.TransactionCategories
+        ]
     }
 };
 
+// Fits one screen (8 rows): the month and the quick numbers on top, then limits, where the
+// money goes and the latest entries. OverviewDashboard stretches the rows to the window height.
 export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
     widgets: [
         {
@@ -672,68 +697,11 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             settings: {}
         },
         {
-            id: 'default-asset-summary',
-            type: OverviewWidgetType.AssetSummary,
-            x: 4,
-            y: 0,
-            w: 8,
-            h: 3,
-            settings: {}
-        },
-        {
-            id: 'default-transaction-calendar',
-            type: OverviewWidgetType.TransactionCalendar,
-            x: 8,
-            y: 3,
-            w: 4,
-            h: 6,
-            settings: {
-                totalAmountType: TransactionAmountType.InflowsAndOutflows,
-                transactionTypes: [
-                    TransactionType.Income,
-                    TransactionType.Expense
-                ],
-                showAlternateDate: false,
-                showAmount: true
-            }
-        },
-        {
-            id: 'default-expense-category-ranking',
-            type: OverviewWidgetType.ExpenseCategoryRanking,
-            x: 0,
-            y: 3,
-            w: 4,
-            h: 3,
-            settings: {
-                dateRange: DateRange.ThisMonth.type,
-                categoryLevel: 'primary',
-                itemCount: 3
-            }
-        },
-        {
-            id: 'default-expense-trend',
-            type: OverviewWidgetType.IncomeExpenseTrend,
-            x: 4,
-            y: 3,
-            w: 4,
-            h: 3,
-            settings: {
-                chartType: TrendChartType.Area.type,
-                transactionTypes: [
-                    TransactionType.Expense
-                ],
-                months: 12,
-                smoothCurve: true,
-                showXAxisLabels: false,
-                showLegend: false
-            }
-        },
-        {
             id: 'default-today-income-expense',
             type: OverviewWidgetType.PeriodIncomeExpense,
-            x: 0,
-            y: 6,
-            w: 4,
+            x: 4,
+            y: 0,
+            w: 2,
             h: 3,
             settings: {
                 dateRange: DateRange.Today.type
@@ -742,34 +710,62 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
         {
             id: 'default-week-income-expense',
             type: OverviewWidgetType.PeriodIncomeExpense,
-            x: 4,
-            y: 6,
-            w: 4,
+            x: 6,
+            y: 0,
+            w: 3,
             h: 3,
             settings: {
                 dateRange: DateRange.ThisWeek.type
             }
         },
         {
-            id: 'default-month-income-expense',
-            type: OverviewWidgetType.PeriodIncomeExpense,
-            x: 0,
-            y: 9,
-            w: 6,
+            id: 'default-account-balance-list',
+            type: OverviewWidgetType.AccountBalanceList,
+            x: 9,
+            y: 0,
+            w: 3,
             h: 3,
             settings: {
-                dateRange: DateRange.ThisMonth.type
+                accountIds: [],
+                itemCount: 3,
+                sortBy: 'displayOrder',
+                alwaysShowAmount: false,
+                showAvailableCreditForCreditCard: false
             }
         },
         {
-            id: 'default-year-income-expense',
-            type: OverviewWidgetType.PeriodIncomeExpense,
-            x: 6,
-            y: 9,
-            w: 6,
-            h: 3,
+            id: 'default-category-limits',
+            type: OverviewWidgetType.CategoryLimits,
+            x: 0,
+            y: 3,
+            w: 4,
+            h: 5,
             settings: {
-                dateRange: DateRange.ThisYear.type
+                itemCount: 4
+            }
+        },
+        {
+            id: 'default-expense-category-ranking',
+            type: OverviewWidgetType.ExpenseCategoryRanking,
+            x: 4,
+            y: 3,
+            w: 4,
+            h: 5,
+            settings: {
+                dateRange: DateRange.ThisMonth.type,
+                categoryLevel: 'primary',
+                itemCount: 5
+            }
+        },
+        {
+            id: 'default-recent-transactions',
+            type: OverviewWidgetType.RecentTransactions,
+            x: 8,
+            y: 3,
+            w: 4,
+            h: 5,
+            settings: {
+                itemCount: 5
             }
         }
     ]
@@ -1219,16 +1215,39 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             darkBackgroundColor: DEFAULT_MOBILE_ADD_TRANSACTION_BUTTON_BACKGROUND_COLOR
         },
         dataRequirements: []
+    },
+    [OverviewWidgetType.CategoryLimits]: {
+        type: OverviewWidgetType.CategoryLimits,
+        name: 'Category Limits',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            WIDGET_SHOW_TITLE_SETTING,
+            {
+                settingType: 'itemCountSelect',
+                settingName: 'itemCount',
+                displayName: 'Item Count',
+                itemCountValues: [1, 2, 3, 4, 5, 6, 8]
+            }
+        ],
+        defaultSettings: {
+            showTitle: true,
+            itemCount: 3
+        },
+        dataRequirements: [
+            OverviewWidgetDataRequirement.TransactionCategories
+        ]
     }
 };
 
+// Fits an iPhone screen without scrolling: the month, today and this week, then the limits
+// closest to running out.
 export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
     widgets: [
         {
             id: 'default-current-month-overview',
             type: OverviewWidgetType.CurrentMonthOverview,
             settings: {
-                height: 3
+                height: 1
             }
         },
         {
@@ -1237,10 +1256,16 @@ export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
             settings: {
                 dateRanges: [
                     DateRange.Today.type,
-                    DateRange.ThisWeek.type,
-                    DateRange.ThisMonth.type,
-                    DateRange.ThisYear.type
+                    DateRange.ThisWeek.type
                 ]
+            }
+        },
+        {
+            id: 'default-category-limits',
+            type: OverviewWidgetType.CategoryLimits,
+            settings: {
+                showTitle: true,
+                itemCount: 2
             }
         }
     ]
