@@ -25,6 +25,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/security"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
@@ -51,6 +52,18 @@ func startWebServer(c *core.CliContext) error {
 	config, err := initializeSystem(c)
 
 	if err != nil {
+		return err
+	}
+
+	// financeapp: refuse unsafe settings before serving real data (pkg/finance/security, issue #82).
+	findings := security.Check(config)
+	for _, f := range findings {
+		if !f.Blocking {
+			log.BootWarnf(c, "[webserver.startWebServer] %s", f.Message)
+		}
+	}
+	if err = security.Enforce(config, findings); err != nil {
+		log.BootErrorf(c, "[webserver.startWebServer] %s", err.Error())
 		return err
 	}
 

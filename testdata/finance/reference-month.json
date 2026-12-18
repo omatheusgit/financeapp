@@ -1,0 +1,67 @@
+{
+  "description": "Mês fictício (março de 2027) lançado como na planilha. Os totais em expected são os da planilha, somados à mão. Dados inventados.",
+  "year": 2027,
+  "month": 3,
+  "accounts": [
+    {"key": "conta", "name": "Conta Corrente Fictícia", "card": false, "initial": 350000},
+    {"key": "roxo", "name": "Cartão Roxo Fictício", "card": true, "closingDay": 3, "dueDay": 10},
+    {"key": "laranja", "name": "Cartão Laranja Fictício", "card": true, "closingDay": 25, "dueDay": 5}
+  ],
+  "categories": [
+    {"key": "salario", "type": "income", "name": "Salário"},
+    {"key": "freela", "type": "income", "name": "Freela"},
+    {"key": "mercado", "type": "expense", "name": "Mercado"},
+    {"key": "restaurante", "type": "expense", "name": "Restaurante"},
+    {"key": "moradia", "type": "expense", "name": "Moradia"},
+    {"key": "contas", "type": "expense", "name": "Contas da casa"},
+    {"key": "transporte", "type": "expense", "name": "Transporte"},
+    {"key": "lazer", "type": "expense", "name": "Lazer"},
+    {"key": "fatura", "type": "transfer", "name": "Fatura do Cartão de Crédito"}
+  ],
+  "entries": [
+    {"date": "2027-03-01", "type": "expense", "account": "roxo", "category": "mercado", "amount": 23450, "comment": "mercado do mês"},
+    {"date": "2027-03-03", "type": "expense", "account": "roxo", "category": "restaurante", "amount": 6790, "comment": "almoço, dia do fechamento"},
+    {"date": "2027-03-04", "type": "expense", "account": "roxo", "category": "mercado", "amount": 18920, "comment": "dia seguinte ao fechamento"},
+    {"date": "2027-03-05", "type": "income", "account": "conta", "category": "salario", "amount": 400000, "comment": "salário"},
+    {"date": "2027-03-08", "type": "expense", "account": "conta", "category": "moradia", "amount": 150000, "comment": "aluguel"},
+    {"date": "2027-03-10", "type": "expense", "account": "conta", "category": "contas", "amount": 18990, "comment": "luz"},
+    {"date": "2027-03-10", "type": "transfer", "account": "conta", "to": "roxo", "category": "fatura", "amount": 30240, "comment": "pagamento da fatura de março"},
+    {"date": "2027-03-12", "type": "expense", "account": "laranja", "category": "transporte", "amount": 4520, "comment": "aplicativo de corrida"},
+    {"date": "2027-03-15", "type": "expense", "account": "roxo", "category": "restaurante", "amount": 8900, "comment": "jantar"},
+    {"date": "2027-03-18", "type": "expense", "account": "laranja", "category": "mercado", "amount": 31275, "comment": "atacado"},
+    {"date": "2027-03-20", "type": "income", "account": "conta", "category": "freela", "amount": 85000, "comment": "freela"},
+    {"date": "2027-03-22", "type": "expense", "account": "conta", "category": "transporte", "amount": 2000, "comment": "ônibus"},
+    {"date": "2027-03-25", "type": "expense", "account": "laranja", "category": "lazer", "amount": 5990, "comment": "streaming, dia do fechamento"},
+    {"date": "2027-03-26", "type": "expense", "account": "laranja", "category": "lazer", "amount": 12000, "comment": "cinema, depois do fechamento"},
+    {"date": "2027-03-28", "type": "expense", "account": "roxo", "category": "mercado", "amount": 9840, "comment": "feira"},
+    {"date": "2027-03-31", "type": "expense", "account": "laranja", "category": "restaurante", "amount": 7350, "comment": "último dia do mês"}
+  ],
+  "expected": {
+    "expense": 300025,
+    "income": 485000,
+    "byCategory": {
+      "mercado": 83485,
+      "restaurante": 23040,
+      "moradia": 150000,
+      "contas": 18990,
+      "transporte": 6520,
+      "lazer": 17990
+    },
+    "byAccount": {
+      "conta": 170990,
+      "roxo": 67900,
+      "laranja": 61135
+    },
+    "statements": [
+      {"card": "roxo", "year": 2027, "month": 3, "amount": 30240},
+      {"card": "roxo", "year": 2027, "month": 4, "amount": 37660},
+      {"card": "laranja", "year": 2027, "month": 4, "amount": 41785},
+      {"card": "laranja", "year": 2027, "month": 5, "amount": 19350}
+    ],
+    "balances": {
+      "conta": 633770,
+      "roxo": -37660,
+      "laranja": -61135
+    }
+  }
+}
