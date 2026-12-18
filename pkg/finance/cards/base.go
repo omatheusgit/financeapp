@@ -51,5 +51,49 @@ func (BaseLedger) TransactionExists(ctx context.Context, uid, transactionId int6
 	return t != nil, nil
 }
 
+// BaseTransfers creates and deletes statement payment transfers through the base transaction
+// service, so balances are updated exactly like a manual transfer.
+type BaseTransfers struct{}
+
+// DefaultCategoryId implements Transfers.
+func (BaseTransfers) DefaultCategoryId(ctx context.Context, uid int64) (int64, error) {
+	categories, err := services.TransactionCategories.GetAllCategoriesByUid(coreContext(ctx), uid, models.CATEGORY_TYPE_TRANSFER, -1)
+	if err != nil {
+		return 0, err
+	}
+
+	return PickTransferCategory(categories), nil
+}
+
+// CreateTransfer implements Transfers.
+func (BaseTransfers) CreateTransfer(ctx context.Context, p PaymentTransfer) (int64, error) {
+	c := coreContext(ctx)
+
+	tx := &models.Transaction{
+		Uid:                  p.Uid,
+		Type:                 models.TRANSACTION_DB_TYPE_TRANSFER_OUT,
+		CategoryId:           p.CategoryId,
+		AccountId:            p.SourceAccountId,
+		RelatedAccountId:     p.CardAccountId,
+		TransactionTime:      utils.GetMinTransactionTimeFromUnixTime(p.UnixTime),
+		TimezoneUtcOffset:    p.TimezoneUtcOffset,
+		Amount:               p.Amount,
+		RelatedAccountAmount: p.Amount,
+		Comment:              p.Comment,
+		CreatedIp:            c.ClientIP(),
+	}
+
+	if err := services.Transactions.CreateTransaction(c, tx, nil, nil); err != nil {
+		return 0, err
+	}
+
+	return tx.TransactionId, nil
+}
+
+// DeleteTransfer implements Transfers.
+func (BaseTransfers) DeleteTransfer(ctx context.Context, uid, transactionId int64) error {
+	return services.Transactions.DeleteTransaction(coreContext(ctx), uid, transactionId)
+}
+
 // Default wires the service to the base database and services.
-var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}}
+var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Transfers: BaseTransfers{}}
