@@ -110,6 +110,17 @@
                                     </v-btn>
                                 </router-link>
 
+                                <router-link to="/finance/limits"
+                                             :aria-current="isTopNavigationActive('/finance/limits') ? 'page' : undefined">
+                                    <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
+                                           :aria-label="tt('Limits')" :icon="true"
+                                           :active="isTopNavigationActive('/finance/limits')"
+                                           :color="isTopNavigationActive('/finance/limits') ? 'primary' : 'default'">
+                                        <v-icon :icon="isTopNavigationActive('/finance/limits') ? mdiSpeedometer : mdiSpeedometerMedium" size="24" />
+                                        <v-tooltip activator="parent">{{ tt('Limits') }}</v-tooltip>
+                                    </v-btn>
+                                </router-link>
+
                                 <router-link to="/finance/bills"
                                              :aria-current="isTopNavigationActive('/finance/bills') ? 'page' : undefined">
                                     <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
@@ -242,6 +253,8 @@ import {
     mdiCalendarCheckOutline,
     mdiReceiptText,
     mdiReceiptTextOutline,
+    mdiSpeedometer,
+    mdiSpeedometerMedium,
     mdiChartPie,
     mdiChartPieOutline,
     mdiChartBox,

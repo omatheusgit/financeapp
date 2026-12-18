@@ -249,6 +249,13 @@ import type {
     RecurringBillMarkPaidRequest,
     RecurringBillUnmarkPaidRequest
 } from '@/models/finance_bills.ts';
+import type {
+    CategoryLimitResponse,
+    CategoryLimitSaveRequest,
+    CategoryLimitModifyRequest,
+    CategoryLimitDeleteRequest,
+    CategoryLimitMonthStatusResponse
+} from '@/models/finance_limit.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
@@ -891,6 +898,21 @@ export default {
     },
     generateDueInstallments: (): ApiResponsePromise<InstallmentGenerateResponse> => {
         return axios.post<ApiResponse<InstallmentGenerateResponse>>('v1/finance/installments/generate.json', {});
+    },
+    getAllCategoryLimits: (): ApiResponsePromise<CategoryLimitResponse[]> => {
+        return axios.get<ApiResponse<CategoryLimitResponse[]>>('v1/finance/limits/list.json');
+    },
+    getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
+        return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);
+    },
+    saveCategoryLimit: (req: CategoryLimitSaveRequest): ApiResponsePromise<CategoryLimitResponse> => {
+        return axios.post<ApiResponse<CategoryLimitResponse>>('v1/finance/limits/add.json', req);
+    },
+    modifyCategoryLimit: (req: CategoryLimitModifyRequest): ApiResponsePromise<CategoryLimitResponse> => {
+        return axios.post<ApiResponse<CategoryLimitResponse>>('v1/finance/limits/modify.json', req);
+    },
+    deleteCategoryLimit: (req: CategoryLimitDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/limits/delete.json', req);
     },
     getFinanceCards: (req: YearMonthRequest): ApiResponsePromise<CardResponse[]> => {
         return axios.get<ApiResponse<CardResponse[]>>(`v1/finance/cards/list.json?year=${req.year}&month=${req.month}`);
