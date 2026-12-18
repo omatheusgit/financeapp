@@ -9,3 +9,4 @@ Local deployment for the owner's notebook (WSL, Docker). Read the root `AGENTS.m
 - Secrets come from an ignored `.env`; `.env.example` holds fake values only.
 - Data lives in named Docker volumes. Never delete a volume in a script.
 - Backups are encrypted before they leave the machine. A backup is valid only after a restore test.
+- Backup and restore: `scripts/backup/` (runbook `docs/runbooks/backup.md`). Any new volume or data path must be added to those scripts.

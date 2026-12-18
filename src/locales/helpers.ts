@@ -205,6 +205,7 @@ import { AMOUNT_FACTOR, DISPLAY_HIDDEN_AMOUNT, INCOMPLETE_AMOUNT_SUFFIX } from '
 import { UTC_TIMEZONE, ALL_TIMEZONES } from '@/consts/timezone.ts';
 import { ALL_CURRENCIES, ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_TRANSFER_CATEGORIES } from '@/consts/category.ts';
+import { getFinanceAppPresetCategories } from '@/lib/finance_category.ts';
 import { PARSE_TRANSACTION_API_URL_PATH, KnownErrorCode, SPECIFIED_API_NOT_FOUND_ERRORS, PARAMETERIZED_ERRORS, SUPPORTED_PARSE_TRANSACTION_RECORD_ID_TYPES } from '@/consts/api.ts';
 import { OAUTH2_PROVIDER_DISPLAY_NAME } from '@/consts/oauth2.ts';
 import { DEFAULT_DOCUMENT_LANGUAGE_FOR_IMPORT_FILE, SUPPORTED_DOCUMENT_LANGUAGES_FOR_IMPORT_FILE, SUPPORTED_IMPORT_FILE_CATEGORY_AND_TYPES } from '@/consts/import_transaction.ts';
@@ -1694,8 +1695,12 @@ export function useI18n() {
         for (const categoryType of categoryTypes) {
             const categories: LocalizedPresetCategory[] = [];
             let defaultCategories: PresetCategory[] = [];
+            const financeAppCategories = getFinanceAppPresetCategories(categoryType, locale);
+            const translateName = (name: string): string => financeAppCategories ? name : t('category.' + name, {}, { locale: locale });
 
-            if (categoryType === CategoryType.Income) {
+            if (financeAppCategories) {
+                defaultCategories = financeAppCategories;
+            } else if (categoryType === CategoryType.Income) {
                 defaultCategories = DEFAULT_INCOME_CATEGORIES;
             } else if (categoryType === CategoryType.Expense) {
                 defaultCategories = DEFAULT_EXPENSE_CATEGORIES;
@@ -1705,7 +1710,7 @@ export function useI18n() {
 
             for (const category of defaultCategories) {
                 const submitCategory: LocalizedPresetCategory = {
-                    name: t('category.' + category.name, {}, { locale: locale }),
+                    name: translateName(category.name),
                     type: categoryType,
                     icon: category.categoryIconId,
                     iconType: IconType.System,
@@ -1715,7 +1720,7 @@ export function useI18n() {
 
                 for (const subCategory of category.subCategories) {
                     const submitSubCategory: LocalizedPresetSubCategory = {
-                        name: t('category.' + subCategory.name, {}, { locale: locale }),
+                        name: translateName(subCategory.name),
                         type: categoryType,
                         icon: subCategory.categoryIconId,
                         iconType: IconType.System,

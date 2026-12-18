@@ -10,7 +10,7 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 |---|---|
 | `docs/adr/` | Decisões de arquitetura (ADR), numeradas e com data e hora em ISO 8601 com fuso (ex.: `2026-12-17T16:58-03:00`). Nunca são apagadas nem reescritas: uma decisão nova substitui a antiga. |
 | `docs/domain/` | Regras de negócio e estudos da base (saldos, cartões, parcelas). |
-| `docs/runbooks/` | Passo a passo de operação (rodar no WSL, configurar o GitHub, sincronizar com o upstream). |
+| `docs/runbooks/` | Passo a passo de operação (rodar no WSL, backup e restauração, configurar o GitHub, sincronizar com o upstream). |
 | `docs/metrics/` | Registro de PRs entregues, recusados e retrabalho. |
 | `docs/upstream/` | README original do ezBookkeeping. |
 
