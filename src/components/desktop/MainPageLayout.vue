@@ -108,6 +108,7 @@
                                  :key="item.key" :to="item.to" :active="item.active"
                                  :aria-current="item.active ? 'page' : undefined"
                                  :title="tt(item.title)"
+                                 @click="closeTemporaryMainMenu"
                                  v-for="item in group.items">
                         <template #prepend>
                             <v-icon :icon="item.active ? item.activeIcon : item.icon" size="22" />
@@ -121,7 +122,8 @@
                     <v-list-item class="app-main-menu-item" rounded="lg" to="/settings/preferences"
                                  :active="isSettingsActive"
                                  :aria-current="isSettingsActive ? 'page' : undefined"
-                                 :title="tt('Settings')">
+                                 :title="tt('Settings')"
+                                 @click="closeTemporaryMainMenu">
                         <template #prepend>
                             <v-icon :icon="isSettingsActive ? mdiCog : mdiCogOutline" size="22" />
                         </template>
@@ -363,7 +365,14 @@ function toggleMainMenu(): void {
     }
 }
 
+function closeTemporaryMainMenu(): void {
+    if (!mdAndUp.value) {
+        mainMenuOpened.value = false;
+    }
+}
+
 watch(mainMenuRail, value => saveMainMenuRail(value));
+watch(() => route.fullPath, () => closeTemporaryMainMenu());
 
 function lock(): void {
     rootStore.lock();
