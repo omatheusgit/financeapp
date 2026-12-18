@@ -147,6 +147,9 @@
                                                         <span>{{ getDisplayFrequency(element) }}</span>
                                                         <span class="mx-1" v-if="element.nextScheduledTime">·</span>
                                                         <span v-if="element.nextScheduledTime">{{ getDisplayNextScheduledTime(element) }}</span>
+                                                        <v-chip class="ms-2" size="x-small" color="primary" variant="tonal"
+                                                                v-if="changedMonthCount(element) > 0"
+                                                                @click="openMonthOverride(element, 'skip')">{{ tt('format.misc.changedMonthsCount', { count: changedMonthCount(element) }) }}</v-chip>
                                                     </div>
                                                 </div>
                                             </div>
@@ -155,6 +158,18 @@
                                         <v-spacer/>
 
                                         <template v-if="hoveredTemplateId === element.id && !loading">
+                                            <template v-if="supportsMonthOverride(element)">
+                                                <v-btn class="px-2 ms-2" color="default"
+                                                       density="comfortable" variant="text"
+                                                       :prepend-icon="mdiCalendarRemoveOutline"
+                                                       :disabled="loading || updating"
+                                                       @click="openMonthOverride(element, 'skip')">{{ tt('Skip one month') }}</v-btn>
+                                                <v-btn class="px-2" color="default"
+                                                       density="comfortable" variant="text"
+                                                       :prepend-icon="mdiCashEdit"
+                                                       :disabled="loading || updating"
+                                                       @click="openMonthOverride(element, 'amount')">{{ tt('Change one month\'s amount') }}</v-btn>
+                                            </template>
                                             <v-btn class="px-2 ms-2" color="default"
                                                    density="comfortable" variant="text"
                                                    :prepend-icon="element.hidden ? mdiEyeOutline : mdiEyeOffOutline"
@@ -212,6 +227,8 @@
 
     <edit-dialog ref="editDialog" :type="TransactionEditPageType.Template" />
 
+    <month-override-dialog ref="monthOverrideDialog" @changed="loadMonthOverrides" />
+
     <confirm-dialog ref="confirmDialog"/>
 </template>
 
@@ -219,6 +236,7 @@
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import ScheduledTransactionCalendar from '@/components/common/ScheduledTransactionCalendar.vue';
 import EditDialog from '@/views/desktop/transactions/list/dialogs/EditDialog.vue';
+import MonthOverrideDialog from '@/views/desktop/schedules/dialogs/MonthOverrideDialog.vue';
 import { TransactionEditPageType } from '@/views/base/transactions/TransactionEditPageBase.ts';
 import { useScheduledTransactionListPageBase } from '@/views/base/schedules/ScheduledTransactionListPageBase.ts';
 
@@ -230,8 +248,11 @@ import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { Year0BasedMonth } from '@/core/datetime.ts';
-import { TemplateType, ScheduledTransactionStatus } from '@/core/template.ts';
+import { TemplateType, ScheduledTransactionStatus, ScheduledTemplateFrequencyType } from '@/core/template.ts';
+import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionTemplate } from '@/models/transaction_template.ts';
+import type { ScheduleOverrideAction, ScheduleOverrideResponse } from '@/models/finance_schedule.ts';
+import services from '@/lib/services.ts';
 
 import {
     getCurrentDateTime,
@@ -249,11 +270,14 @@ import {
     mdiDotsVertical,
     mdiClockTimeNineOutline,
     mdiArrowLeft,
-    mdiArrowRight
+    mdiArrowRight,
+    mdiCalendarRemoveOutline,
+    mdiCashEdit
 } from '@mdi/js';
 
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
 type EditDialogType = InstanceType<typeof EditDialog>;
+type MonthOverrideDialogType = InstanceType<typeof MonthOverrideDialog>;
 
 const { tt } = useI18n();
 
@@ -262,6 +286,7 @@ const desktopPageStore = useDesktopPageStore();
 
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
+const monthOverrideDialog = useTemplateRef<MonthOverrideDialogType>('monthOverrideDialog');
 
 const {
     loading,
@@ -290,6 +315,31 @@ const hoveredTemplateId = ref<string>('');
 const templateHiding = ref<Record<string, boolean>>({});
 const templateRemoving = ref<Record<string, boolean>>({});
 const showCustomMonthDialog = ref<boolean>(false);
+const monthOverrides = ref<ScheduleOverrideResponse[]>([]);
+
+// financeapp (issue #77): skip one month or change one month's amount of a monthly income or expense.
+function supportsMonthOverride(template: TransactionTemplate): boolean {
+    return template.scheduledFrequencyType === ScheduledTemplateFrequencyType.Monthly.type
+        && (template.type === TransactionType.Income || template.type === TransactionType.Expense);
+}
+
+function changedMonthCount(template: TransactionTemplate): number {
+    return monthOverrides.value.filter(item => item.templateId === template.id).length;
+}
+
+function loadMonthOverrides(): void {
+    const now = new Date();
+
+    services.getScheduleOverrides({ fromYear: now.getFullYear(), fromMonth: now.getMonth() + 1 }).then(response => {
+        monthOverrides.value = response.data?.result ?? [];
+    }).catch(() => {
+        monthOverrides.value = [];
+    });
+}
+
+function openMonthOverride(template: TransactionTemplate, action: ScheduleOverrideAction): void {
+    monthOverrideDialog.value?.open(template, action);
+}
 
 function switchStatus(value: ScheduledTransactionStatus): void {
     if (currentStatus.value === value || updating.value || displayOrderModified.value) {
@@ -497,6 +547,7 @@ function onMove(event: { moved?: { element: { id: string } } }): void {
 }
 
 reload();
+loadMonthOverrides();
 </script>
 
 <style>

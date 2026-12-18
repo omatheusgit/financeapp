@@ -5,6 +5,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 )
 
@@ -42,4 +43,11 @@ var CreateDueInstallmentsJob = &CronJob{
 	Run: func(c *core.CronContext) error {
 		return installments.RunJob(c)
 	},
+}
+
+// registerFinanceHooks wires the finance modules into the base jobs. It runs for every path that
+// builds the cron container (web server and the "cron run" CLI command), so scheduled transactions
+// always get the month overrides and the idempotency guard of pkg/finance/schedules (issue #77).
+func registerFinanceHooks() {
+	services.ScheduledTransactionHookInstance = schedules.Default
 }

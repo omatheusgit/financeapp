@@ -73,6 +73,8 @@ var expectedTables = []string{
 	"finance_goal",
 	"finance_goal_contribution",
 	"finance_savings_box",
+	"finance_schedule_override",
+	"finance_schedule_occurrence",
 }
 
 func tableExists(t *testing.T, db *sql.DB, databaseType, table string) bool {
@@ -175,6 +177,16 @@ func TestUniqueKeysKeepJobsIdempotent(t *testing.T) {
 			args:   [2][]any{{1, 7, 300, 2027, 1, 1, 12000}, {2, 7, 300, 2027, 1, 1, 12000}},
 		},
 		{
+			name:   "one override per scheduled template per month",
+			insert: "INSERT INTO finance_schedule_override (override_id, uid, template_id, reference_year, reference_month, action) VALUES ($1, $2, $3, $4, $5, $6)",
+			args:   [2][]any{{1, 7, 500, 2027, 3, "skip"}, {2, 7, 500, 2027, 3, "skip"}},
+		},
+		{
+			name:   "one occurrence per scheduled template per date",
+			insert: "INSERT INTO finance_schedule_occurrence (occurrence_id, uid, template_id, reference_year, reference_month, reference_day, status) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+			args:   [2][]any{{1, 7, 500, 2027, 3, 5, "created"}, {2, 7, 500, 2027, 3, 5, "created"}},
+		},
+		{
 			name:   "a transaction counts toward one goal",
 			insert: "INSERT INTO finance_goal_contribution (contribution_id, uid, goal_id, transaction_id, amount) VALUES ($1, $2, $3, $4, $5)",
 			args:   [2][]any{{1, 7, 400, 900, 5000}, {2, 7, 401, 900, 5000}},
@@ -247,7 +259,7 @@ func TestNewProviderRejectsMySQL(t *testing.T) {
 }
 
 var (
-	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|cards|installments|bills|limits|goals|savings)_[a-z0-9_]+\.sql$`)
+	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|cards|installments|bills|limits|goals|savings|schedules)_[a-z0-9_]+\.sql$`)
 	destructiveUp   = regexp.MustCompile(`(?i)\b(DROP|RENAME|TRUNCATE|DELETE\s+FROM)\b|ALTER\s+TABLE\s+\S+\s+ALTER\b`)
 	allowMarker     = regexp.MustCompile(`-- finance:allow-destructive ADR-\d{4}`)
 )
