@@ -190,7 +190,13 @@
             "paidOn": "paid on {date}",
             "dueDayNumber": "Due on day {day}",
             "sinceMonth": "Since {start}",
-            "deleteFixedBillConfirm": "Delete the fixed bill \"{name}\"? Months already marked as paid are kept."
+            "deleteFixedBillConfirm": "Delete the fixed bill \"{name}\"? Months already marked as paid are kept.",
+            "averageSpendingOnWeekday": "Average spent on {weekday}",
+            "latestWeekdayVsAverage": "Last {weekday} vs average",
+            "mostExpensiveWeekday": "Most expensive {weekday}",
+            "weekdaysWithoutSpending": "{weekday} without spending",
+            "spentMoreOnFirstDay": "On {first} you spent {amount} more than on {second}.",
+            "spentLessOnFirstDay": "On {first} you spent {amount} less than on {second}."
         }
     },
     "dataExport": {
@@ -3134,5 +3140,28 @@
     "Installment purchase saved": "Installment purchase saved",
     "Unable to retrieve installment purchases": "Unable to retrieve installment purchases",
     "Unable to save installment purchase": "Unable to save installment purchase",
-    "Unable to post due installments": "Unable to post due installments"
+    "Unable to post due installments": "Unable to post due installments",
+    "Reports": "Reports",
+    "Compare days": "Compare days",
+    "Day against day": "Day against day",
+    "First day": "First day",
+    "Second day": "Second day",
+    "Outflows": "Outflows",
+    "Inflows": "Inflows",
+    "Month by month": "Month by month",
+    "Month": "Month",
+    "Left over": "Left over",
+    "Outflows vs previous month": "Outflows vs previous month",
+    "Average": "Average",
+    "Last 4 weeks": "Last 4 weeks",
+    "Last 8 weeks": "Last 8 weeks",
+    "Last 13 weeks": "Last 13 weeks",
+    "Last 26 weeks": "Last 26 weeks",
+    "Last 52 weeks": "Last 52 weeks",
+    "You spent the same on both days.": "You spent the same on both days.",
+    "Cards": "Cards",
+    "Used": "Used",
+    "Limit": "Limit",
+    "No credit cards yet": "No credit cards yet",
+    "Period": "Period"
 }

@@ -18,6 +18,7 @@ import AccountMoveAllTransactionsPage from '@/views/mobile/accounts/MoveAllTrans
 
 import StatisticsTransactionPage from '@/views/mobile/statistics/TransactionPage.vue';
 import StatisticsSettingsPage from '@/views/mobile/statistics/SettingsPage.vue';
+import FinanceReportsPage from '@/views/mobile/finance/ReportsPage.vue';
 
 import TextSizeSettingsPage from '@/views/mobile/settings/TextSizeSettingsPage.vue';
 import PreferencesSettingsPage from '@/views/mobile/settings/PreferencesSettingsPage.vue';
@@ -212,6 +213,11 @@ const routes: Router.RouteParameters[] = [
     {
         path: '/statistic/transaction',
         async: asyncResolve(StatisticsTransactionPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance/reports',
+        async: asyncResolve(FinanceReportsPage),
         beforeEnter: [checkLogin]
     },
     {
