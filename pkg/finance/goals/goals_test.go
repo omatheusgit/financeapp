@@ -338,7 +338,9 @@ func newTestService() (*Service, *fakeStore) {
 	store := newFakeStore()
 	ledger := &fakeLedger{
 		txs: map[int64]*models.Transaction{
-			1: {TransactionId: 1, Uid: alice, Type: models.TRANSACTION_DB_TYPE_TRANSFER_OUT, Amount: 50000, TransactionTime: 1798000000000},
+			1: {TransactionId: 1, Uid: alice, Type: models.TRANSACTION_DB_TYPE_TRANSFER_OUT, Amount: 50000, RelatedId: 4, TransactionTime: 1798000000000},
+			4: {TransactionId: 4, Uid: alice, Type: models.TRANSACTION_DB_TYPE_TRANSFER_IN, Amount: 50000, RelatedId: 1, TransactionTime: 1798000000000},
+			5: {TransactionId: 5, Uid: alice, Type: models.TRANSACTION_DB_TYPE_TRANSFER_IN, Amount: 1000, RelatedId: 0},
 			2: {TransactionId: 2, Uid: alice, Type: models.TRANSACTION_DB_TYPE_INCOME, Amount: 30000, TransactionTime: 1798100000000},
 			3: {TransactionId: 3, Uid: alice, Type: models.TRANSACTION_DB_TYPE_MODIFY_BALANCE, Amount: 10000},
 			9: {TransactionId: 9, Uid: bob, Type: models.TRANSACTION_DB_TYPE_EXPENSE, Amount: 10000},
@@ -457,6 +459,18 @@ func TestAddContributionRules(t *testing.T) {
 		{"more than the transaction", nil, 1, 50001, ErrContributionAmountInvalid},
 		{"balance adjustment", nil, 3, 100, ErrTransactionTypeNotAllowed},
 		{"missing transaction", nil, 404, 100, errs.ErrTransactionNotFound},
+		{"transfer in side counts as the transfer", nil, 4, 50000, nil},
+		{"transfer in without its pair", nil, 5, 100, errs.ErrTransactionNotFound},
+		{"transfer linked by its out side, then by its in side", func(s *Service, goal *Goal, _ *Goal) {
+			if _, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 100); err != nil {
+				t.Fatal(err)
+			}
+		}, 4, 200, ErrTransactionAlreadyInGoal},
+		{"transfer linked by its in side, then by its out side in another goal", func(s *Service, _ *Goal, other *Goal) {
+			if _, err := s.AddContribution(ctx, alice, other.GoalId, 4, 100); err != nil {
+				t.Fatal(err)
+			}
+		}, 1, 200, ErrTransactionAlreadyInGoal},
 		{"same transaction twice in one goal", func(s *Service, goal *Goal, _ *Goal) {
 			if _, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 100); err != nil {
 				t.Fatal(err)
@@ -492,7 +506,11 @@ func TestAddContributionRules(t *testing.T) {
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
-			if tc.want == nil && (c.GoalId != goal.GoalId || c.TransactionId != tc.txId || c.Amount != tc.amount || c.Uid != alice) {
+			wantTxId := tc.txId
+			if wantTxId == 4 { // the TRANSFER_IN row of transfer 1 is stored as its TRANSFER_OUT row
+				wantTxId = 1
+			}
+			if tc.want == nil && (c.GoalId != goal.GoalId || c.TransactionId != wantTxId || c.Amount != tc.amount || c.Uid != alice) {
 				t.Fatalf("contribution = %+v", c)
 			}
 		})

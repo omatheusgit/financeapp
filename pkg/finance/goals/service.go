@@ -202,6 +202,24 @@ func (s *Service) AddContribution(ctx context.Context, uid int64, goalId int64, 
 		return nil, ErrTransactionTypeNotAllowed
 	}
 
+	// A transfer is stored as two rows (TRANSFER_OUT and TRANSFER_IN, linked by RelatedId).
+	// Always link the TRANSFER_OUT row, so one transfer can count for one goal only.
+	if tx.Type == models.TRANSACTION_DB_TYPE_TRANSFER_IN {
+		if tx.RelatedId <= 0 {
+			return nil, errs.ErrTransactionNotFound
+		}
+
+		out, err := s.Ledger.GetTransaction(ctx, uid, tx.RelatedId)
+		if err != nil {
+			return nil, err
+		}
+		if out == nil || out.Uid != uid || out.Type != models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
+			return nil, errs.ErrTransactionNotFound
+		}
+
+		tx = out
+	}
+
 	if err := ValidateContributionAmount(amount, tx.Amount); err != nil {
 		return nil, err
 	}
