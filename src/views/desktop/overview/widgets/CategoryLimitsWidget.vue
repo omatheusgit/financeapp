@@ -1,5 +1,5 @@
 <template>
-    <v-card class="overview-widget category-limits-widget h-100" :class="{ disabled: loading || loadingLimits }">
+    <v-card class="overview-widget category-limits-widget h-100" :class="{ disabled: loading }">
         <template #title>
             <overview-widget-header :title="title || tt('Limits')" :icon="mdiSpeedometer">
                 <v-btn density="compact" variant="text" size="small" class="text-none" color="primary"
@@ -36,11 +36,16 @@
                 </div>
             </router-link>
 
-            <div v-if="(loading || loadingLimits) && !items.length">
+            <div class="overview-widget__empty" v-if="!loading && loadFailed && !items.length">
+                <v-icon :icon="mdiSpeedometer" size="32" />
+                <span>{{ tt('Unable to retrieve limits') }}</span>
+            </div>
+
+            <div v-if="loading && !loaded && !items.length">
                 <v-skeleton-loader class="skeleton-no-margin py-3" type="text" :key="idx" :loading="true" v-for="idx in itemCount"></v-skeleton-loader>
             </div>
 
-            <div class="overview-widget__empty" v-if="!loading && !loadingLimits && !items.length">
+            <div class="overview-widget__empty" v-if="!loading && loaded && !loadFailed && !items.length">
                 <v-icon :icon="mdiSpeedometer" size="32" />
                 <span>{{ tt('No limits for this month') }}</span>
                 <v-btn size="small" variant="tonal" color="primary" class="text-none" to="/finance/limits" :disabled="editing">{{ tt('New limit') }}</v-btn>
@@ -52,22 +57,23 @@
 <script setup lang="ts">
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 
-import { ref, computed, watch, onMounted } from 'vue';
+import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useUserStore } from '@/stores/user.ts';
+import { useSettingsStore } from '@/stores/setting.ts';
+import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+
+import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
-import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
-import logger from '@/lib/logger.ts';
 import {
-    getCurrentLimitYearMonth,
     getLimitLevelColor,
     getLimitProgressValue,
     sortLimitItemsByUrgency
@@ -87,8 +93,12 @@ const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalize
 const categoriesStore = useTransactionCategoriesStore();
 const userStore = useUserStore();
 
-const loadingLimits = ref<boolean>(true);
-const items = ref<CategoryLimitStatusItem[]>([]);
+const settingsStore = useSettingsStore();
+const limitStatusStore = useFinanceLimitStatusStore();
+
+const items = computed<CategoryLimitStatusItem[]>(() => limitStatusStore.currentMonthItems);
+const loaded = computed<boolean>(() => limitStatusStore.loaded);
+const loadFailed = computed<boolean>(() => limitStatusStore.loadFailed);
 
 const visibleItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByUrgency(items.value).slice(0, props.itemCount || 4));
 const overCount = computed<number>(() => items.value.filter(item => item.level === 'over').length);
@@ -103,37 +113,13 @@ function getCategoryName(categoryId: string): string {
 }
 
 function formatCents(cents: number): string {
-    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), userStore.currentUserDefaultCurrency);
+    const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;
+    return formatAmountToLocalizedNumeralsWithCurrency(amount, userStore.currentUserDefaultCurrency);
 }
 
 function formatPercent(percent: number): string {
     return formatPercentToLocalizedNumerals(percent, 0, '<1');
 }
-
-function reloadLimits(): void {
-    loadingLimits.value = true;
-
-    services.getCategoryLimitMonthStatus(getCurrentLimitYearMonth()).then(response => {
-        items.value = response.data?.result?.items ?? [];
-    }).catch(error => {
-        logger.warn('failed to load category limits for the home dashboard', error);
-        items.value = [];
-    }).finally(() => {
-        loadingLimits.value = false;
-    });
-}
-
-// The dashboard toggles "loading" on every refresh (including after adding an expense),
-// so the limits follow the rest of the widgets.
-watch(() => props.loading, (loading, wasLoading) => {
-    if (!loading && wasLoading) {
-        reloadLimits();
-    }
-});
-
-onMounted(() => {
-    reloadLimits();
-});
 </script>
 
 <style scoped>

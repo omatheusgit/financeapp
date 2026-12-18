@@ -26,6 +26,7 @@ import { useSettingsStore } from '@/stores/setting.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
+import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
@@ -61,6 +62,7 @@ const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
+const financeLimitStatusStore = useFinanceLimitStatusStore();
 const desktopPageStore = useDesktopPageStore();
 
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
@@ -134,6 +136,10 @@ function reload(force: boolean): void {
         promises.push(overviewStore.loadCurrentMonthTransactions({
             force: force
         }));
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
+        promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

@@ -29,7 +29,8 @@ export enum OverviewWidgetDataRequirement {
     AssetTrends = 'assetTrends',
     RecentTransactions = 'recentTransactions',
     CurrentMonthTransactions = 'currentMonthTransactions',
-    DailyTransactionAmounts = 'dailyTransactionAmounts'
+    DailyTransactionAmounts = 'dailyTransactionAmounts',
+    CategoryLimitStatus = 'categoryLimitStatus'
 }
 
 export type OverviewWidgetSettingValue = string | number | boolean | (string | number)[];

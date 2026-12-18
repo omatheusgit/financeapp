@@ -678,7 +678,8 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         minWidth: 3,
         minHeight: 3,
         dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionCategories
+            OverviewWidgetDataRequirement.TransactionCategories,
+            OverviewWidgetDataRequirement.CategoryLimitStatus
         ]
     }
 };
@@ -1234,7 +1235,8 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             itemCount: 3
         },
         dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionCategories
+            OverviewWidgetDataRequirement.TransactionCategories,
+            OverviewWidgetDataRequirement.CategoryLimitStatus
         ]
     }
 };

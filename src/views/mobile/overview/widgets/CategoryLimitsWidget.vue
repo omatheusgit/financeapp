@@ -5,10 +5,13 @@
         </f7-list-item>
 
         <f7-list-item class="skeleton-text" :key="idx" title="Category Name" after="000%"
-                      v-for="idx in (loading || loadingLimits) && !items.length ? itemCount : 0"></f7-list-item>
+                      v-for="idx in loading && !loaded && !items.length ? itemCount : 0"></f7-list-item>
+
+        <f7-list-item :title="tt('Unable to retrieve limits')"
+                      v-if="!loading && loadFailed && !items.length"></f7-list-item>
 
         <f7-list-item :title="tt('No limits for this month')"
-                      v-if="!loading && !loadingLimits && !items.length"></f7-list-item>
+                      v-if="!loading && loaded && !loadFailed && !items.length"></f7-list-item>
 
         <f7-list-item class="statistics-list-item item-no-divider" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
@@ -46,22 +49,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useUserStore } from '@/stores/user.ts';
+import { useSettingsStore } from '@/stores/setting.ts';
+import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+
+import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
-import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
-import logger from '@/lib/logger.ts';
 import {
-    getCurrentLimitYearMonth,
     getLimitProgressValue,
     sortLimitItemsByUrgency
 } from '@/lib/finance/limits.ts';
@@ -78,8 +82,12 @@ const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalize
 const categoriesStore = useTransactionCategoriesStore();
 const userStore = useUserStore();
 
-const loadingLimits = ref<boolean>(true);
-const items = ref<CategoryLimitStatusItem[]>([]);
+const settingsStore = useSettingsStore();
+const limitStatusStore = useFinanceLimitStatusStore();
+
+const items = computed<CategoryLimitStatusItem[]>(() => limitStatusStore.currentMonthItems);
+const loaded = computed<boolean>(() => limitStatusStore.loaded);
+const loadFailed = computed<boolean>(() => limitStatusStore.loadFailed);
 
 const visibleItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByUrgency(items.value).slice(0, props.itemCount || 3));
 
@@ -92,36 +100,13 @@ function getCategoryName(categoryId: string): string {
 }
 
 function formatCents(cents: number): string {
-    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), userStore.currentUserDefaultCurrency);
+    const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;
+    return formatAmountToLocalizedNumeralsWithCurrency(amount, userStore.currentUserDefaultCurrency);
 }
 
 function formatPercent(percent: number): string {
     return formatPercentToLocalizedNumerals(percent, 0, '<1');
 }
-
-function reloadLimits(): void {
-    loadingLimits.value = true;
-
-    services.getCategoryLimitMonthStatus(getCurrentLimitYearMonth()).then(response => {
-        items.value = response.data?.result?.items ?? [];
-    }).catch(error => {
-        logger.warn('failed to load category limits for the home dashboard', error);
-        items.value = [];
-    }).finally(() => {
-        loadingLimits.value = false;
-    });
-}
-
-// The home page toggles "loading" on every refresh, so the limits follow the other widgets.
-watch(() => props.loading, (loading, wasLoading) => {
-    if (!loading && wasLoading) {
-        reloadLimits();
-    }
-});
-
-onMounted(() => {
-    reloadLimits();
-});
 </script>
 
 <style>
