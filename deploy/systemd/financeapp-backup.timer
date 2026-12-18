@@ -1,0 +1,12 @@
+# Runs financeapp-backup.service every day. Persistent=true runs a missed backup as soon as the
+# notebook (and WSL) is on again.
+[Unit]
+Description=financeapp daily backup
+
+[Timer]
+OnCalendar=*-*-* 21:30
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

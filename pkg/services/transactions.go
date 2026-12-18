@@ -761,6 +761,16 @@ func (s *TransactionService) BatchCreateTransactions(c core.Context, uid int64, 
 	})
 }
 
+// ScheduledTransactionHook lets finance modules skip or adjust a transaction built from a scheduled
+// template before it is created (financeapp, pkg/finance/schedules). BeforeCreate returns false to skip.
+type ScheduledTransactionHook interface {
+	BeforeCreate(c core.Context, template *models.TransactionTemplate, transaction *models.Transaction) (bool, error)
+	AfterCreate(c core.Context, template *models.TransactionTemplate, transaction *models.Transaction, createErr error)
+}
+
+// ScheduledTransactionHookInstance is set at startup by cmd/webserver.go; nil keeps the base behaviour.
+var ScheduledTransactionHookInstance ScheduledTransactionHook
+
 // CreateScheduledTransactions saves all scheduled transactions that should be created now
 func (s *TransactionService) CreateScheduledTransactions(c core.Context, currentUnixTime int64, interval time.Duration) error {
 	var allTemplates []*models.TransactionTemplate
@@ -822,7 +832,24 @@ func (s *TransactionService) CreateScheduledTransactions(c core.Context, current
 			continue
 		}
 
+		if ScheduledTransactionHookInstance != nil {
+			create, err := ScheduledTransactionHookInstance.BeforeCreate(c, template, transaction)
+
+			if err != nil {
+				failedCount++
+				log.Errorf(c, "[transactions.CreateScheduledTransactions] transaction template \"id:%d\" hook failed, because %s", template.TemplateId, err.Error())
+				continue
+			} else if !create {
+				skipCount++
+				continue
+			}
+		}
+
 		err := s.CreateTransaction(c, transaction, tagIds, nil)
+
+		if ScheduledTransactionHookInstance != nil {
+			ScheduledTransactionHookInstance.AfterCreate(c, template, transaction, err)
+		}
 
 		if err == nil {
 			successCount++

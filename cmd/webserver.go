@@ -24,6 +24,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
@@ -500,6 +501,11 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/goals/contributions/list.json", bindApi(goals.ContributionListHandler, config))
 			apiV1Route.POST("/finance/goals/contributions/add.json", bindApi(goals.ContributionAddHandler, config))
 			apiV1Route.POST("/finance/goals/contributions/delete.json", bindApi(goals.ContributionDeleteHandler, config))
+
+			// Finance: scheduled transaction month overrides (issue #77)
+			apiV1Route.GET("/finance/schedules/overrides/list.json", bindApi(schedules.ListOverridesHandler, config))
+			apiV1Route.POST("/finance/schedules/overrides/add.json", bindApi(schedules.AddOverrideHandler, config))
+			apiV1Route.POST("/finance/schedules/overrides/delete.json", bindApi(schedules.DeleteOverrideHandler, config))
 
 			// Transaction Templates
 			apiV1Route.GET("/transaction/templates/list.json", bindApi(api.TransactionTemplates.TemplateListHandler, config))
