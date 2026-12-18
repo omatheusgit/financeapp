@@ -24,6 +24,7 @@ export const useFinanceLimitStatusStore = defineStore('financeLimitStatus', () =
         }).catch(error => {
             // A failed limits request must not break the rest of the dashboard.
             logger.warn('failed to load the category limits status for the home dashboard', error);
+            currentMonthItems.value = [];
             loadFailed.value = true;
             return currentMonthItems.value;
         }).finally(() => {
@@ -31,10 +32,17 @@ export const useFinanceLimitStatusStore = defineStore('financeLimitStatus', () =
         });
     }
 
+    function resetLimitStatus(): void {
+        currentMonthItems.value = [];
+        loaded.value = false;
+        loadFailed.value = false;
+    }
+
     return {
         currentMonthItems,
         loaded,
         loadFailed,
-        loadCurrentMonthStatus
+        loadCurrentMonthStatus,
+        resetLimitStatus
     };
 });
