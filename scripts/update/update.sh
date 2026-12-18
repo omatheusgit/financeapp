@@ -24,6 +24,23 @@ set -euo pipefail
 umask 077
 
 UPDATE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Same settings for a manual run as for the systemd unit: load the backup settings (so the pre-update
+# backup is encrypted) and the optional update settings. Variables already set in the environment win.
+UPDATE_CONFIG_DIR="${UPDATE_CONFIG_DIR:-$HOME/.config/financeapp}"
+for _cfg in "$UPDATE_CONFIG_DIR/backup.env" "$UPDATE_CONFIG_DIR/update.env"; do
+  [ -r "$_cfg" ] || continue
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    case "$_line" in ''|'#'*) continue ;; esac
+    _key="${_line%%=*}"
+    case "$_key" in *[!A-Za-z0-9_]*|'') continue ;; esac
+    if [ -z "${!_key+x}" ]; then
+      _val="${_line#*=}"; _val="${_val%\"}"; _val="${_val#\"}"
+      export "$_key=$_val"
+    fi
+  done < "$_cfg"
+done
+unset _cfg _line _key _val
 UPDATE_REPO_DIR="$(cd "$UPDATE_SCRIPT_DIR/../.." && pwd)"
 
 UPDATE_IMAGE="${UPDATE_IMAGE:-ghcr.io/omatheusgit/financeapp}"
@@ -37,7 +54,8 @@ UPDATE_COMPOSE_FILE="${UPDATE_COMPOSE_FILE:-$UPDATE_REPO_DIR/deploy/compose.yaml
 UPDATE_ENV_FILE="${UPDATE_ENV_FILE:-$UPDATE_REPO_DIR/deploy/.env}"
 UPDATE_APP_SERVICE="${UPDATE_APP_SERVICE:-app}"
 UPDATE_BACKUP_CMD="${UPDATE_BACKUP_CMD:-$UPDATE_REPO_DIR/scripts/backup/backup.sh}"
-# Pre-update backups get their own prefix so the daily rotation never deletes them.
+# Pre-update backups get their own prefix, so they rotate separately from the daily ones
+# (backup.sh keeps the newest BACKUP_KEEP of each prefix).
 export BACKUP_PREFIX="${UPDATE_BACKUP_PREFIX:-financeapp-preupdate}"
 export BACKUP_COMPOSE_FILE="$UPDATE_COMPOSE_FILE" BACKUP_ENV_FILE="$UPDATE_ENV_FILE"
 
@@ -130,7 +148,6 @@ backup="$("$UPDATE_BACKUP_CMD")" || die "backup failed; nothing changed"
 log "update: backup $backup"
 
 # --- 5. switch -------------------------------------------------------------------------------------
-cp -p "$UPDATE_ENV_FILE" "$UPDATE_STATE_DIR/env.before-update"
 set_image "$target"
 if start_app; then
   record "updated $previous -> $target backup=$backup"

@@ -57,7 +57,7 @@ exit 0
 SH
 cat > "$tmp/bin/fake-backup" <<'SH'
 #!/usr/bin/env bash
-echo "backup prefix=$BACKUP_PREFIX env=$BACKUP_ENV_FILE" >> "$FAKE_DIR/calls.log"
+echo "backup prefix=$BACKUP_PREFIX env=$BACKUP_ENV_FILE age=${BACKUP_AGE_RECIPIENT:-}" >> "$FAKE_DIR/calls.log"
 [ "${FAKE_BACKUP_FAIL:-0}" = 1 ] && exit 1
 echo "/backups/$BACKUP_PREFIX-20261218.tar.gz.age"
 SH
@@ -68,9 +68,12 @@ export FAKE_DIR="$tmp"
 export UPDATE_IMAGE="$repo" UPDATE_STATE_DIR="$tmp/state" UPDATE_HEALTH_TIMEOUT=5
 export UPDATE_COMPOSE_FILE="$tmp/deploy/compose.yaml" UPDATE_ENV_FILE="$tmp/deploy/.env"
 export UPDATE_BACKUP_CMD="$tmp/bin/fake-backup"
+# Never read the real ~/.config/financeapp during tests.
+export UPDATE_CONFIG_DIR="$tmp/config"
+unset BACKUP_AGE_RECIPIENT
 
 reset() {
-  rm -rf "$tmp/state" "$tmp/calls.log" "$tmp/ups.log"
+  rm -rf "$tmp/state" "$tmp/calls.log" "$tmp/ups.log" "$tmp/config"
   printf 'POSTGRES_PASSWORD=fake\nFINANCEAPP_IMAGE=%s\nEBK_SECURITY_SECRET_KEY=fake\n' "$old" > "$tmp/deploy/.env"
   chmod 600 "$tmp/deploy/.env"
   unset FAKE_PULL_FAIL FAKE_ATTEST_FAIL FAKE_BACKUP_FAIL
@@ -100,6 +103,7 @@ grep -q 'POSTGRES_PASSWORD=fake' "$tmp/deploy/.env" && grep -q 'EBK_SECURITY_SEC
 [ "$(stat -c %a "$tmp/deploy/.env")" = 600 ] || fail "env file mode changed"
 grep -q "updated $old -> $new" "$tmp/state/update-history.log" || fail "history not written"
 grep -q 'up -d --no-deps --wait --wait-timeout 5 app' "$tmp/calls.log" || fail "only the app should be recreated"
+[ ! -e "$tmp/state/env.before-update" ] || fail "no copy of deploy/.env secrets should be left in the state dir"
 ok "update verifies, backs up, switches and records history"
 
 # order: attestation before backup before restart
@@ -152,5 +156,13 @@ ok "UPDATE_VERIFY=none skips the attestation"
 reset; mkdir -p "$tmp/state"; exec 8>"$tmp/state/update.lock"; flock -n 8; run; exec 8>&-
 [ "$rc" = 1 ] && grep -q 'another update is running' "$tmp/out.log" || fail "lock not honoured"
 ok "concurrent runs are refused"
+
+# 12. a manual run loads backup.env (encrypted pre-update backup); the environment still wins
+reset; mkdir -p "$tmp/config"
+printf '# comment\nBACKUP_AGE_RECIPIENT="age1fromfile"\nUPDATE_HEALTH_TIMEOUT=7\n' > "$tmp/config/backup.env"
+run
+[ "$rc" = 0 ] && grep -q 'age=age1fromfile' "$tmp/calls.log" || fail "backup.env not loaded"
+grep -q -- '--wait-timeout 5 ' "$tmp/calls.log" || fail "environment should win over backup.env"
+ok "manual run loads backup.env without overriding the environment"
 
 printf '%d passed\n' "$passed"

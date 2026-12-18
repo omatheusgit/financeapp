@@ -7,7 +7,7 @@ Cada merge na `main` publica a imagem `ghcr.io/omatheusgit/financeapp:main` (wor
 1. resolve `:main` para um digest fixo (`ghcr.io/omatheusgit/financeapp@sha256:...`);
 2. se o `deploy/.env` já aponta para esse digest, não faz nada;
 3. confere o atestado de build do GitHub (`gh attestation verify`); se falhar, não muda nada;
-4. faz um backup com `scripts/backup/backup.sh` (prefixo `financeapp-preupdate`, fora da rotação diária); se falhar, não muda nada;
+4. faz um backup com `scripts/backup/backup.sh` (prefixo `financeapp-preupdate`, com rotação própria de `BACKUP_KEEP` arquivos); se falhar, não muda nada;
 5. grava o novo digest em `FINANCEAPP_IMAGE` no `deploy/.env` e recria só o container `app`, esperando o healthcheck (padrão 180 s). As migrações aditivas rodam quando o app sobe;
 6. se o app não ficar saudável, volta o digest anterior e recria de novo. Como as migrações são aditivas, a versão anterior funciona com o banco novo;
 7. se nem a versão anterior subir, para e mostra o comando `restore.sh` do backup do passo 4.
@@ -37,7 +37,7 @@ Variáveis de ambiente (opcionais), por exemplo em `~/.config/financeapp/update.
 | `UPDATE_HEALTH_TIMEOUT` | `180` | Segundos para o app ficar saudável |
 | `UPDATE_STATE_DIR` | `~/.local/state/financeapp` | Histórico, logs e trava |
 
-O backup de antes da atualização usa as mesmas variáveis do backup diário (`~/.config/financeapp/backup.env`), então sai criptografado se `BACKUP_AGE_RECIPIENT` estiver definido.
+O script carrega sozinho `~/.config/financeapp/backup.env` e `~/.config/financeapp/update.env` (se existirem), também quando roda à mão. Assim o backup de antes da atualização sai criptografado se `BACKUP_AGE_RECIPIENT` estiver definido. Variáveis já definidas no ambiente têm prioridade.
 
 ## Pacote público no GHCR (uma vez)
 
@@ -71,4 +71,4 @@ systemctl --user stop financeapp-update.timer   # enquanto investiga, para não 
 
 ## Testes
 
-`scripts/update/test_update.sh` roda o script com `docker`, `gh` e backup falsos e cobre: já em dia, `--check`, atualização normal, ordem atestado → backup → troca, rollback, rollback que falha, atestado ruim, backup que falha, pull que falha, primeira troca a partir da imagem do upstream, `UPDATE_VERIFY=none` e duas execuções ao mesmo tempo.
+`scripts/update/test_update.sh` roda o script com `docker`, `gh` e backup falsos e cobre (13 casos): já em dia, `--check`, atualização normal, ordem atestado → backup → troca, rollback, rollback que falha, atestado ruim, backup que falha, pull que falha, primeira troca a partir da imagem do upstream, `UPDATE_VERIFY=none`, duas execuções ao mesmo tempo e leitura do `backup.env` numa execução manual.

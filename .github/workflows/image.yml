@@ -22,6 +22,8 @@ concurrency:
 jobs:
   publish:
     name: Build and publish image
+    # workflow_dispatch can pick any branch; only main may be published and attested.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
