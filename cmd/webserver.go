@@ -20,6 +20,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/cron"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
@@ -462,6 +463,13 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/installments/list.json", bindApi(installments.ListHandler, config))
 			apiV1Route.POST("/finance/installments/add.json", bindApi(installments.AddHandler, config))
 			apiV1Route.POST("/finance/installments/generate.json", bindApi(installments.GenerateHandler, config))
+
+			// Finance: monthly spending limits per category (issue #67)
+			apiV1Route.GET("/finance/limits/list.json", bindApi(limits.ListHandler, config))
+			apiV1Route.GET("/finance/limits/status.json", bindApi(limits.StatusHandler, config))
+			apiV1Route.POST("/finance/limits/add.json", bindApi(limits.AddHandler, config))
+			apiV1Route.POST("/finance/limits/modify.json", bindApi(limits.ModifyHandler, config))
+			apiV1Route.POST("/finance/limits/delete.json", bindApi(limits.DeleteHandler, config))
 
 			// Transaction Templates
 			apiV1Route.GET("/transaction/templates/list.json", bindApi(api.TransactionTemplates.TemplateListHandler, config))
