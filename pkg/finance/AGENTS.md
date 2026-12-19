@@ -5,7 +5,8 @@
 
 New finance modules that extend ezBookkeeping. Read the root `AGENTS.md` first.
 
-- One package per module: `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings`, `schedules` (month overrides of base scheduled transactions).
+- One package per module: `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings`, `schedules` (month overrides of base scheduled transactions), `security` (startup configuration check).
+- `referencecases` holds only tests: the plan's MVP verification cases run against a real base on a temporary SQLite database (`docs/domain/reference-cases.md`). A change that breaks one of them is a change in what the app shows the owner; fix the code, never the expected value, unless the owner agrees.
 - Each module exposes a Go interface; other modules depend on that interface, never on its tables or structs.
 - Money is `int64` centavos. Rounding rule for splits: leftover cents go to the first parts (100.00 in 3 = 33.34 + 33.33 + 33.33).
 - Scheduled jobs are idempotent: running a job twice creates nothing new. Enforce it with a unique key in the database, not only in code.

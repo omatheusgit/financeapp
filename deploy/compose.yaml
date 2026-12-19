@@ -21,6 +21,8 @@ services:
       EBK_DATABASE_SSL_MODE: disable
       EBK_SECURITY_SECRET_KEY: ${EBK_SECURITY_SECRET_KEY:?set EBK_SECURITY_SECRET_KEY in deploy/.env}
       EBK_USER_ENABLE_REGISTER: ${EBK_USER_ENABLE_REGISTER:-false}
+      # No SMTP is configured, so password reset by e-mail cannot work; keep the route off.
+      EBK_AUTH_ENABLE_FORGET_PASSWORD: "false"
       EBK_MCP_ENABLE_MCP: "false"
     volumes:
       - app-data:/ezbookkeeping/data
