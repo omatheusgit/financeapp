@@ -194,6 +194,8 @@
             "savingsCheckTyped": "Banco mostrava {amount}",
             "savingsCdiPercent": "{rate}% do CDI",
             "savingsFixedRate": "{rate}% ao ano",
+            "savingsDailyYield": "Rende cerca de {amount} por dia útil",
+            "savingsRateDate": "Estimativa com o CDI do Banco Central de {date}",
             "goalOverdue": "O prazo terminou em {date}",
             "cardDays": "Fecha dia {closing}, vence dia {due}",
             "paidOn": "paga em {date}",
@@ -3342,5 +3344,6 @@
     "Unable to compare the value": "Não foi possível comparar o valor",
     "Savings box value updated": "Valor da caixinha atualizado",
     "Unable to update the value": "Não foi possível atualizar o valor",
-    "Unable to retrieve deposits": "Não foi possível carregar os aportes"
+    "Unable to retrieve deposits": "Não foi possível carregar os aportes",
+    "savingsNoRateYet": "Ainda sem o CDI do Banco Central. A estimativa aparece depois da primeira atualização."
 }

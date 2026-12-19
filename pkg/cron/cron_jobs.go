@@ -5,6 +5,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/rates"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 )
@@ -42,6 +43,19 @@ var CreateDueInstallmentsJob = &CronJob{
 	},
 	Run: func(c *core.CronContext) error {
 		return installments.RunJob(c)
+	},
+}
+
+// UpdateInterestRatesJob represents the cron job which keeps the official CDI rates up to date (issue #90).
+// It runs often but calls the Central Bank API at most every 3 hours, and only when a business day is missing.
+var UpdateInterestRatesJob = &CronJob{
+	Name:        "UpdateInterestRates",
+	Description: "Periodically fetch new official CDI rates from the Central Bank of Brazil.",
+	Period: CronJobEvery15MinutesPeriod{
+		Second: 45,
+	},
+	Run: func(c *core.CronContext) error {
+		return rates.RunJob(c)
 	},
 }
 

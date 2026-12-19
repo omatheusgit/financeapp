@@ -33,6 +33,8 @@ export interface SavingsBoxResponse {
     readonly principal: number;
     readonly pendingYield: number;
     readonly expected: number;
+    readonly dailyYield: number;
+    readonly rateDate: string;
     readonly openLots: number;
     readonly lastCheck?: SavingsCheckResponse;
 }

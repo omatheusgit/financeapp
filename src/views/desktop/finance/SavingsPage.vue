@@ -64,6 +64,13 @@
                                                 <span class="text-medium-emphasis">{{ tt('Expected today') }}</span>
                                                 <span>{{ formatCents(box.expected, box.currency) }}</span>
                                             </div>
+                                            <div class="mt-2" v-if="box.dailyYield">
+                                                {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
+                                            </div>
+                                            <div class="text-caption text-medium-emphasis" v-if="box.rateDate">
+                                                {{ tt('format.misc.savingsRateDate', { date: formatRateDate(box.rateDate) }) }}
+                                            </div>
+                                            <div class="text-caption text-medium-emphasis" v-else-if="box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
                                             <div class="mt-2 text-medium-emphasis" v-if="box.lastCheck">
                                                 {{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}
                                             </div>
@@ -390,6 +397,11 @@ function formatDate(unixTime?: number): string {
     }
 
     return new Date(unixTime * 1000).toLocaleDateString();
+}
+
+function formatRateDate(date: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString() : date;
 }
 
 function handleError(error: unknown, fallback: string): void {

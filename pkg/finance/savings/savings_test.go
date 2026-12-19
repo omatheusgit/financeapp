@@ -376,8 +376,8 @@ func (f *fakeBank) Delete(_ context.Context, _ int64, transactionId int64) error
 
 type fixedEstimator int64
 
-func (e fixedEstimator) PendingYield(context.Context, *Box, *models.Account, []Movement, time.Time) (int64, error) {
-	return int64(e), nil
+func (e fixedEstimator) Estimate(context.Context, *Box, []Movement, time.Time, time.Time) (Estimate, error) {
+	return Estimate{Pending: int64(e)}, nil
 }
 
 func newService() (*Service, *memStore, *fakeBank) {
