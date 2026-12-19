@@ -103,6 +103,26 @@ func validateReferences(c *core.WebContext, plan *Plan) *errs.Error {
 	if err != nil || account == nil {
 		return errs.ErrAccountNotFound
 	}
+
+	category, err := services.TransactionCategories.GetCategoryByCategoryId(c, plan.Uid, plan.CategoryId)
+	if err != nil || category == nil {
+		return errs.ErrTransactionCategoryNotFound
+	}
+
+	var parent *models.TransactionCategory
+	if category.ParentCategoryId != models.LevelOneTransactionCategoryParentId {
+		parent, err = services.TransactionCategories.GetCategoryByCategoryId(c, plan.Uid, category.ParentCategoryId)
+		if err != nil || parent == nil {
+			return errs.ErrTransactionCategoryNotFound
+		}
+	}
+
+	return checkReferences(account, category, parent)
+}
+
+// checkReferences applies the same rules as TransactionService.CreateTransaction, so a plan
+// accepted here does not fail later in every generation run. parent is nil for a primary category.
+func checkReferences(account *models.Account, category, parent *models.TransactionCategory) *errs.Error {
 	if account.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS {
 		return errs.ErrCannotAddTransactionToParentAccount
 	}
@@ -110,15 +130,14 @@ func validateReferences(c *core.WebContext, plan *Plan) *errs.Error {
 		return errs.ErrCannotAddTransactionToHiddenAccount
 	}
 
-	category, err := services.TransactionCategories.GetCategoryByCategoryId(c, plan.Uid, plan.CategoryId)
-	if err != nil || category == nil {
-		return errs.ErrTransactionCategoryNotFound
-	}
 	if category.Type != models.CATEGORY_TYPE_EXPENSE {
 		return errs.ErrTransactionCategoryTypeInvalid
 	}
-	if category.ParentCategoryId == models.LevelOneTransactionCategoryParentId {
+	if category.ParentCategoryId == models.LevelOneTransactionCategoryParentId || parent == nil {
 		return errs.ErrCannotUsePrimaryCategoryForTransaction
+	}
+	if category.Hidden || parent.Hidden {
+		return errs.ErrCannotUseHiddenTransactionCategory
 	}
 
 	return nil
