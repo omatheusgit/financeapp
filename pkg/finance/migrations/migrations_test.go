@@ -262,6 +262,9 @@ var (
 	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|cards|installments|bills|limits|goals|savings|schedules)_[a-z0-9_]+\.sql$`)
 	destructiveUp   = regexp.MustCompile(`(?i)\b(DROP|RENAME|TRUNCATE|DELETE\s+FROM)\b|ALTER\s+TABLE\s+\S+\s+ALTER\b`)
 	allowMarker     = regexp.MustCompile(`-- finance:allow-destructive ADR-\d{4}`)
+	addColumn       = regexp.MustCompile(`(?is)^\s*ALTER\s+TABLE\s+\S+\s+ADD\b`)
+	notNull         = regexp.MustCompile(`(?i)\bNOT\s+NULL\b`)
+	hasDefault      = regexp.MustCompile(`(?i)\bDEFAULT\b`)
 )
 
 // TestMigrationFilesAreAdditive enforces the rule of ADR-0003: an Up section only adds.
@@ -298,6 +301,11 @@ func TestCheckMigrationFileCatchesBadFiles(t *testing.T) {
 		ok      bool
 	}{
 		{"add column", "20270101000000_goals_add_note.sql", "-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255) NOT NULL DEFAULT '';\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", true},
+		{"add NOT NULL column without default", "20270101000000_goals_add_note.sql", "-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255) NOT NULL;\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", false},
+		{"add NOT NULL column without COLUMN keyword", "20270101000000_goals_add_note.sql", "-- +goose Up\nalter table finance_goal add note varchar(255)\n    not null;\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", false},
+		{"add nullable column", "20270101000000_goals_add_note.sql", "-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255);\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", true},
+		{"add NOT NULL column with ADR", "20270101000000_goals_add_note.sql", "-- finance:allow-destructive ADR-0009\n-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255) NOT NULL;\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", true},
+		{"NOT NULL in a new table is fine", "20270101000000_goals_new.sql", "-- +goose Up\nCREATE TABLE finance_x (id BIGINT NOT NULL PRIMARY KEY);\n-- +goose Down\nDROP TABLE finance_x;\n", true},
 		{"drop column in up", "20270101000000_goals_drop_note.sql", "-- +goose Up\nALTER TABLE finance_goal DROP COLUMN note;\n-- +goose Down\nSELECT 1;\n", false},
 		{"drop with ADR", "20270101000000_goals_drop_note.sql", "-- finance:allow-destructive ADR-0009\n-- +goose Up\nALTER TABLE finance_goal DROP COLUMN note;\n-- +goose Down\nSELECT 1;\n", true},
 		{"rename table", "20270101000000_goals_rename.sql", "-- +goose Up\nALTER TABLE finance_goal RENAME TO finance_target;\n-- +goose Down\nSELECT 1;\n", false},
@@ -339,6 +347,14 @@ func checkMigrationFile(name, text string) error {
 
 	if destructiveUp.MatchString(stripComments(text[upIndex:downIndex])) && !allowMarker.MatchString(text) {
 		return fmt.Errorf("%s: Up section removes or renames something; that needs its own ADR (see ADR-0003)", name)
+	}
+
+	if !allowMarker.MatchString(text) {
+		for _, statement := range strings.Split(stripComments(text[upIndex:downIndex]), ";") {
+			if addColumn.MatchString(statement) && notNull.MatchString(statement) && !hasDefault.MatchString(statement) {
+				return fmt.Errorf("%s: a NOT NULL column added in Up needs a DEFAULT, or existing rows break the deploy (see ADR-0003)", name)
+			}
+		}
 	}
 
 	return nil
