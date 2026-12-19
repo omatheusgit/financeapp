@@ -235,6 +235,7 @@ import type { TransactionInfoResponse } from '@/models/transaction.ts';
 
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
+import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose } from '@mdi/js';
@@ -266,7 +267,7 @@ interface TransactionOption {
     amount: number;
 }
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToShortDate } = useI18n();
 
 const accountsStore = useAccountsStore();
 const userStore = useUserStore();
@@ -369,12 +370,13 @@ function formatCents(cents: number, accountId?: string): string {
     return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), currency);
 }
 
+// App date format and time zone, not the browser's (same rule as the installments page, #65).
 function formatDate(unixTime?: number): string {
     if (!unixTime) {
         return '';
     }
 
-    return new Date(unixTime * 1000).toLocaleDateString();
+    return formatDateTimeToShortDate(parseDateTimeFromUnixTime(unixTime));
 }
 
 function handleError(error: unknown, fallback: string): void {
