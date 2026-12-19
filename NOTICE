@@ -7,3 +7,8 @@ Copyright (c) 2020-2026 MaysWind
 Licensed under the MIT License (see LICENSE).
 
 Imported from upstream tag v2.2.0 (commit 056a1ea2).
+
+Brand icons in src/assets/brands/ use glyphs from Simple Icons
+(https://simpleicons.org, CC0-1.0) and outlines of the Inter font
+(https://rsms.me/inter, SIL Open Font License 1.1). Brand names and logos
+are trademarks of their respective owners. See src/assets/brands/README.md.
