@@ -1,0 +1,554 @@
+<template>
+    <main-page-layout no-navbar>
+        <template #content>
+            <v-row class="match-height">
+                <v-col cols="12">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center">
+                                <span>{{ tt('Savings boxes') }}</span>
+                                <v-btn class="ms-3" color="primary" variant="flat" :prepend-icon="mdiPlus"
+                                       :disabled="loading || submitting" @click="openBoxDialog()">{{ tt('New savings box') }}</v-btn>
+                                <v-btn density="compact" color="default" variant="text" class="ms-2"
+                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                                       :loading="loading" @click="reload">
+                                    <template #loader>
+                                        <v-progress-circular indeterminate size="20"/>
+                                    </template>
+                                    <v-icon :icon="mdiRefresh" size="24" />
+                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+                                </v-btn>
+                            </div>
+                        </template>
+
+                        <v-card-text>
+                            <div class="text-medium-emphasis mb-4">{{ tt('savingsPageHint') }}</div>
+
+                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && boxes.length < 1">
+                                {{ tt('No savings boxes yet') }}
+                            </div>
+
+                            <v-row>
+                                <v-col cols="12" md="6" lg="4" :key="box.accountId" v-for="box in boxes">
+                                    <v-card variant="tonal" class="h-100 d-flex flex-column">
+                                        <v-card-item>
+                                            <template #prepend>
+                                                <ItemIcon size="32px" icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
+                                            </template>
+                                            <v-card-title class="text-wrap">{{ box.name }}</v-card-title>
+                                            <v-card-subtitle>{{ yieldLabel(box) }} · {{ taxLabel(box.taxKind) }}</v-card-subtitle>
+                                            <template #append>
+                                                <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Edit')"
+                                                       :disabled="submitting" @click="openBoxDialog(box)">
+                                                    <v-icon :icon="mdiPencilOutline" size="20" />
+                                                    <v-tooltip activator="parent">{{ tt('Edit') }}</v-tooltip>
+                                                </v-btn>
+                                                <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Delete')"
+                                                       :disabled="submitting" @click="removeBox(box)">
+                                                    <v-icon :icon="mdiDeleteOutline" size="20" />
+                                                    <v-tooltip activator="parent">{{ tt('Delete') }}</v-tooltip>
+                                                </v-btn>
+                                            </template>
+                                        </v-card-item>
+                                        <v-card-text class="flex-grow-1">
+                                            <div class="text-h6 mb-2">{{ formatCents(box.balance, box.currency) }}</div>
+                                            <div class="d-flex justify-space-between">
+                                                <span class="text-medium-emphasis">{{ tt('Deposited') }}</span>
+                                                <span>{{ formatCents(box.principal, box.currency) }}</span>
+                                            </div>
+                                            <div class="d-flex justify-space-between">
+                                                <span class="text-medium-emphasis">{{ tt('Earned') }}</span>
+                                                <span>{{ formatCents(box.balance - box.principal, box.currency) }}</span>
+                                            </div>
+                                            <div class="d-flex justify-space-between" v-if="box.pendingYield">
+                                                <span class="text-medium-emphasis">{{ tt('Expected today') }}</span>
+                                                <span>{{ formatCents(box.expected, box.currency) }}</span>
+                                            </div>
+                                            <div class="mt-2 text-medium-emphasis" v-if="box.lastCheck">
+                                                {{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}
+                                            </div>
+                                            <div class="mt-2 text-medium-emphasis" v-else>{{ tt('Never checked') }}</div>
+                                        </v-card-text>
+                                        <v-card-actions>
+                                            <v-btn color="primary" variant="flat" :prepend-icon="mdiScaleBalance"
+                                                   :disabled="submitting" @click="openCheckDialog(box)">{{ tt('Update value') }}</v-btn>
+                                            <v-btn variant="text" :disabled="submitting" @click="openDetail(box)">{{ tt('Deposits') }}</v-btn>
+                                        </v-card-actions>
+                                    </v-card>
+                                </v-col>
+                            </v-row>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+            </v-row>
+
+            <v-dialog width="600" v-model="showBoxDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ boxForm.editing ? tt('Edit savings box') : tt('New savings box') }}</template>
+                    <v-card-text>
+                        <div class="text-medium-emphasis mb-4" v-if="!boxForm.editing">{{ tt('savingsBoxAccountHint') }}</div>
+                        <v-row>
+                            <v-col cols="12">
+                                <v-select :label="tt('Account')" item-title="name" item-value="id"
+                                          :disabled="boxForm.editing" :no-data-text="tt('No accounts available')"
+                                          :items="boxForm.editing ? allAccountOptions : freeAccountOptions" v-model="boxForm.accountId" />
+                            </v-col>
+                            <v-col cols="12" sm="6">
+                                <v-select :label="tt('How it yields')" item-title="title" item-value="value"
+                                          :items="yieldKindOptions" v-model="boxForm.yieldKind" />
+                            </v-col>
+                            <v-col cols="12" sm="6" v-if="boxForm.yieldKind !== 'none'">
+                                <v-text-field :label="boxForm.yieldKind === 'cdi_percent' ? tt('Percent of CDI') : tt('Percent a year')"
+                                              suffix="%" inputmode="decimal" :placeholder="boxForm.yieldKind === 'cdi_percent' ? '100' : '12,5'"
+                                              :error-messages="rateError ? [tt('Type a number with up to two decimals')] : []"
+                                              v-model="boxForm.rate" />
+                            </v-col>
+                            <v-col cols="12" sm="6">
+                                <v-select :label="tt('Investment type')" item-title="title" item-value="value"
+                                          :items="taxKindOptions" v-model="boxForm.taxKind" />
+                            </v-col>
+                            <v-col cols="12" sm="6">
+                                <v-text-field :label="tt('Days until you can withdraw')" type="number" min="0" max="3650"
+                                              v-model.number="boxForm.liquidityDays" />
+                            </v-col>
+                        </v-row>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showBoxDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSubmitBox || submitting" @click="submitBox">{{ tt('Save') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <v-dialog width="600" v-model="showCheckDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Update value') }}</template>
+                    <template #subtitle>{{ checkBox?.name }}</template>
+                    <v-card-text>
+                        <div class="text-medium-emphasis mb-4">{{ tt('savingsCheckHint') }}</div>
+                        <v-row>
+                            <v-col cols="12">
+                                <amount-input :label="tt('Value the bank shows')" :currency="checkBox?.currency || defaultCurrency" :show-currency="true"
+                                              :persistent-placeholder="true" v-model="checkForm.value"
+                                              @update:model-value="suggestion = null" />
+                            </v-col>
+                        </v-row>
+
+                        <template v-if="suggestion">
+                            <div class="d-flex justify-space-between">
+                                <span class="text-medium-emphasis">{{ tt('In the app') }}</span>
+                                <span>{{ formatCents(suggestion.recordedBalance, checkBox?.currency) }}</span>
+                            </div>
+                            <div class="d-flex justify-space-between" v-if="suggestion.expectedValue !== suggestion.recordedBalance">
+                                <span class="text-medium-emphasis">{{ tt('Expected with yield') }}</span>
+                                <span>{{ formatCents(suggestion.expectedValue, checkBox?.currency) }}</span>
+                            </div>
+                            <div class="d-flex justify-space-between mb-3">
+                                <span class="text-medium-emphasis">{{ tt('Difference') }}</span>
+                                <span>{{ formatSignedCents(suggestion.difference, checkBox?.currency) }}</span>
+                            </div>
+
+                            <v-radio-group v-model="checkForm.kind" :label="tt('What was it?')">
+                                <v-radio :key="kind" :value="kind" :label="checkKindLabel(kind)" v-for="kind in suggestion.allowed" />
+                            </v-radio-group>
+
+                            <v-select :label="checkForm.kind === 'deposit' ? tt('Money came from') : tt('Money went to')"
+                                      item-title="name" item-value="id" :no-data-text="tt('No accounts available')"
+                                      :items="otherAccountOptions" v-model="checkForm.otherAccountId"
+                                      v-if="checkForm.kind === 'deposit' || checkForm.kind === 'withdrawal'" />
+                        </template>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showCheckDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn variant="tonal" :loading="submitting && !suggestion" :disabled="!canCompare || submitting" @click="compare" v-if="!suggestion">{{ tt('Compare') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canConfirm || submitting" @click="confirmCheck" v-else>{{ tt('Confirm') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <v-dialog width="640" v-model="showDetail">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Deposits') }}</template>
+                    <template #subtitle>{{ detail?.name }}</template>
+                    <v-card-text>
+                        <div class="text-center py-4" v-if="loadingDetail">
+                            <v-progress-circular indeterminate size="24" />
+                        </div>
+                        <template v-else-if="detail">
+                            <div class="text-medium-emphasis mb-2">{{ tt('savingsDepositsHint') }}</div>
+                            <div class="text-center text-medium-emphasis py-4" v-if="detail.lots.length < 1">{{ tt('No money in this box') }}</div>
+                            <v-list density="compact" v-else>
+                                <v-list-item :key="lot.transactionId" v-for="lot in detail.lots">
+                                    <v-list-item-title>{{ formatDate(lot.unixTime) }}</v-list-item-title>
+                                    <v-list-item-subtitle v-if="lot.remaining !== lot.amount">
+                                        {{ tt('format.misc.savingsLotPartial', { amount: formatCents(lot.amount, detail.currency) }) }}
+                                    </v-list-item-subtitle>
+                                    <template #append>{{ formatCents(lot.remaining, detail.currency) }}</template>
+                                </v-list-item>
+                            </v-list>
+
+                            <div class="text-subtitle-1 mt-4" v-if="detail.checks.length">{{ tt('Value checks') }}</div>
+                            <v-list density="compact" v-if="detail.checks.length">
+                                <v-list-item :key="check.id" v-for="check in detail.checks">
+                                    <v-list-item-title>{{ formatDate(check.checkedUnixTime) }} · {{ checkKindLabel(check.kind) }}</v-list-item-title>
+                                    <v-list-item-subtitle>{{ tt('format.misc.savingsCheckTyped', { amount: formatCents(check.typedValue, detail.currency) }) }}</v-list-item-subtitle>
+                                    <template #append>{{ check.kind === 'none' ? '' : formatCents(check.amount, detail.currency) }}</template>
+                                </v-list-item>
+                            </v-list>
+                        </template>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" @click="showDetail = false">{{ tt('Close') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <confirm-dialog ref="confirmDialog"/>
+        </template>
+    </main-page-layout>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, useTemplateRef } from 'vue';
+
+import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+import { useAccountsStore } from '@/stores/account.ts';
+import { useUserStore } from '@/stores/user.ts';
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+
+import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
+import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
+import type {
+    SavingsBoxResponse,
+    SavingsBoxDetailResponse,
+    SavingsCheckKind,
+    SavingsSuggestionResponse,
+    SavingsTaxKind,
+    SavingsYieldKind
+} from '@/models/finance_savings.ts';
+
+import services from '@/lib/services.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
+import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+
+import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
+
+type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
+
+interface BoxForm {
+    editing: boolean;
+    accountId: string | null;
+    yieldKind: SavingsYieldKind;
+    rate: string;
+    taxKind: SavingsTaxKind;
+    liquidityDays: number;
+    goalId: string;
+}
+
+interface CheckForm {
+    value: number;
+    kind: SavingsCheckKind | null;
+    otherAccountId: string | null;
+}
+
+const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+
+const accountsStore = useAccountsStore();
+const userStore = useUserStore();
+const desktopPageStore = useDesktopPageStore();
+
+const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
+
+const loading = ref<boolean>(true);
+const submitting = ref<boolean>(false);
+const boxes = ref<SavingsBoxResponse[]>([]);
+
+const showBoxDialog = ref<boolean>(false);
+const boxForm = ref<BoxForm>(emptyBoxForm());
+
+const showCheckDialog = ref<boolean>(false);
+const checkBox = ref<SavingsBoxResponse | null>(null);
+const checkForm = ref<CheckForm>({ value: 0, kind: null, otherAccountId: null });
+const suggestion = ref<SavingsSuggestionResponse | null>(null);
+
+const showDetail = ref<boolean>(false);
+const loadingDetail = ref<boolean>(false);
+const detail = ref<SavingsBoxDetailResponse | null>(null);
+
+const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+
+const allAccountOptions = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+
+const freeAccountOptions = computed(() => {
+    const used = new Set(boxes.value.map(box => box.accountId));
+    return accountsStore.allVisiblePlainAccounts
+        .filter(account => account.isAsset && !used.has(account.id))
+        .map(account => ({ id: account.id, name: account.name }));
+});
+
+const otherAccountOptions = computed(() => {
+    const box = checkBox.value;
+    return accountsStore.allVisiblePlainAccounts
+        .filter(account => !!box && account.id !== box.accountId && account.currency === box.currency)
+        .map(account => ({ id: account.id, name: account.name }));
+});
+
+const yieldKindOptions = computed(() => [
+    { value: 'cdi_percent', title: tt('Percent of CDI') },
+    { value: 'fixed_rate', title: tt('Fixed rate a year') },
+    { value: 'none', title: tt('Does not yield') }
+]);
+
+const taxKindOptions = computed(() => [
+    { value: 'ir_regressive', title: tt('savingsTaxIrRegressive') },
+    { value: 'exempt', title: tt('savingsTaxExempt') },
+    { value: 'lci', title: tt('savingsTaxLci') },
+    { value: 'lca', title: tt('savingsTaxLca') }
+]);
+
+const rateBp = computed<number>(() => boxForm.value.yieldKind === 'none' ? 0 : percentToBasisPoints(boxForm.value.rate));
+const rateError = computed<boolean>(() => boxForm.value.yieldKind !== 'none' && boxForm.value.rate.trim() !== '' && rateBp.value < 0);
+
+const canSubmitBox = computed<boolean>(() => {
+    const f = boxForm.value;
+    const days = f.liquidityDays;
+    return !!f.accountId
+        && (f.yieldKind === 'none' || (rateBp.value > 0 && rateBp.value <= 100000))
+        && Number.isInteger(days) && days >= 0 && days <= 3650;
+});
+
+const canCompare = computed<boolean>(() => {
+    const v = checkForm.value.value;
+    return !!checkBox.value && Number.isInteger(v) && v >= 0 && v <= TRANSACTION_MAX_AMOUNT;
+});
+
+const canConfirm = computed<boolean>(() => {
+    const f = checkForm.value;
+    if (!suggestion.value || !f.kind || !suggestion.value.allowed.includes(f.kind)) {
+        return false;
+    }
+    if (f.kind === 'deposit' || f.kind === 'withdrawal') {
+        return !!f.otherAccountId;
+    }
+    return true;
+});
+
+function emptyBoxForm(): BoxForm {
+    return {
+        editing: false,
+        accountId: null,
+        yieldKind: 'cdi_percent',
+        rate: '100',
+        taxKind: 'ir_regressive',
+        liquidityDays: 0,
+        goalId: '0'
+    };
+}
+
+function yieldLabel(box: SavingsBoxResponse): string {
+    switch (box.yieldKind) {
+        case 'cdi_percent':
+            return tt('format.misc.savingsCdiPercent', { rate: basisPointsToPercent(box.yieldRateBp) });
+        case 'fixed_rate':
+            return tt('format.misc.savingsFixedRate', { rate: basisPointsToPercent(box.yieldRateBp) });
+        default:
+            return tt('Does not yield');
+    }
+}
+
+function taxLabel(kind: SavingsTaxKind): string {
+    return taxKindOptions.value.find(option => option.value === kind)?.title ?? kind;
+}
+
+function checkKindLabel(kind: SavingsCheckKind): string {
+    switch (kind) {
+        case 'yield':
+            return tt('It was yield');
+        case 'deposit':
+            return tt('It was a deposit I did not record');
+        case 'withdrawal':
+            return tt('It was a withdrawal I did not record');
+        default:
+            return tt('The value is right');
+    }
+}
+
+function formatCents(cents: number, currency?: string): string {
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), currency || defaultCurrency.value);
+}
+
+function formatSignedCents(cents: number, currency?: string): string {
+    return (cents > 0 ? '+' : '') + formatCents(cents, currency);
+}
+
+function formatDate(unixTime?: number): string {
+    if (!unixTime) {
+        return '';
+    }
+
+    return new Date(unixTime * 1000).toLocaleDateString();
+}
+
+function handleError(error: unknown, fallback: string): void {
+    const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean };
+
+    if (e?.response?.data?.errorMessage) {
+        desktopPageStore.addErrorToast({ error: e.response.data as never });
+    } else if (!e?.processed) {
+        desktopPageStore.addErrorToast(fallback);
+    }
+}
+
+function reload(): Promise<void> {
+    loading.value = true;
+
+    return Promise.all([
+        accountsStore.loadAllAccounts({ force: false }),
+        services.getAllSavingsBoxes()
+    ]).then(([, response]) => {
+        boxes.value = response.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve savings boxes');
+    }).finally(() => {
+        loading.value = false;
+    });
+}
+
+function openBoxDialog(box?: SavingsBoxResponse): void {
+    if (box) {
+        boxForm.value = {
+            editing: true,
+            accountId: box.accountId,
+            yieldKind: box.yieldKind,
+            rate: box.yieldKind === 'none' ? '' : basisPointsToPercent(box.yieldRateBp),
+            taxKind: box.taxKind,
+            liquidityDays: box.liquidityDays,
+            goalId: box.goalId || '0'
+        };
+    } else {
+        boxForm.value = emptyBoxForm();
+    }
+
+    showBoxDialog.value = true;
+}
+
+function submitBox(): void {
+    if (!canSubmitBox.value || !boxForm.value.accountId) {
+        return;
+    }
+
+    const f = boxForm.value;
+    submitting.value = true;
+
+    services.saveSavingsBox({
+        accountId: f.accountId as string,
+        yieldKind: f.yieldKind,
+        yieldRateBp: rateBp.value,
+        taxKind: f.taxKind,
+        liquidityDays: f.liquidityDays,
+        goalId: f.goalId
+    }).then(() => {
+        showBoxDialog.value = false;
+        desktopPageStore.addToast('Savings box saved');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save savings box');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function removeBox(box: SavingsBoxResponse): void {
+    confirmDialog.value?.open('Are you sure you want to delete this savings box?').then(() => {
+        submitting.value = true;
+
+        return services.deleteSavingsBox({ accountId: box.accountId }).then(() => {
+            desktopPageStore.addToast('Savings box deleted');
+            return reload();
+        }).catch(error => {
+            handleError(error, 'Unable to delete savings box');
+        }).finally(() => {
+            submitting.value = false;
+        });
+    });
+}
+
+function openCheckDialog(box: SavingsBoxResponse): void {
+    checkBox.value = box;
+    checkForm.value = { value: box.expected, kind: null, otherAccountId: null };
+    suggestion.value = null;
+    showCheckDialog.value = true;
+}
+
+function compare(): void {
+    const box = checkBox.value;
+
+    if (!canCompare.value || !box) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.checkSavingsBox({ accountId: box.accountId, value: checkForm.value.value }).then(response => {
+        const result = response.data?.result ?? null;
+        suggestion.value = result;
+        checkForm.value.kind = result?.kind ?? null;
+        checkForm.value.otherAccountId = null;
+    }).catch(error => {
+        handleError(error, 'Unable to compare the value');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function confirmCheck(): void {
+    const box = checkBox.value;
+    const s = suggestion.value;
+    const f = checkForm.value;
+
+    if (!canConfirm.value || !box || !s || !f.kind) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.confirmSavingsBoxCheck({
+        accountId: box.accountId,
+        value: s.typedValue,
+        recordedBalance: s.recordedBalance,
+        kind: f.kind,
+        categoryId: '0',
+        otherAccountId: f.otherAccountId || '0',
+        unixTime: 0
+    }).then(() => {
+        showCheckDialog.value = false;
+        desktopPageStore.addToast('Savings box value updated');
+        return Promise.all([reload(), accountsStore.loadAllAccounts({ force: true })]);
+    }).catch(error => {
+        handleError(error, 'Unable to update the value');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function openDetail(box: SavingsBoxResponse): void {
+    detail.value = null;
+    showDetail.value = true;
+    loadingDetail.value = true;
+
+    services.getSavingsBox({ accountId: box.accountId }).then(response => {
+        detail.value = response.data?.result ?? null;
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve deposits');
+    }).finally(() => {
+        loadingDetail.value = false;
+    });
+}
+
+onMounted(() => {
+    reload();
+});
+</script>

@@ -1,0 +1,85 @@
+// Savings boxes (pkg/finance/savings). Amounts are integers in centavos.
+
+export type SavingsYieldKind = 'none' | 'cdi_percent' | 'fixed_rate';
+export type SavingsTaxKind = 'ir_regressive' | 'exempt' | 'lci' | 'lca';
+export type SavingsCheckKind = 'none' | 'yield' | 'deposit' | 'withdrawal';
+
+export interface SavingsCheckResponse {
+    readonly id: string;
+    readonly accountId: string;
+    readonly checkedUnixTime: number;
+    readonly typedValue: number;
+    readonly recordedBalance: number;
+    readonly expectedValue: number;
+    readonly kind: SavingsCheckKind;
+    readonly amount: number;
+    readonly transactionId: string;
+    readonly createdUnixTime: number;
+}
+
+export interface SavingsBoxResponse {
+    readonly accountId: string;
+    readonly yieldKind: SavingsYieldKind;
+    readonly yieldRateBp: number;
+    readonly taxKind: SavingsTaxKind;
+    readonly liquidityDays: number;
+    readonly goalId: string;
+    readonly createdUnixTime: number;
+    readonly name: string;
+    readonly currency: string;
+    readonly icon: string;
+    readonly color: string;
+    readonly balance: number;
+    readonly principal: number;
+    readonly pendingYield: number;
+    readonly expected: number;
+    readonly openLots: number;
+    readonly lastCheck?: SavingsCheckResponse;
+}
+
+export interface SavingsLotResponse {
+    readonly transactionId: string;
+    readonly unixTime: number;
+    readonly amount: number;
+    readonly remaining: number;
+}
+
+export interface SavingsBoxDetailResponse extends SavingsBoxResponse {
+    readonly lots: SavingsLotResponse[];
+    readonly checks: SavingsCheckResponse[];
+}
+
+export interface SavingsBoxSaveRequest {
+    readonly accountId: string;
+    readonly yieldKind: SavingsYieldKind;
+    readonly yieldRateBp: number;
+    readonly taxKind: SavingsTaxKind;
+    readonly liquidityDays: number;
+    readonly goalId: string;
+}
+
+export interface SavingsSuggestionResponse {
+    readonly recordedBalance: number;
+    readonly expectedValue: number;
+    readonly typedValue: number;
+    readonly difference: number;
+    readonly fromExpected: number;
+    readonly kind: SavingsCheckKind;
+    readonly allowed: SavingsCheckKind[];
+    readonly amount: number;
+}
+
+export interface SavingsCheckRequest {
+    readonly accountId: string;
+    readonly value: number;
+}
+
+export interface SavingsConfirmRequest {
+    readonly accountId: string;
+    readonly value: number;
+    readonly recordedBalance: number;
+    readonly kind: SavingsCheckKind;
+    readonly categoryId: string;
+    readonly otherAccountId: string;
+    readonly unixTime: number;
+}

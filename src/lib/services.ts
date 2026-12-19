@@ -244,6 +244,15 @@ import type {
     GoalContributionCreateRequest
 } from '@/models/finance_goal.ts';
 import type {
+    SavingsBoxResponse,
+    SavingsBoxDetailResponse,
+    SavingsBoxSaveRequest,
+    SavingsCheckRequest,
+    SavingsCheckResponse,
+    SavingsConfirmRequest,
+    SavingsSuggestionResponse
+} from '@/models/finance_savings.ts';
+import type {
     CardResponse,
     YearMonthRequest,
     CardSettingsSaveRequest,
@@ -985,6 +994,24 @@ export default {
     },
     deleteGoalContribution: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/finance/goals/contributions/delete.json', { id });
+    },
+    getAllSavingsBoxes: (): ApiResponsePromise<SavingsBoxResponse[]> => {
+        return axios.get<ApiResponse<SavingsBoxResponse[]>>('v1/finance/savings/list.json');
+    },
+    getSavingsBox: ({ accountId }: { accountId: string }): ApiResponsePromise<SavingsBoxDetailResponse> => {
+        return axios.get<ApiResponse<SavingsBoxDetailResponse>>(`v1/finance/savings/get.json?accountId=${encodeURIComponent(accountId)}`);
+    },
+    saveSavingsBox: (req: SavingsBoxSaveRequest): ApiResponsePromise<SavingsBoxResponse> => {
+        return axios.post<ApiResponse<SavingsBoxResponse>>('v1/finance/savings/save.json', req);
+    },
+    deleteSavingsBox: ({ accountId }: { accountId: string }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/savings/delete.json', { accountId });
+    },
+    checkSavingsBox: (req: SavingsCheckRequest): ApiResponsePromise<SavingsSuggestionResponse> => {
+        return axios.post<ApiResponse<SavingsSuggestionResponse>>('v1/finance/savings/check.json', req);
+    },
+    confirmSavingsBoxCheck: (req: SavingsConfirmRequest): ApiResponsePromise<SavingsCheckResponse> => {
+        return axios.post<ApiResponse<SavingsCheckResponse>>('v1/finance/savings/confirm.json', req);
     },
     getScheduleOverrides: ({ fromYear, fromMonth }: { fromYear: number, fromMonth: number }): ApiResponsePromise<ScheduleOverrideResponse[]> => {
         return axios.get<ApiResponse<ScheduleOverrideResponse[]>>(`v1/finance/schedules/overrides/list.json?from_year=${fromYear}&from_month=${fromMonth}`);
