@@ -36,6 +36,8 @@ export interface SavingsBoxResponse {
     readonly dailyYield: number;
     readonly rateDate: string;
     readonly openLots: number;
+    readonly underIof: number;
+    readonly iofFreeDate: string;
     readonly lastCheck?: SavingsCheckResponse;
 }
 
@@ -46,8 +48,35 @@ export interface SavingsLotResponse {
     readonly remaining: number;
 }
 
+export interface SavingsLotTaxResponse {
+    readonly daysHeld: number;
+    readonly iofPercent: number;
+    readonly iofNorm: string;
+    readonly iofFreeDate: string;
+    readonly irRateBp: number;
+    readonly irNorm: string;
+    readonly nextIrRateBp: number;
+    readonly nextIrDate: string;
+    readonly iof: number;
+    readonly ir: number;
+}
+
+export interface SavingsLotViewResponse extends SavingsLotResponse {
+    readonly gain: number;
+    readonly tax: SavingsLotTaxResponse;
+    readonly net: number;
+}
+
+export interface SavingsRedemptionResponse {
+    readonly gain: number;
+    readonly iof: number;
+    readonly ir: number;
+    readonly net: number;
+}
+
 export interface SavingsBoxDetailResponse extends SavingsBoxResponse {
-    readonly lots: SavingsLotResponse[];
+    readonly lots: SavingsLotViewResponse[];
+    readonly redemption: SavingsRedemptionResponse;
     readonly checks: SavingsCheckResponse[];
 }
 

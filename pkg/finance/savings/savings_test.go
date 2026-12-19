@@ -380,6 +380,14 @@ func (e fixedEstimator) Estimate(context.Context, *Box, []Movement, time.Time, t
 	return Estimate{Pending: int64(e)}, nil
 }
 
+func (e fixedEstimator) LotGains(_ context.Context, _ *Box, lots []Lot, _ time.Time) ([]int64, error) {
+	gains := make([]int64, len(lots))
+	for i := range gains {
+		gains[i] = int64(e)
+	}
+	return gains, nil
+}
+
 func newService() (*Service, *memStore, *fakeBank) {
 	store := newMemStore()
 	bank := newFakeBank()

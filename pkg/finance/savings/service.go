@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/taxrules"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
 
@@ -78,6 +79,8 @@ type Estimate struct {
 // setup, or no rates yet).
 type Estimator interface {
 	Estimate(ctx context.Context, box *Box, movements []Movement, anchor, now time.Time) (Estimate, error)
+	// LotGains returns the estimated yield of each lot (same order), from its deposit to yesterday.
+	LotGains(ctx context.Context, box *Box, lots []Lot, now time.Time) ([]int64, error)
 }
 
 // Service holds the savings box rules.
@@ -117,14 +120,36 @@ type BoxView struct {
 	DailyYield int64  `json:"dailyYield"`
 	RateDate   string `json:"rateDate"`
 	OpenLots   int    `json:"openLots"`
-	LastCheck  *Check `json:"lastCheck,omitempty"`
+	// UnderIof is the money deposited less than 30 days ago in a box that pays IOF; IofFreeDate is
+	// when the next part of it stops paying IOF.
+	UnderIof    int64  `json:"underIof"`
+	IofFreeDate string `json:"iofFreeDate"`
+	LastCheck   *Check `json:"lastCheck,omitempty"`
+}
+
+// LotView is an open deposit with its estimated yield and the tax on redeeming it today.
+type LotView struct {
+	Lot
+	Gain int64        `json:"gain"`
+	Tax  taxrules.Tax `json:"tax"`
+	// Net is what redeeming the lot today would pay: remaining + gain - IOF - income tax.
+	Net int64 `json:"net"`
+}
+
+// Redemption adds up the lots: what redeeming everything today would pay, by estimate.
+type Redemption struct {
+	Gain int64 `json:"gain"`
+	Iof  int64 `json:"iof"`
+	Ir   int64 `json:"ir"`
+	Net  int64 `json:"net"`
 }
 
 // BoxDetail is a box with its open deposits and recent checks.
 type BoxDetail struct {
 	BoxView
-	Lots   []Lot    `json:"lots"`
-	Checks []*Check `json:"checks"`
+	Lots       []LotView  `json:"lots"`
+	Redemption Redemption `json:"redemption"`
+	Checks     []*Check   `json:"checks"`
 }
 
 // ConfirmInput is a confirmed check.
@@ -192,7 +217,16 @@ func (s *Service) GetBox(ctx context.Context, uid, accountId int64, now time.Tim
 		checks = []*Check{}
 	}
 
-	return &BoxDetail{BoxView: view, Lots: OpenLots(lots), Checks: checks}, nil
+	open := OpenLots(lots)
+	var gains []int64
+	if s.Estimator != nil {
+		if gains, err = s.Estimator.LotGains(ctx, box, open, now); err != nil {
+			return nil, err
+		}
+	}
+
+	views, redemption := LotTaxes(box, open, gains, now)
+	return &BoxDetail{BoxView: view, Lots: views, Redemption: redemption, Checks: checks}, nil
 }
 
 // SaveBox turns an account into a box or changes its settings.
@@ -458,6 +492,8 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 		}
 	}
 
+	underIof, iofFreeDate := UnderIof(box, lots, now)
+
 	return BoxView{
 		Box:          box,
 		Name:         account.Name,
@@ -471,6 +507,8 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 		DailyYield:   estimate.Daily,
 		RateDate:     estimate.RateDate,
 		OpenLots:     len(OpenLots(lots)),
+		UnderIof:     underIof,
+		IofFreeDate:  iofFreeDate,
 		LastCheck:    last,
 	}, lots, nil
 }

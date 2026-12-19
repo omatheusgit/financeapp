@@ -138,3 +138,49 @@ func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movem
 
 	return Estimate{Pending: pending, Daily: daily, RateDate: latest.RateDate}, nil
 }
+
+// LotGains implements Estimator: the yield each open lot earned from its deposit date to
+// yesterday, compounding the daily rate on what is left of it. Withdrawals took money from the
+// oldest lots first (BuildLots), so a lot's remaining amount stands for the whole period.
+func (e RateEstimator) LotGains(ctx context.Context, box *Box, lots []Lot, now time.Time) ([]int64, error) {
+	gains := make([]int64, len(lots))
+	if box.YieldKind == YieldNone || len(lots) == 0 {
+		return gains, nil
+	}
+
+	loc := now.Location()
+	first := dateIn(lots[0].UnixTime, loc)
+	for _, l := range lots[1:] {
+		if d := dateIn(l.UnixTime, loc); d.Before(first) {
+			first = d
+		}
+	}
+
+	days, err := e.Rates.DailyCdi(ctx, first, dateIn(now.Unix(), loc).AddDate(0, 0, -1))
+	if err != nil || len(days) == 0 {
+		return gains, err
+	}
+
+	one := new(big.Float).SetPrec(precision).SetInt64(1)
+	for i, l := range lots {
+		if l.Remaining <= 0 {
+			continue
+		}
+		start := dateIn(l.UnixTime, loc)
+		factor := new(big.Float).SetPrec(precision).SetInt64(1)
+		for _, day := range days {
+			if day.Date().Before(start) {
+				continue
+			}
+			rate := DailyRate(box, day)
+			if rate == nil {
+				break
+			}
+			factor.Mul(factor, new(big.Float).SetPrec(precision).Add(one, rate))
+		}
+		factor.Sub(factor, one)
+		gains[i] = roundCents(factor.Mul(factor, new(big.Float).SetPrec(precision).SetInt64(l.Remaining)))
+	}
+
+	return gains, nil
+}
