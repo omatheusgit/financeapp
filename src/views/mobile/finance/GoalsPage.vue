@@ -5,8 +5,8 @@
             <f7-nav-title :title="tt('Goals')"></f7-nav-title>
         </f7-navbar>
 
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !goals.length }">
-            <f7-list-item :title="tt('No goals yet')" v-if="!loading && !goals.length"></f7-list-item>
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !visibleGoals.length }">
+            <f7-list-item :title="tt('No goals yet')" v-if="!loading && !visibleGoals.length"></f7-list-item>
             <f7-list-item class="finance-progress-item" :key="goal.id" v-for="goal in visibleGoals" :title="goal.name">
                 <template #media>
                     <ItemIcon icon-type="account" :icon-id="goal.icon" :color="goal.color || DEFAULT_ACCOUNT_COLOR" />
@@ -18,13 +18,13 @@
                     <div>{{ tt('Saved') }} {{ formatCents(goal.progress?.saved ?? 0, currencyOf(goal.accountId)) }} / {{ formatCents(goal.targetAmount, currencyOf(goal.accountId)) }}</div>
                     <f7-progressbar class="margin-top-half" :progress="Math.min(goal.progress?.percent ?? 0, 100)"
                                     :style="{ '--f7-progressbar-progress-color': goal.progress?.reached ? 'var(--f7-color-green)' : '' }" />
-                    <div class="margin-top-half text-color-green" v-if="goal.progress?.reached">{{ tt('Goal reached') }}</div>
-                    <div class="margin-top-half text-color-red" v-else-if="goal.progress?.overdue">
+                    <div class="margin-top-half finance-text-ok" v-if="goal.progress?.reached">{{ tt('Goal reached') }}</div>
+                    <div class="margin-top-half finance-text-over" v-else-if="goal.progress?.overdue">
                         {{ tt('format.misc.goalOverdue', { date: formatDate(goal.targetUnixTime) }) }}
                     </div>
                     <div class="margin-top-half" v-else-if="goal.progress?.hasTargetDate">
                         {{ tt('format.misc.goalMonthlyNeeded', { amount: formatCents(goal.progress.monthlyNeeded, currencyOf(goal.accountId)), date: formatDate(goal.targetUnixTime) }) }}
-                        <span :class="goal.progress.onTrack ? 'text-color-green' : 'text-color-orange'">· {{ goal.progress.onTrack ? tt('On track') : tt('Behind') }}</span>
+                        <span :class="goal.progress.onTrack ? 'finance-text-ok' : 'finance-text-warning'">· {{ goal.progress.onTrack ? tt('On track') : tt('Behind') }}</span>
                     </div>
                 </template>
             </f7-list-item>

@@ -23,7 +23,7 @@
                     <div class="margin-top-half" v-if="plan.progress?.nextNumber">
                         {{ tt('Next installment') }}: {{ plan.progress.nextNumber }}/{{ plan.count }} · {{ formatCents(plan.progress.nextAmount ?? 0, currencyOf(plan.accountId)) }} · {{ formatDate(plan.progress.nextDueUnixTime) }}
                     </div>
-                    <div class="margin-top-half text-color-green" v-else>{{ tt('Fully paid') }}</div>
+                    <div class="margin-top-half finance-text-ok" v-else>{{ tt('Fully paid') }}</div>
                     <div>{{ tt('Remaining') }}: {{ formatCents(plan.progress?.remaining ?? 0, currencyOf(plan.accountId)) }}</div>
                 </template>
             </f7-list-item>

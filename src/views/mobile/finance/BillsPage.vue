@@ -44,10 +44,10 @@
                 </template>
                 <template #footer>
                     <span>{{ formatCents(occ.paid ? occ.paidAmount : occ.expectedAmount, currencyOf(occ.accountId)) }} · {{ tt('Due date') }} {{ formatDate(occ.dueUnixTime) }}</span>
-                    <span class="text-color-red" v-if="!occ.paid && occ.overdue"> · {{ tt('Overdue') }}</span>
+                    <span class="finance-text-over" v-if="!occ.paid && occ.overdue"> · {{ tt('Overdue') }}</span>
                 </template>
                 <template #after>
-                    <f7-toggle :checked="occ.paid" :disabled="submitting" :aria-label="tt('Paid?')"
+                    <f7-toggle :key="`${occ.id}-${toggleResetCount}`" :checked="occ.paid" :disabled="submitting" :aria-label="tt('Paid?')"
                                @toggle:change="toggleBillPaid(occ, $event)"></f7-toggle>
                 </template>
             </f7-list-item>
@@ -83,6 +83,7 @@ const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const cards = ref<CardResponse[]>([]);
 const occurrences = ref<RecurringBillOccurrenceResponse[]>([]);
+const toggleResetCount = ref<number>(0); // re-creates the toggles so a failed change shows the saved state
 
 const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.paid).reduce((sum, occ) => sum + occ.expectedAmount, 0));
 
@@ -108,11 +109,11 @@ function statementText(statement: CardStatementResponse): string {
 
 function statementClass(statement: CardStatementResponse): string {
     if (statement.status === 'paid') {
-        return 'text-color-green';
+        return 'finance-text-ok';
     } else if (statement.overdue) {
-        return 'text-color-red';
+        return 'finance-text-over';
     } else if (statement.status === 'closed') {
-        return 'text-color-orange';
+        return 'finance-text-warning';
     }
 
     return 'text-color-gray';
@@ -166,7 +167,7 @@ function toggleBillPaid(occ: RecurringBillOccurrenceResponse, paid: boolean): vo
         }
     }).catch(error => {
         handleError(error, 'Unable to update the bill');
-        occurrences.value = [...occurrences.value]; // puts the toggle back
+        toggleResetCount.value++;
     }).finally(() => {
         submitting.value = false;
     });

@@ -13,15 +13,24 @@ export function parseAmountTextToCents(text: string): number | null {
     let integerPart = value;
     let fractionPart = '';
 
+    let decimalSeparator = '';
+
     // The last separator is the decimal one when 1 or 2 digits follow it; others group thousands.
     if (decimalIndex >= 0 && value.length - decimalIndex - 1 <= 2 && value.length - decimalIndex - 1 >= 1) {
+        decimalSeparator = value.charAt(decimalIndex);
         integerPart = value.substring(0, decimalIndex);
         fractionPart = value.substring(decimalIndex + 1);
     }
 
-    // Thousand separators must group three digits ("1.234.567"), never anything else.
-    if (!/^\d*$/.test(integerPart) && !/^\d{1,3}([.,]\d{3})+$/.test(integerPart)) {
-        return null;
+    // Thousand separators group three digits with one kind of separator ("1.234.567"), never
+    // start with a zero group and never reuse the decimal separator. "0,500" or "1.234,567"
+    // are typos, not R$ 500,00 or R$ 1.234.567,00.
+    if (!/^\d*$/.test(integerPart)) {
+        const thousands = /^[1-9]\d{0,2}(\.\d{3})+$/.test(integerPart) ? '.' : /^[1-9]\d{0,2}(,\d{3})+$/.test(integerPart) ? ',' : '';
+
+        if (!thousands || thousands === decimalSeparator) {
+            return null;
+        }
     }
 
     integerPart = integerPart.replace(/[.,]/g, '');

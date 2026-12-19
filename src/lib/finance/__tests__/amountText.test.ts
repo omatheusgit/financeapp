@@ -17,7 +17,7 @@ describe('parseAmountTextToCents', () => {
         expect(parseAmountTextToCents(text)).toBe(cents);
     });
 
-    test.each(['', 'abc', '-5', '12,345,6x', '1,2,3,'])('%s is invalid', text => {
+    test.each(['', 'abc', '-5', '12,345,6x', '1,2,3,', '0,500', '0.123', '1.234,567', '1.234.56,7', '1,234,56', '1.234.567,890'])('%s is invalid', text => {
         expect(parseAmountTextToCents(text)).toBeNull();
     });
 });

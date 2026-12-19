@@ -31,7 +31,7 @@
                     <div>{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</div>
                     <f7-progressbar class="margin-top-half" :progress="getLimitProgressValue(item.percent)"
                                     :style="{ '--f7-progressbar-progress-color': levelBarColor(item.level) }" />
-                    <div class="margin-top-half" :class="{ 'text-color-red': item.remaining < 0 }">
+                    <div class="margin-top-half" :class="{ 'finance-text-over': item.remaining < 0 }">
                         {{ item.remaining < 0 ? tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) : tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}
                     </div>
                 </template>
@@ -58,7 +58,7 @@
                         <option value="">-</option>
                         <option :key="option.id" :value="option.id" v-for="option in availableCategories">{{ option.title }}</option>
                     </f7-list-input>
-                    <f7-list-input type="number" inputmode="decimal" step="0.01" min="0" :label="tt('Monthly limit')"
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Monthly limit')"
                                    :value="form.amountText" @input="form.amountText = $event.target.value" />
                     <f7-list-input type="month" :label="tt('Valid from')"
                                    :value="form.validFrom" @input="form.validFrom = $event.target.value" />
@@ -151,7 +151,7 @@ function getCategoryTitle(categoryId: string): string {
 }
 
 function levelTextClass(level: CategoryLimitLevel): string {
-    return level === 'over' ? 'text-color-red' : level === 'warning' ? 'text-color-orange' : 'text-color-green';
+    return level === 'over' ? 'finance-text-over' : level === 'warning' ? 'finance-text-warning' : 'finance-text-ok';
 }
 
 function levelBarColor(level: CategoryLimitLevel): string {
