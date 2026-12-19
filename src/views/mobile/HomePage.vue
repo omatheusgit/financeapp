@@ -85,6 +85,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
+import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
 import {
@@ -129,6 +130,7 @@ const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTemplatesStore = useTransactionTemplatesStore();
 const overviewStore = useOverviewStore();
+const financeLimitStatusStore = useFinanceLimitStatusStore();
 
 const aiImageRecognitionSheet = useTemplateRef<AIImageRecognitionSheetType>('aiImageRecognitionSheet');
 
@@ -253,6 +255,10 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
         promises.push(overviewStore.loadCurrentMonthTransactions({
             force: force
         }));
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
+        promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

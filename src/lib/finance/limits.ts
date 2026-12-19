@@ -1,7 +1,7 @@
 // Pure helpers for the category limits page. Business rules (levels, which limit applies)
 // live in pkg/finance/limits; these only shape what the page shows.
 
-import type { CategoryLimitLevel } from '@/models/finance_limit.ts';
+import type { CategoryLimitLevel, CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 export interface LimitYearMonth {
     readonly year: number;
@@ -36,4 +36,15 @@ export function getLimitProgressValue(percent: number): number {
     }
 
     return Math.min(percent, 100);
+}
+
+const LEVEL_ORDER: Record<CategoryLimitLevel, number> = { over: 0, warning: 1, ok: 2 };
+
+// Home dashboard order: over the limit first, then close to it, then the rest; inside a level,
+// the highest percent first. Returns a new array.
+export function sortLimitItemsByUrgency(items: readonly CategoryLimitStatusItem[]): CategoryLimitStatusItem[] {
+    return [...items].sort((a, b) =>
+        (LEVEL_ORDER[a.level] ?? 3) - (LEVEL_ORDER[b.level] ?? 3)
+        || b.percent - a.percent
+        || a.limitId.localeCompare(b.limitId));
 }
