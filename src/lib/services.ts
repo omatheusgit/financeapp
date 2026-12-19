@@ -228,6 +228,45 @@ import {
     getBrowserTimezoneName,
     getCurrentUnixTime
 } from './datetime.ts';
+import type {
+    InstallmentPlanResponse,
+    InstallmentPlanCreateRequest,
+    InstallmentGenerateResponse
+} from '@/models/finance_installment.ts';
+import type {
+    ScheduleOverrideResponse,
+    ScheduleOverrideCreateRequest
+} from '@/models/finance_schedule.ts';
+import type {
+    GoalResponse,
+    GoalSaveRequest,
+    GoalContributionResponse,
+    GoalContributionCreateRequest
+} from '@/models/finance_goal.ts';
+import type {
+    CardResponse,
+    YearMonthRequest,
+    CardSettingsSaveRequest,
+    CardSettingsResponse,
+    CardSettingsDeleteRequest,
+    CardStatementResponse,
+    CardStatementMarkPaidRequest,
+    CardStatementUnmarkPaidRequest,
+    RecurringBillResponse,
+    RecurringBillSaveRequest,
+    RecurringBillDeleteRequest,
+    RecurringBillOccurrenceResponse,
+    RecurringBillMarkPaidRequest,
+    RecurringBillUnmarkPaidRequest
+} from '@/models/finance_bills.ts';
+import type {
+    CategoryLimitResponse,
+    CategoryLimitSaveRequest,
+    CategoryLimitModifyRequest,
+    CategoryLimitDeleteRequest,
+    CategoryLimitMonthStatusResponse
+} from '@/models/finance_limit.ts';
+
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
 
@@ -860,6 +899,96 @@ export default {
     },
     deleteTransactionTagGroup: (req: TransactionTagGroupDeleteRequest): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/transaction/tags/groups/delete.json', req);
+    },
+    getAllInstallmentPlans: (): ApiResponsePromise<InstallmentPlanResponse[]> => {
+        return axios.get<ApiResponse<InstallmentPlanResponse[]>>('v1/finance/installments/list.json');
+    },
+    addInstallmentPlan: (req: InstallmentPlanCreateRequest): ApiResponsePromise<InstallmentPlanResponse> => {
+        return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/add.json', req);
+    },
+    generateDueInstallments: (): ApiResponsePromise<InstallmentGenerateResponse> => {
+        return axios.post<ApiResponse<InstallmentGenerateResponse>>('v1/finance/installments/generate.json', {});
+    },
+    getAllCategoryLimits: (): ApiResponsePromise<CategoryLimitResponse[]> => {
+        return axios.get<ApiResponse<CategoryLimitResponse[]>>('v1/finance/limits/list.json');
+    },
+    getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
+        return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);
+    },
+    saveCategoryLimit: (req: CategoryLimitSaveRequest): ApiResponsePromise<CategoryLimitResponse> => {
+        return axios.post<ApiResponse<CategoryLimitResponse>>('v1/finance/limits/add.json', req);
+    },
+    modifyCategoryLimit: (req: CategoryLimitModifyRequest): ApiResponsePromise<CategoryLimitResponse> => {
+        return axios.post<ApiResponse<CategoryLimitResponse>>('v1/finance/limits/modify.json', req);
+    },
+    deleteCategoryLimit: (req: CategoryLimitDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/limits/delete.json', req);
+    },
+    getFinanceCards: (req: YearMonthRequest): ApiResponsePromise<CardResponse[]> => {
+        return axios.get<ApiResponse<CardResponse[]>>(`v1/finance/cards/list.json?year=${req.year}&month=${req.month}`);
+    },
+    saveFinanceCardSettings: (req: CardSettingsSaveRequest): ApiResponsePromise<CardSettingsResponse> => {
+        return axios.post<ApiResponse<CardSettingsResponse>>('v1/finance/cards/settings/save.json', req);
+    },
+    deleteFinanceCardSettings: (req: CardSettingsDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/cards/settings/delete.json', req);
+    },
+    markFinanceCardStatementPaid: (req: CardStatementMarkPaidRequest): ApiResponsePromise<CardStatementResponse> => {
+        return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/mark_paid.json', req);
+    },
+    unmarkFinanceCardStatementPaid: (req: CardStatementUnmarkPaidRequest): ApiResponsePromise<CardStatementResponse> => {
+        return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/unmark_paid.json', req);
+    },
+    getAllRecurringBills: (): ApiResponsePromise<RecurringBillResponse[]> => {
+        return axios.get<ApiResponse<RecurringBillResponse[]>>('v1/finance/bills/list.json');
+    },
+    addRecurringBill: (req: RecurringBillSaveRequest): ApiResponsePromise<RecurringBillResponse> => {
+        return axios.post<ApiResponse<RecurringBillResponse>>('v1/finance/bills/add.json', req);
+    },
+    modifyRecurringBill: (req: RecurringBillSaveRequest): ApiResponsePromise<RecurringBillResponse> => {
+        return axios.post<ApiResponse<RecurringBillResponse>>('v1/finance/bills/modify.json', req);
+    },
+    deleteRecurringBill: (req: RecurringBillDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/bills/delete.json', req);
+    },
+    getRecurringBillOccurrences: (req: YearMonthRequest): ApiResponsePromise<RecurringBillOccurrenceResponse[]> => {
+        return axios.get<ApiResponse<RecurringBillOccurrenceResponse[]>>(`v1/finance/bills/occurrences.json?year=${req.year}&month=${req.month}`);
+    },
+    markRecurringBillPaid: (req: RecurringBillMarkPaidRequest): ApiResponsePromise<RecurringBillOccurrenceResponse> => {
+        return axios.post<ApiResponse<RecurringBillOccurrenceResponse>>('v1/finance/bills/occurrences/mark_paid.json', req);
+    },
+    unmarkRecurringBillPaid: (req: RecurringBillUnmarkPaidRequest): ApiResponsePromise<RecurringBillOccurrenceResponse> => {
+        return axios.post<ApiResponse<RecurringBillOccurrenceResponse>>('v1/finance/bills/occurrences/unmark_paid.json', req);
+    },
+    getAllGoals: (): ApiResponsePromise<GoalResponse[]> => {
+        return axios.get<ApiResponse<GoalResponse[]>>('v1/finance/goals/list.json');
+    },
+    addGoal: (req: GoalSaveRequest): ApiResponsePromise<GoalResponse> => {
+        return axios.post<ApiResponse<GoalResponse>>('v1/finance/goals/add.json', req);
+    },
+    modifyGoal: (req: GoalSaveRequest): ApiResponsePromise<GoalResponse> => {
+        return axios.post<ApiResponse<GoalResponse>>('v1/finance/goals/modify.json', req);
+    },
+    deleteGoal: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/goals/delete.json', { id });
+    },
+    getGoalContributions: ({ goalId }: { goalId: string }): ApiResponsePromise<GoalContributionResponse[]> => {
+        return axios.get<ApiResponse<GoalContributionResponse[]>>(`v1/finance/goals/contributions/list.json?id=${encodeURIComponent(goalId)}`);
+    },
+    addGoalContribution: (req: GoalContributionCreateRequest): ApiResponsePromise<GoalContributionResponse> => {
+        return axios.post<ApiResponse<GoalContributionResponse>>('v1/finance/goals/contributions/add.json', req);
+    },
+    deleteGoalContribution: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/goals/contributions/delete.json', { id });
+    },
+    getScheduleOverrides: ({ fromYear, fromMonth }: { fromYear: number, fromMonth: number }): ApiResponsePromise<ScheduleOverrideResponse[]> => {
+        return axios.get<ApiResponse<ScheduleOverrideResponse[]>>(`v1/finance/schedules/overrides/list.json?from_year=${fromYear}&from_month=${fromMonth}`);
+    },
+    addScheduleOverride: (req: ScheduleOverrideCreateRequest): ApiResponsePromise<ScheduleOverrideResponse> => {
+        return axios.post<ApiResponse<ScheduleOverrideResponse>>('v1/finance/schedules/overrides/add.json', req);
+    },
+    deleteScheduleOverride: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/schedules/overrides/delete.json', { id });
     },
     getAllTransactionTags: (): ApiResponsePromise<TransactionTagInfoResponse[]> => {
         return axios.get<ApiResponse<TransactionTagInfoResponse[]>>('v1/transaction/tags/list.json');

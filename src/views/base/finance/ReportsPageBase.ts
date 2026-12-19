@@ -1,0 +1,380 @@
+import { ref, computed, watch } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+import { useSettingsStore } from '@/stores/setting.ts';
+import { useUserStore } from '@/stores/user.ts';
+import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+
+import type { BigDecimal } from '@/core/numeral.ts';
+import type { TypeAndDisplayName } from '@/core/base.ts';
+import { AccountCategory, AccountType } from '@/core/account.ts';
+import { CategoryType } from '@/core/category.ts';
+import type { TransactionCategory } from '@/models/transaction_category.ts';
+import type { Account } from '@/models/account.ts';
+import { KnownDateTimeFormat } from '@/core/datetime.ts';
+import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
+import { TimezoneTypeForStatistics } from '@/core/timezone.ts';
+import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
+
+import {
+    getCurrentDateTime,
+    getTodayLastUnixTime,
+    parseDateTimeFromKnownDateTimeFormat
+} from '@/lib/datetime.ts';
+import {
+    type CardUsage,
+    type CategoryComparisonRow,
+    type CategoryLookup,
+    type CategoryStatisticItem,
+    type DatedTotals,
+    type MonthTotals,
+    type WeekdayComparison,
+    addDays,
+    addMonths,
+    compareCategories,
+    compareWeekdays,
+    getExpenseByPrimaryCategory,
+    getCardUsage,
+    getDailyTotals,
+    getDayTotals,
+    getMonthlyTotals,
+    getWeekday,
+    isValidDate,
+    trimLeadingEmptyMonths
+} from '@/lib/finance_reports.ts';
+import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
+import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
+import services from '@/lib/services.ts';
+import logger from '@/lib/logger.ts';
+
+/** Months of history loaded once and shared by every report on the page. */
+export const REPORTS_HISTORY_MONTHS = 13;
+export const REPORTS_CHART_MONTHS = 12;
+
+export function getDateUnixTimeRange(date: string): { minTime: number, maxTime: number } | null {
+    const dateTime = parseDateTimeFromKnownDateTimeFormat(date, KnownDateTimeFormat.DefaultDate);
+
+    if (!dateTime) {
+        return null;
+    }
+
+    const minTime = dateTime.getUnixTime();
+    return { minTime, maxTime: minTime + 24 * 60 * 60 - 1 };
+}
+
+export interface CardReportItem {
+    readonly account: Account;
+    readonly currency: string;
+    readonly limit: BigDecimal;
+    readonly usage: CardUsage;
+}
+
+export function useReportsPageBase(isDarkMode: () => boolean) {
+    const {
+        tt,
+        getAllWeekDays,
+        formatAmountToLocalizedNumeralsWithCurrency,
+        formatDateTimeToShortDate,
+        formatDateTimeToGregorianLikeLongYearMonth
+    } = useI18n();
+
+    const settingsStore = useSettingsStore();
+    const userStore = useUserStore();
+    const exchangeRatesStore = useExchangeRatesStore();
+    const accountsStore = useAccountsStore();
+    const transactionCategoriesStore = useTransactionCategoriesStore();
+
+    const today = getCurrentDateTime().getGregorianCalendarYearDashMonthDashDay() as string;
+    const minDate = addMonths(today.substring(0, 7), -(REPORTS_HISTORY_MONTHS - 1)) + '-01';
+
+    const loading = ref<boolean>(true);
+    const dailyAmounts = ref<TransactionDailyAmountsResponseItem[]>([]);
+    const weekday = ref<number>(getWeekday(today));
+    const weekCount = ref<number>(13);
+    const firstDate = ref<string>(today);
+    const secondDate = ref<string>(addDays(today, -7 * 13));
+
+    const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+
+    const weekCountOptions = computed<TypeAndDisplayName[]>(() => [
+        { type: 4, displayName: tt('Last 4 weeks') },
+        { type: 8, displayName: tt('Last 8 weeks') },
+        { type: 13, displayName: tt('Last 13 weeks') },
+        { type: 26, displayName: tt('Last 26 weeks') },
+        { type: 52, displayName: tt('Last 52 weeks') }
+    ]);
+
+    const weekdayOptions = computed<TypeAndDisplayName[]>(() => getAllWeekDays(userStore.currentUserFirstDayOfWeek));
+    const weekdayName = computed<string>(() => weekdayOptions.value.find(item => item.type === weekday.value)?.displayName ?? '');
+
+    const amountColors = computed(() => getExpenseAndIncomeAmountColor(userStore.currentUserExpenseAmountColor, userStore.currentUserIncomeAmountColor, isDarkMode()));
+
+    const dailyTotals = computed(() => getDailyTotals(dailyAmounts.value, defaultCurrency.value,
+        (amount, from, to) => exchangeRatesStore.getExchangedAmount(amount, from, to)));
+
+    const weekdayComparison = computed<WeekdayComparison>(() => compareWeekdays(dailyTotals.value, today, weekday.value, weekCount.value));
+
+    // only dates inside the loaded history have real totals; a typed date outside it shows no data instead of zero
+    const isLoadedDate = (date: string): boolean => isValidDate(date) && date >= minDate && date <= today;
+    const firstDayTotals = computed<DatedTotals | null>(() => isLoadedDate(firstDate.value) ? getDayTotals(dailyTotals.value, firstDate.value) : null);
+    const secondDayTotals = computed<DatedTotals | null>(() => isLoadedDate(secondDate.value) ? getDayTotals(dailyTotals.value, secondDate.value) : null);
+    const hasDateOutsideHistory = computed<boolean>(() => !isLoadedDate(firstDate.value) || !isLoadedDate(secondDate.value));
+
+    const dayAgainstDayText = computed<string>(() => {
+        const first = firstDayTotals.value;
+        const second = secondDayTotals.value;
+
+        if (!first || !second) {
+            return '';
+        }
+
+        const difference = first.expense.subtract(second.expense);
+
+        if (difference.isZero()) {
+            return tt('You spent the same on both days.');
+        }
+
+        const values = {
+            amount: formatAmount(difference.abs()),
+            first: formatDate(first.date),
+            second: formatDate(second.date)
+        };
+
+        return difference.isPositive() ? tt('format.misc.spentMoreOnFirstDay', values) : tt('format.misc.spentLessOnFirstDay', values);
+    });
+
+    const monthlyTotals = computed<MonthTotals[]>(() => trimLeadingEmptyMonths(getMonthlyTotals(dailyTotals.value, today, REPORTS_CHART_MONTHS)));
+
+    // A card with sub-accounts keeps its limit on the parent; its used amount is the sum of the visible sub-accounts.
+    const cards = computed<CardReportItem[]>(() => {
+        const result: CardReportItem[] = [];
+
+        for (const account of accountsStore.allAccounts) {
+            if (account.category !== AccountCategory.CreditCard.type || account.hidden) {
+                continue;
+            }
+
+            const limit = parseBigDecimal(account.creditCardLimit || '0');
+            let balance = parseBigDecimal(account.balance || '0');
+            let currency = account.currency;
+
+            if (account.type === AccountType.MultiSubAccounts.type) {
+                const visibleSubAccounts = (account.subAccounts ?? []).filter(subAccount => !subAccount.hidden);
+                balance = BIG_DECIMAL_ZERO;
+
+                // a parent without its own currency follows its sub-accounts, like the accounts store does
+                if (!currency || currency === ACCOUNT_CURRENCY_NOT_SET_VALUE) {
+                    const currencies = new Set(visibleSubAccounts.map(subAccount => subAccount.currency));
+                    currency = currencies.size === 1 ? [ ...currencies ][0] as string : defaultCurrency.value;
+                }
+
+                for (const subAccount of visibleSubAccounts) {
+                    let subBalance: BigDecimal | null = parseBigDecimal(subAccount.balance || '0');
+
+                    if (subAccount.currency !== currency) {
+                        subBalance = exchangeRatesStore.getExchangedAmount(subBalance, subAccount.currency, currency);
+                    }
+
+                    if (subBalance) {
+                        balance = balance.add(subBalance.truncate());
+                    }
+                }
+            }
+
+            result.push({ account, currency, limit, usage: getCardUsage(balance, limit) });
+        }
+
+        return result;
+    });
+
+    const categoryRows = ref<CategoryComparisonRow[]>([]);
+    const categoryRowsLoading = ref<boolean>(false);
+    let categoryRequestId = 0;
+
+    const categoryLookup: CategoryLookup = {
+        getPrimaryExpenseCategoryId: (categoryId: string): string | null => {
+            const category = transactionCategoriesStore.allTransactionCategoriesMap[categoryId];
+
+            if (!category || category.type !== CategoryType.Expense) {
+                return null;
+            }
+
+            return category.parentId && category.parentId !== '0' ? category.parentId : category.id;
+        },
+        getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null
+    };
+
+    function getCategory(categoryId: string): TransactionCategory | undefined {
+        return transactionCategoriesStore.allTransactionCategoriesMap[categoryId];
+    }
+
+    function loadDayCategoryItems(date: string): Promise<CategoryStatisticItem[]> {
+        const range = getDateUnixTimeRange(date);
+
+        if (!range) {
+            return Promise.resolve([]);
+        }
+
+        return services.getTransactionStatistics({
+            startTime: range.minTime,
+            endTime: range.maxTime,
+            tagFilter: '',
+            keyword: '',
+            matchMode: 0,
+            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+        }).then(response => response.data && response.data.success && response.data.result ? response.data.result.items : []);
+    }
+
+    /** Spending per top-level category on the two chosen days. Older responses are dropped if the dates changed meanwhile. */
+    function loadCategoryComparison(): Promise<void> {
+        const first = firstDayTotals.value;
+        const second = secondDayTotals.value;
+        const requestId = ++categoryRequestId;
+
+        if (!first || !second) {
+            categoryRows.value = [];
+            categoryRowsLoading.value = false;
+            return Promise.resolve();
+        }
+
+        categoryRowsLoading.value = true;
+
+        return Promise.all([
+            transactionCategoriesStore.loadAllCategories({ force: false }),
+            accountsStore.loadAllAccounts({ force: false }),
+            loadDayCategoryItems(first.date),
+            loadDayCategoryItems(second.date)
+        ]).then(([ , , firstItems, secondItems ]) => {
+            if (requestId !== categoryRequestId) {
+                return;
+            }
+
+            const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
+            categoryRows.value = compareCategories(
+                getExpenseByPrimaryCategory(firstItems, categoryLookup, defaultCurrency.value, convert),
+                getExpenseByPrimaryCategory(secondItems, categoryLookup, defaultCurrency.value, convert)
+            );
+        }).catch(error => {
+            logger.error('failed to load category comparison', error);
+
+            if (requestId === categoryRequestId) {
+                categoryRows.value = [];
+            }
+        }).finally(() => {
+            if (requestId === categoryRequestId) {
+                categoryRowsLoading.value = false;
+            }
+        });
+    }
+
+    function formatAmount(value: BigDecimal, currency?: string): string {
+        return formatAmountToLocalizedNumeralsWithCurrency(value, currency || defaultCurrency.value);
+    }
+
+    function formatChange(percent: number | null): string {
+        if (percent === null) {
+            return '-';
+        }
+
+        return `${percent > 0 ? '+' : ''}${percent.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
+    }
+
+    function formatDate(date: string): string {
+        const dateTime = parseDateTimeFromKnownDateTimeFormat(date, KnownDateTimeFormat.DefaultDate);
+        return dateTime ? formatDateTimeToShortDate(dateTime) : date;
+    }
+
+    function formatDateWithWeekday(date: string): string {
+        const name = weekdayOptions.value.find(item => item.type === getWeekday(date))?.displayName ?? '';
+        return name ? `${name}, ${formatDate(date)}` : formatDate(date);
+    }
+
+    function formatMonth(month: string): string {
+        const dateTime = parseDateTimeFromKnownDateTimeFormat(month + '-01', KnownDateTimeFormat.DefaultDate);
+        return dateTime ? formatDateTimeToGregorianLikeLongYearMonth(dateTime) : month;
+    }
+
+    function loadData(): Promise<void> {
+        const startRange = getDateUnixTimeRange(minDate);
+
+        loading.value = true;
+
+        const accountsPromise = accountsStore.loadAllAccounts({ force: false });
+
+        return services.getTransactionDailyAmounts({
+            startTime: startRange ? startRange.minTime : 0,
+            endTime: getTodayLastUnixTime(),
+            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
+            excludeAccountIds: [],
+            excludeCategoryIds: [],
+            tagFilter: ''
+        }).then(response => {
+            const data = response.data;
+
+            if (!data || !data.success || !data.result) {
+                throw { message: 'Unable to retrieve transaction overview' };
+            }
+
+            dailyAmounts.value = data.result;
+            loadCategoryComparison();
+            return accountsPromise;
+        }).then(() => undefined).catch(error => {
+            logger.error('failed to load reports data', error);
+
+            if (error.response && error.response.data && error.response.data.errorMessage) {
+                throw { error: error.response.data };
+            }
+
+            throw error;
+        }).finally(() => {
+            loading.value = false;
+        });
+    }
+
+    watch([ firstDate, secondDate ], () => {
+        loadCategoryComparison();
+    });
+
+    // keep "day against day" on the same weekday as the selected one when the user switches weekdays
+    watch(weekday, value => {
+        const offset = (getWeekday(today) - value + 7) % 7;
+        firstDate.value = addDays(today, -offset);
+        secondDate.value = addDays(firstDate.value, -7 * 13);
+    });
+
+    return {
+        // states
+        loading,
+        today,
+        minDate,
+        weekday,
+        weekCount,
+        firstDate,
+        secondDate,
+        // computed states
+        weekCountOptions,
+        weekdayOptions,
+        weekdayName,
+        amountColors,
+        weekdayComparison,
+        firstDayTotals,
+        secondDayTotals,
+        hasDateOutsideHistory,
+        dayAgainstDayText,
+        monthlyTotals,
+        cards,
+        categoryRows,
+        categoryRowsLoading,
+        // functions
+        getCategory,
+        formatAmount,
+        formatChange,
+        formatDate,
+        formatDateWithWeekday,
+        formatMonth,
+        loadData
+    };
+}

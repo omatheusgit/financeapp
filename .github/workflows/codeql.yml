@@ -1,11 +1,15 @@
 name: CodeQL
 
+# Runs on main and weekly only, not on every PR (docs/adr/0004-custo-do-ci.md).
 on:
-  pull_request:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   schedule:
     - cron: "17 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      actions: read
       contents: read
       security-events: write
     strategy:

@@ -30,6 +30,7 @@ import { VList, VListGroup, VListImg, VListItem, VListItemAction, VListItemMedia
 import { VMain } from 'vuetify/components/VMain';
 import { VMenu } from 'vuetify/components/VMenu';
 import { VNavigationDrawer } from 'vuetify/components/VNavigationDrawer';
+import { VAppBar } from 'vuetify/components/VAppBar';
 import { VOverlay } from 'vuetify/components/VOverlay';
 import { VPagination } from 'vuetify/components/VPagination';
 import { VProgressCircular } from 'vuetify/components/VProgressCircular';
@@ -155,6 +156,7 @@ const vuetify = createVuetify({
     components: {
         VAlert,
         VApp,
+        VAppBar,
         VAvatar,
         VAutocomplete,
         VBadge,

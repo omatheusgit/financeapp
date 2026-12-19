@@ -24,6 +24,8 @@ services:
       EBK_MCP_ENABLE_MCP: "false"
     volumes:
       - app-data:/ezbookkeeping/data
+      # Uploaded pictures and custom icons. Without a volume they are lost when the container is recreated.
+      - app-storage:/ezbookkeeping/storage
       - app-log:/ezbookkeeping/log
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/healthz.json"]
@@ -49,5 +51,6 @@ services:
 
 volumes:
   app-data:
+  app-storage:
   app-log:
   db-data:

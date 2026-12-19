@@ -1,0 +1,125 @@
+// Card statements (pkg/finance/cards) and recurring bills (pkg/finance/bills).
+// Amounts are integers in centavos. Year and month are the month the item is due.
+
+export type CardStatementStatus = 'open' | 'closed' | 'paid';
+
+export interface CardStatementResponse {
+    readonly year: number;
+    readonly month: number;
+    readonly periodStartUnixTime: number;
+    readonly closingUnixTime: number;
+    readonly dueUnixTime: number;
+    readonly amount: number;
+    readonly status: CardStatementStatus;
+    readonly overdue: boolean;
+    readonly paidAmount: number;
+    readonly paidUnixTime: number;
+    readonly paymentTransactionId: string;
+    readonly paymentTransferCreated: boolean;
+}
+
+export interface CardResponse {
+    readonly accountId: string;
+    readonly name: string;
+    readonly currency: string;
+    readonly configured: boolean;
+    readonly closingDay: number;
+    readonly dueDay: number;
+    readonly statement?: CardStatementResponse;
+}
+
+export interface YearMonthRequest {
+    readonly year: number;
+    readonly month: number;
+}
+
+export interface CardSettingsSaveRequest {
+    readonly accountId: string;
+    readonly closingDay: number;
+    readonly dueDay: number;
+}
+
+export interface CardSettingsResponse {
+    readonly accountId: string;
+    readonly closingDay: number;
+    readonly dueDay: number;
+}
+
+export interface CardSettingsDeleteRequest {
+    readonly accountId: string;
+}
+
+export interface CardStatementMarkPaidRequest {
+    readonly accountId: string;
+    readonly year: number;
+    readonly month: number;
+    readonly paidAmount: number;
+    readonly paidUnixTime: number;
+    readonly createTransfer?: boolean;
+    readonly sourceAccountId?: string;
+}
+
+export interface CardStatementUnmarkPaidRequest {
+    readonly accountId: string;
+    readonly year: number;
+    readonly month: number;
+}
+
+export interface RecurringBillResponse {
+    readonly id: string;
+    readonly name: string;
+    readonly accountId: string;
+    readonly categoryId: string;
+    readonly expectedAmount: number;
+    readonly dueDay: number;
+    readonly startYear: number;
+    readonly startMonth: number;
+    readonly endYear: number;
+    readonly endMonth: number;
+    readonly active: boolean;
+    readonly displayOrder: number;
+}
+
+export interface RecurringBillSaveRequest {
+    readonly id?: string;
+    readonly name: string;
+    readonly expectedAmount: number;
+    readonly dueDay: number;
+    readonly accountId: string;
+    readonly categoryId: string;
+    readonly startYear: number;
+    readonly startMonth: number;
+    readonly endYear: number;
+    readonly endMonth: number;
+    readonly active: boolean;
+}
+
+export interface RecurringBillDeleteRequest {
+    readonly id: string;
+}
+
+export interface RecurringBillOccurrenceResponse {
+    readonly id: string;
+    readonly billId: string;
+    readonly name: string;
+    readonly accountId: string;
+    readonly categoryId: string;
+    readonly year: number;
+    readonly month: number;
+    readonly dueUnixTime: number;
+    readonly expectedAmount: number;
+    readonly paid: boolean;
+    readonly paidAmount: number;
+    readonly paidUnixTime: number;
+    readonly overdue: boolean;
+}
+
+export interface RecurringBillMarkPaidRequest {
+    readonly id: string;
+    readonly paidAmount: number;
+    readonly paidUnixTime: number;
+}
+
+export interface RecurringBillUnmarkPaidRequest {
+    readonly id: string;
+}

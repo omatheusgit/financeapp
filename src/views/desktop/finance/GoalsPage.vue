@@ -1,0 +1,577 @@
+<template>
+    <main-page-layout no-navbar>
+        <template #content>
+            <v-row class="match-height">
+                <v-col cols="12">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center">
+                                <span>{{ tt('Goals') }}</span>
+                                <v-btn class="ms-3" color="primary" variant="flat" :prepend-icon="mdiPlus"
+                                       :disabled="loading || submitting" @click="openGoalDialog()">{{ tt('New goal') }}</v-btn>
+                                <v-btn density="compact" color="default" variant="text" class="ms-2"
+                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                                       :loading="loading" @click="reload">
+                                    <template #loader>
+                                        <v-progress-circular indeterminate size="20"/>
+                                    </template>
+                                    <v-icon :icon="mdiRefresh" size="24" />
+                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+                                </v-btn>
+                            </div>
+                        </template>
+
+                        <v-card-text>
+                            <div class="text-medium-emphasis mb-4">{{ tt('goalsPageHint') }}</div>
+
+                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && goals.length < 1">
+                                {{ tt('No goals yet') }}
+                            </div>
+
+                            <v-row>
+                                <v-col cols="12" md="6" lg="4" :key="goal.id" v-for="goal in goals">
+                                    <v-card variant="tonal" class="h-100 d-flex flex-column">
+                                        <v-card-item>
+                                            <template #prepend>
+                                                <ItemIcon size="32px" icon-type="account" :icon-id="goal.icon" :color="goal.color || DEFAULT_ACCOUNT_COLOR" />
+                                            </template>
+                                            <v-card-title class="text-wrap">{{ goal.name }}</v-card-title>
+                                            <v-card-subtitle v-if="goal.accountId && goal.accountId !== '0'">{{ getAccountName(goal.accountId) }}</v-card-subtitle>
+                                            <template #append>
+                                                <v-chip size="small" class="me-1" v-if="goal.status !== 'active'">{{ getStatusName(goal.status) }}</v-chip>
+                                                <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Edit')"
+                                                       :disabled="submitting" @click="openGoalDialog(goal)">
+                                                    <v-icon :icon="mdiPencilOutline" size="20" />
+                                                    <v-tooltip activator="parent">{{ tt('Edit') }}</v-tooltip>
+                                                </v-btn>
+                                                <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Delete')"
+                                                       :disabled="submitting" @click="removeGoal(goal)">
+                                                    <v-icon :icon="mdiDeleteOutline" size="20" />
+                                                    <v-tooltip activator="parent">{{ tt('Delete') }}</v-tooltip>
+                                                </v-btn>
+                                            </template>
+                                        </v-card-item>
+                                        <v-card-text class="flex-grow-1">
+                                            <div class="d-flex align-center justify-space-between mb-1">
+                                                <span class="text-h6">{{ formatCents(goal.progress?.saved ?? 0) }}</span>
+                                                <span>{{ goal.progress?.percent ?? 0 }}%</span>
+                                            </div>
+                                            <v-progress-linear height="10" rounded
+                                                               :color="goal.progress?.reached ? 'success' : 'primary'"
+                                                               :model-value="goal.progress?.percent ?? 0" />
+                                            <div class="d-flex justify-space-between mt-3">
+                                                <span class="text-medium-emphasis">{{ tt('Saved') }}</span>
+                                                <span>{{ formatCents(goal.progress?.saved ?? 0) }} / {{ formatCents(goal.targetAmount) }}</span>
+                                            </div>
+                                            <div class="d-flex justify-space-between">
+                                                <span class="text-medium-emphasis">{{ tt('Remaining') }}</span>
+                                                <span>{{ formatCents(goal.progress?.remaining ?? 0) }}</span>
+                                            </div>
+                                            <div class="mt-2 text-success" v-if="goal.progress?.reached">{{ tt('Goal reached') }}</div>
+                                            <template v-else-if="goal.progress?.hasTargetDate">
+                                                <div class="mt-2 text-error" v-if="goal.progress.overdue">
+                                                    {{ tt('format.misc.goalOverdue', { date: formatDate(goal.targetUnixTime) }) }}
+                                                </div>
+                                                <div class="mt-2" v-else>
+                                                    {{ tt('format.misc.goalMonthlyNeeded', { amount: formatCents(goal.progress.monthlyNeeded), date: formatDate(goal.targetUnixTime) }) }}
+                                                    <v-chip size="x-small" class="ms-1" :color="goal.progress.onTrack ? 'success' : 'warning'">
+                                                        {{ goal.progress.onTrack ? tt('On track') : tt('Behind') }}
+                                                    </v-chip>
+                                                </div>
+                                            </template>
+                                        </v-card-text>
+                                        <v-card-actions>
+                                            <v-btn color="primary" variant="flat" :prepend-icon="mdiPiggyBankOutline"
+                                                   :disabled="submitting || goal.status === 'archived'"
+                                                   @click="openContributionDialog(goal)">{{ tt('Save money') }}</v-btn>
+                                            <v-btn variant="text" :disabled="submitting" @click="openContributionList(goal)">{{ tt('Linked transactions') }}</v-btn>
+                                        </v-card-actions>
+                                    </v-card>
+                                </v-col>
+                            </v-row>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+            </v-row>
+
+            <v-dialog width="600" v-model="showGoalDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ goalForm.id ? tt('Edit goal') : tt('New goal') }}</template>
+                    <v-card-text>
+                        <v-form>
+                            <v-row>
+                                <v-col cols="12">
+                                    <v-text-field :label="tt('Goal name')" :placeholder="tt('e.g. Trip')"
+                                                  :counter="255" v-model="goalForm.name" />
+                                </v-col>
+                                <v-col cols="12" sm="6">
+                                    <amount-input :label="tt('Target amount')" :currency="defaultCurrency" :show-currency="true"
+                                                  :persistent-placeholder="true" v-model="goalForm.targetAmount" />
+                                </v-col>
+                                <v-col cols="12" sm="6">
+                                    <amount-input :label="tt('Already saved')" :currency="defaultCurrency" :show-currency="true"
+                                                  :persistent-placeholder="true" v-model="goalForm.initialAmount" />
+                                </v-col>
+                                <v-col cols="12" sm="6">
+                                    <v-text-field :label="tt('Target date (optional)')" type="date" clearable v-model="goalForm.targetDate" />
+                                </v-col>
+                                <v-col cols="12" sm="6">
+                                    <v-select :label="tt('Linked account (optional)')" item-title="name" item-value="id" clearable
+                                              :items="availableAccounts" v-model="goalForm.accountId" />
+                                </v-col>
+                                <v-col cols="12" sm="6">
+                                    <icon-select type="account"
+                                                 :all-system-icon-infos="ALL_ACCOUNT_ICONS"
+                                                 :label="tt('Icon')"
+                                                 :color="goalForm.color"
+                                                 :icon-type="IconType.System"
+                                                 @update:icon-type="onIconTypeChanged"
+                                                 v-model="goalForm.icon" />
+                                </v-col>
+                                <v-col cols="12" sm="6">
+                                    <color-select :all-system-color-infos="ALL_ACCOUNT_COLORS"
+                                                  :label="tt('Color')"
+                                                  v-model="goalForm.color" />
+                                </v-col>
+                                <v-col cols="12" v-if="goalForm.id">
+                                    <v-select :label="tt('Status')" item-title="title" item-value="value"
+                                              :items="statusOptions" v-model="goalForm.status" />
+                                </v-col>
+                            </v-row>
+                        </v-form>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showGoalDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSubmitGoal || submitting" @click="submitGoal">{{ tt('Save') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <v-dialog width="640" v-model="showContributionDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Save money') }}</template>
+                    <template #subtitle>{{ contributionGoal?.name }}</template>
+                    <v-card-text>
+                        <div class="text-medium-emphasis mb-4">{{ tt('saveMoneyHint') }}</div>
+                        <v-row>
+                            <v-col cols="12">
+                                <v-select :label="tt('Transaction')" item-title="title" item-value="id"
+                                          :loading="loadingTransactions" :no-data-text="tt('No transactions')"
+                                          :items="transactionOptions" v-model="contributionForm.transactionId"
+                                          @update:model-value="onTransactionSelected" />
+                            </v-col>
+                            <v-col cols="12" sm="6">
+                                <amount-input :label="tt('Amount')" :currency="defaultCurrency" :show-currency="true"
+                                              :persistent-placeholder="true" v-model="contributionForm.amount" />
+                            </v-col>
+                            <v-col cols="12" sm="6">
+                                <v-switch color="error" :label="tt('Withdraw from goal')" v-model="contributionForm.withdraw" />
+                            </v-col>
+                        </v-row>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showContributionDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSubmitContribution || submitting" @click="submitContribution">{{ tt('Save') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <v-dialog width="640" v-model="showContributionList">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Linked transactions') }}</template>
+                    <template #subtitle>{{ contributionGoal?.name }}</template>
+                    <v-card-text>
+                        <div class="text-center py-4" v-if="loadingContributions">
+                            <v-progress-circular indeterminate size="24" />
+                        </div>
+                        <div class="text-center text-medium-emphasis py-4" v-else-if="contributions.length < 1">
+                            {{ tt('No linked transactions yet') }}
+                        </div>
+                        <v-list density="compact" v-else>
+                            <v-list-item :key="item.id" v-for="item in contributions">
+                                <v-list-item-title>{{ item.transactionFound ? (item.comment || formatDate(item.transactionTime)) : tt('Transaction not found') }}</v-list-item-title>
+                                <v-list-item-subtitle v-if="item.transactionFound">{{ formatDate(item.transactionTime) }}</v-list-item-subtitle>
+                                <template #append>
+                                    <span class="me-2" :class="item.amount < 0 ? 'text-error' : ''">{{ formatCents(item.amount) }}</span>
+                                    <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Remove')"
+                                           :disabled="submitting" @click="removeContribution(item)">
+                                        <v-icon :icon="mdiClose" size="20" />
+                                        <v-tooltip activator="parent">{{ tt('Remove') }}</v-tooltip>
+                                    </v-btn>
+                                </template>
+                            </v-list-item>
+                        </v-list>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" @click="showContributionList = false">{{ tt('Close') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <confirm-dialog ref="confirmDialog"/>
+        </template>
+    </main-page-layout>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, useTemplateRef } from 'vue';
+
+import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+import { useAccountsStore } from '@/stores/account.ts';
+import { useUserStore } from '@/stores/user.ts';
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+
+import { IconType } from '@/core/icon.ts';
+import { KeywordMatchMode } from '@/core/text.ts';
+import { TransactionType } from '@/core/transaction.ts';
+import { ALL_ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON_ID } from '@/consts/icon.ts';
+import { ALL_ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
+import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
+import type { GoalResponse, GoalSaveRequest, GoalStatus, GoalContributionResponse } from '@/models/finance_goal.ts';
+import type { TransactionInfoResponse } from '@/models/transaction.ts';
+
+import services from '@/lib/services.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
+import { targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
+
+import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose } from '@mdi/js';
+
+type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
+
+interface GoalForm {
+    id: string;
+    name: string;
+    icon: string;
+    color: string;
+    targetAmount: number;
+    initialAmount: number;
+    targetDate: string;
+    accountId: string | null;
+    status: GoalStatus;
+    displayOrder: number;
+}
+
+interface ContributionForm {
+    transactionId: string | null;
+    amount: number;
+    withdraw: boolean;
+}
+
+interface TransactionOption {
+    id: string;
+    title: string;
+    amount: number;
+}
+
+const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+
+const accountsStore = useAccountsStore();
+const userStore = useUserStore();
+const desktopPageStore = useDesktopPageStore();
+
+const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
+
+const loading = ref<boolean>(true);
+const submitting = ref<boolean>(false);
+const goals = ref<GoalResponse[]>([]);
+
+const showGoalDialog = ref<boolean>(false);
+const goalForm = ref<GoalForm>(emptyGoalForm());
+
+const contributionGoal = ref<GoalResponse | null>(null);
+const showContributionDialog = ref<boolean>(false);
+const contributionForm = ref<ContributionForm>({ transactionId: null, amount: 0, withdraw: false });
+const loadingTransactions = ref<boolean>(false);
+const recentTransactions = ref<TransactionInfoResponse[]>([]);
+
+const showContributionList = ref<boolean>(false);
+const loadingContributions = ref<boolean>(false);
+const contributions = ref<GoalContributionResponse[]>([]);
+
+const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+
+const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+
+const statusOptions = computed(() => [
+    { value: 'active', title: tt('Goal status active') },
+    { value: 'done', title: tt('Goal status done') },
+    { value: 'archived', title: tt('Goal status archived') }
+]);
+
+const transactionOptions = computed<TransactionOption[]>(() => recentTransactions.value
+    .filter(tx => tx.type !== TransactionType.ModifyBalance)
+    .map(tx => ({
+        id: tx.id,
+        amount: tx.sourceAmount,
+        title: `${formatDate(tx.time)} · ${tx.comment || getTransactionTypeName(tx.type)} · ${formatCents(tx.sourceAmount, tx.sourceAccountId)}`
+    })));
+
+function isIntegerBetween(value: unknown, min: number, max: number): boolean {
+    return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+const canSubmitGoal = computed<boolean>(() => {
+    const f = goalForm.value;
+    return !!f.name.trim() && f.name.trim().length <= 255
+        && isIntegerBetween(f.targetAmount, 1, TRANSACTION_MAX_AMOUNT)
+        && isIntegerBetween(f.initialAmount, 0, TRANSACTION_MAX_AMOUNT)
+        && (!f.targetDate || targetDateToUnixTime(f.targetDate) > 0);
+});
+
+const selectedTransactionAmount = computed<number>(() => transactionOptions.value.find(option => option.id === contributionForm.value.transactionId)?.amount ?? 0);
+
+const canSubmitContribution = computed<boolean>(() => {
+    const f = contributionForm.value;
+    return !!contributionGoal.value && !!f.transactionId && isIntegerBetween(f.amount, 1, selectedTransactionAmount.value);
+});
+
+function emptyGoalForm(): GoalForm {
+    return {
+        id: '',
+        name: '',
+        icon: DEFAULT_ACCOUNT_ICON_ID,
+        color: DEFAULT_ACCOUNT_COLOR,
+        targetAmount: 0,
+        initialAmount: 0,
+        targetDate: '',
+        accountId: null,
+        status: 'active',
+        displayOrder: 0
+    };
+}
+
+function getAccountName(accountId: string): string {
+    return accountsStore.allAccountsMap[accountId]?.name ?? '';
+}
+
+function getStatusName(status: GoalStatus): string {
+    return statusOptions.value.find(option => option.value === status)?.title ?? status;
+}
+
+function getTransactionTypeName(type: number): string {
+    switch (type) {
+        case TransactionType.Income:
+            return tt('Income');
+        case TransactionType.Expense:
+            return tt('Expense');
+        case TransactionType.Transfer:
+            return tt('Transfer');
+        default:
+            return '';
+    }
+}
+
+function formatCents(cents: number, accountId?: string): string {
+    const currency = (accountId ? accountsStore.allAccountsMap[accountId]?.currency : undefined) ?? defaultCurrency.value;
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), currency);
+}
+
+function formatDate(unixTime?: number): string {
+    if (!unixTime) {
+        return '';
+    }
+
+    return new Date(unixTime * 1000).toLocaleDateString();
+}
+
+function handleError(error: unknown, fallback: string): void {
+    const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean };
+
+    if (e?.response?.data?.errorMessage) {
+        desktopPageStore.addErrorToast({ error: e.response.data as never });
+    } else if (!e?.processed) {
+        desktopPageStore.addErrorToast(fallback);
+    }
+}
+
+function reload(): Promise<void> {
+    loading.value = true;
+
+    return Promise.all([
+        accountsStore.loadAllAccounts({ force: false }),
+        services.getAllGoals()
+    ]).then(([, response]) => {
+        goals.value = response.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve goals');
+    }).finally(() => {
+        loading.value = false;
+    });
+}
+
+function onIconTypeChanged(type: IconType): void {
+    // Goals store system icon ids only.
+    if (type !== IconType.System) {
+        goalForm.value.icon = DEFAULT_ACCOUNT_ICON_ID;
+    }
+}
+
+function openGoalDialog(goal?: GoalResponse): void {
+    if (goal) {
+        goalForm.value = {
+            id: goal.id,
+            name: goal.name,
+            icon: goal.icon && goal.icon !== '0' ? goal.icon : DEFAULT_ACCOUNT_ICON_ID,
+            color: goal.color || DEFAULT_ACCOUNT_COLOR,
+            targetAmount: goal.targetAmount,
+            initialAmount: goal.initialAmount,
+            targetDate: unixTimeToTargetDate(goal.targetUnixTime),
+            accountId: goal.accountId && goal.accountId !== '0' ? goal.accountId : null,
+            status: goal.status,
+            displayOrder: goal.displayOrder
+        };
+    } else {
+        goalForm.value = emptyGoalForm();
+    }
+
+    showGoalDialog.value = true;
+}
+
+function submitGoal(): void {
+    if (!canSubmitGoal.value) {
+        return;
+    }
+
+    const f = goalForm.value;
+    const req: GoalSaveRequest = {
+        id: f.id || undefined,
+        name: f.name.trim(),
+        icon: f.icon || '0',
+        color: f.color,
+        targetAmount: f.targetAmount,
+        initialAmount: f.initialAmount,
+        targetUnixTime: f.targetDate ? targetDateToUnixTime(f.targetDate) : 0,
+        accountId: f.accountId || '0',
+        status: f.status,
+        displayOrder: f.displayOrder
+    };
+
+    submitting.value = true;
+
+    (f.id ? services.modifyGoal(req) : services.addGoal(req)).then(() => {
+        showGoalDialog.value = false;
+        desktopPageStore.addToast('Goal saved');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save goal');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function removeGoal(goal: GoalResponse): void {
+    confirmDialog.value?.open('Are you sure you want to delete this goal?').then(() => {
+        submitting.value = true;
+
+        return services.deleteGoal({ id: goal.id }).then(() => {
+            desktopPageStore.addToast('Goal deleted');
+            return reload();
+        }).catch(error => {
+            handleError(error, 'Unable to delete goal');
+        }).finally(() => {
+            submitting.value = false;
+        });
+    });
+}
+
+function openContributionDialog(goal: GoalResponse): void {
+    contributionGoal.value = goal;
+    contributionForm.value = { transactionId: null, amount: 0, withdraw: false };
+    showContributionDialog.value = true;
+    loadingTransactions.value = true;
+
+    services.getTransactions({
+        maxTime: 0,
+        minTime: 0,
+        count: 50,
+        page: 1,
+        withCount: false,
+        type: 0,
+        categoryIds: '',
+        accountIds: '',
+        tagFilter: '',
+        amountFilter: '',
+        keyword: '',
+        matchMode: KeywordMatchMode.Default.type
+    }).then(response => {
+        recentTransactions.value = response.data?.result?.items ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve transaction list');
+    }).finally(() => {
+        loadingTransactions.value = false;
+    });
+}
+
+function onTransactionSelected(): void {
+    contributionForm.value.amount = selectedTransactionAmount.value;
+}
+
+function submitContribution(): void {
+    const goal = contributionGoal.value;
+    const f = contributionForm.value;
+
+    if (!canSubmitContribution.value || !goal || !f.transactionId) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.addGoalContribution({
+        goalId: goal.id,
+        transactionId: f.transactionId,
+        amount: f.withdraw ? -f.amount : f.amount
+    }).then(() => {
+        showContributionDialog.value = false;
+        desktopPageStore.addToast('Money saved to goal');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save money to goal');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function loadContributions(goal: GoalResponse): Promise<void> {
+    loadingContributions.value = true;
+
+    return services.getGoalContributions({ goalId: goal.id }).then(response => {
+        contributions.value = response.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve linked transactions');
+    }).finally(() => {
+        loadingContributions.value = false;
+    });
+}
+
+function openContributionList(goal: GoalResponse): void {
+    contributionGoal.value = goal;
+    contributions.value = [];
+    showContributionList.value = true;
+    loadContributions(goal);
+}
+
+function removeContribution(item: GoalContributionResponse): void {
+    const goal = contributionGoal.value;
+
+    if (!goal) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.deleteGoalContribution({ id: item.id }).then(() => {
+        return Promise.all([loadContributions(goal), reload()]);
+    }).catch(error => {
+        handleError(error, 'Unable to remove linked transaction');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+onMounted(() => {
+    reload();
+});
+</script>

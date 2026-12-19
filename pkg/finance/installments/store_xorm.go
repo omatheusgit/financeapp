@@ -6,6 +6,8 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
+	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/uuid"
 )
 
 // XormStore stores plans and entries in the base's user data database.
@@ -23,20 +25,20 @@ func userDB(uid int64) datastore.Database {
 	return datastore.Container.UserDataStore.Choose(uid)
 }
 
-// SyncTables creates or updates the prototype tables. Called from cmd/database.go.
-func SyncTables() error {
-	return datastore.Container.UserDataStore.SyncStructs(new(Plan), new(Entry))
-}
-
 // AddPlan inserts a new plan for its user.
 func (XormStore) AddPlan(ctx context.Context, plan *Plan) error {
 	now := time.Now().Unix()
-	plan.PlanId = 0
+	id, err := newId()
+	if err != nil {
+		return err
+	}
+
+	plan.PlanId = id
 	plan.Deleted = false
 	plan.CreatedUnixTime = now
 	plan.UpdatedUnixTime = now
 
-	_, err := userDB(plan.Uid).NewSession(coreContext(ctx)).Insert(plan)
+	_, err = userDB(plan.Uid).NewSession(coreContext(ctx)).Insert(plan)
 	return err
 }
 
@@ -104,6 +106,10 @@ func (XormStore) ClaimEntry(ctx context.Context, entry *Entry) (bool, error) {
 		}
 	}
 
+	if entry.EntryId, err = newId(); err != nil {
+		return false, err
+	}
+
 	if _, err := userDB(entry.Uid).NewSession(coreContext(ctx)).Insert(entry); err != nil {
 		again, checkErr := userDB(entry.Uid).NewSession(coreContext(ctx)).Where("plan_id=? AND number=?", entry.PlanId, entry.Number).Exist(&Entry{})
 		if checkErr == nil && again {
@@ -130,4 +136,15 @@ func (XormStore) LinkTransaction(ctx context.Context, entry *Entry, transactionI
 func (XormStore) ReleaseEntry(ctx context.Context, entry *Entry) error {
 	_, err := userDB(entry.Uid).NewSession(coreContext(ctx)).ID(entry.EntryId).Delete(&Entry{})
 	return err
+}
+
+// newId returns a primary key from the base uuid generator. Finance tables have no autoincrement
+// so the same SQL works on PostgreSQL and SQLite (ADR-0003).
+func newId() (int64, error) {
+	id := uuid.Container.GenerateUuid(uuid.UUID_TYPE_DEFAULT)
+	if id < 1 {
+		return 0, errs.ErrSystemIsBusy
+	}
+
+	return id, nil
 }

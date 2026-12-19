@@ -1,0 +1,390 @@
+<template>
+    <v-row class="match-height">
+        <v-col cols="12">
+            <v-card>
+                <template #title>
+                    <div class="title-and-toolbar d-flex align-center">
+                        <v-icon :icon="mdiCalendarWeek" class="me-2" />
+                        <span>{{ tt('Compare days') }}</span>
+                        <v-btn density="compact" color="default" variant="text" class="ms-2"
+                               :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload">
+                            <template #loader>
+                                <v-progress-circular indeterminate size="20"/>
+                            </template>
+                            <v-icon :icon="mdiRefresh" size="24" />
+                            <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+                        </v-btn>
+                        <v-spacer/>
+                        <v-select density="compact" variant="outlined" hide-details class="reports-period-select"
+                                  item-title="displayName" item-value="type"
+                                  :disabled="loading" :items="weekCountOptions" v-model="weekCount" />
+                    </div>
+                </template>
+
+                <v-card-text>
+                    <v-chip-group mandatory selected-class="text-primary" v-model="weekday">
+                        <v-chip filter variant="outlined" :value="item.type" :key="item.type"
+                                v-for="item in weekdayOptions">{{ item.displayName }}</v-chip>
+                    </v-chip-group>
+
+                    <v-row class="mt-2">
+                        <v-col cols="12" sm="6" md="3">
+                            <div class="reports-tile">
+                                <span class="text-body-small">{{ tt('format.misc.averageSpendingOnWeekday', { weekday: weekdayName }) }}</span>
+                                <span class="text-headline-small font-weight-bold">{{ formatAmount(weekdayComparison.averageExpense) }}</span>
+                            </div>
+                        </v-col>
+                        <v-col cols="12" sm="6" md="3">
+                            <div class="reports-tile">
+                                <span class="text-body-small">{{ tt('format.misc.latestWeekdayVsAverage', { weekday: weekdayName }) }}</span>
+                                <span class="text-headline-small font-weight-bold" :class="changeClass(weekdayComparison.latestVsAverageExpensePercent)">
+                                    {{ formatChange(weekdayComparison.latestVsAverageExpensePercent) }}
+                                </span>
+                            </div>
+                        </v-col>
+                        <v-col cols="12" sm="6" md="3">
+                            <div class="reports-tile">
+                                <span class="text-body-small">{{ tt('format.misc.mostExpensiveWeekday', { weekday: weekdayName }) }}</span>
+                                <span class="text-headline-small font-weight-bold">{{ weekdayComparison.highestExpenseDate ? formatDate(weekdayComparison.highestExpenseDate) : '-' }}</span>
+                            </div>
+                        </v-col>
+                        <v-col cols="12" sm="6" md="3">
+                            <div class="reports-tile">
+                                <span class="text-body-small">{{ tt('format.misc.weekdaysWithoutSpending', { weekday: weekdayName }) }}</span>
+                                <span class="text-headline-small font-weight-bold">{{ weekdayComparison.daysWithoutExpense }} / {{ weekdayComparison.days.length }}</span>
+                            </div>
+                        </v-col>
+                    </v-row>
+
+                    <v-chart autoresize class="reports-weekday-chart mt-4" :option="weekdayChartOptions"
+                             :update-options="{ notMerge: true }" @click="clickWeekdayChart" />
+                </v-card-text>
+            </v-card>
+        </v-col>
+
+        <v-col cols="12" md="5">
+            <v-card :title="tt('Day against day')">
+                <v-card-text>
+                    <v-row>
+                        <v-col cols="6">
+                            <v-text-field type="date" density="compact" variant="outlined" hide-details
+                                          :label="tt('First day')" :min="minDate" :max="today" v-model="firstDate" />
+                        </v-col>
+                        <v-col cols="6">
+                            <v-text-field type="date" density="compact" variant="outlined" hide-details
+                                          :label="tt('Second day')" :min="minDate" :max="today" v-model="secondDate" />
+                        </v-col>
+                    </v-row>
+
+                    <v-table class="mt-4" density="comfortable">
+                        <thead>
+                        <tr>
+                            <th></th>
+                            <th class="text-right">{{ firstDayTotals ? formatDateWithWeekday(firstDayTotals.date) : '-' }}</th>
+                            <th class="text-right">{{ secondDayTotals ? formatDateWithWeekday(secondDayTotals.date) : '-' }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td>{{ tt('Outflows') }}</td>
+                            <td class="text-right" :style="{ color: amountColors.expenseAmountColor }">{{ firstDayTotals ? formatAmount(firstDayTotals.expense) : '-' }}</td>
+                            <td class="text-right" :style="{ color: amountColors.expenseAmountColor }">{{ secondDayTotals ? formatAmount(secondDayTotals.expense) : '-' }}</td>
+                        </tr>
+                        <tr>
+                            <td>{{ tt('Inflows') }}</td>
+                            <td class="text-right" :style="{ color: amountColors.incomeAmountColor }">{{ firstDayTotals ? formatAmount(firstDayTotals.income) : '-' }}</td>
+                            <td class="text-right" :style="{ color: amountColors.incomeAmountColor }">{{ secondDayTotals ? formatAmount(secondDayTotals.income) : '-' }}</td>
+                        </tr>
+                        </tbody>
+                    </v-table>
+
+                    <p class="text-body-medium mt-4" v-if="firstDayTotals && secondDayTotals">{{ dayAgainstDayText }}</p>
+                    <p class="text-body-medium text-warning mt-4" v-if="hasDateOutsideHistory">{{ tt('Pick dates from the last 13 months.') }}</p>
+
+                    <div class="text-title-small mt-6 mb-2" v-if="firstDayTotals && secondDayTotals">{{ tt('By category') }}</div>
+                    <v-progress-linear indeterminate v-if="categoryRowsLoading" />
+                    <p class="text-body-medium" v-else-if="firstDayTotals && secondDayTotals && !categoryRows.length">{{ tt('No spending on these days') }}</p>
+                    <v-table density="compact" v-else-if="categoryRows.length">
+                        <tbody>
+                        <tr :key="row.categoryId" v-for="row in categoryRows">
+                            <td>
+                                <div class="d-flex align-center">
+                                    <ItemIcon size="1.25rem" :icon-type="getCategoryIconType(getCategory(row.categoryId)?.iconType)"
+                                              :icon-id="getCategory(row.categoryId)?.icon ?? ''" :color="getCategory(row.categoryId)?.color" />
+                                    <span class="text-truncate ms-2">{{ getCategory(row.categoryId)?.name ?? '-' }}</span>
+                                </div>
+                            </td>
+                            <td class="text-right">{{ formatAmount(row.first) }}</td>
+                            <td class="text-right">{{ formatAmount(row.second) }}</td>
+                            <td class="text-right" :class="{ 'text-error': row.difference.isPositive(), 'text-success': row.difference.isNegative() }">
+                                {{ row.difference.isPositive() ? '+' : '' }}{{ formatAmount(row.difference) }}
+                            </td>
+                        </tr>
+                        </tbody>
+                    </v-table>
+                </v-card-text>
+            </v-card>
+        </v-col>
+
+        <v-col cols="12" md="7">
+            <v-card>
+                <template #title>
+                    <div class="title-and-toolbar d-flex align-center">
+                        <v-icon :icon="mdiCalendarMonth" class="me-2" />
+                        <span>{{ tt('Month by month') }}</span>
+                    </div>
+                </template>
+
+                <monthly-income-and-expense-chart class="reports-monthly-chart" :data="monthlyChartData"
+                                                  :is-dark-mode="isDarkMode" :loading="loading" :disabled="loading"
+                                                  :enable-click-item="false" :chart-type="TrendChartType.Column.type"
+                                                  :transaction-types="[ TransactionType.Income, TransactionType.Expense ]" />
+
+                <v-table density="compact" class="table-striped">
+                    <thead>
+                    <tr>
+                        <th>{{ tt('Month') }}</th>
+                        <th class="text-right">{{ tt('Inflows') }}</th>
+                        <th class="text-right">{{ tt('Outflows') }}</th>
+                        <th class="text-right">{{ tt('Left over') }}</th>
+                        <th class="text-right">{{ tt('Outflows vs previous month') }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr :key="month.month" v-for="month in reversedMonthlyTotals">
+                        <td>{{ formatMonth(month.month) }}</td>
+                        <td class="text-right">{{ formatAmount(month.income) }}</td>
+                        <td class="text-right">{{ formatAmount(month.expense) }}</td>
+                        <td class="text-right" :class="{ 'text-error': month.net.isNegative() }">{{ formatAmount(month.net) }}</td>
+                        <td class="text-right" :class="changeClass(month.expenseChangePercent)">{{ formatChange(month.expenseChangePercent) }}</td>
+                    </tr>
+                    </tbody>
+                </v-table>
+            </v-card>
+        </v-col>
+
+        <v-col cols="12">
+            <v-card>
+                <template #title>
+                    <div class="title-and-toolbar d-flex align-center">
+                        <v-icon :icon="mdiCreditCardOutline" class="me-2" />
+                        <span>{{ tt('Cards') }}</span>
+                    </div>
+                </template>
+
+                <v-card-text>
+                    <p class="text-body-medium" v-if="!cards.length">{{ tt('No credit cards yet') }}</p>
+                    <v-row v-else>
+                        <v-col cols="12" sm="6" md="4" :key="card.account.id" v-for="card in cards">
+                            <div class="reports-tile">
+                                <div class="d-flex align-center">
+                                    <ItemIcon size="1.5rem" :icon-type="getAccountIconType(card.account.iconType)"
+                                              :icon-id="card.account.icon" :color="card.account.color" />
+                                    <span class="text-title-medium text-truncate ms-2">{{ card.account.name }}</span>
+                                </div>
+                                <v-progress-linear rounded height="8" class="mt-2"
+                                                   :color="(card.usage.usedPercent ?? 0) >= 80 ? 'error' : 'primary'"
+                                                   :model-value="Math.min(card.usage.usedPercent ?? 0, 100)" />
+                                <div class="d-flex text-body-small mt-1">
+                                    <span>{{ tt('Used') }}: <b>{{ formatAmount(card.usage.used, card.currency) }}</b></span>
+                                    <v-spacer />
+                                    <span v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.currency) }}</span>
+                                </div>
+                            </div>
+                        </v-col>
+                    </v-row>
+                </v-card-text>
+            </v-card>
+        </v-col>
+    </v-row>
+
+    <snack-bar ref="snackbar" />
+</template>
+
+<script setup lang="ts">
+import SnackBar from '@/components/desktop/SnackBar.vue';
+
+import { computed, useTemplateRef } from 'vue';
+import { useRouter } from 'vue-router';
+import { useTheme } from 'vuetify';
+import type { ECElementEvent } from 'echarts/core';
+
+import { useI18n } from '@/locales/helpers.ts';
+import { useReportsPageBase, getDateUnixTimeRange } from '@/views/base/finance/ReportsPageBase.ts';
+
+import { ThemeType } from '@/core/theme.ts';
+import { DateRange } from '@/core/datetime.ts';
+import { TrendChartType } from '@/core/statistics.ts';
+import { TransactionType } from '@/core/transaction.ts';
+import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
+
+import { getYearMonthFirstUnixTime } from '@/lib/datetime.ts';
+import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
+
+import {
+    mdiRefresh,
+    mdiCalendarWeek,
+    mdiCalendarMonth,
+    mdiCreditCardOutline
+} from '@mdi/js';
+
+type SnackBarType = InstanceType<typeof SnackBar>;
+
+const router = useRouter();
+const theme = useTheme();
+
+const { tt } = useI18n();
+const {
+    loading,
+    today,
+    minDate,
+    weekday,
+    weekCount,
+    weekCountOptions,
+    weekdayOptions,
+    weekdayName,
+    firstDate,
+    secondDate,
+    amountColors,
+    weekdayComparison,
+    firstDayTotals,
+    secondDayTotals,
+    hasDateOutsideHistory,
+    dayAgainstDayText,
+    monthlyTotals,
+    cards,
+    categoryRows,
+    categoryRowsLoading,
+    getCategory,
+    formatAmount,
+    formatChange,
+    formatDate,
+    formatDateWithWeekday,
+    formatMonth,
+    loadData
+} = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
+
+const snackbar = useTemplateRef<SnackBarType>('snackbar');
+
+const isDarkMode = computed<boolean>(() => theme.global.name.value === ThemeType.Dark);
+const reversedMonthlyTotals = computed(() => [ ...monthlyTotals.value ].reverse());
+
+const monthlyChartData = computed<TransactionMonthlyIncomeAndExpenseData[]>(() => monthlyTotals.value.map(month => ({
+    monthStartTime: getYearMonthFirstUnixTime(month.month as `${number}-${number}`),
+    incomeAmount: month.income,
+    expenseAmount: month.expense,
+    incompleteIncomeAmount: month.incomplete,
+    incompleteExpenseAmount: month.incomplete
+})));
+
+const weekdayChartOptions = computed<object>(() => {
+    const days = weekdayComparison.value.days;
+    const average = weekdayComparison.value.averageExpense.toDoubleNumber();
+    const axisColor = isDarkMode.value ? '#9a9a9a' : '#6b6b6b';
+
+    return {
+        grid: { left: 16, right: 16, top: 24, bottom: 8, containLabel: true },
+        tooltip: {
+            trigger: 'axis',
+            formatter: (params: { dataIndex: number }[]) => {
+                const day = days[params[0]?.dataIndex ?? 0];
+
+                if (!day) {
+                    return '';
+                }
+
+                return `${formatDateWithWeekday(day.date)}<br/>${tt('Outflows')}: <b>${formatAmount(day.expense)}</b><br/>${tt('Average')}: ${formatAmount(weekdayComparison.value.averageExpense)}`;
+            }
+        },
+        xAxis: {
+            type: 'category',
+            data: days.map(day => formatDate(day.date)),
+            axisLine: { lineStyle: { color: axisColor } },
+            axisTick: { show: false }
+        },
+        yAxis: {
+            type: 'value',
+            axisLabel: { show: false },
+            splitLine: { lineStyle: { color: isDarkMode.value ? '#333' : '#eee' } }
+        },
+        series: [
+            {
+                type: 'bar',
+                name: tt('Outflows'),
+                barMaxWidth: 28,
+                itemStyle: { color: amountColors.value.expenseAmountColor, borderRadius: [ 4, 4, 0, 0 ] },
+                data: days.map(day => day.expense.toDoubleNumber())
+            },
+            {
+                type: 'line',
+                name: tt('Average'),
+                symbol: 'none',
+                silent: true,
+                lineStyle: { color: axisColor, type: 'dashed', width: 2 },
+                endLabel: { show: true, color: axisColor, formatter: () => tt('Average') },
+                data: days.map(() => average)
+            }
+        ]
+    };
+});
+
+function changeClass(percent: number | null): string {
+    if (percent === null || percent === 0) {
+        return '';
+    }
+
+    // more spending is bad, less spending is good
+    return percent > 0 ? 'text-error' : 'text-success';
+}
+
+function clickWeekdayChart(e: ECElementEvent): void {
+    const day = weekdayComparison.value.days[e.dataIndex];
+
+    if (!day) {
+        return;
+    }
+
+    const range = getDateUnixTimeRange(day.date);
+
+    if (!range) {
+        return;
+    }
+
+    // built directly so the list does not apply the home page filters, which this report does not use
+    router.push(`/transaction/list?type=${TransactionType.Expense}&dateType=${DateRange.Custom.type}&minTime=${range.minTime}&maxTime=${range.maxTime}`);
+}
+
+function reload(): void {
+    loadData().catch(error => {
+        if (!error.processed) {
+            snackbar.value?.showError(error);
+        }
+    });
+}
+
+reload();
+</script>
+
+<style>
+.reports-period-select {
+    max-width: 200px;
+}
+
+.reports-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border-radius: 16px;
+    background-color: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.reports-weekday-chart {
+    width: 100%;
+    height: 280px;
+}
+
+.reports-monthly-chart .overview-monthly-chart-container {
+    height: 220px;
+}
+</style>

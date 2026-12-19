@@ -1,0 +1,859 @@
+<template>
+    <main-page-layout no-navbar>
+        <template #content>
+            <v-row class="match-height">
+                <v-col cols="12">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center flex-wrap">
+                                <span>{{ tt('Bills and statements') }}</span>
+                                <v-btn density="compact" color="default" variant="text" class="ms-2"
+                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                                       :loading="loading" @click="reload">
+                                    <template #loader>
+                                        <v-progress-circular indeterminate size="20"/>
+                                    </template>
+                                    <v-icon :icon="mdiRefresh" size="24" />
+                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+                                </v-btn>
+                                <v-spacer/>
+                                <div class="d-flex align-center">
+                                    <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Previous month')"
+                                           :disabled="loading" @click="shiftMonth(-1)">
+                                        <v-icon :icon="mdiChevronLeft" />
+                                        <v-tooltip activator="parent">{{ tt('Previous month') }}</v-tooltip>
+                                    </v-btn>
+                                    <span class="text-subtitle-1 mx-2 month-label">{{ monthLabel }}</span>
+                                    <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Next month')"
+                                           :disabled="loading" @click="shiftMonth(1)">
+                                        <v-icon :icon="mdiChevronRight" />
+                                        <v-tooltip activator="parent">{{ tt('Next month') }}</v-tooltip>
+                                    </v-btn>
+                                </div>
+                            </div>
+                        </template>
+
+                        <v-card-text>
+                            <div class="text-medium-emphasis mb-4">{{ tt('billsPageHint') }}</div>
+
+                            <div class="d-flex align-center mb-2">
+                                <span class="text-h6">{{ tt('Credit card statements') }}</span>
+                            </div>
+
+                            <div class="text-medium-emphasis py-4" v-if="!loading && cards.length < 1">
+                                {{ tt('No credit card accounts yet') }}
+                            </div>
+
+                            <v-table density="comfortable" class="mb-8" v-if="cards.length > 0">
+                                <thead>
+                                <tr>
+                                    <th>{{ tt('Card') }}</th>
+                                    <th>{{ tt('Closing') }}</th>
+                                    <th class="text-end">{{ tt('Statement amount') }}</th>
+                                    <th>{{ tt('Due date') }}</th>
+                                    <th>{{ tt('Status') }}</th>
+                                    <th class="text-center">{{ tt('Paid?') }}</th>
+                                    <th class="text-end"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr :key="card.accountId" v-for="card in cards"
+                                    :class="{ 'text-error': card.statement?.overdue }">
+                                    <td>{{ card.name }}</td>
+                                    <template v-if="card.configured && card.statement">
+                                        <td>{{ formatDate(card.statement.closingUnixTime) }}</td>
+                                        <td class="text-end">{{ formatCents(card.statement.amount, card.currency) }}</td>
+                                        <td>{{ formatDate(card.statement.dueUnixTime) }}</td>
+                                        <td>
+                                            <v-chip size="small" :color="statusColor(card.statement)" variant="tonal">
+                                                {{ statusText(card.statement) }}
+                                            </v-chip>
+                                        </td>
+                                        <td class="text-center">
+                                            <v-checkbox-btn class="d-inline-flex" :aria-label="tt('Paid?')"
+                                                            :model-value="card.statement.status === 'paid'"
+                                                            :disabled="submitting"
+                                                            @update:model-value="toggleCardPaid(card, !!$event)" />
+                                        </td>
+                                    </template>
+                                    <template v-else>
+                                        <td colspan="5" class="text-medium-emphasis">{{ tt('Set the closing and due day to see the statement') }}</td>
+                                    </template>
+                                    <td class="text-end">
+                                        <v-btn size="small" variant="text" :prepend-icon="mdiCalendarEdit"
+                                               :disabled="submitting" @click="openCardDialog(card)">
+                                            {{ card.configured ? tt('format.misc.cardDays', { closing: card.closingDay, due: card.dueDay }) : tt('Set days') }}
+                                        </v-btn>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </v-table>
+
+                            <div class="d-flex align-center mb-2">
+                                <span class="text-h6">{{ tt('Fixed bills') }}</span>
+                                <v-btn class="ms-3" color="primary" variant="flat" size="small" :prepend-icon="mdiPlus"
+                                       :disabled="loading || submitting" @click="openBillDialog()">{{ tt('New fixed bill') }}</v-btn>
+                                <v-spacer/>
+                                <span class="text-medium-emphasis" v-if="occurrences.length > 0">
+                                    {{ tt('To pay') }}: <span class="text-expense">{{ formatCents(unpaidTotal, defaultCurrency) }}</span>
+                                </span>
+                            </div>
+
+                            <div class="text-medium-emphasis py-4" v-if="!loading && occurrences.length < 1">
+                                {{ tt('No fixed bills this month') }}
+                            </div>
+
+                            <v-table density="comfortable" v-if="occurrences.length > 0">
+                                <thead>
+                                <tr>
+                                    <th>{{ tt('Name') }}</th>
+                                    <th class="text-end">{{ tt('Amount') }}</th>
+                                    <th>{{ tt('Due date') }}</th>
+                                    <th class="text-center">{{ tt('Paid?') }}</th>
+                                    <th class="text-end"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr :key="occ.id" v-for="occ in occurrences" :class="{ 'text-error': occ.overdue }">
+                                    <td>
+                                        <div>{{ occ.name }}</div>
+                                        <div class="text-caption text-medium-emphasis" v-if="occ.accountId !== '0' && getAccountName(occ.accountId)">
+                                            {{ getAccountName(occ.accountId) }}
+                                        </div>
+                                    </td>
+                                    <td class="text-end">
+                                        <span>{{ formatCents(occ.paid ? occ.paidAmount : occ.expectedAmount, currencyOf(occ.accountId)) }}</span>
+                                    </td>
+                                    <td>
+                                        <span>{{ formatDate(occ.dueUnixTime) }}</span>
+                                        <span class="ms-1" v-if="occ.overdue">· {{ tt('Overdue') }}</span>
+                                        <span class="ms-1 text-medium-emphasis" v-if="occ.paid && occ.paidUnixTime">· {{ tt('format.misc.paidOn', { date: formatDate(occ.paidUnixTime) }) }}</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <v-checkbox-btn class="d-inline-flex" :aria-label="tt('Paid?')"
+                                                        :model-value="occ.paid" :disabled="submitting"
+                                                        @update:model-value="toggleBillPaid(occ, !!$event)" />
+                                    </td>
+                                    <td class="text-end">
+                                        <v-btn size="small" variant="text" :icon="true" :aria-label="tt('Edit')"
+                                               :disabled="submitting || !billsById[occ.billId]"
+                                               @click="openBillDialog(billsById[occ.billId])">
+                                            <v-icon :icon="mdiPencilOutline" size="20" />
+                                            <v-tooltip activator="parent">{{ tt('Edit') }}</v-tooltip>
+                                        </v-btn>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </v-table>
+
+                            <v-expansion-panels class="mt-6" variant="accordion" v-if="bills.length > 0">
+                                <v-expansion-panel>
+                                    <v-expansion-panel-title>{{ tt('All fixed bills') }} ({{ bills.length }})</v-expansion-panel-title>
+                                    <v-expansion-panel-text>
+                                        <v-table density="compact">
+                                            <tbody>
+                                            <tr :key="bill.id" v-for="bill in bills">
+                                                <td>
+                                                    <span>{{ bill.name }}</span>
+                                                    <v-chip class="ms-2" size="x-small" v-if="!bill.active">{{ tt('Inactive') }}</v-chip>
+                                                </td>
+                                                <td class="text-end">{{ formatCents(bill.expectedAmount, currencyOf(bill.accountId)) }}</td>
+                                                <td>{{ tt('format.misc.dueDayNumber', { day: bill.dueDay }) }}</td>
+                                                <td>{{ formatBillRange(bill) }}</td>
+                                                <td class="text-end">
+                                                    <v-btn size="small" variant="text" :icon="true" :aria-label="tt('Edit')"
+                                                           :disabled="submitting" @click="openBillDialog(bill)">
+                                                        <v-icon :icon="mdiPencilOutline" size="20" />
+                                                        <v-tooltip activator="parent">{{ tt('Edit') }}</v-tooltip>
+                                                    </v-btn>
+                                                    <v-btn size="small" variant="text" color="error" :icon="true" :aria-label="tt('Delete')"
+                                                           :disabled="submitting" @click="deleteBill(bill)">
+                                                        <v-icon :icon="mdiDeleteOutline" size="20" />
+                                                        <v-tooltip activator="parent">{{ tt('Delete') }}</v-tooltip>
+                                                    </v-btn>
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                        </v-table>
+                                    </v-expansion-panel-text>
+                                </v-expansion-panel>
+                            </v-expansion-panels>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+            </v-row>
+
+            <v-dialog width="560" v-model="showBillDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ billForm.id ? tt('Edit fixed bill') : tt('New fixed bill') }}</template>
+                    <v-card-text>
+                        <v-row>
+                            <v-col cols="12">
+                                <v-text-field :label="tt('Name')" :placeholder="tt('e.g. Rent')" :counter="255" v-model="billForm.name" />
+                            </v-col>
+                            <v-col cols="12" sm="8">
+                                <amount-input :label="tt('Expected amount')" :currency="currencyOf(billForm.accountId)" :show-currency="true"
+                                              :persistent-placeholder="true" v-model="billForm.expectedAmount" />
+                            </v-col>
+                            <v-col cols="12" sm="4">
+                                <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="billForm.dueDay" />
+                            </v-col>
+                            <v-col cols="12">
+                                <v-select :label="tt('Account (optional)')" item-title="name" item-value="id" clearable
+                                          :items="availableAccounts" v-model="billForm.accountId" />
+                            </v-col>
+                            <v-col cols="12">
+                                <v-select :label="tt('Category (optional)')" item-title="title" item-value="id" clearable
+                                          :items="availableCategories" v-model="billForm.categoryId" />
+                            </v-col>
+                            <v-col cols="6">
+                                <v-text-field :label="tt('First month')" type="month" v-model="billForm.startMonth" />
+                            </v-col>
+                            <v-col cols="6">
+                                <v-text-field :label="tt('Last month (optional)')" type="month" clearable v-model="billForm.endMonth" />
+                            </v-col>
+                            <v-col cols="12">
+                                <v-switch color="primary" :label="tt('Bill active')" hide-details v-model="billForm.active" />
+                            </v-col>
+                        </v-row>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showBillDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSaveBill || submitting" @click="saveBill">{{ tt('Save') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <v-dialog width="460" v-model="showPaymentDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Pay statement') }}</template>
+                    <template #subtitle>{{ paymentForm.cardName }} · {{ paymentForm.reference }}</template>
+                    <v-card-text>
+                        <v-row>
+                            <v-col cols="12" sm="7">
+                                <amount-input :label="tt('Amount paid')" :currency="paymentForm.currency" :show-currency="true"
+                                              :persistent-placeholder="true" v-model="paymentForm.amount" />
+                            </v-col>
+                            <v-col cols="12" sm="5">
+                                <v-text-field :label="tt('Payment date')" type="date" v-model="paymentForm.date" />
+                            </v-col>
+                            <v-col cols="12">
+                                <v-switch color="primary" hide-details :label="tt('Create the transfer')" v-model="paymentForm.createTransfer" />
+                                <div class="text-caption text-medium-emphasis">{{ tt('cardPaymentTransferHint') }}</div>
+                            </v-col>
+                            <v-col cols="12" v-if="paymentForm.createTransfer">
+                                <v-select :label="tt('Pay with account')" item-title="name" item-value="id"
+                                          :items="paymentSources" :no-data-text="tt('No account in this currency')"
+                                          v-model="paymentForm.sourceAccountId" />
+                            </v-col>
+                        </v-row>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showPaymentDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canPay || submitting" @click="payStatement">{{ tt('Mark as paid') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
+            <v-dialog width="420" v-model="showCardDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ cardForm.name }}</template>
+                    <v-card-text>
+                        <v-row>
+                            <v-col cols="6">
+                                <v-text-field :label="tt('Closing day')" type="number" min="1" max="31" v-model.number="cardForm.closingDay" />
+                            </v-col>
+                            <v-col cols="6">
+                                <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="cardForm.dueDay" />
+                            </v-col>
+                        </v-row>
+                        <div class="text-medium-emphasis" v-if="cardDaysHint">{{ cardDaysHint }}</div>
+                    </v-card-text>
+                    <v-card-actions>
+                        <v-btn variant="text" color="error" :disabled="submitting" v-if="cardForm.configured" @click="deleteCardSettings">{{ tt('Remove') }}</v-btn>
+                        <v-spacer/>
+                        <v-btn variant="text" :disabled="submitting" @click="showCardDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSaveCard || submitting" @click="saveCardSettings">{{ tt('Save') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+        </template>
+    </main-page-layout>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useUserStore } from '@/stores/user.ts';
+import { useTransactionsStore } from '@/stores/transaction.ts';
+import { useOverviewStore } from '@/stores/overview.ts';
+import { useStatisticsStore } from '@/stores/statistics.ts';
+import { useExplorersStore } from '@/stores/explorer.ts';
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+
+import { CategoryType } from '@/core/category.ts';
+import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
+import type {
+    CardResponse,
+    CardStatementResponse,
+    RecurringBillResponse,
+    RecurringBillOccurrenceResponse,
+    RecurringBillSaveRequest
+} from '@/models/finance_bills.ts';
+
+import services from '@/lib/services.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
+import { getCurrentUnixTime, getYearMonthDayDateTime } from '@/lib/datetime.ts';
+import {
+    CARD_PAYMENT_LAST_SOURCE_KEY,
+    getCardPaymentSourceAccounts,
+    getCardPaymentUnixTime,
+    pickCardPaymentSourceAccount,
+    toDateInputValue
+} from '@/lib/finance/cardPayment.ts';
+
+import {
+    mdiPlus,
+    mdiRefresh,
+    mdiChevronLeft,
+    mdiChevronRight,
+    mdiPencilOutline,
+    mdiDeleteOutline,
+    mdiCalendarEdit
+} from '@mdi/js';
+
+interface Option {
+    id: string;
+    title: string;
+}
+
+interface BillForm {
+    id: string;
+    name: string;
+    expectedAmount: number;
+    dueDay: number;
+    accountId: string | null;
+    categoryId: string | null;
+    startMonth: string;
+    endMonth: string | null;
+    active: boolean;
+}
+
+interface CardForm {
+    accountId: string;
+    name: string;
+    configured: boolean;
+    closingDay: number;
+    dueDay: number;
+}
+
+interface PaymentForm {
+    accountId: string;
+    cardName: string;
+    currency: string;
+    year: number;
+    month: number;
+    reference: string;
+    amount: number;
+    date: string;
+    sourceAccountId: string;
+    createTransfer: boolean;
+}
+
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
+
+const accountsStore = useAccountsStore();
+const categoriesStore = useTransactionCategoriesStore();
+const userStore = useUserStore();
+const transactionsStore = useTransactionsStore();
+const overviewStore = useOverviewStore();
+const statisticsStore = useStatisticsStore();
+const explorersStore = useExplorersStore();
+const desktopPageStore = useDesktopPageStore();
+
+const today = new Date();
+
+const loading = ref<boolean>(true);
+const submitting = ref<boolean>(false);
+const year = ref<number>(today.getFullYear());
+const month = ref<number>(today.getMonth() + 1);
+const cards = ref<CardResponse[]>([]);
+const occurrences = ref<RecurringBillOccurrenceResponse[]>([]);
+const bills = ref<RecurringBillResponse[]>([]);
+const showBillDialog = ref<boolean>(false);
+const showCardDialog = ref<boolean>(false);
+const billForm = ref<BillForm>(emptyBillForm());
+const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
+const showPaymentDialog = ref<boolean>(false);
+const paymentForm = ref<PaymentForm>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', amount: 0, date: '', sourceAccountId: '', createTransfer: true });
+
+const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+
+const monthLabel = computed<string>(() => formatDateTimeToGregorianLikeLongYearMonth(getYearMonthDayDateTime(year.value, month.value, 1)));
+
+const billsById = computed<Record<string, RecurringBillResponse>>(() => {
+    const result: Record<string, RecurringBillResponse> = {};
+
+    for (const bill of bills.value) {
+        result[bill.id] = bill;
+    }
+
+    return result;
+});
+
+const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.paid).reduce((sum, occ) => sum + occ.expectedAmount, 0));
+
+const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+
+const availableCategories = computed<Option[]>(() => {
+    const result: Option[] = [];
+    const primaries = categoriesStore.allTransactionCategories[CategoryType.Expense] ?? [];
+
+    for (const primary of primaries) {
+        if (primary.hidden) {
+            continue;
+        }
+
+        for (const sub of primary.subCategories ?? []) {
+            if (!sub.hidden) {
+                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
+            }
+        }
+    }
+
+    return result;
+});
+
+function isIntegerBetween(value: unknown, min: number, max: number): boolean {
+    return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function parseMonth(value: string | null): { year: number, month: number } | null {
+    const match = /^(\d{4})-(\d{2})$/.exec(value ?? '');
+
+    if (!match) {
+        return null;
+    }
+
+    const y = Number(match[1]);
+    const m = Number(match[2]);
+
+    return y >= 2000 && m >= 1 && m <= 12 ? { year: y, month: m } : null;
+}
+
+function toMonthValue(y: number, m: number): string {
+    return `${y}-${String(m).padStart(2, '0')}`;
+}
+
+const canSaveBill = computed<boolean>(() => {
+    const f = billForm.value;
+    const start = parseMonth(f.startMonth);
+    const end = f.endMonth ? parseMonth(f.endMonth) : null;
+
+    if (!f.name.trim() || f.name.length > 255 || !start) {
+        return false;
+    }
+
+    if (f.endMonth && (!end || end.year * 12 + end.month < start.year * 12 + start.month)) {
+        return false;
+    }
+
+    return isIntegerBetween(f.expectedAmount, 0, TRANSACTION_MAX_AMOUNT) && isIntegerBetween(f.dueDay, 1, 31);
+});
+
+const paymentSources = computed(() => getCardPaymentSourceAccounts(accountsStore.allVisiblePlainAccounts, paymentForm.value.currency)
+    .map(account => ({ id: account.id, name: account.name })));
+
+const canPay = computed<boolean>(() => {
+    const f = paymentForm.value;
+
+    if (!isIntegerBetween(f.amount, 0, TRANSACTION_MAX_AMOUNT) || !getCardPaymentUnixTime(f.date)) {
+        return false;
+    }
+
+    return !f.createTransfer || (f.amount > 0 && !!f.sourceAccountId);
+});
+
+const canSaveCard = computed<boolean>(() => {
+    const f = cardForm.value;
+    return isIntegerBetween(f.closingDay, 1, 31) && isIntegerBetween(f.dueDay, 1, 31) && f.closingDay !== f.dueDay;
+});
+
+const cardDaysHint = computed<string>(() => {
+    const f = cardForm.value;
+
+    if (!canSaveCard.value) {
+        return f.closingDay === f.dueDay ? tt('Closing day and due day must be different') : '';
+    }
+
+    return f.closingDay < f.dueDay ? tt('The statement closes and is due in the same month') : tt('The statement closes in one month and is due in the next');
+});
+
+function emptyBillForm(): BillForm {
+    return {
+        id: '',
+        name: '',
+        expectedAmount: 0,
+        dueDay: 10,
+        accountId: null,
+        categoryId: null,
+        startMonth: toMonthValue(year.value ?? today.getFullYear(), month.value ?? today.getMonth() + 1),
+        endMonth: null,
+        active: true
+    };
+}
+
+function getAccountName(accountId: string): string {
+    return accountsStore.allAccountsMap[accountId]?.name ?? '';
+}
+
+function currencyOf(accountId: string | null): string {
+    return (accountId && accountsStore.allAccountsMap[accountId]?.currency) || defaultCurrency.value;
+}
+
+function formatCents(cents: number, currency: string): string {
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), currency);
+}
+
+function formatDate(unixTime?: number): string {
+    if (!unixTime) {
+        return '';
+    }
+
+    return new Date(unixTime * 1000).toLocaleDateString();
+}
+
+function formatBillRange(bill: RecurringBillResponse): string {
+    const start = `${String(bill.startMonth).padStart(2, '0')}/${bill.startYear}`;
+
+    if (!bill.endYear) {
+        return tt('format.misc.sinceMonth', { start });
+    }
+
+    return `${start} – ${String(bill.endMonth).padStart(2, '0')}/${bill.endYear}`;
+}
+
+function statusText(statement: CardStatementResponse): string {
+    if (statement.status === 'paid') {
+        return tt('Statement paid');
+    } else if (statement.overdue) {
+        return tt('Overdue');
+    } else if (statement.status === 'closed') {
+        return tt('Statement closed');
+    }
+
+    return tt('Statement open');
+}
+
+function statusColor(statement: CardStatementResponse): string {
+    if (statement.status === 'paid') {
+        return 'success';
+    } else if (statement.overdue) {
+        return 'error';
+    } else if (statement.status === 'closed') {
+        return 'warning';
+    }
+
+    return 'default';
+}
+
+function handleError(error: unknown, fallback: string): void {
+    const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean };
+
+    if (e?.response?.data?.errorMessage) {
+        desktopPageStore.addErrorToast({ error: e.response.data as never });
+    } else if (!e?.processed) {
+        desktopPageStore.addErrorToast(fallback);
+    }
+}
+
+function reload(): Promise<void> {
+    loading.value = true;
+    const req = { year: year.value, month: month.value };
+
+    return Promise.all([
+        accountsStore.loadAllAccounts({ force: false }),
+        categoriesStore.loadAllCategories({ force: false }),
+        services.getFinanceCards(req),
+        services.getRecurringBillOccurrences(req),
+        services.getAllRecurringBills()
+    ]).then(([, , cardsResponse, occurrencesResponse, billsResponse]) => {
+        cards.value = cardsResponse.data?.result ?? [];
+        occurrences.value = occurrencesResponse.data?.result ?? [];
+        bills.value = billsResponse.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve bills and statements');
+    }).finally(() => {
+        loading.value = false;
+    });
+}
+
+function shiftMonth(delta: number): void {
+    const date = new Date(year.value, month.value - 1 + delta, 1);
+    year.value = date.getFullYear();
+    month.value = date.getMonth() + 1;
+    reload();
+}
+
+function replaceCardStatement(accountId: string, statement: CardStatementResponse): void {
+    cards.value = cards.value.map(card => card.accountId === accountId ? { ...card, statement } : card);
+}
+
+function toggleCardPaid(card: CardResponse, paid: boolean): void {
+    if (!card.statement) {
+        return;
+    }
+
+    if (paid) {
+        openPaymentDialog(card, card.statement);
+        return;
+    }
+
+    const hadTransfer = card.statement.paymentTransferCreated;
+    submitting.value = true;
+
+    services.unmarkFinanceCardStatementPaid({ accountId: card.accountId, year: card.statement.year, month: card.statement.month }).then(response => {
+        if (response.data?.result) {
+            replaceCardStatement(card.accountId, response.data.result);
+        }
+        if (hadTransfer) {
+            invalidateLedgerStores();
+        }
+    }).catch(error => {
+        handleError(error, 'Unable to update the statement');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function readLastPaymentSource(): string | null {
+    try {
+        return localStorage.getItem(CARD_PAYMENT_LAST_SOURCE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function rememberPaymentSource(accountId: string): void {
+    try {
+        localStorage.setItem(CARD_PAYMENT_LAST_SOURCE_KEY, accountId);
+    } catch {
+        // storage unavailable: the choice is just not remembered
+    }
+}
+
+function openPaymentDialog(card: CardResponse, statement: CardStatementResponse): void {
+    const sources = getCardPaymentSourceAccounts(accountsStore.allVisiblePlainAccounts, card.currency);
+
+    paymentForm.value = {
+        accountId: card.accountId,
+        cardName: card.name,
+        currency: card.currency,
+        year: statement.year,
+        month: statement.month,
+        reference: `${String(statement.month).padStart(2, '0')}/${statement.year}`,
+        amount: Math.max(statement.amount, 0),
+        date: toDateInputValue(new Date()),
+        sourceAccountId: pickCardPaymentSourceAccount(sources, readLastPaymentSource()),
+        createTransfer: true
+    };
+    showPaymentDialog.value = true;
+}
+
+function invalidateLedgerStores(): void {
+    accountsStore.updateAccountListInvalidState(true);
+    transactionsStore.updateTransactionListInvalidState(true);
+    overviewStore.updateTransactionOverviewInvalidState(true);
+    statisticsStore.updateTransactionStatisticsInvalidState(true);
+    explorersStore.updateTransactionExplorerInvalidState(true);
+}
+
+function payStatement(): void {
+    if (!canPay.value) {
+        return;
+    }
+
+    const f = paymentForm.value;
+    submitting.value = true;
+
+    services.markFinanceCardStatementPaid({
+        accountId: f.accountId,
+        year: f.year,
+        month: f.month,
+        paidAmount: f.amount,
+        paidUnixTime: getCardPaymentUnixTime(f.date),
+        createTransfer: f.createTransfer,
+        sourceAccountId: f.createTransfer ? f.sourceAccountId : undefined
+    }).then(response => {
+        if (response.data?.result) {
+            replaceCardStatement(f.accountId, response.data.result);
+        }
+        if (f.createTransfer) {
+            rememberPaymentSource(f.sourceAccountId);
+            invalidateLedgerStores();
+            desktopPageStore.addToast('Statement paid and transfer created');
+        }
+        showPaymentDialog.value = false;
+    }).catch(error => {
+        handleError(error, 'Unable to update the statement');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function toggleBillPaid(occ: RecurringBillOccurrenceResponse, paid: boolean): void {
+    const request = paid
+        ? services.markRecurringBillPaid({ id: occ.id, paidAmount: occ.expectedAmount, paidUnixTime: getCurrentUnixTime() })
+        : services.unmarkRecurringBillPaid({ id: occ.id });
+
+    submitting.value = true;
+
+    request.then(response => {
+        const updated = response.data?.result;
+
+        if (updated) {
+            occurrences.value = occurrences.value.map(item => item.id === updated.id ? updated : item);
+        }
+    }).catch(error => {
+        handleError(error, 'Unable to update the bill');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function openBillDialog(bill?: RecurringBillResponse): void {
+    if (!bill) {
+        billForm.value = emptyBillForm();
+    } else {
+        billForm.value = {
+            id: bill.id,
+            name: bill.name,
+            expectedAmount: bill.expectedAmount,
+            dueDay: bill.dueDay,
+            accountId: bill.accountId && bill.accountId !== '0' ? bill.accountId : null,
+            categoryId: bill.categoryId && bill.categoryId !== '0' ? bill.categoryId : null,
+            startMonth: toMonthValue(bill.startYear, bill.startMonth),
+            endMonth: bill.endYear ? toMonthValue(bill.endYear, bill.endMonth) : null,
+            active: bill.active
+        };
+    }
+
+    showBillDialog.value = true;
+}
+
+function saveBill(): void {
+    if (!canSaveBill.value) {
+        return;
+    }
+
+    const f = billForm.value;
+    const start = parseMonth(f.startMonth);
+    const end = f.endMonth ? parseMonth(f.endMonth) : null;
+
+    if (!start) {
+        return;
+    }
+
+    const req: RecurringBillSaveRequest = {
+        id: f.id || undefined,
+        name: f.name.trim(),
+        expectedAmount: f.expectedAmount,
+        dueDay: f.dueDay,
+        accountId: f.accountId || '0',
+        categoryId: f.categoryId || '0',
+        startYear: start.year,
+        startMonth: start.month,
+        endYear: end?.year ?? 0,
+        endMonth: end?.month ?? 0,
+        active: f.active
+    };
+
+    submitting.value = true;
+
+    (f.id ? services.modifyRecurringBill(req) : services.addRecurringBill(req)).then(() => {
+        showBillDialog.value = false;
+        desktopPageStore.addToast('Fixed bill saved');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save the fixed bill');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function deleteBill(bill: RecurringBillResponse): void {
+    if (!window.confirm(tt('format.misc.deleteFixedBillConfirm', { name: bill.name }))) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.deleteRecurringBill({ id: bill.id }).then(() => {
+        desktopPageStore.addToast('Fixed bill deleted');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to delete the fixed bill');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function openCardDialog(card: CardResponse): void {
+    cardForm.value = {
+        accountId: card.accountId,
+        name: card.name,
+        configured: card.configured,
+        closingDay: card.configured ? card.closingDay : 1,
+        dueDay: card.configured ? card.dueDay : 10
+    };
+    showCardDialog.value = true;
+}
+
+function saveCardSettings(): void {
+    if (!canSaveCard.value) {
+        return;
+    }
+
+    const f = cardForm.value;
+    submitting.value = true;
+
+    services.saveFinanceCardSettings({ accountId: f.accountId, closingDay: f.closingDay, dueDay: f.dueDay }).then(() => {
+        showCardDialog.value = false;
+        desktopPageStore.addToast('Card days saved');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save the card days');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function deleteCardSettings(): void {
+    submitting.value = true;
+
+    services.deleteFinanceCardSettings({ accountId: cardForm.value.accountId }).then(() => {
+        showCardDialog.value = false;
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save the card days');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+onMounted(() => {
+    reload();
+});
+</script>
+
+<style>
+.month-label {
+    min-width: 10rem;
+    text-align: center;
+    text-transform: capitalize;
+}
+</style>

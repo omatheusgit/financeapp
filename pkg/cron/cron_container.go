@@ -31,6 +31,8 @@ var (
 func InitializeCronJobSchedulerContainer(ctx core.Context, config *settings.Config, startScheduler bool) error {
 	var err error
 
+	registerFinanceHooks()
+
 	Container.scheduler, err = gocron.NewScheduler(
 		gocron.WithLocation(time.Local),
 		gocron.WithLogger(NewGocronLoggerAdapter()),

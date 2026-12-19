@@ -4,7 +4,7 @@ import "time"
 
 // Plan is an installment purchase, such as "fridge, 3599.00 in 18x, 10 already paid".
 type Plan struct {
-	PlanId            int64  `xorm:"PK AUTOINCR" json:"id,string"`
+	PlanId            int64  `xorm:"PK" json:"id,string"`
 	Uid               int64  `xorm:"INDEX(IDX_finance_installment_plan_uid_deleted) NOT NULL" json:"-"`
 	Deleted           bool   `xorm:"INDEX(IDX_finance_installment_plan_uid_deleted) NOT NULL" json:"-"`
 	Description       string `xorm:"VARCHAR(255) NOT NULL" json:"description"`
@@ -28,7 +28,7 @@ func (Plan) TableName() string { return "finance_installment_plan" }
 // Entry records that installment Number of a plan was created as a transaction.
 // The unique key on (plan_id, number) makes generation idempotent.
 type Entry struct {
-	EntryId         int64 `xorm:"PK AUTOINCR"`
+	EntryId         int64 `xorm:"PK"`
 	Uid             int64 `xorm:"INDEX NOT NULL"`
 	PlanId          int64 `xorm:"UNIQUE(UQE_finance_installment_entry_plan_number) NOT NULL"`
 	Number          int   `xorm:"UNIQUE(UQE_finance_installment_entry_plan_number) NOT NULL"`
