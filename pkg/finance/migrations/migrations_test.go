@@ -187,6 +187,11 @@ func TestUniqueKeysKeepJobsIdempotent(t *testing.T) {
 			args:   [2][]any{{1, 7, 500, 2027, 3, 5, "created"}, {2, 7, 500, 2027, 3, 5, "created"}},
 		},
 		{
+			name:   "one active limit per category and starting month",
+			insert: "INSERT INTO finance_category_limit (limit_id, uid, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, $2, $3, $4, $5, $6)",
+			args:   [2][]any{{1, 7, 600, 50000, 2027, 1}, {2, 7, 600, 60000, 2027, 1}},
+		},
+		{
 			name:   "a transaction counts toward one goal",
 			insert: "INSERT INTO finance_goal_contribution (contribution_id, uid, goal_id, transaction_id, amount) VALUES ($1, $2, $3, $4, $5)",
 			args:   [2][]any{{1, 7, 400, 900, 5000}, {2, 7, 401, 900, 5000}},
@@ -208,6 +213,28 @@ func TestUniqueKeysKeepJobsIdempotent(t *testing.T) {
 					t.Fatal("second insert succeeded, want unique violation")
 				}
 			})
+		}
+	})
+}
+
+// TestSoftDeletedLimitsKeepHistory checks that the unique key on active limits ignores
+// soft-deleted rows: a limit can be deleted and set again for the same month.
+func TestSoftDeletedLimitsKeepHistory(t *testing.T) {
+	insert := "INSERT INTO finance_category_limit (limit_id, uid, deleted, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, 7, $2, 600, $3, 2027, 1)"
+
+	forEachDatabase(t, func(t *testing.T, db *sql.DB, databaseType string) {
+		if _, err := Up(context.Background(), db, databaseType); err != nil {
+			t.Fatal(err)
+		}
+
+		for _, args := range [][]any{{1, true, 40000}, {2, true, 45000}, {3, false, 50000}} {
+			if _, err := db.Exec(insert, args...); err != nil {
+				t.Fatalf("insert %v: %v", args, err)
+			}
+		}
+
+		if _, err := db.Exec(insert, 4, false, 60000); err == nil {
+			t.Fatal("second active limit for the same month was accepted")
 		}
 	})
 }
