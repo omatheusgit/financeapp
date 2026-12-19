@@ -5,7 +5,7 @@ Everything runs in Docker inside WSL (Ubuntu). Go and Node are not needed on the
 ## First start
 
 ```sh
-cd /home/cabelim/github/financeapp
+cd ~/github/financeapp
 git pull
 cp deploy/.env.example deploy/.env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" deploy/.env
