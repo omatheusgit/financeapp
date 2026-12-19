@@ -1,0 +1,23 @@
+// Mobile finance pages (src/views/mobile/finance).
+
+.finance-month-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.finance-month-label {
+    font-weight: 600;
+}
+
+.finance-progress-item {
+    .item-footer {
+        margin-top: 4px;
+        line-height: 1.4;
+    }
+
+    .progressbar {
+        height: 6px;
+        border-radius: 3px;
+    }
+}

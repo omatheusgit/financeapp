@@ -13,7 +13,7 @@
         <f7-list-item :title="tt('No limits for this month')"
                       v-if="!loading && loaded && !loadFailed && !items.length"></f7-list-item>
 
-        <f7-list-item class="statistics-list-item item-no-divider" :key="item.limitId" v-for="item in visibleItems">
+        <f7-list-item class="statistics-list-item item-no-divider" link="/finance/limits" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
                 <div class="display-flex no-padding-horizontal">
                     <div class="display-flex align-items-center statistics-icon">

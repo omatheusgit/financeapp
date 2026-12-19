@@ -1,0 +1,79 @@
+// Small helpers shared by the mobile finance pages (installments, bills, limits, goals).
+
+import { ref, computed } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
+
+import { useUserStore } from '@/stores/user.ts';
+import { useAccountsStore } from '@/stores/account.ts';
+
+import { parseBigDecimal } from '@/lib/numeral.ts';
+import { parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
+
+export function useMobileFinancePage() {
+    const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
+    const { showToast } = useI18nUIComponents();
+
+    const userStore = useUserStore();
+    const accountsStore = useAccountsStore();
+
+    const now = new Date();
+    const year = ref<number>(now.getFullYear());
+    const month = ref<number>(now.getMonth() + 1);
+
+    const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+    const isCurrentMonth = computed<boolean>(() => year.value === now.getFullYear() && month.value === now.getMonth() + 1);
+    const monthLabel = computed<string>(() => {
+        const unixTime = Math.floor(new Date(year.value, month.value - 1, 1).getTime() / 1000);
+        return formatDateTimeToGregorianLikeLongYearMonth(parseDateTimeFromUnixTimeWithBrowserTimezone(unixTime));
+    });
+
+    function shiftMonth(delta: number): void {
+        const date = new Date(year.value, month.value - 1 + delta, 1);
+        year.value = date.getFullYear();
+        month.value = date.getMonth() + 1;
+    }
+
+    function currencyOf(accountId?: string | null): string {
+        return (accountId && accountsStore.allAccountsMap[accountId]?.currency) || defaultCurrency.value;
+    }
+
+    function formatCents(cents: number, currency?: string): string {
+        return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), currency || defaultCurrency.value);
+    }
+
+    function formatDate(unixTime?: number): string {
+        return unixTime ? new Date(unixTime * 1000).toLocaleDateString() : '';
+    }
+
+    function getAccountName(accountId?: string | null): string {
+        return (accountId && accountsStore.allAccountsMap[accountId]?.name) || '';
+    }
+
+    function handleError(error: unknown, fallback: string): void {
+        const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean, message?: string };
+
+        if (e?.processed) {
+            return;
+        }
+
+        showToast(e?.response?.data?.errorMessage || fallback);
+    }
+
+    return {
+        tt,
+        showToast,
+        year,
+        month,
+        defaultCurrency,
+        isCurrentMonth,
+        monthLabel,
+        shiftMonth,
+        currencyOf,
+        formatCents,
+        formatDate,
+        getAccountName,
+        handleError
+    };
+}

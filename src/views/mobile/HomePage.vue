@@ -3,7 +3,7 @@
         <f7-navbar>
             <f7-nav-title :title="tt('global.app.title')"></f7-nav-title>
             <f7-nav-right>
-                <f7-link icon-f7="chart_bar_alt_fill" href="/finance/reports" :aria-label="tt('Reports')"></f7-link>
+                <f7-link icon-f7="chart_pie" href="/statistic/transaction" :aria-label="tt('Statistics')"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 
@@ -25,9 +25,9 @@
                      @taphold="openTransactionTemplatePopover">
                 <f7-icon f7="plus_square" class="ebk-tarbar-big-icon" aria-hidden="true"></f7-icon>
             </f7-link>
-            <f7-link class="link" href="/statistic/transaction" :aria-label="tt('Statistics')">
-                <f7-icon f7="chart_pie" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Statistics') }}</span>
+            <f7-link class="link" href="/finance" :aria-label="tt('Plan')">
+                <f7-icon f7="square_grid_2x2" aria-hidden="true"></f7-icon>
+                <span class="tabbar-label">{{ tt('Plan') }}</span>
             </f7-link>
             <f7-link class="link" href="/settings" :aria-label="tt('Settings')">
                 <f7-icon f7="gear_alt" aria-hidden="true"></f7-icon>
