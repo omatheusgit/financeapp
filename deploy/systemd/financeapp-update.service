@@ -1,0 +1,17 @@
+# Checks for a newer financeapp image and updates the app container, with a backup first and an
+# automatic rollback (scripts/update/update.sh). Install: docs/runbooks/update.md.
+# Assumes the repository at ~/github/financeapp; edit the paths below if it lives elsewhere.
+[Unit]
+Description=financeapp update (backup, new image, rollback if unhealthy)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/github/financeapp
+# Same file as the backup: BACKUP_AGE_RECIPIENT makes the pre-update backup encrypted too.
+EnvironmentFile=%h/.config/financeapp/backup.env
+EnvironmentFile=-%h/.config/financeapp/update.env
+ExecStart=%h/github/financeapp/scripts/update/update.sh
+# Exit 2 means "rolled back, previous version healthy": the unit still shows as failed so it is noticed.
+Nice=10
