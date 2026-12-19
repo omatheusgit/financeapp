@@ -175,7 +175,7 @@
             "queryIdInvalidTip": "O ID de consulta \"{id}\" é inválido. Confira e tente de novo.",
             "queryInvalidTip": "A consulta (ID: \"{id}\") é inválida. Confira e tente de novo.",
             "queryIdDuplicatedTip": "O ID de consulta \"{id}\" está repetido. Confira e tente de novo.",
-            "deleteTransactionsTip": "You CANNOT undo this action. This will delete {count} transactions. Please enter your current password to confirm.",
+            "deleteTransactionsTip": "Isso NÃO pode ser desfeito. {count} movimentações serão apagadas. Digite sua senha atual para confirmar.",
             "clearTransactionsTagsTip": "Isso NÃO pode ser desfeito. Todas as tags de {count} movimentações serão removidas.",
             "ruleIndex": "Regra nº {index}",
             "ruleCount": "{count} regras",

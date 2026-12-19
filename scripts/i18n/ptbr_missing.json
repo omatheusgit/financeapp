@@ -447,5 +447,6 @@
     "Expired": "Expirado",
     "Upload": "Enviar",
     "Hue": "Matiz",
-    "Total": "Total"
+    "Total": "Total",
+    "format.misc.deleteTransactionsTip": "Isso NÃO pode ser desfeito. {count} movimentações serão apagadas. Digite sua senha atual para confirmar."
 }
