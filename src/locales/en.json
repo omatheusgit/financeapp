@@ -201,7 +201,8 @@
             "mostExpensiveWeekday": "Most expensive {weekday}",
             "weekdaysWithoutSpending": "{weekday} without spending",
             "spentMoreOnFirstDay": "On {first} you spent {amount} more than on {second}.",
-            "spentLessOnFirstDay": "On {first} you spent {amount} less than on {second}."
+            "spentLessOnFirstDay": "On {first} you spent {amount} less than on {second}.",
+            "billDueOn": "due on {date}"
         }
     },
     "dataExport": {
@@ -3264,5 +3265,11 @@
     "Period": "Period",
     "Pick dates from the last 13 months.": "Pick dates from the last 13 months.",
     "By category": "By category",
-    "No spending on these days": "No spending on these days"
+    "No spending on these days": "No spending on these days",
+    "Bill open": "Open bill",
+    "Last bill": "Last bill",
+    "Bill paid": "Paid",
+    "Bill closed": "Closed",
+    "Average bill": "Average bill",
+    "Set closing and due days to see bills": "Set closing and due days to see bills"
 }
