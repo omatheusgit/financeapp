@@ -19,6 +19,11 @@ import AccountMoveAllTransactionsPage from '@/views/mobile/accounts/MoveAllTrans
 import StatisticsTransactionPage from '@/views/mobile/statistics/TransactionPage.vue';
 import StatisticsSettingsPage from '@/views/mobile/statistics/SettingsPage.vue';
 import FinanceReportsPage from '@/views/mobile/finance/ReportsPage.vue';
+import FinancePlanningPage from '@/views/mobile/finance/PlanningPage.vue';
+import FinanceInstallmentsPage from '@/views/mobile/finance/InstallmentsPage.vue';
+import FinanceBillsPage from '@/views/mobile/finance/BillsPage.vue';
+import FinanceLimitsPage from '@/views/mobile/finance/LimitsPage.vue';
+import FinanceGoalsPage from '@/views/mobile/finance/GoalsPage.vue';
 
 import TextSizeSettingsPage from '@/views/mobile/settings/TextSizeSettingsPage.vue';
 import PreferencesSettingsPage from '@/views/mobile/settings/PreferencesSettingsPage.vue';
@@ -218,6 +223,31 @@ const routes: Router.RouteParameters[] = [
     {
         path: '/finance/reports',
         async: asyncResolve(FinanceReportsPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance',
+        async: asyncResolve(FinancePlanningPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance/installments',
+        async: asyncResolve(FinanceInstallmentsPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance/bills',
+        async: asyncResolve(FinanceBillsPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance/limits',
+        async: asyncResolve(FinanceLimitsPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance/goals',
+        async: asyncResolve(FinanceGoalsPage),
         beforeEnter: [checkLogin]
     },
     {

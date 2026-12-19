@@ -1,6 +1,6 @@
 # Paleta do app
 
-> **Atualizado:** 2026-12-18 · **Decisões em vigor:** ADR-0002 · **Issue:** #84
+> **Atualizado:** 2026-12-19 · **Decisões em vigor:** ADR-0002 · **Issue:** #84
 
 Visual mais leve e pessoal, no lugar do marrom do ezBookkeeping.
 
@@ -18,6 +18,7 @@ Regras:
 
 - Vermelho e verde ficam reservados para dinheiro saindo e entrando. A cor da marca é violeta para não brigar com eles.
 - Contraste mínimo AA (4,5:1) para texto: branco sobre `#6d4aff` dá 5,2:1; `#9b85ff` sobre `#1c1926` dá 5,8:1.
+- Texto de status sobre fundo claro usa tons mais escuros que a cor de preenchimento: verde `#047857`, âmbar `#a16207`, vermelho `#c62a2f` (todos acima de 4,5:1 no branco). Barras e fundos seguem com as cores da tabela.
 - Cartões com cantos de 16 px; demais componentes 8 px.
 
 Referências usadas na escolha: [Progress, cores em fintech](https://www.progress.com/blogs/how-choose-right-colors-fintech), [Wix, roxo Gen Z](https://www.wix.com/wixel/resources/gen-z-purple), [Digidop, tendências 2026 para sites de finanças](https://www.digidop.com/blog/2026-design-trends-for-finance-websites).

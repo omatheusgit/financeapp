@@ -430,7 +430,7 @@ const vuetify = createVuetify({
                     'on-success': '#14121c',
                     'info': '#60a5fa',
                     'info-darken-1': '#4a90e8',
-                    'on-info': '#ffffff',
+                    'on-info': '#14121c',
                     'warning': '#fbbf24',
                     'warning-darken-1': '#e0a91c',
                     'on-warning': '#14121c',

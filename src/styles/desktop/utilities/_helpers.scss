@@ -249,3 +249,20 @@
         text-align: end !important;
     }
 }
+
+// Status text on light surfaces. The theme colors (success, warning, error) are bright for
+// fills and bars; as text on white they fall below 4.5:1, so text uses darker shades
+// (docs/design/paleta.md).
+.v-theme--light {
+    .text-success {
+        color: #047857 !important;
+    }
+
+    .text-warning {
+        color: #a16207 !important;
+    }
+
+    .text-error {
+        color: #c62a2f !important;
+    }
+}

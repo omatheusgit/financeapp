@@ -13,7 +13,7 @@
         <f7-list-item :title="tt('No limits for this month')"
                       v-if="!loading && loaded && !loadFailed && !items.length"></f7-list-item>
 
-        <f7-list-item class="statistics-list-item item-no-divider" :key="item.limitId" v-for="item in visibleItems">
+        <f7-list-item class="statistics-list-item item-no-divider" link="/finance/limits" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
                 <div class="display-flex no-padding-horizontal">
                     <div class="display-flex align-items-center statistics-icon">
@@ -122,15 +122,27 @@ function formatPercent(percent: number): string {
 }
 
 .category-limits-widget .category-limits-widget-level-ok {
-    color: #12a378;
+    color: #047857;
 }
 
 .category-limits-widget .category-limits-widget-level-warning {
-    color: #d98a06;
+    color: #a16207;
 }
 
 .category-limits-widget .category-limits-widget-level-over {
-    color: #e5484d;
+    color: #c62a2f;
+}
+
+.dark .category-limits-widget .category-limits-widget-level-ok {
+    color: #2fc18f;
+}
+
+.dark .category-limits-widget .category-limits-widget-level-warning {
+    color: #fbbf24;
+}
+
+.dark .category-limits-widget .category-limits-widget-level-over {
+    color: #ff6369;
 }
 
 .category-limits-widget .category-limits-widget-bar-ok {
