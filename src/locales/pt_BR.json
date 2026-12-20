@@ -1165,6 +1165,7 @@
         "goal is archived": "A meta está arquivada",
         "goal contribution amount is invalid": "O valor não pode ser zero nem maior que o da movimentação",
         "transaction type cannot count toward a goal": "Ajustes de saldo não podem contar para uma meta",
+        "goal contribution needs an account or a transaction": "O aporte precisa de uma conta ou de uma movimentação",
         "savings box not found": "Caixinha não encontrada",
         "savings box balance changed, check again": "O saldo da caixinha mudou. Compare o valor de novo.",
         "this choice does not match the difference": "Essa opção não combina com a diferença",

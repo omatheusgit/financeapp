@@ -1165,6 +1165,7 @@
         "goal is archived": "The goal is archived",
         "goal contribution amount is invalid": "The amount must not be zero or larger than the transaction",
         "transaction type cannot count toward a goal": "Balance adjustments cannot count toward a goal",
+        "goal contribution needs an account or a transaction": "The contribution needs an account or a transaction",
         "savings box not found": "Savings box not found",
         "savings box balance changed, check again": "The box balance changed. Compare the value again.",
         "this choice does not match the difference": "This choice does not match the difference",

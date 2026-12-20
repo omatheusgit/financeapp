@@ -90,17 +90,28 @@
                 <f7-list strong inset dividers>
                     <f7-list-input type="text" inputmode="decimal" :label="tt('Amount')"
                                    :value="contributionForm.amountText" @input="contributionForm.amountText = $event.target.value" />
-                    <f7-list-input type="select" :label="tt('Where is the money?')"
+                    <f7-list-item :title="tt('Withdraw from goal')">
+                        <template #after>
+                            <f7-toggle :checked="contributionForm.withdraw" @toggle:change="onWithdrawChanged($event)"></f7-toggle>
+                        </template>
+                    </f7-list-item>
+                    <f7-list-input v-if="contributionForm.withdraw" type="select" :label="tt('Withdraw to')"
+                                   :value="contributionForm.destination" @change="onDestinationChanged($event.target.value)">
+                        <option value="account">{{ tt('To an account') }}</option>
+                        <option value="transaction">{{ tt('To a transaction already posted') }}</option>
+                    </f7-list-input>
+                    <f7-list-input v-if="contributionForm.destination === 'account'" type="select" :label="tt('Where is the money?')"
                                    :value="contributionForm.accountId" @change="contributionForm.accountId = $event.target.value">
                         <option value="">-</option>
                         <option :key="account.id" :value="account.id" v-for="account in accountsStore.allVisiblePlainAccounts">{{ account.name }}</option>
                     </f7-list-input>
-                    <f7-list-item :title="tt('Withdraw from goal')">
-                        <template #after>
-                            <f7-toggle :checked="contributionForm.withdraw" @toggle:change="contributionForm.withdraw = $event"></f7-toggle>
-                        </template>
-                    </f7-list-item>
+                    <f7-list-input v-else type="select" :label="tt('Transaction')"
+                                   :value="contributionForm.transactionId" @change="onTransactionSelected($event.target.value)">
+                        <option value="">{{ loadingTransactions ? '...' : '-' }}</option>
+                        <option :key="option.id" :value="option.id" v-for="option in transactionOptions">{{ option.title }}</option>
+                    </f7-list-input>
                 </f7-list>
+                <f7-block class="text-color-gray" v-if="contributionForm.destination === 'transaction'">{{ tt('withdrawTransactionHint') }}</f7-block>
             </f7-page>
         </f7-popup>
     </f7-page>
@@ -115,6 +126,9 @@ import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useMobileFinancePage } from './financePageHelpers.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
+import { KeywordMatchMode } from '@/core/text.ts';
+import { TransactionType } from '@/core/transaction.ts';
+import type { TransactionInfoResponse } from '@/models/transaction.ts';
 
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { DEFAULT_ACCOUNT_ICON_ID } from '@/consts/icon.ts';
@@ -140,13 +154,23 @@ interface GoalForm {
 
 interface ContributionForm {
     amountText: string;
+    destination: 'account' | 'transaction';
     accountId: string;
+    transactionId: string;
     withdraw: boolean;
+}
+
+interface TransactionOption {
+    id: string;
+    amount: number;
+    title: string;
 }
 
 const { formatPercentToLocalizedNumerals } = useI18n();
 const { showConfirm } = useI18nUIComponents();
 const { tt, showToast, currencyOf, formatCents, formatDate, handleError } = useMobileFinancePage();
+const loadingTransactions = ref<boolean>(false);
+const recentTransactions = ref<TransactionInfoResponse[]>([]);
 
 const accountsStore = useAccountsStore();
 
@@ -158,14 +182,97 @@ const form = ref<GoalForm>(emptyForm());
 
 const showContribution = ref<boolean>(false);
 const contributionGoal = ref<GoalResponse | null>(null);
-const contributionForm = ref<ContributionForm>({ amountText: '', accountId: '', withdraw: false });
+const contributionForm = ref<ContributionForm>(emptyContributionForm());
 
 const contributionCents = computed<number | null>(() => parseAmountTextToCents(contributionForm.value.amountText));
-const canSubmitContribution = computed<boolean>(() => !!contributionGoal.value && canSubmitContributionForm({
-    amount: contributionCents.value ?? 0,
-    accountId: contributionForm.value.accountId,
-    maxAmount: TRANSACTION_MAX_AMOUNT
-}));
+const transactionOptions = computed<TransactionOption[]>(() => recentTransactions.value
+    .filter(tx => tx.type !== TransactionType.ModifyBalance)
+    .map(tx => ({
+        id: tx.id,
+        amount: tx.sourceAmount,
+        title: `${formatDate(tx.time)} · ${tx.comment || getTransactionTypeName(tx.type)} · ${formatCents(tx.sourceAmount, accountsStore.allAccountsMap[tx.sourceAccountId]?.currency)}`
+    })));
+const selectedTransactionAmount = computed<number>(() => transactionOptions.value.find(option => option.id === contributionForm.value.transactionId)?.amount ?? 0);
+const canSubmitContribution = computed<boolean>(() => {
+    const f = contributionForm.value;
+    return !!contributionGoal.value && canSubmitContributionForm({
+        amount: contributionCents.value ?? 0,
+        accountId: f.destination === 'account' ? f.accountId : null,
+        transactionId: f.destination === 'transaction' ? f.transactionId : null,
+        maxAmount: TRANSACTION_MAX_AMOUNT,
+        transactionMaxAmount: selectedTransactionAmount.value
+    });
+});
+
+function emptyContributionForm(): ContributionForm {
+    return { amountText: '', destination: 'account', accountId: '', transactionId: '', withdraw: false };
+}
+
+function getTransactionTypeName(type: number): string {
+    switch (type) {
+        case TransactionType.Income:
+            return tt('Income');
+        case TransactionType.Expense:
+            return tt('Expense');
+        case TransactionType.Transfer:
+            return tt('Transfer');
+        default:
+            return '';
+    }
+}
+
+function onWithdrawChanged(value: boolean): void {
+    contributionForm.value.withdraw = value;
+
+    // A deposit has no transaction picker.
+    if (!value) {
+        contributionForm.value.destination = 'account';
+        contributionForm.value.transactionId = '';
+    }
+}
+
+function onDestinationChanged(value: 'account' | 'transaction'): void {
+    contributionForm.value.destination = value;
+    contributionForm.value.transactionId = '';
+
+    if (value === 'transaction' && recentTransactions.value.length < 1) {
+        loadRecentTransactions();
+    }
+}
+
+function onTransactionSelected(id: string): void {
+    contributionForm.value.transactionId = id;
+
+    if (id) {
+        const cents = selectedTransactionAmount.value;
+        contributionForm.value.amountText = (cents / 100).toFixed(2);
+    }
+}
+
+function loadRecentTransactions(): void {
+    loadingTransactions.value = true;
+
+    services.getTransactions({
+        maxTime: 0,
+        minTime: 0,
+        count: 50,
+        page: 1,
+        withCount: false,
+        type: 0,
+        categoryIds: '',
+        accountIds: '',
+        tagFilter: '',
+        amountFilter: '',
+        keyword: '',
+        matchMode: KeywordMatchMode.Default.type
+    }).then(response => {
+        recentTransactions.value = response.data?.result?.items ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve transaction list');
+    }).finally(() => {
+        loadingTransactions.value = false;
+    });
+}
 
 const targetCents = computed<number | null>(() => parseAmountTextToCents(form.value.targetText));
 const initialCents = computed<number | null>(() => form.value.initialText.trim() ? parseAmountTextToCents(form.value.initialText) : 0);
@@ -244,7 +351,7 @@ function openContribution(goal: GoalResponse): void {
     }
 
     contributionGoal.value = goal;
-    contributionForm.value = { amountText: '', accountId: goal.accountId && goal.accountId !== '0' ? goal.accountId : '', withdraw: false };
+    contributionForm.value = { ...emptyContributionForm(), accountId: goal.accountId && goal.accountId !== '0' ? goal.accountId : '' };
     showContribution.value = true;
 }
 
@@ -262,7 +369,8 @@ function submitContribution(): void {
         goalId: goal.id,
         amount,
         withdraw: contributionForm.value.withdraw,
-        accountId: contributionForm.value.accountId
+        accountId: contributionForm.value.destination === 'account' ? contributionForm.value.accountId : null,
+        transactionId: contributionForm.value.destination === 'transaction' ? contributionForm.value.transactionId : null
     })).then(() => {
         showContribution.value = false;
         showToast('Money saved to goal');
