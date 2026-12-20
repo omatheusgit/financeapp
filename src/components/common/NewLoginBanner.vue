@@ -9,10 +9,13 @@
         </button>
         <button type="button" class="new-login-banner-close" :aria-label="tt('Dismiss')" @click="dismiss">&times;</button>
     </div>
+    <snack-bar v-if="!mobile" ref="snackbar" />
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import SnackBar from '@/components/desktop/SnackBar.vue';
+
+import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -20,12 +23,18 @@ import { useLoginEventsStore } from '@/stores/loginEvents.ts';
 import { useTokensStore } from '@/stores/token.ts';
 
 import logger from '@/lib/logger.ts';
+import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 
-defineProps<{
+type SnackBarType = InstanceType<typeof SnackBar>;
+
+const props = defineProps<{
     mobile?: boolean;
 }>();
 
 const { tt } = useI18n();
+
+const { showToast } = useI18nUIComponents();
+const snackbar = useTemplateRef<SnackBarType>('snackbar');
 
 const loginEventsStore = useLoginEventsStore();
 const tokensStore = useTokensStore();
@@ -47,11 +56,19 @@ function dismiss(): void {
 function revokeOthers(): void {
     working.value = true;
 
-    tokensStore.revokeAllTokens().catch(error => {
+    tokensStore.revokeAllTokens().then(() => {
+        dismiss();
+    }).catch((error: { message?: string } | string) => {
         logger.warn('failed to end the other sessions', error);
+
+        // Keep the banner: the other sessions are still active.
+        if (props.mobile) {
+            showToast((typeof error === 'object' && error?.message) || (error as string));
+        } else {
+            snackbar.value?.showError(error as string | { message: string });
+        }
     }).finally(() => {
         working.value = false;
-        dismiss();
     });
 }
 
@@ -64,7 +81,8 @@ onMounted(() => {
 /* Fixed, so the banner never changes the height of the no-scroll dashboard. */
 .new-login-banner {
     position: fixed;
-    left: 16px;
+    /* --v-layout-left is the width of the permanent navigation drawer (rail aware). */
+    left: calc(var(--v-layout-left, 0px) + 16px);
     bottom: 16px;
     z-index: 1000;
     display: flex;

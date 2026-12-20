@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strconv"
 	"time"
+	"unicode/utf8"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/uuid"
@@ -36,6 +37,10 @@ func (s *Service) Record(ctx context.Context, uid, tokenId int64, clientIp, user
 		return nil, errors.New("invalid uid")
 	}
 
+	// Detection and storage use the same truncated values, so a long user agent cannot alert on every login.
+	clientIp = truncate(clientIp, maxClientIpBytes)
+	userAgent = truncate(userAgent, maxUserAgentBytes)
+
 	previous, err := s.Store.Recent(ctx, uid, HistorySize)
 	if err != nil {
 		return nil, err
@@ -50,8 +55,8 @@ func (s *Service) Record(ctx context.Context, uid, tokenId int64, clientIp, user
 		EventId:         id,
 		Uid:             uid,
 		TokenId:         tokenId,
-		ClientIp:        truncate(clientIp, 64),
-		UserAgent:       truncate(userAgent, 255),
+		ClientIp:        clientIp,
+		UserAgent:       userAgent,
 		IsNewDevice:     IsNewDevice(previous, clientIp, userAgent),
 		CreatedUnixTime: s.Now().Unix(),
 	}
@@ -83,10 +88,21 @@ func (s *Service) Acknowledge(ctx context.Context, uid int64, eventId string) er
 	return s.Store.Acknowledge(ctx, uid, eventId)
 }
 
+const (
+	maxClientIpBytes  = 64
+	maxUserAgentBytes = 255
+)
+
+// truncate cuts s to at most max bytes without splitting a UTF-8 rune.
 func truncate(s string, max int) string {
 	if len(s) <= max {
 		return s
 	}
 
-	return s[:max]
+	cut := max
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+
+	return s[:cut]
 }

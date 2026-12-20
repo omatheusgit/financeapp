@@ -7,8 +7,10 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
@@ -192,5 +194,40 @@ func TestListLimit(t *testing.T) {
 	l, _ := svc.List(context.Background(), 1)
 	if len(l) != ListSize {
 		t.Fatalf("len = %d", len(l))
+	}
+}
+
+func TestLongUserAgentDoesNotAlertOnSecondLogin(t *testing.T) {
+	// The browser token sits past byte 255, so it is cut before detection and storage.
+	ua := "Mozilla/5.0 (Windows NT 10.0; " + strings.Repeat("x", 300) + ") Chrome/120.0 Safari/537.36"
+	svc := newService(&memStore{})
+	ctx := context.Background()
+
+	for i := 0; i < 2; i++ {
+		e, err := svc.Record(ctx, 1, int64(i+1), "203.0.113.10", ua)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.IsNewDevice {
+			t.Fatalf("login %d alerted for the same long user agent", i)
+		}
+		if len(e.UserAgent) > 255 {
+			t.Fatalf("stored user agent has %d bytes", len(e.UserAgent))
+		}
+	}
+}
+
+func TestTruncateKeepsValidUTF8(t *testing.T) {
+	// "é" is two bytes, so a cut at byte 255 would split it.
+	s := strings.Repeat("a", 254) + "é" + "tail"
+	got := truncate(s, 255)
+	if !utf8.ValidString(got) || len(got) > 255 {
+		t.Fatalf("truncate = %d bytes, valid=%v", len(got), utf8.ValidString(got))
+	}
+	if got != strings.Repeat("a", 254) {
+		t.Fatalf("unexpected result %q", got)
+	}
+	if truncate("abc", 255) != "abc" {
+		t.Fatal("short strings must be unchanged")
 	}
 }
