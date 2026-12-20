@@ -1,10 +1,12 @@
 package cards
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 )
 
@@ -104,7 +106,25 @@ func SaveSettingsHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return Default.SaveSettings(c, c.GetCurrentUid(), req.AccountId, req.ClosingDay, req.DueDay)
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, err := Default.Store.GetSettings(c, uid, req.AccountId); err == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	settings, e := Default.SaveSettings(c, uid, req.AccountId, req.ClosingDay, req.DueDay)
+	if e != nil {
+		return nil, e
+	}
+
+	if before != nil {
+		audit.RecordUpdate(c, uid, audit.EntityCardSettings, audit.IdString(req.AccountId), before, audit.Snapshot(settings))
+	} else {
+		audit.RecordId(c, uid, audit.EntityCardSettings, req.AccountId, audit.ActionCreate, audit.Snapshot(settings))
+	}
+
+	return settings, nil
 }
 
 // DeleteSettingsHandler removes the closing and due day of one of the current user's cards.
@@ -114,9 +134,18 @@ func DeleteSettingsHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if e := Default.DeleteSettings(c, c.GetCurrentUid(), req.AccountId); e != nil {
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, err := Default.Store.GetSettings(c, uid, req.AccountId); err == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	if e := Default.DeleteSettings(c, uid, req.AccountId); e != nil {
 		return nil, e
 	}
+
+	audit.RecordId(c, uid, audit.EntityCardSettings, req.AccountId, audit.ActionDelete, before)
 
 	return true, nil
 }
@@ -128,7 +157,10 @@ func MarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return Default.MarkPaid(c, c.GetCurrentUid(), MarkPaidRequest{
+	uid := c.GetCurrentUid()
+	before := statementAuditFields(c, uid, req.AccountId, req.Year, req.Month)
+
+	view, e := Default.MarkPaid(c, uid, MarkPaidRequest{
 		AccountId:            req.AccountId,
 		Year:                 req.Year,
 		Month:                req.Month,
@@ -139,6 +171,12 @@ func MarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 		SourceAccountId:      req.SourceAccountId,
 		CategoryId:           req.CategoryId,
 	}, time.Now(), clientLocation(c))
+	if e != nil {
+		return nil, e
+	}
+
+	recordStatement(c, uid, req.AccountId, req.Year, req.Month, before)
+	return view, nil
 }
 
 // UnmarkPaidHandler clears the payment of a statement.
@@ -148,5 +186,46 @@ func UnmarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return Default.Unmark(c, c.GetCurrentUid(), req.AccountId, req.Year, req.Month, time.Now(), clientLocation(c))
+	uid := c.GetCurrentUid()
+	before := statementAuditFields(c, uid, req.AccountId, req.Year, req.Month)
+
+	view, e := Default.Unmark(c, uid, req.AccountId, req.Year, req.Month, time.Now(), clientLocation(c))
+	if e != nil {
+		return nil, e
+	}
+
+	recordStatement(c, uid, req.AccountId, req.Year, req.Month, before)
+	return view, nil
+}
+
+// statementKey is the audit entity id of a statement: account id and reference month.
+func statementKey(accountId int64, year, month int) string {
+	return fmt.Sprintf("%d:%04d-%02d", accountId, year, month)
+}
+
+// statementAuditFields returns the payment fields of a stored statement, or nil when none is stored.
+func statementAuditFields(c *core.WebContext, uid, accountId int64, year, month int) map[string]any {
+	st, err := Default.Store.GetStatement(c, uid, accountId, year, month)
+	if err != nil || st == nil {
+		return nil
+	}
+
+	return map[string]any{
+		"status":               st.Status,
+		"closedAmount":         st.ClosedAmount,
+		"paidAmount":           st.PaidAmount,
+		"paidUnixTime":         st.PaidUnixTime,
+		"paymentTransactionId": audit.IdString(st.PaymentTransactionId),
+	}
+}
+
+// recordStatement records the change of a statement as an update, or as a create when none was stored before.
+func recordStatement(c *core.WebContext, uid, accountId int64, year, month int, before map[string]any) {
+	after := statementAuditFields(c, uid, accountId, year, month)
+	if before == nil {
+		audit.Record(c, uid, audit.EntityCardStatement, statementKey(accountId, year, month), audit.ActionCreate, after)
+		return
+	}
+
+	audit.RecordUpdate(c, uid, audit.EntityCardStatement, statementKey(accountId, year, month), before, after)
 }

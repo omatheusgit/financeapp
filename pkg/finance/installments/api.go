@@ -6,6 +6,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -105,10 +106,14 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, err
 	}
 
-	result, _, err := (XormStore{}).AddPlanIdempotent(c, plan, key)
+	result, replayed, err := (XormStore{}).AddPlanIdempotent(c, plan, key)
 	if err != nil {
 		log.Errorf(c, "[installments.AddHandler] failed to add plan, because %s", err.Error())
 		return nil, idempotency.ApiError(err)
+	}
+
+	if !replayed {
+		audit.RecordId(c, result.Uid, audit.EntityInstallmentPlan, result.PlanId, audit.ActionCreate, audit.Snapshot(result))
 	}
 
 	return result, nil

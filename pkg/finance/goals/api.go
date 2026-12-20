@@ -6,6 +6,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 )
 
@@ -108,10 +109,13 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	goal, err := Default.AddGoal(c, c.GetCurrentUid(), req.input())
+	uid := c.GetCurrentUid()
+	goal, err := Default.AddGoal(c, uid, req.input())
 	if err != nil {
 		return nil, toApiError(c, "AddHandler", err)
 	}
+
+	audit.RecordId(c, uid, audit.EntityGoal, goal.GoalId, audit.ActionCreate, audit.Snapshot(goal))
 
 	return goal, nil
 }
@@ -126,10 +130,15 @@ func ModifyHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, ErrGoalNotFound
 	}
 
-	goal, err := Default.UpdateGoal(c, c.GetCurrentUid(), req.Id, req.input())
+	uid := c.GetCurrentUid()
+	before := goalSnapshot(c, uid, req.Id)
+
+	goal, err := Default.UpdateGoal(c, uid, req.Id, req.input())
 	if err != nil {
 		return nil, toApiError(c, "ModifyHandler", err)
 	}
+
+	audit.RecordUpdate(c, uid, audit.EntityGoal, audit.IdString(goal.GoalId), before, audit.Snapshot(goal))
 
 	return goal, nil
 }
@@ -141,9 +150,14 @@ func DeleteHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if err := Default.DeleteGoal(c, c.GetCurrentUid(), req.Id, time.Now()); err != nil {
+	uid := c.GetCurrentUid()
+	before := goalSnapshot(c, uid, req.Id)
+
+	if err := Default.DeleteGoal(c, uid, req.Id, time.Now()); err != nil {
 		return nil, toApiError(c, "DeleteHandler", err)
 	}
+
+	audit.RecordId(c, uid, audit.EntityGoal, req.Id, audit.ActionDelete, before)
 
 	return true, nil
 }
@@ -170,10 +184,13 @@ func ContributionAddHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	contribution, err := Default.AddContribution(c, c.GetCurrentUid(), req.GoalId, req.TransactionId, req.Amount)
+	uid := c.GetCurrentUid()
+	contribution, err := Default.AddContribution(c, uid, req.GoalId, req.TransactionId, req.Amount)
 	if err != nil {
 		return nil, toApiError(c, "ContributionAddHandler", err)
 	}
+
+	audit.RecordId(c, uid, audit.EntityGoalContribution, contribution.ContributionId, audit.ActionCreate, audit.Snapshot(contribution))
 
 	return contribution, nil
 }
@@ -185,9 +202,28 @@ func ContributionDeleteHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if err := Default.RemoveContribution(c, c.GetCurrentUid(), req.Id); err != nil {
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, getErr := Default.Store.GetContribution(c, uid, req.Id); getErr == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	if err := Default.RemoveContribution(c, uid, req.Id); err != nil {
 		return nil, toApiError(c, "ContributionDeleteHandler", err)
 	}
 
+	audit.RecordId(c, uid, audit.EntityGoalContribution, req.Id, audit.ActionDelete, before)
+
 	return true, nil
+}
+
+// goalSnapshot returns the audit fields of a goal, or nil when it cannot be read.
+func goalSnapshot(c *core.WebContext, uid, goalId int64) map[string]any {
+	goal, err := Default.Store.GetGoal(c, uid, goalId)
+	if err != nil || goal == nil {
+		return nil
+	}
+
+	return audit.Snapshot(goal)
 }

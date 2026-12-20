@@ -6,6 +6,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 )
 
@@ -98,7 +99,14 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	box, err := Default.SaveBox(c, c.GetCurrentUid(), BoxInput{
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, getErr := Default.Store.GetBox(c, uid, req.AccountId); getErr == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	box, err := Default.SaveBox(c, uid, BoxInput{
 		AccountId:     req.AccountId,
 		YieldKind:     req.YieldKind,
 		YieldRateBp:   req.YieldRateBp,
@@ -108,6 +116,12 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 	}, time.Now().In(clientLocation(c)))
 	if err != nil {
 		return nil, toApiError(c, "SaveHandler", err)
+	}
+
+	if before != nil {
+		audit.RecordUpdate(c, uid, audit.EntitySavingsBox, audit.IdString(box.AccountId), before, audit.Snapshot(box.Box))
+	} else {
+		audit.RecordId(c, uid, audit.EntitySavingsBox, box.AccountId, audit.ActionCreate, audit.Snapshot(box.Box))
 	}
 
 	return box, nil
@@ -120,9 +134,18 @@ func DeleteHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if err := Default.DeleteBox(c, c.GetCurrentUid(), req.AccountId); err != nil {
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, getErr := Default.Store.GetBox(c, uid, req.AccountId); getErr == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	if err := Default.DeleteBox(c, uid, req.AccountId); err != nil {
 		return nil, toApiError(c, "DeleteHandler", err)
 	}
+
+	audit.RecordId(c, uid, audit.EntitySavingsBox, req.AccountId, audit.ActionDelete, before)
 
 	return true, nil
 }
@@ -150,7 +173,8 @@ func ConfirmHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	loc := clientLocation(c)
-	check, err := Default.Confirm(c, c.GetCurrentUid(), ConfirmInput{
+	uid := c.GetCurrentUid()
+	check, err := Default.Confirm(c, uid, ConfirmInput{
 		AccountId:       req.AccountId,
 		TypedValue:      req.Value,
 		RecordedBalance: req.RecordedBalance,
@@ -162,6 +186,9 @@ func ConfirmHandler(c *core.WebContext) (any, *errs.Error) {
 	if err != nil {
 		return nil, toApiError(c, "ConfirmHandler", err)
 	}
+
+	// A confirmed check may also create a ledger transaction; the event links it by transactionId.
+	audit.RecordId(c, uid, audit.EntitySavingsCheck, check.CheckId, audit.ActionCreate, audit.Snapshot(check))
 
 	return check, nil
 }
