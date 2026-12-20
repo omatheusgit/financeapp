@@ -17,7 +17,9 @@ permissions:
 
 concurrency:
   group: image-main
-  cancel-in-progress: true
+  # Do not cancel a running build: with many merges in a row every build was cancelled and the
+  # notebook stayed on an old image. GitHub keeps at most one pending run, so the newest main still builds next.
+  cancel-in-progress: false
 
 jobs:
   publish:
