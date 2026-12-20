@@ -1,0 +1,17 @@
+# Weekly dependency and CVE report, published as one GitHub issue. Install: docs/runbooks/cve-report.md.
+# Needs gh logged in (gh auth login) and osv-scanner installed. Assumes the repository at
+# ~/github/financeapp; edit the two paths below if it lives elsewhere.
+# Findings do not fail the unit; a scanner or publishing error does and sends an alert.
+[Unit]
+Description=financeapp weekly dependency and CVE report
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/github/financeapp
+EnvironmentFile=-%h/.config/financeapp/backup.env
+Environment=PATH=%h/.local/bin:%h/go/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/github/financeapp/scripts/security/run-cve-report.sh
+Nice=10
+TimeoutStartSec=30min

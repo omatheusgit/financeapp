@@ -1,0 +1,12 @@
+# Runs financeapp-drill.service every Sunday at 10:00. Persistent=true runs a missed drill as soon as
+# the notebook (and WSL) is on again.
+[Unit]
+Description=financeapp weekly restore drill
+
+[Timer]
+OnCalendar=Sun *-*-* 10:00
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

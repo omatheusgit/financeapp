@@ -23,7 +23,9 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
+	"github.com/mayswind/ezbookkeeping/pkg/services"
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
+	"github.com/mayswind/ezbookkeeping/pkg/utils"
 	"github.com/mayswind/ezbookkeeping/pkg/validators"
 )
 
@@ -298,5 +300,56 @@ func TestIdempotencyKeysPurgeAfterRetention(t *testing.T) {
 	}
 	if _, found, _ := idempotency.Lookup(f.b.c, f.uid, idempotency.ScopeTransaction, "phone-key-purge"); found {
 		t.Fatal("a key older than the retention must be purged")
+	}
+}
+
+// A loser of the race can pass the first lookup and then fail validation because the winner already
+// committed (opening balance exists). It must replay the winner instead of answering 400, and must
+// keep the error when no key is stored or no key was sent.
+func TestIdempotencyReplayAfterValidationErrorOfLoser(t *testing.T) {
+	f := newIdemFixture(t)
+	c := f.b.c
+
+	account := f.b.account(f.uid, "Vazia", false, 0)
+	newOpening := func() *models.Transaction {
+		now := time.Now().Unix()
+		return &models.Transaction{
+			Uid: f.uid, Type: models.TRANSACTION_DB_TYPE_MODIFY_BALANCE, AccountId: account.AccountId,
+			Amount: 5000, TransactionTime: utils.GetMinTransactionTimeFromUnixTime(now - 60), TimezoneUtcOffset: -180,
+		}
+	}
+
+	const key = "loser-key-0001"
+	winner := newOpening()
+	err := services.Transactions.CreateTransactionWithHook(c, winner, nil, nil, func(sess datastore.DatabaseSession) error {
+		return idempotency.Remember(sess, f.uid, idempotency.ScopeTransaction, key, utils.Int64ToString(winner.TransactionId))
+	})
+	if err != nil {
+		t.Fatalf("winner: %v", err)
+	}
+
+	loser := newOpening()
+	err = services.Transactions.CreateTransactionWithHook(c, loser, nil, nil, func(sess datastore.DatabaseSession) error {
+		return idempotency.Remember(sess, f.uid, idempotency.ScopeTransaction, key, utils.Int64ToString(loser.TransactionId))
+	})
+	if !errors.Is(err, errs.ErrBalanceModificationTransactionCannotAddWhenNotEmpty) {
+		t.Fatalf("loser error %v, want the balance modification validation error", err)
+	}
+
+	replayable := []error{errs.ErrTransactionPictureIdInvalid, errs.ErrBalanceModificationTransactionCannotAddWhenNotEmpty}
+
+	id, found, lookupErr := idempotency.ReplayAfterError(c, f.uid, idempotency.ScopeTransaction, key, err, replayable...)
+	if lookupErr != nil || !found || id != utils.Int64ToString(winner.TransactionId) {
+		t.Fatalf("replay %q %v %v, want winner %d", id, found, lookupErr, winner.TransactionId)
+	}
+
+	if _, found, _ = idempotency.ReplayAfterError(c, f.uid, idempotency.ScopeTransaction, "other-key-0002", err, replayable...); found {
+		t.Fatal("an unknown key must keep the original error")
+	}
+	if _, found, _ = idempotency.ReplayAfterError(c, f.uid, idempotency.ScopeTransaction, "", err, replayable...); found {
+		t.Fatal("a request without key must keep the original error")
+	}
+	if _, found, _ = idempotency.ReplayAfterError(c, f.uid, idempotency.ScopeTransaction, key, errs.ErrAccountNotFound, replayable...); found {
+		t.Fatal("an unrelated error must not be replayed")
 	}
 }

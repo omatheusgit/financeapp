@@ -10,6 +10,9 @@
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+# Any failure below alerts through scripts/monitor/notify.sh (no-op if missing) and keeps the exit code.
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then notify_failure "financeapp: backup failed" "daily.sh exited with code $rc; see journalctl --user -u financeapp-backup"; fi' EXIT
+
 [ -n "$BACKUP_AGE_RECIPIENT$BACKUP_AGE_RECIPIENTS_FILE" ] \
   || die "set BACKUP_AGE_RECIPIENT (or BACKUP_AGE_RECIPIENTS_FILE): the daily backup is copied off the machine and must be encrypted"
 
