@@ -120,6 +120,13 @@ const (
 	OAuth2ProviderGithub    string = "github"
 )
 
+// Content-Security-Policy modes
+const (
+	ContentSecurityPolicyEnforce    string = "enforce"
+	ContentSecurityPolicyReportOnly string = "report_only"
+	ContentSecurityPolicyOff        string = "off"
+)
+
 // Map provider types
 const (
 	OpenStreetMapProvider                  string = "openstreetmap"
@@ -343,6 +350,7 @@ type Config struct {
 	StaticRootPath string
 
 	EnableGZip            bool
+	ContentSecurityPolicy string
 	EnableRequestLog      bool
 	EnableRequestIdHeader bool
 
@@ -747,6 +755,14 @@ func loadServerConfiguration(config *Config, configFile *ini.File, sectionName s
 	config.StaticRootPath = finalStaticRootPath
 
 	config.EnableGZip = getConfigItemBoolValue(configFile, sectionName, "enable_gzip", false)
+
+	contentSecurityPolicy := strings.ToLower(strings.TrimSpace(getConfigItemStringValue(configFile, sectionName, "content_security_policy", ContentSecurityPolicyEnforce)))
+
+	if contentSecurityPolicy != ContentSecurityPolicyEnforce && contentSecurityPolicy != ContentSecurityPolicyReportOnly && contentSecurityPolicy != ContentSecurityPolicyOff {
+		return errs.ErrInvalidContentSecurityPolicyMode
+	}
+
+	config.ContentSecurityPolicy = contentSecurityPolicy
 	config.EnableRequestLog = getConfigItemBoolValue(configFile, sectionName, "log_request", false)
 	config.EnableRequestIdHeader = getConfigItemBoolValue(configFile, sectionName, "request_id_header", true)
 
