@@ -95,7 +95,7 @@ current_image() {
     line="${line#*=}"; line="${line%\"}"; line="${line#\"}"; line="${line%\'}"; line="${line#\'}"
     printf '%s\n' "$line"
   else
-    printf '%s\n' "mayswind/ezbookkeeping:2.2.0"
+    printf '%s\n' "mayswind/ezbookkeeping:2.2.0@sha256:3ffc7b62ac20ccafa6c09c4cd69ba197e257c0dc0adaa0655a0532264c41f982"
   fi
 }
 

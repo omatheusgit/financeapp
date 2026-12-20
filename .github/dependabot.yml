@@ -18,6 +18,19 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+  # deploy/compose.yaml pins images as tag@sha256 (issue #156). Version bumps stay with upstream syncs;
+  # only the digest of the same tag is refreshed here, so every version-update type is ignored.
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
   - package-ecosystem: github-actions
     directory: /
     schedule:

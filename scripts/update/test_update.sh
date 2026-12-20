@@ -144,7 +144,7 @@ ok "failed pull aborts"
 
 # 9. no FINANCEAPP_IMAGE line yet: compose default is the previous image, line gets added
 reset; sed -i '/^FINANCEAPP_IMAGE=/d' "$tmp/deploy/.env"; export FAKE_HEALTHY="$new"; run
-[ "$rc" = 0 ] && [ "$(image_now)" = "$new" ] && grep -q "updated mayswind/ezbookkeeping:2.2.0 -> $new" "$tmp/state/update-history.log" || fail "first update from default image"
+[ "$rc" = 0 ] && [ "$(image_now)" = "$new" ] && grep -q "updated mayswind/ezbookkeeping:2.2.0@sha256:3ffc7b62ac20ccafa6c09c4cd69ba197e257c0dc0adaa0655a0532264c41f982 -> $new" "$tmp/state/update-history.log" || fail "first update from default image"
 ok "first update from the upstream default image"
 
 # 10. UPDATE_VERIFY=none skips gh
