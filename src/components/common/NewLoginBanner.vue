@@ -9,13 +9,10 @@
         </button>
         <button type="button" class="new-login-banner-close" :aria-label="tt('Dismiss')" @click="dismiss">&times;</button>
     </div>
-    <snack-bar v-if="!mobile" ref="snackbar" />
 </template>
 
 <script setup lang="ts">
-import SnackBar from '@/components/desktop/SnackBar.vue';
-
-import { ref, computed, onMounted, useTemplateRef } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -23,18 +20,16 @@ import { useLoginEventsStore } from '@/stores/loginEvents.ts';
 import { useTokensStore } from '@/stores/token.ts';
 
 import logger from '@/lib/logger.ts';
-import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 
-type SnackBarType = InstanceType<typeof SnackBar>;
-
-const props = defineProps<{
+defineProps<{
     mobile?: boolean;
 }>();
 
-const { tt } = useI18n();
+const emit = defineEmits<{
+    (e: 'error', message: string): void;
+}>();
 
-const { showToast } = useI18nUIComponents();
-const snackbar = useTemplateRef<SnackBarType>('snackbar');
+const { tt } = useI18n();
 
 const loginEventsStore = useLoginEventsStore();
 const tokensStore = useTokensStore();
@@ -62,11 +57,7 @@ function revokeOthers(): void {
         logger.warn('failed to end the other sessions', error);
 
         // Keep the banner: the other sessions are still active.
-        if (props.mobile) {
-            showToast((typeof error === 'object' && error?.message) || (error as string));
-        } else {
-            snackbar.value?.showError(error as string | { message: string });
-        }
+        emit('error', (typeof error === 'object' && error?.message) || (error as string));
     }).finally(() => {
         working.value = false;
     });

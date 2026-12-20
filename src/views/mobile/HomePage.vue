@@ -9,7 +9,7 @@
 
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
-        <new-login-banner mobile />
+        <new-login-banner mobile @error="showToast" />
 
         <f7-toolbar tabbar icons bottom class="main-tabbar">
             <f7-link class="link" href="/transaction/list" :aria-label="tt('Details')">

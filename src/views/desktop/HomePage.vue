@@ -8,7 +8,7 @@
                    @click="addExpense">
                 {{ tt('Add Expense') }}
             </v-btn>
-            <new-login-banner />
+            <new-login-banner @error="desktopPageStore.addErrorToast" />
         </template>
     </main-page-layout>
 
