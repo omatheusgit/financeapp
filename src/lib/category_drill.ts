@@ -4,6 +4,7 @@
 
 import { DateRange } from '@/core/datetime.ts';
 
+import { parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { addMonths } from '@/lib/finance_reports.ts';
 
 /** Entries listed in the breakdown. */
@@ -16,6 +17,8 @@ export interface DrillEntry {
     readonly id: string;
     /** Unix time in seconds. */
     readonly time: number;
+    /** UTC offset in minutes of the timezone the transaction was recorded in. */
+    readonly utcOffset: number;
     readonly description: string;
     /** Amount in centavos of the default currency. */
     readonly cents: number;
@@ -98,4 +101,14 @@ export function getMonthDeltaOfKey(key: string): -1 | 1 | 0 {
     }
 
     return key === 'ArrowRight' ? 1 : 0;
+}
+
+/** Date of an entry in the timezone it was recorded in, so it matches the transaction list and the edit screen. */
+export function getEntryDateTime(entry: Pick<DrillEntry, 'time' | 'utcOffset'>) {
+    return parseDateTimeFromUnixTimeWithTimezoneOffset(entry.time, entry.utcOffset);
+}
+
+/** True when the home page hides some accounts or categories (a map of id to excluded flag). */
+export function hasHomePageExclusions(...filters: Record<string, boolean>[]): boolean {
+    return filters.some(filter => Object.values(filter).some(Boolean));
 }
