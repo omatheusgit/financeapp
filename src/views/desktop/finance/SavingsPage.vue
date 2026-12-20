@@ -208,7 +208,7 @@
                                 </v-list-item>
                             </v-list>
 
-                            <template v-if="detail.lots.length">
+                            <template v-if="detail.lots.length && detail.yieldKind !== 'none' && detail.rateDate">
                                 <div class="text-subtitle-1 mt-4">{{ tt('If you redeem everything today') }}</div>
                                 <div class="d-flex justify-space-between">
                                     <span class="text-medium-emphasis">{{ tt('Estimated yield') }}</span>

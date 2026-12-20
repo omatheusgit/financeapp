@@ -33,7 +33,7 @@ func LotTaxes(box *Box, lots []Lot, gains []int64, now time.Time) ([]LotView, Re
 }
 
 // UnderIof returns how much of the open lots is still inside the 30 IOF days, and the date the
-// oldest of them leaves it ("" when none is).
+// newest of them leaves it, when the whole amount is free of IOF ("" when none is).
 func UnderIof(box *Box, lots []Lot, now time.Time) (int64, string) {
 	var amount int64
 	freeDate := ""
@@ -47,7 +47,7 @@ func UnderIof(box *Box, lots []Lot, now time.Time) (int64, string) {
 			continue
 		}
 		amount += l.Remaining
-		if freeDate == "" || tax.IofFreeDate < freeDate {
+		if tax.IofFreeDate > freeDate {
 			freeDate = tax.IofFreeDate
 		}
 	}

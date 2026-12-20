@@ -62,6 +62,12 @@ func TestLotTaxes(t *testing.T) {
 	if amount != 100000 || free != "2027-03-21" {
 		t.Fatalf("under IOF: %d %q", amount, free)
 	}
+
+	// Two lots inside the 30 days: the date is when both are free, not the first one.
+	two := append(lots, Lot{TransactionId: 3, UnixTime: at3(2027, 2, 25, 9).Unix(), Amount: 20000, Remaining: 20000})
+	if amount, free := UnderIof(&Box{TaxKind: TaxIrRegressive}, two, now); amount != 120000 || free != "2027-03-27" {
+		t.Fatalf("under IOF, two lots: %d %q", amount, free)
+	}
 	if amount, free := UnderIof(&Box{TaxKind: TaxExempt}, lots, now); amount != 0 || free != "" {
 		t.Fatalf("poupança under IOF: %d %q", amount, free)
 	}
