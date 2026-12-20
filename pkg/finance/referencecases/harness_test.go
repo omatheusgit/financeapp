@@ -118,12 +118,13 @@ func (b *base) user(name string) *models.User {
 	b.t.Helper()
 
 	u := &models.User{
-		Username:        name,
-		Email:           name + "@example.invalid",
-		Nickname:        name,
-		Password:        "fictitious-password-123",
-		DefaultCurrency: "BRL",
-		FirstDayOfWeek:  core.WEEKDAY_MONDAY,
+		Username:             name,
+		Email:                name + "@example.invalid",
+		Nickname:             name,
+		Password:             "fictitious-password-123",
+		DefaultCurrency:      "BRL",
+		FirstDayOfWeek:       core.WEEKDAY_MONDAY,
+		TransactionEditScope: models.TRANSACTION_EDIT_SCOPE_ALL,
 	}
 	if err := services.Users.CreateUser(b.c, u, false); err != nil {
 		b.t.Fatalf("create user %s: %v", name, err)

@@ -2,11 +2,14 @@ package installments
 
 import (
 	"context"
+	"errors"
+	"strconv"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/uuid"
 )
 
@@ -40,6 +43,69 @@ func (XormStore) AddPlan(ctx context.Context, plan *Plan) error {
 
 	_, err = userDB(plan.Uid).NewSession(coreContext(ctx)).Insert(plan)
 	return err
+}
+
+// AddPlanIdempotent inserts the plan once per (uid, key): a replay with the same key creates nothing and
+// returns the stored plan with replayed=true. The key is saved in the same transaction as the plan.
+func (XormStore) AddPlanIdempotent(ctx context.Context, plan *Plan, key string) (*Plan, bool, error) {
+	c := coreContext(ctx)
+
+	if key != "" {
+		if err := idempotency.ValidateKey(key); err != nil {
+			return nil, false, err
+		}
+	}
+
+	var created *Plan
+	id, replayed, err := idempotency.Run(c, plan.Uid, idempotency.ScopeInstallmentPlan, key, func(sess datastore.DatabaseSession) (string, error) {
+		planId, err := newId()
+		if err != nil {
+			return "", err
+		}
+
+		now := time.Now().Unix()
+		plan.PlanId = planId
+		plan.Deleted = false
+		plan.CreatedUnixTime = now
+		plan.UpdatedUnixTime = now
+
+		if _, err := sess.Insert(plan); err != nil {
+			return "", err
+		}
+
+		created = plan
+		return strconv.FormatInt(planId, 10), nil
+	})
+	if err != nil {
+		return nil, false, err
+	}
+
+	if !replayed {
+		return created, false, nil
+	}
+
+	stored, err := (XormStore{}).GetPlanByStoredId(c, plan.Uid, id)
+
+	return stored, err == nil, err
+}
+
+// GetPlanByStoredId returns the plan whose id was stored (as text) with an idempotency key.
+func (XormStore) GetPlanByStoredId(ctx context.Context, uid int64, storedId string) (*Plan, error) {
+	planId, err := strconv.ParseInt(storedId, 10, 64)
+	if err != nil {
+		return nil, err
+	}
+
+	stored := &Plan{}
+	found, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND plan_id=?", uid, planId).Get(stored)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, errors.New("idempotent plan not found")
+	}
+
+	return stored, nil
 }
 
 // ListActivePlans implements Store.
