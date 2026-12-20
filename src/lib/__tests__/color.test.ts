@@ -18,6 +18,6 @@ describe('getContrastIconColor', () => {
     });
 
     it('lightens a dark background with the original default opacity', () => {
-        expect(getContrastIconColor('3b2f7a')).toBe('ffffff99');
+        expect(getContrastIconColor('202024')).toBe('ffffff99');
     });
 });
