@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/taxrules"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
 
@@ -62,10 +63,24 @@ type Writer interface {
 	Delete(ctx context.Context, uid, transactionId int64) error
 }
 
-// Estimator estimates the yield a box earned since its last recorded movement. It returns 0
-// when there is no estimate (no yield setup, or no rates yet).
+// Estimate is the yield the app expects for a box.
+type Estimate struct {
+	// Pending is the yield estimated since the last value check (or the first deposit).
+	Pending int64
+	// Daily is the yield of one business day at the latest rate, on the expected value.
+	Daily int64
+	// RateDate is the date of the latest rate used (DateLayout of pkg/finance/rates), "" when
+	// there is no rate yet.
+	RateDate string
+}
+
+// Estimator estimates the yield of a box. anchor is the time of the last value check, zero when
+// the box was never checked. It returns a zero Estimate when there is no estimate (no yield
+// setup, or no rates yet).
 type Estimator interface {
-	PendingYield(ctx context.Context, box *Box, account *models.Account, movements []Movement, now time.Time) (int64, error)
+	Estimate(ctx context.Context, box *Box, movements []Movement, anchor, now time.Time) (Estimate, error)
+	// LotGains returns the estimated yield of each lot (same order), from its deposit to yesterday.
+	LotGains(ctx context.Context, box *Box, lots []Lot, now time.Time) ([]int64, error)
 }
 
 // Service holds the savings box rules.
@@ -98,18 +113,43 @@ type BoxView struct {
 	Balance int64 `json:"balance"`
 	// Principal is the money deposited and still in the box (open lots).
 	Principal int64 `json:"principal"`
-	// PendingYield is the yield estimated since the last movement; Expected = Balance + PendingYield.
-	PendingYield int64  `json:"pendingYield"`
-	Expected     int64  `json:"expected"`
-	OpenLots     int    `json:"openLots"`
-	LastCheck    *Check `json:"lastCheck,omitempty"`
+	// PendingYield is the yield estimated since the last check; Expected = Balance + PendingYield.
+	PendingYield int64 `json:"pendingYield"`
+	Expected     int64 `json:"expected"`
+	// DailyYield is the estimated yield of one business day; RateDate is the date of the CDI used.
+	DailyYield int64  `json:"dailyYield"`
+	RateDate   string `json:"rateDate"`
+	OpenLots   int    `json:"openLots"`
+	// UnderIof is the money deposited less than 30 days ago in a box that pays IOF; IofFreeDate is
+	// when the next part of it stops paying IOF.
+	UnderIof    int64  `json:"underIof"`
+	IofFreeDate string `json:"iofFreeDate"`
+	LastCheck   *Check `json:"lastCheck,omitempty"`
+}
+
+// LotView is an open deposit with its estimated yield and the tax on redeeming it today.
+type LotView struct {
+	Lot
+	Gain int64        `json:"gain"`
+	Tax  taxrules.Tax `json:"tax"`
+	// Net is what redeeming the lot today would pay: remaining + gain - IOF - income tax.
+	Net int64 `json:"net"`
+}
+
+// Redemption adds up the lots: what redeeming everything today would pay, by estimate.
+type Redemption struct {
+	Gain int64 `json:"gain"`
+	Iof  int64 `json:"iof"`
+	Ir   int64 `json:"ir"`
+	Net  int64 `json:"net"`
 }
 
 // BoxDetail is a box with its open deposits and recent checks.
 type BoxDetail struct {
 	BoxView
-	Lots   []Lot    `json:"lots"`
-	Checks []*Check `json:"checks"`
+	Lots       []LotView  `json:"lots"`
+	Redemption Redemption `json:"redemption"`
+	Checks     []*Check   `json:"checks"`
 }
 
 // ConfirmInput is a confirmed check.
@@ -177,7 +217,16 @@ func (s *Service) GetBox(ctx context.Context, uid, accountId int64, now time.Tim
 		checks = []*Check{}
 	}
 
-	return &BoxDetail{BoxView: view, Lots: OpenLots(lots), Checks: checks}, nil
+	open := OpenLots(lots)
+	var gains []int64
+	if s.Estimator != nil {
+		if gains, err = s.Estimator.LotGains(ctx, box, open, now); err != nil {
+			return nil, err
+		}
+	}
+
+	views, redemption := LotTaxes(box, open, gains, now)
+	return &BoxDetail{BoxView: view, Lots: views, Redemption: redemption, Checks: checks}, nil
 }
 
 // SaveBox turns an account into a box or changes its settings.
@@ -425,19 +474,25 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 	movements := Movements(transactions, box.AccountId, yieldIds)
 	lots, principal := BuildLots(movements)
 
-	var pending int64
-	if s.Estimator != nil {
-		if pending, err = s.Estimator.PendingYield(ctx, box, account, movements, now); err != nil {
-			return BoxView{}, nil, err
-		}
-	}
-
 	var last *Check
 	if checks, err := s.Store.ListChecks(ctx, uid, box.AccountId, 1); err != nil {
 		return BoxView{}, nil, err
 	} else if len(checks) > 0 {
 		last = checks[0]
 	}
+
+	var estimate Estimate
+	if s.Estimator != nil {
+		var anchor time.Time
+		if last != nil {
+			anchor = time.Unix(last.CheckedUnixTime, 0)
+		}
+		if estimate, err = s.Estimator.Estimate(ctx, box, movements, anchor, now); err != nil {
+			return BoxView{}, nil, err
+		}
+	}
+
+	underIof, iofFreeDate := UnderIof(box, lots, now)
 
 	return BoxView{
 		Box:          box,
@@ -447,9 +502,13 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 		Color:        account.Color,
 		Balance:      account.Balance,
 		Principal:    principal,
-		PendingYield: pending,
-		Expected:     account.Balance + pending,
+		PendingYield: estimate.Pending,
+		Expected:     account.Balance + estimate.Pending,
+		DailyYield:   estimate.Daily,
+		RateDate:     estimate.RateDate,
 		OpenLots:     len(OpenLots(lots)),
+		UnderIof:     underIof,
+		IofFreeDate:  iofFreeDate,
 		LastCheck:    last,
 	}, lots, nil
 }

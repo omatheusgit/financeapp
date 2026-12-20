@@ -1,4 +1,10 @@
 :root {
+    --ebk-font-family: 'Plus Jakarta Sans Variable', Inter, system-ui, -apple-system, 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
+    --f7-font-family: var(--ebk-font-family);
+    --f7-page-bg-color: #f6f5fb;
+    --f7-list-bg-color: #ffffff;
+    --f7-block-strong-bg-color: #ffffff;
+    --ebk-card-shadow: 0 1px 2px rgba(31, 27, 46, 0.04), 0 4px 16px rgba(31, 27, 46, 0.06);
     --f7-navbar-height: 60px;
     --f7-list-item-media-margin: 12px;
     --f7-toolbar-inner-padding-left: 8px;
@@ -25,6 +31,19 @@
 }
 
 :root.dark {
+    --f7-page-bg-color: #0d0f1a;
+    --f7-list-bg-color: #161827;
+    --f7-block-strong-bg-color: #161827;
+    --f7-list-item-border-color: transparent;
+    --f7-list-border-color: transparent;
+    --f7-list-bg-color-activated: #1d2033;
+    --f7-bars-bg-color: #0d0f1a;
+    --f7-toolbar-bg-color: #0d0f1a;
+    --f7-navbar-bg-color: #0d0f1a;
+    --f7-card-bg-color: #161827;
+    --f7-theme-color: #9b85ff;
+    --f7-theme-color-rgb: 155, 133, 255;
+    --ebk-card-shadow: none;
     --f7-fab-bg-color: var(--f7-glass-bg-color);
     --f7-fab-pressed-bg-color: var(--f7-glass-bg-color);
     --f7-fab-text-color: var(--f7-theme-color);
@@ -52,4 +71,17 @@
     --f7-theme-color-rgb: var(--f7-color-gray-rgb);
     --f7-theme-color-shade: var(--f7-color-gray-shade);
     --f7-theme-color-tint: var(--f7-color-gray-tint);
+}
+
+/** Dark theme: near-black navy canvas, surfaces separated by tint instead of borders (docs/design/paleta.md) **/
+html.ios.dark,
+html.ios .dark {
+    --f7-page-bg-color: #0d0f1a;
+    --f7-list-strong-bg-color: #161827;
+    --f7-block-strong-bg-color: #161827;
+    --f7-card-bg-color: #161827;
+    --f7-list-item-border-color: rgba(255, 255, 255, 0.06);
+    --f7-list-outline-inset-border-color: transparent;
+    --f7-list-group-title-bg-color: #1d2033;
+    --f7-bars-bg-color: #0d0f1a;
 }

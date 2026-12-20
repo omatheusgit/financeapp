@@ -88,43 +88,44 @@ func (s AmountColorType) String() string {
 
 // User represents user data stored in database
 type User struct {
-	Uid                   int64  `xorm:"PK"`
-	Username              string `xorm:"VARCHAR(32) UNIQUE NOT NULL"`
-	Email                 string `xorm:"VARCHAR(100) UNIQUE NOT NULL"`
-	Nickname              string `xorm:"VARCHAR(64) NOT NULL"`
-	Password              string `xorm:"VARCHAR(64) NOT NULL"`
-	Salt                  string `xorm:"VARCHAR(10) NOT NULL"`
-	CustomAvatarType      string `xorm:"VARCHAR(10)"`
-	DefaultAccountId      int64
-	UseLastReconciledTime bool
-	TransactionEditScope  TransactionEditScope       `xorm:"TINYINT NOT NULL"`
-	Language              string                     `xorm:"VARCHAR(10)"`
-	DefaultCurrency       string                     `xorm:"VARCHAR(3) NOT NULL"`
-	FirstDayOfWeek        core.WeekDay               `xorm:"TINYINT NOT NULL"`
-	FiscalYearStart       core.FiscalYearStart       `xorm:"SMALLINT"`
-	CalendarDisplayType   core.CalendarDisplayType   `xorm:"TINYINT"`
-	DateDisplayType       core.DateDisplayType       `xorm:"TINYINT"`
-	LongDateFormat        core.LongDateFormat        `xorm:"TINYINT"`
-	ShortDateFormat       core.ShortDateFormat       `xorm:"TINYINT"`
-	LongTimeFormat        core.LongTimeFormat        `xorm:"TINYINT"`
-	ShortTimeFormat       core.ShortTimeFormat       `xorm:"TINYINT"`
-	FiscalYearFormat      core.FiscalYearFormat      `xorm:"TINYINT"`
-	CurrencyDisplayType   core.CurrencyDisplayType   `xorm:"TINYINT"`
-	NumeralSystem         core.NumeralSystem         `xorm:"TINYINT"`
-	DecimalSeparator      core.DecimalSeparator      `xorm:"TINYINT"`
-	DigitGroupingSymbol   core.DigitGroupingSymbol   `xorm:"TINYINT"`
-	DigitGrouping         core.DigitGroupingType     `xorm:"TINYINT"`
-	CoordinateDisplayType core.CoordinateDisplayType `xorm:"TINYINT"`
-	ExpenseAmountColor    AmountColorType            `xorm:"TINYINT"`
-	IncomeAmountColor     AmountColorType            `xorm:"TINYINT"`
-	FeatureRestriction    core.UserFeatureRestrictions
-	Disabled              bool
-	Deleted               bool `xorm:"NOT NULL"`
-	EmailVerified         bool `xorm:"NOT NULL"`
-	CreatedUnixTime       int64
-	UpdatedUnixTime       int64
-	DeletedUnixTime       int64
-	LastLoginUnixTime     int64
+	Uid                    int64  `xorm:"PK"`
+	Username               string `xorm:"VARCHAR(32) UNIQUE NOT NULL"`
+	Email                  string `xorm:"VARCHAR(100) UNIQUE NOT NULL"`
+	Nickname               string `xorm:"VARCHAR(64) NOT NULL"`
+	Password               string `xorm:"VARCHAR(64) NOT NULL"`
+	Salt                   string `xorm:"VARCHAR(10) NOT NULL"`
+	PasswordHashIterations int32  `xorm:"INT NOT NULL DEFAULT 0"` // 0 means legacy (10,000) PBKDF2 iterations
+	CustomAvatarType       string `xorm:"VARCHAR(10)"`
+	DefaultAccountId       int64
+	UseLastReconciledTime  bool
+	TransactionEditScope   TransactionEditScope       `xorm:"TINYINT NOT NULL"`
+	Language               string                     `xorm:"VARCHAR(10)"`
+	DefaultCurrency        string                     `xorm:"VARCHAR(3) NOT NULL"`
+	FirstDayOfWeek         core.WeekDay               `xorm:"TINYINT NOT NULL"`
+	FiscalYearStart        core.FiscalYearStart       `xorm:"SMALLINT"`
+	CalendarDisplayType    core.CalendarDisplayType   `xorm:"TINYINT"`
+	DateDisplayType        core.DateDisplayType       `xorm:"TINYINT"`
+	LongDateFormat         core.LongDateFormat        `xorm:"TINYINT"`
+	ShortDateFormat        core.ShortDateFormat       `xorm:"TINYINT"`
+	LongTimeFormat         core.LongTimeFormat        `xorm:"TINYINT"`
+	ShortTimeFormat        core.ShortTimeFormat       `xorm:"TINYINT"`
+	FiscalYearFormat       core.FiscalYearFormat      `xorm:"TINYINT"`
+	CurrencyDisplayType    core.CurrencyDisplayType   `xorm:"TINYINT"`
+	NumeralSystem          core.NumeralSystem         `xorm:"TINYINT"`
+	DecimalSeparator       core.DecimalSeparator      `xorm:"TINYINT"`
+	DigitGroupingSymbol    core.DigitGroupingSymbol   `xorm:"TINYINT"`
+	DigitGrouping          core.DigitGroupingType     `xorm:"TINYINT"`
+	CoordinateDisplayType  core.CoordinateDisplayType `xorm:"TINYINT"`
+	ExpenseAmountColor     AmountColorType            `xorm:"TINYINT"`
+	IncomeAmountColor      AmountColorType            `xorm:"TINYINT"`
+	FeatureRestriction     core.UserFeatureRestrictions
+	Disabled               bool
+	Deleted                bool `xorm:"NOT NULL"`
+	EmailVerified          bool `xorm:"NOT NULL"`
+	CreatedUnixTime        int64
+	UpdatedUnixTime        int64
+	DeletedUnixTime        int64
+	LastLoginUnixTime      int64
 }
 
 // UserBasicInfo represents a view-object of user basic info
@@ -333,4 +334,13 @@ func (u *User) ToUserProfileResponse(basicInfo *UserBasicInfo) *UserProfileRespo
 		NoPassword:    u.Password == "",
 		LastLoginAt:   u.LastLoginUnixTime,
 	}
+}
+
+// GetPasswordHashIterations returns the PBKDF2 iteration count of the stored password hash (0 means legacy)
+func (u *User) GetPasswordHashIterations() int {
+	if u.PasswordHashIterations <= 0 {
+		return utils.PasswordHashIterationsLegacy
+	}
+
+	return int(u.PasswordHashIterations)
 }

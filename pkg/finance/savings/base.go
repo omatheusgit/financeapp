@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/rates"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
@@ -111,4 +112,4 @@ func (BaseWriter) Delete(ctx context.Context, uid, transactionId int64) error {
 }
 
 // Default wires the service to the base database and services.
-var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Writer: BaseWriter{}}
+var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Writer: BaseWriter{}, Estimator: RateEstimator{Rates: rates.Default}}

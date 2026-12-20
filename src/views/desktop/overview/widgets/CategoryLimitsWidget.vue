@@ -21,12 +21,16 @@
                 <div class="category-limits-widget__content">
                     <div class="category-limits-widget__label-row">
                         <span class="text-truncate" :title="getCategoryName(item.categoryId)">{{ getCategoryName(item.categoryId) }}</span>
-                        <span class="overview-widget__amount category-limits-widget__percent" :class="`text-${getLimitLevelColor(item.level)}`">
+                        <span class="category-limits-widget__badge" :class="`category-limits-widget__badge-${getLimitAlertLevel(item)}`"
+                              v-if="getLimitAlertLevel(item)">
+                            {{ getLimitAlertLevel(item) === 'exceeded' ? tt('Limit exceeded') : tt('Close to the limit') }}
+                        </span>
+                        <span class="overview-widget__amount category-limits-widget__percent" :class="`text-${getLimitAlertColor(getLimitAlertLevel(item))}`">
                             {{ formatPercent(item.percent) }}
                         </span>
                     </div>
-                    <v-progress-linear rounded :height="6" :bg-opacity="0.12" :aria-label="getCategoryName(item.categoryId)"
-                                       :color="getLimitLevelColor(item.level)"
+                    <v-progress-linear rounded :height="5" :bg-opacity="0.12" :aria-label="getCategoryName(item.categoryId)"
+                                       :color="getLimitAlertColor(getLimitAlertLevel(item))"
                                        :model-value="getLimitProgressValue(item.percent)" />
                     <div class="category-limits-widget__detail text-caption">
                         <span>{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</span>
@@ -74,10 +78,10 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import {
-    getLimitLevelColor,
     getLimitProgressValue,
     sortLimitItemsByUrgency
 } from '@/lib/finance/limits.ts';
+import { getLimitAlertColor, getLimitAlertLevel } from '@/lib/finance_limit_alerts.ts';
 
 import { mdiSpeedometer } from '@mdi/js';
 
@@ -149,6 +153,29 @@ function formatPercent(percent: number): string {
 
 .category-limits-widget__label-row {
     font-weight: 500;
+}
+
+.category-limits-widget__label-row > .text-truncate {
+    flex: 1 1 auto;
+}
+
+.category-limits-widget__badge {
+    flex: 0 0 auto;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.4rem;
+}
+
+.category-limits-widget__badge-warning {
+    background: #fbbf24;
+    color: #1f1b2e;
+}
+
+.category-limits-widget__badge-exceeded {
+    background: #c62a2f;
+    color: #fff;
 }
 
 .category-limits-widget__percent {

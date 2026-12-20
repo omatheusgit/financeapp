@@ -8,6 +8,7 @@
                    @click="addExpense">
                 {{ tt('Add Expense') }}
             </v-btn>
+            <new-login-banner @error="desktopPageStore.addErrorToast" />
         </template>
     </main-page-layout>
 
@@ -15,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
 import EditDialog from './transactions/list/dialogs/EditDialog.vue';
 
@@ -27,6 +29,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
@@ -56,13 +59,14 @@ type EditDialogType = InstanceType<typeof EditDialog>;
 // Room kept under the dashboard for the floating "Add Expense" button (see .home-dashboard-with-fab).
 const FAB_SPACE: number = 88;
 
-const { tt } = useI18n();
+const { tt, formatPercentToLocalizedNumerals } = useI18n();
 
 const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
+const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 const desktopPageStore = useDesktopPageStore();
 
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
@@ -84,6 +88,18 @@ function clearShareImageCache(): void {
             logger.warn('desktop version does not support receving shared image, the share image cache has been cleared');
         }
     });
+}
+
+// One toast per category and level, once per month: a limit that crossed 80% or 100%.
+function announceLimitAlerts(): void {
+    for (const alert of financeLimitStatusStore.consumeNewAlerts().slice(0, 3)) {
+        const category = transactionCategoriesStore.allTransactionCategoriesMap[alert.categoryId];
+
+        desktopPageStore.addToast(alert.level === 'exceeded' ? 'format.misc.limitAlertExceeded' : 'format.misc.limitAlertWarning', {
+            category: category?.name ?? '',
+            percent: formatPercentToLocalizedNumerals(alert.percent, 0, '<1')
+        });
+    }
 }
 
 function reload(force: boolean): void {
@@ -142,6 +158,10 @@ function reload(force: boolean): void {
         promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
     }
 
+    if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
+        promises.push(financeSafeToSpendStore.loadSafeToSpend());
+    }
+
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
         promises.push(overviewStore.loadTransactionDailyAmounts({
             force: force,
@@ -151,6 +171,7 @@ function reload(force: boolean): void {
 
     Promise.all(promises).then(() => {
         loadingOverview.value = false;
+        announceLimitAlerts();
 
         if (force) {
             desktopPageStore.addToast('Data has been updated');

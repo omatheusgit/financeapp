@@ -1,6 +1,6 @@
 # src (frontend)
 
-> **Updated:** 2026-12-17 · **Decisions in force:** ADR-0001, ADR-0002
+> **Updated:** 2026-12-20 · **Decisions in force:** ADR-0001, ADR-0002
 > **Summary:** Vue 3 frontend from ezBookkeeping. Path B: keep the core, replace name, texts and look in stages. pt-BR wording follows the glossary in `scripts/i18n/`.
 
 Vue 3 + TypeScript frontend from ezBookkeeping. Read the root `AGENTS.md` first.

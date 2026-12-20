@@ -14,3 +14,15 @@ input::-webkit-inner-spin-button {
 input[type=number] {
     -moz-appearance: textfield;
 }
+
+body {
+    font-family: var(--ebk-font-family);
+    font-variant-numeric: tabular-nums;
+}
+
+.navbar .title,
+.block-title,
+.card-header,
+.page-title {
+    font-weight: 650;
+}

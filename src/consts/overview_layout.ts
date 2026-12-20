@@ -658,6 +658,21 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             OverviewWidgetDataRequirement.DailyTransactionAmounts
         ]
     },
+    [OverviewWidgetType.SafeToSpend]: {
+        type: OverviewWidgetType.SafeToSpend,
+        name: 'Safe to Spend',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        defaultWidth: 4,
+        defaultHeight: 3,
+        minWidth: 3,
+        minHeight: 2,
+        dataRequirements: [
+            OverviewWidgetDataRequirement.SafeToSpend
+        ]
+    },
     [OverviewWidgetType.CategoryLimits]: {
         type: OverviewWidgetType.CategoryLimits,
         name: 'Category Limits',
@@ -684,14 +699,23 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
     }
 };
 
-// Fits one screen (8 rows): the month and the quick numbers on top, then limits, where the
+// Fits one screen (8 rows): what is left in the month, the month and the quick numbers on top, then limits, where the
 // money goes and the latest entries. OverviewDashboard stretches the rows to the window height.
 export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
     widgets: [
         {
+            id: 'default-safe-to-spend',
+            type: OverviewWidgetType.SafeToSpend,
+            x: 0,
+            y: 0,
+            w: 3,
+            h: 3,
+            settings: {}
+        },
+        {
             id: 'default-current-month-overview',
             type: OverviewWidgetType.CurrentMonthOverview,
-            x: 0,
+            x: 3,
             y: 0,
             w: 4,
             h: 3,
@@ -700,23 +724,12 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
         {
             id: 'default-today-income-expense',
             type: OverviewWidgetType.PeriodIncomeExpense,
-            x: 4,
+            x: 7,
             y: 0,
             w: 2,
             h: 3,
             settings: {
                 dateRange: DateRange.Today.type
-            }
-        },
-        {
-            id: 'default-week-income-expense',
-            type: OverviewWidgetType.PeriodIncomeExpense,
-            x: 6,
-            y: 0,
-            w: 3,
-            h: 3,
-            settings: {
-                dateRange: DateRange.ThisWeek.type
             }
         },
         {
@@ -1217,6 +1230,20 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
         },
         dataRequirements: []
     },
+    [OverviewWidgetType.SafeToSpend]: {
+        type: OverviewWidgetType.SafeToSpend,
+        name: 'Safe to Spend',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            WIDGET_SHOW_TITLE_SETTING
+        ],
+        defaultSettings: {
+            showTitle: false
+        },
+        dataRequirements: [
+            OverviewWidgetDataRequirement.SafeToSpend
+        ]
+    },
     [OverviewWidgetType.CategoryLimits]: {
         type: OverviewWidgetType.CategoryLimits,
         name: 'Category Limits',
@@ -1241,10 +1268,17 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
     }
 };
 
-// Fits an iPhone screen without scrolling: the month, today and this week, then the limits
-// closest to running out.
+// Short home: what is left in the month, the month, today and this week, the main accounts, then the limits closest to
+// running out.
 export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
     widgets: [
+        {
+            id: 'default-safe-to-spend',
+            type: OverviewWidgetType.SafeToSpend,
+            settings: {
+                showTitle: false
+            }
+        },
         {
             id: 'default-current-month-overview',
             type: OverviewWidgetType.CurrentMonthOverview,
@@ -1260,6 +1294,15 @@ export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
                     DateRange.Today.type,
                     DateRange.ThisWeek.type
                 ]
+            }
+        },
+        {
+            id: 'default-account-balance-list',
+            type: OverviewWidgetType.AccountBalanceList,
+            settings: {
+                showTitle: true,
+                itemCount: 3,
+                sortBy: 'balance'
             }
         },
         {

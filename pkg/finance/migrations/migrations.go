@@ -45,6 +45,9 @@ func NewProvider(db *sql.DB, databaseType string, fsys fs.FS) (*goose.Provider, 
 	opts := []goose.ProviderOption{
 		goose.WithTableName(VersionTable),
 		goose.WithDisableGlobalRegistry(true),
+		// Branches merge in any order, so a database can already hold a newer version than a
+		// file that arrives later. Up sections only add (ADR-0003), so order does not matter.
+		goose.WithAllowOutofOrder(true),
 	}
 
 	var dialect goose.Dialect

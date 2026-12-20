@@ -563,6 +563,13 @@ func (s *TransactionService) GetTransactionCount(c core.Context, uid int64, maxT
 
 // CreateTransaction saves a new transaction to database
 func (s *TransactionService) CreateTransaction(c core.Context, transaction *models.Transaction, tagIds []int64, pictureIds []int64) error {
+	return s.CreateTransactionWithHook(c, transaction, tagIds, pictureIds, nil)
+}
+
+// CreateTransactionWithHook saves a new transaction to database like CreateTransaction. When inTransaction is not nil
+// it runs in the same database transaction after the transaction is saved; if it returns an error everything is
+// rolled back (financeapp: used to store an idempotency key atomically with the transaction, issue #175)
+func (s *TransactionService) CreateTransactionWithHook(c core.Context, transaction *models.Transaction, tagIds []int64, pictureIds []int64, inTransaction func(sess datastore.DatabaseSession) error) error {
 	if transaction.Uid <= 0 {
 		return errs.ErrUserIdInvalid
 	}
@@ -629,7 +636,17 @@ func (s *TransactionService) CreateTransaction(c core.Context, transaction *mode
 	userDataDb := s.UserDataDB(transaction.Uid)
 
 	return userDataDb.DoTransaction(c, func(sess datastore.DatabaseSession) error {
-		return s.doCreateTransaction(c, userDataDb, sess, transaction, transactionTagIndexes, tagIds, pictureIds, pictureUpdateModel)
+		err := s.doCreateTransaction(c, userDataDb, sess, transaction, transactionTagIndexes, tagIds, pictureIds, pictureUpdateModel)
+
+		if err != nil {
+			return err
+		}
+
+		if inTransaction != nil {
+			return inTransaction(sess)
+		}
+
+		return nil
 	})
 }
 

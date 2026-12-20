@@ -6,6 +6,7 @@ import (
 	"crypto/md5"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"math/big"
@@ -235,10 +236,30 @@ func AESGCMDecrypt(key []byte, ciphertext []byte) ([]byte, error) {
 	return plainText, nil
 }
 
-// EncodePassword returns a encoded password
+const (
+	// PasswordHashIterationsLegacy is the PBKDF2 iteration count used by hashes created before the upgrade
+	PasswordHashIterationsLegacy = 10000
+
+	// PasswordHashIterationsTarget is the PBKDF2-SHA256 iteration count for new hashes (OWASP recommendation)
+	PasswordHashIterationsTarget = 600000
+)
+
+// EncodePassword returns a encoded password using the legacy iteration count.
+// New user passwords must use EncodePasswordWithIterations with PasswordHashIterationsTarget.
 func EncodePassword(password string, salt string) string {
-	encodedPassword := pbkdf2.Key([]byte(password), []byte(salt), 10000, 48, sha256.New) // 256^48 = 64^64
+	return EncodePasswordWithIterations(password, salt, PasswordHashIterationsLegacy)
+}
+
+// EncodePasswordWithIterations returns a encoded password derived with the given PBKDF2-SHA256 iteration count
+func EncodePasswordWithIterations(password string, salt string, iterations int) string {
+	encodedPassword := pbkdf2.Key([]byte(password), []byte(salt), iterations, 48, sha256.New) // 256^48 = 64^64
 	return strings.TrimRight(base64.StdEncoding.EncodeToString(encodedPassword), "=")
+}
+
+// VerifyPassword returns whether the password matches the stored encoded password, comparing in constant time
+func VerifyPassword(password string, salt string, iterations int, encodedPassword string) bool {
+	actual := EncodePasswordWithIterations(password, salt, iterations)
+	return subtle.ConstantTimeCompare([]byte(actual), []byte(encodedPassword)) == 1
 }
 
 // EncryptSecretToBase64 returns an encrypted secret encoded as Base64

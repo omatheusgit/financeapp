@@ -12,3 +12,7 @@ Brand icons in src/assets/brands/ use glyphs from Simple Icons
 (https://simpleicons.org, CC0-1.0) and outlines of the Inter font
 (https://rsms.me/inter, SIL Open Font License 1.1). Brand names and logos
 are trademarks of their respective owners. See src/assets/brands/README.md.
+
+The app font is Plus Jakarta Sans (Copyright 2020 The Plus Jakarta Sans Project Authors,
+https://github.com/tokotype/PlusJakartaSans), SIL Open Font License 1.1, self-hosted
+through the npm package @fontsource-variable/plus-jakarta-sans.

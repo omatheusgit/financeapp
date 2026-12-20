@@ -27,9 +27,8 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('installmentsPageHint') }}</div>
 
-                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && plans.length < 1">
-                                {{ tt('No installment purchases yet') }}
-                            </div>
+                            <EmptyState illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')"
+                                        v-if="!loading && plans.length < 1" />
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
@@ -120,6 +119,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -137,6 +137,7 @@ import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
+import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
@@ -323,7 +324,11 @@ function reload(): Promise<void> {
     });
 }
 
+// one key per form session: a retried or double submit creates the plan once (issue #175)
+let idempotencyKey = generateRandomUUID();
+
 function openAddDialog(): void {
+    idempotencyKey = generateRandomUUID();
     form.value = emptyForm();
     showAddDialog.value = true;
 }
@@ -356,7 +361,7 @@ function submit(): void {
 
     submitting.value = true;
 
-    services.addInstallmentPlan(req).then(() => {
+    services.addInstallmentPlan(req, idempotencyKey).then(() => {
         showAddDialog.value = false;
         desktopPageStore.addToast('Installment purchase saved');
         return reload();

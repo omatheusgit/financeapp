@@ -64,6 +64,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { type PartialRecord, itemAndIndex } from '@/core/base.ts';
@@ -126,6 +127,7 @@ const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
+const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 const desktopPageStore = useDesktopPageStore();
 
 const layoutJsonPlaceholder: string = `{
@@ -223,6 +225,10 @@ function reload(force: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
         promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
+        promises.push(financeSafeToSpendStore.loadSafeToSpend());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

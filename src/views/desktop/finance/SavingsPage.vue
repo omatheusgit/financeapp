@@ -24,9 +24,8 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('savingsPageHint') }}</div>
 
-                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && boxes.length < 1">
-                                {{ tt('No savings boxes yet') }}
-                            </div>
+                            <EmptyState illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('emptyStateSavingsHint')"
+                                        v-if="!loading && boxes.length < 1" />
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="box.accountId" v-for="box in boxes">
@@ -36,7 +35,7 @@
                                                 <ItemIcon size="32px" icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
                                             </template>
                                             <v-card-title class="text-wrap">{{ box.name }}</v-card-title>
-                                            <v-card-subtitle>{{ yieldLabel(box) }} · {{ taxLabel(box.taxKind) }}</v-card-subtitle>
+                                            <v-card-subtitle class="text-wrap">{{ yieldLabel(box) }} · {{ taxLabel(box.taxKind) }}</v-card-subtitle>
                                             <template #append>
                                                 <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Edit')"
                                                        :disabled="submitting" @click="openBoxDialog(box)">
@@ -63,6 +62,16 @@
                                             <div class="d-flex justify-space-between" v-if="box.pendingYield">
                                                 <span class="text-medium-emphasis">{{ tt('Expected today') }}</span>
                                                 <span>{{ formatCents(box.expected, box.currency) }}</span>
+                                            </div>
+                                            <div class="mt-2" v-if="box.dailyYield">
+                                                {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
+                                            </div>
+                                            <div class="text-caption text-medium-emphasis" v-if="box.rateDate">
+                                                {{ tt('format.misc.savingsRateDate', { date: formatRateDate(box.rateDate) }) }}
+                                            </div>
+                                            <div class="text-caption text-medium-emphasis" v-else-if="box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
+                                            <div class="mt-2 text-warning" v-if="box.underIof">
+                                                {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatRateDate(box.iofFreeDate) }) }}
                                             </div>
                                             <div class="mt-2 text-medium-emphasis" v-if="box.lastCheck">
                                                 {{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}
@@ -179,13 +188,45 @@
                             <div class="text-center text-medium-emphasis py-4" v-if="detail.lots.length < 1">{{ tt('No money in this box') }}</div>
                             <v-list density="compact" v-else>
                                 <v-list-item :key="lot.transactionId" v-for="lot in detail.lots">
-                                    <v-list-item-title>{{ formatDate(lot.unixTime) }}</v-list-item-title>
+                                    <v-list-item-title>{{ formatDate(lot.unixTime) }} · {{ tt('format.misc.savingsDaysHeld', { days: lot.tax.daysHeld }) }}</v-list-item-title>
                                     <v-list-item-subtitle v-if="lot.remaining !== lot.amount">
                                         {{ tt('format.misc.savingsLotPartial', { amount: formatCents(lot.amount, detail.currency) }) }}
                                     </v-list-item-subtitle>
-                                    <template #append>{{ formatCents(lot.remaining, detail.currency) }}</template>
+                                    <v-list-item-subtitle class="savings-lot-tax">
+                                        <span :class="lot.tax.iofPercent ? 'text-warning' : ''">{{ iofText(lot) }}</span>
+                                        · {{ irText(lot) }}
+                                    </v-list-item-subtitle>
+                                    <template #append>
+                                        <div class="text-end">
+                                            <div>{{ formatCents(lot.remaining, detail.currency) }}</div>
+                                            <div class="text-caption text-medium-emphasis" v-if="lot.gain">
+                                                {{ tt('format.misc.savingsLotGain', { amount: formatCents(lot.gain, detail.currency) }) }}
+                                            </div>
+                                        </div>
+                                    </template>
                                 </v-list-item>
                             </v-list>
+
+                            <template v-if="detail.lots.length && detail.yieldKind !== 'none' && detail.rateDate">
+                                <div class="text-subtitle-1 mt-4">{{ tt('If you redeem everything today') }}</div>
+                                <div class="d-flex justify-space-between">
+                                    <span class="text-medium-emphasis">{{ tt('Estimated yield') }}</span>
+                                    <span>{{ formatCents(detail.redemption.gain, detail.currency) }}</span>
+                                </div>
+                                <div class="d-flex justify-space-between">
+                                    <span class="text-medium-emphasis">IOF</span>
+                                    <span>{{ formatCents(detail.redemption.iof, detail.currency) }}</span>
+                                </div>
+                                <div class="d-flex justify-space-between">
+                                    <span class="text-medium-emphasis">{{ tt('Income tax') }}</span>
+                                    <span>{{ formatCents(detail.redemption.ir, detail.currency) }}</span>
+                                </div>
+                                <div class="d-flex justify-space-between font-weight-bold">
+                                    <span>{{ tt('You would receive') }}</span>
+                                    <span>{{ formatCents(detail.redemption.net, detail.currency) }}</span>
+                                </div>
+                                <div class="text-caption text-medium-emphasis mt-1">{{ tt('savingsTaxHint') }}</div>
+                            </template>
 
                             <div class="text-subtitle-1 mt-4" v-if="detail.checks.length">{{ tt('Value checks') }}</div>
                             <v-list density="compact" v-if="detail.checks.length">
@@ -209,6 +250,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
@@ -225,6 +267,7 @@ import type {
     SavingsBoxResponse,
     SavingsBoxDetailResponse,
     SavingsCheckKind,
+    SavingsLotViewResponse,
     SavingsSuggestionResponse,
     SavingsTaxKind,
     SavingsYieldKind
@@ -392,6 +435,39 @@ function formatDate(unixTime?: number): string {
     return new Date(unixTime * 1000).toLocaleDateString();
 }
 
+function formatRateDate(date: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString() : date;
+}
+
+function formatBasisPoints(bp: number): string {
+    return `${basisPointsToPercent(bp)}%`;
+}
+
+function iofText(lot: SavingsLotViewResponse): string {
+    if (!lot.tax.iofNorm) {
+        return tt('No IOF');
+    }
+
+    if (lot.tax.iofPercent) {
+        return tt('format.misc.savingsIofUntil', { percent: lot.tax.iofPercent, date: formatRateDate(lot.tax.iofFreeDate) });
+    }
+
+    return tt('IOF free');
+}
+
+function irText(lot: SavingsLotViewResponse): string {
+    if (!lot.tax.irRateBp) {
+        return tt('No income tax');
+    }
+
+    if (lot.tax.nextIrDate) {
+        return tt('format.misc.savingsIrNext', { rate: formatBasisPoints(lot.tax.irRateBp), next: formatBasisPoints(lot.tax.nextIrRateBp), date: formatRateDate(lot.tax.nextIrDate) });
+    }
+
+    return tt('format.misc.savingsIr', { rate: formatBasisPoints(lot.tax.irRateBp) });
+}
+
 function handleError(error: unknown, fallback: string): void {
     const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean };
 
@@ -552,3 +628,11 @@ onMounted(() => {
     reload();
 });
 </script>
+
+<style>
+.savings-lot-tax {
+    white-space: normal;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+}
+</style>

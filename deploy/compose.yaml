@@ -4,8 +4,23 @@ name: financeapp
 
 services:
   app:
-    image: ${FINANCEAPP_IMAGE:-mayswind/ezbookkeeping:2.2.0}
+    image: ${FINANCEAPP_IMAGE:-mayswind/ezbookkeeping:2.2.0@sha256:3ffc7b62ac20ccafa6c09c4cd69ba197e257c0dc0adaa0655a0532264c41f982}
     restart: unless-stopped
+    # Hardening (issue #176). The image already runs as 1000:1000 and owns /ezbookkeeping/{data,log,storage}
+    # (Dockerfile), so the volumes keep their ownership; the user is set here only to make it explicit.
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    networks:
+      - frontend
+      - backend
     depends_on:
       db:
         condition: service_healthy
@@ -37,8 +52,25 @@ services:
       start_period: 20s
 
   db:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     restart: unless-stopped
+    # The entrypoint starts as root, chowns the data dir and drops to the postgres user with gosu, so it needs
+    # exactly these capabilities: CHOWN, DAC_OVERRIDE, FOWNER (fix ownership/permissions of PGDATA),
+    # SETUID, SETGID (gosu). Everything else is dropped.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /run/postgresql:size=16m
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    # Only reachable by the app, over the internal network (no route to the outside).
+    networks:
+      - backend
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-financeapp}
       POSTGRES_USER: ${POSTGRES_USER:-financeapp}
@@ -50,6 +82,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+networks:
+  # Published port and outbound access (exchange rates) for the app.
+  frontend:
+  # Postgres lives only here; `internal: true` gives it no gateway to the host network or the internet.
+  backend:
+    internal: true
 
 volumes:
   app-data:

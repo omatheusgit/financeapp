@@ -36,72 +36,71 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('billsPageHint') }}</div>
 
-                            <div class="d-flex align-center mb-2">
+                            <BillsSummary class="mb-6" :summary="summary" />
+
+                            <div class="d-flex align-center flex-wrap ga-3 mb-6">
+                                <BillsViewToggle v-model="viewMode" />
+                                <v-spacer/>
+                                <v-btn color="primary" variant="flat" size="small" :prepend-icon="mdiPlus"
+                                       :disabled="loading || submitting" @click="openBillDialog()">{{ tt('New fixed bill') }}</v-btn>
+                            </div>
+
+                            <v-row class="mb-4" v-if="viewMode === 'calendar'">
+                                <v-col cols="12" md="7">
+                                    <BillsCalendar :year="year" :month="month" :first-day-of-week="firstDayOfWeek"
+                                                   :items-by-day="itemsByDay" :selected-day="selectedDay" :today-day="todayDay"
+                                                   @select="selectedDay = $event" />
+                                </v-col>
+                                <v-col cols="12" md="5">
+                                    <BillsDayItems :year="year" :month="month" :day="selectedDay" :items="selectedItems">
+                                        <template #action="{ item }">
+                                            <v-checkbox-btn class="d-inline-flex" :aria-label="tt('Paid?')" :model-value="item.paid"
+                                                            :disabled="submitting" v-if="item.kind === 'bill'"
+                                                            @update:model-value="toggleItemPaid(item, !!$event)" />
+                                            <v-checkbox-btn class="d-inline-flex" :aria-label="tt('Paid?')" :model-value="item.paid"
+                                                            :disabled="submitting" v-else-if="item.kind === 'statement'"
+                                                            @update:model-value="toggleItemPaid(item, !!$event)" />
+                                        </template>
+                                    </BillsDayItems>
+                                </v-col>
+                            </v-row>
+
+                            <div class="d-flex align-center mb-3">
                                 <span class="text-h6">{{ tt('Credit card statements') }}</span>
                             </div>
 
-                            <div class="text-medium-emphasis py-4" v-if="!loading && cards.length < 1">
-                                {{ tt('No credit card accounts yet') }}
-                            </div>
+                            <EmptyState illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')"
+                                        v-if="!loading && cards.length < 1" />
 
-                            <v-table density="comfortable" class="mb-8" v-if="cards.length > 0">
-                                <thead>
-                                <tr>
-                                    <th>{{ tt('Card') }}</th>
-                                    <th>{{ tt('Closing') }}</th>
-                                    <th class="text-end">{{ tt('Statement amount') }}</th>
-                                    <th>{{ tt('Due date') }}</th>
-                                    <th>{{ tt('Status') }}</th>
-                                    <th class="text-center">{{ tt('Paid?') }}</th>
-                                    <th class="text-end"></th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr :key="card.accountId" v-for="card in cards"
-                                    :class="{ 'text-error': card.statement?.overdue }">
-                                    <td>{{ card.name }}</td>
-                                    <template v-if="card.configured && card.statement">
-                                        <td>{{ formatDate(card.statement.closingUnixTime) }}</td>
-                                        <td class="text-end">{{ formatCents(card.statement.amount, card.currency) }}</td>
-                                        <td>{{ formatDate(card.statement.dueUnixTime) }}</td>
-                                        <td>
-                                            <v-chip size="small" :color="statusColor(card.statement)" variant="tonal">
-                                                {{ statusText(card.statement) }}
-                                            </v-chip>
-                                        </td>
-                                        <td class="text-center">
-                                            <v-checkbox-btn class="d-inline-flex" :aria-label="tt('Paid?')"
+                            <div class="bills-card-grid mb-8" v-if="cards.length > 0">
+                                <BillsCardBlock :key="card.accountId" v-for="card in cards" :card="card" :account="accountsStore.allAccountsMap[card.accountId]">
+                                    <template #actions>
+                                        <template v-if="card.configured && card.statement">
+                                            <v-checkbox-btn class="bills-paid-check" :label="tt('Paid?')"
                                                             :model-value="card.statement.status === 'paid'"
                                                             :disabled="submitting"
                                                             @update:model-value="toggleCardPaid(card, !!$event)" />
-                                        </td>
-                                    </template>
-                                    <template v-else>
-                                        <td colspan="5" class="text-medium-emphasis">{{ tt('Set the closing and due day to see the statement') }}</td>
-                                    </template>
-                                    <td class="text-end">
+                                        </template>
+                                        <v-spacer/>
                                         <v-btn size="small" variant="text" :prepend-icon="mdiCalendarEdit"
                                                :disabled="submitting" @click="openCardDialog(card)">
                                             {{ card.configured ? tt('format.misc.cardDays', { closing: card.closingDay, due: card.dueDay }) : tt('Set days') }}
                                         </v-btn>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </v-table>
+                                    </template>
+                                </BillsCardBlock>
+                            </div>
 
+                            <template v-if="viewMode === 'list'">
                             <div class="d-flex align-center mb-2">
                                 <span class="text-h6">{{ tt('Fixed bills') }}</span>
-                                <v-btn class="ms-3" color="primary" variant="flat" size="small" :prepend-icon="mdiPlus"
-                                       :disabled="loading || submitting" @click="openBillDialog()">{{ tt('New fixed bill') }}</v-btn>
                                 <v-spacer/>
                                 <span class="text-medium-emphasis" v-if="occurrences.length > 0">
                                     {{ tt('To pay') }}: <span class="text-expense">{{ formatCents(unpaidTotal, defaultCurrency) }}</span>
                                 </span>
                             </div>
 
-                            <div class="text-medium-emphasis py-4" v-if="!loading && occurrences.length < 1">
-                                {{ tt('No fixed bills this month') }}
-                            </div>
+                            <EmptyState illustration="calendar" :title="tt('No fixed bills this month')" :hint="tt('emptyStateBillsHint')"
+                                        v-if="!loading && occurrences.length < 1" />
 
                             <v-table density="comfortable" v-if="occurrences.length > 0">
                                 <thead>
@@ -178,6 +177,7 @@
                                     </v-expansion-panel-text>
                                 </v-expansion-panel>
                             </v-expansion-panels>
+                            </template>
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -282,7 +282,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import EmptyState from '@/components/common/EmptyState.vue';
+import BillsCalendar from '@/components/common/BillsCalendar.vue';
+import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
+import BillsDayItems from '@/components/common/BillsDayItems.vue';
+import BillsSummary from '@/components/common/BillsSummary.vue';
+import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
+import { ref, computed, watch, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -305,9 +311,20 @@ import type {
     RecurringBillSaveRequest
 } from '@/models/finance_bills.ts';
 
+import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
+
 import services from '@/lib/services.ts';
+import {
+    buildCalendarItems,
+    groupItemsByDay,
+    readBillsViewMode,
+    saveBillsViewMode,
+    summarizeBills,
+    type BillsCalendarItem,
+    type BillsViewMode
+} from '@/lib/bills_calendar.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { getCurrentUnixTime, getYearMonthDayDateTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { getCurrentDateTime, getCurrentUnixTime, getYearMonthDayDateTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import {
     CARD_PAYMENT_LAST_SOURCE_KEY,
     getCardPaymentSourceAccounts,
@@ -384,6 +401,9 @@ const month = ref<number>(today.getMonth() + 1);
 const cards = ref<CardResponse[]>([]);
 const occurrences = ref<RecurringBillOccurrenceResponse[]>([]);
 const bills = ref<RecurringBillResponse[]>([]);
+const plans = ref<InstallmentPlanResponse[]>([]);
+const viewMode = ref<BillsViewMode>(readBillsViewMode());
+const selectedDay = ref<number | null>(null);
 const showBillDialog = ref<boolean>(false);
 const showCardDialog = ref<boolean>(false);
 const billForm = ref<BillForm>(emptyBillForm());
@@ -404,6 +424,41 @@ const billsById = computed<Record<string, RecurringBillResponse>>(() => {
 
     return result;
 });
+
+const firstDayOfWeek = computed<number>(() => userStore.currentUserFirstDayOfWeek);
+
+const calendarItems = computed<BillsCalendarItem[]>(() => buildCalendarItems(occurrences.value, cards.value, plans.value, accountId => currencyOf(accountId)));
+const itemsByDay = computed(() => groupItemsByDay(calendarItems.value, year.value, month.value));
+const summary = computed(() => summarizeBills(calendarItems.value, year.value, month.value));
+const selectedItems = computed<BillsCalendarItem[]>(() => (selectedDay.value ? itemsByDay.value[selectedDay.value] : undefined) ?? []);
+const todayDay = computed<number | null>(() => {
+    const now = getCurrentDateTime();
+    return now.getGregorianCalendarYear() === year.value && now.getGregorianCalendarMonth() === month.value ? now.getGregorianCalendarDay() : null;
+});
+
+watch(viewMode, mode => saveBillsViewMode(mode));
+
+// Today when it is in the month, otherwise the first day that has something due.
+function pickDefaultDay(): void {
+    const days = Object.keys(itemsByDay.value).map(Number).sort((a, b) => a - b);
+    selectedDay.value = todayDay.value ?? days[0] ?? null;
+}
+
+function toggleItemPaid(item: BillsCalendarItem, paid: boolean): void {
+    if (item.kind === 'bill') {
+        const occ = occurrences.value.find(o => o.id === item.refId);
+
+        if (occ) {
+            toggleBillPaid(occ, paid);
+        }
+    } else if (item.kind === 'statement') {
+        const card = cards.value.find(c => c.accountId === item.refId);
+
+        if (card) {
+            toggleCardPaid(card, paid);
+        }
+    }
+}
 
 const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.paid).reduce((sum, occ) => sum + occ.expectedAmount, 0));
 
@@ -538,30 +593,6 @@ function formatBillRange(bill: RecurringBillResponse): string {
     return `${start} – ${String(bill.endMonth).padStart(2, '0')}/${bill.endYear}`;
 }
 
-function statusText(statement: CardStatementResponse): string {
-    if (statement.status === 'paid') {
-        return tt('Statement paid');
-    } else if (statement.overdue) {
-        return tt('Overdue');
-    } else if (statement.status === 'closed') {
-        return tt('Statement closed');
-    }
-
-    return tt('Statement open');
-}
-
-function statusColor(statement: CardStatementResponse): string {
-    if (statement.status === 'paid') {
-        return 'success';
-    } else if (statement.overdue) {
-        return 'error';
-    } else if (statement.status === 'closed') {
-        return 'warning';
-    }
-
-    return 'default';
-}
-
 function handleError(error: unknown, fallback: string): void {
     const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean };
 
@@ -581,11 +612,14 @@ function reload(): Promise<void> {
         categoriesStore.loadAllCategories({ force: false }),
         services.getFinanceCards(req),
         services.getRecurringBillOccurrences(req),
-        services.getAllRecurringBills()
-    ]).then(([, , cardsResponse, occurrencesResponse, billsResponse]) => {
+        services.getAllRecurringBills(),
+        services.getAllInstallmentPlans().then(response => response.data?.result ?? []).catch(() => [] as InstallmentPlanResponse[])
+    ]).then(([, , cardsResponse, occurrencesResponse, billsResponse, plansResponse]) => {
         cards.value = cardsResponse.data?.result ?? [];
         occurrences.value = occurrencesResponse.data?.result ?? [];
         bills.value = billsResponse.data?.result ?? [];
+        plans.value = plansResponse;
+        pickDefaultDay();
     }).catch(error => {
         handleError(error, 'Unable to retrieve bills and statements');
     }).finally(() => {
@@ -855,6 +889,24 @@ onMounted(() => {
 .month-label {
     min-width: 10rem;
     text-align: center;
-    text-transform: capitalize;
+}
+
+.month-label::first-letter {
+    text-transform: uppercase;
+}
+
+.bills-paid-check {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.bills-paid-check .v-label {
+    white-space: nowrap;
+}
+
+.bills-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
 }
 </style>

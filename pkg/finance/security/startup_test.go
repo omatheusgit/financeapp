@@ -41,6 +41,8 @@ func TestCheck(t *testing.T) {
 		{"api token for any ip", func(c *settings.Config) { c.EnableAPIToken = true }, false, "API tokens"},
 		{"mcp on", func(c *settings.Config) { c.EnableMCPServer = true }, false, "MCP"},
 		{"reset without smtp", func(c *settings.Config) { c.EnableUserForgetPassword = true }, false, "SMTP"},
+		{"http on a public address", func(c *settings.Config) { c.Protocol, c.HttpAddr = settings.SCHEME_HTTP, "203.0.113.7" }, false, "plain HTTP"},
+		{"http on a host name", func(c *settings.Config) { c.Protocol, c.HttpAddr = settings.SCHEME_HTTP, "app.example.com" }, false, "plain HTTP"},
 		{"2fa off", func(c *settings.Config) { c.EnableTwoFactor = false }, false, "two-factor"},
 	}
 
@@ -89,5 +91,39 @@ func TestEnforce(t *testing.T) {
 	dev.SecretKeyNoSet = true
 	if err := Enforce(dev, Check(dev)); err != nil {
 		t.Fatalf("development mode must not block: %v", err)
+	}
+}
+
+func TestCheckPlainHTTPAddresses(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		protocol settings.Scheme
+		addr     string
+		warns    bool
+	}{
+		{"loopback", settings.SCHEME_HTTP, "127.0.0.1", false},
+		{"localhost", settings.SCHEME_HTTP, "localhost", false},
+		{"ipv6 loopback", settings.SCHEME_HTTP, "::1", false},
+		{"private 192.168", settings.SCHEME_HTTP, "192.168.1.10", false},
+		{"private 10", settings.SCHEME_HTTP, "10.0.0.5", false},
+		{"tailscale range", settings.SCHEME_HTTP, "100.101.102.103", false},
+		{"unspecified (container default)", settings.SCHEME_HTTP, "0.0.0.0", false},
+		{"empty", settings.SCHEME_HTTP, "", false},
+		{"public ip", settings.SCHEME_HTTP, "198.51.100.20", true},
+		{"public ipv6", settings.SCHEME_HTTP, "2001:db8::1", true},
+		{"public ip over https", settings.SCHEME_HTTPS, "198.51.100.20", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			config := safe()
+			config.Protocol, config.HttpAddr = tc.protocol, tc.addr
+			findings := Check(config)
+			if tc.warns {
+				if len(findings) != 1 || findings[0].Blocking || !strings.Contains(findings[0].Message, "plain HTTP") {
+					t.Fatalf("findings %+v, want one non-blocking plain HTTP warning", findings)
+				}
+			} else if len(findings) != 0 {
+				t.Fatalf("findings %+v, want none", findings)
+			}
+		})
 	}
 }

@@ -16,11 +16,6 @@
             <p class="no-margin">
                 <span class="month-expense" v-if="loading">0.00 USD</span>
                 <span class="month-expense" v-else>{{ transactionOverview?.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
-                <f7-link class="display-inline-flex margin-inline-start-half" :style="iconStyle"
-                         :aria-label="showAmountInHomePage ? tt('Hide Amount') : tt('Show Amount')"
-                         @click="showAmountInHomePage = !showAmountInHomePage">
-                    <f7-icon class="ebk-hide-icon" :f7="showAmountInHomePage ? 'eye_slash_fill' : 'eye_fill'"></f7-icon>
-                </f7-link>
             </p>
             <p class="no-margin">
                 <small class="home-summary-misc" v-if="loading">Monthly income 0.00 USD</small>
@@ -47,7 +42,7 @@ import {
     DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR
 } from '@/consts/color.ts';
 
-import { getDisplayColor, getContrastTextColor, getContrastIconColor } from '@/lib/color.ts';
+import { getDisplayColor, getContrastTextColor } from '@/lib/color.ts';
 
 const props = defineProps<{
     loading: boolean;
@@ -63,7 +58,6 @@ const backgroundColor = computed<ColorValue>(() => isDarkMode.value ?
     props.darkBackgroundColor ?? DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR :
     props.lightBackgroundColor ?? DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR);
 const foregroundColor = computed<ColorValue>(() => getContrastTextColor(backgroundColor.value));
-const iconColor = computed<ColorValue>(() => getContrastIconColor(backgroundColor.value));
 
 const cardStyle = computed<Record<string, string>>(() => ({
     'background-color': getDisplayColor(backgroundColor.value),
@@ -86,14 +80,8 @@ const cardHeaderStyle = computed<Record<string, string>>(() => {
     return finalStyle;
 });
 
-const iconStyle = computed<Record<string, string>>(() => ({
-    color: getDisplayColor(iconColor.value),
-    opacity: '1'
-}));
-
 const { tt } = useI18n();
 const {
-    showAmountInHomePage,
     displayDateRange,
     transactionOverview,
     getDisplayIncomeAmount,

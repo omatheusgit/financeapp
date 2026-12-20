@@ -17,7 +17,11 @@
         <f7-block class="margin-vertical-half text-color-gray" v-if="otherCurrencyExcluded">{{ tt('limitsOtherCurrencyExcluded') }}</f7-block>
 
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !items.length }">
-            <f7-list-item :title="tt('No limits for this month')" v-if="!loading && !items.length"></f7-list-item>
+            <f7-list-item v-if="!loading && !items.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="gauge" :title="tt('No limits for this month')" :hint="tt('emptyStateLimitsHint')" />
+                </template>
+            </f7-list-item>
             <f7-list-item swipeout class="finance-progress-item" :key="item.limitId" v-for="item in sortedItems"
                           :title="getCategoryTitle(item.categoryId)" @click="openForm(item)">
                 <template #media>
@@ -70,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

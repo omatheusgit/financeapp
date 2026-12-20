@@ -9,7 +9,11 @@
         </f7-navbar>
 
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !plans.length }">
-            <f7-list-item :title="tt('No installment purchases yet')" v-if="!loading && !plans.length"></f7-list-item>
+            <f7-list-item v-if="!loading && !plans.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')" />
+                </template>
+            </f7-list-item>
             <f7-list-item class="finance-progress-item" :key="plan.id" v-for="plan in plans" :title="plan.description">
                 <template #media>
                     <ItemIcon :icon-type="getCategoryIconType(getCategory(plan.categoryId)?.iconType)"
@@ -78,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
@@ -94,6 +99,7 @@ import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
+import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
@@ -208,7 +214,11 @@ function emptyForm(): InstallmentForm {
     };
 }
 
+// one key per form session: a retried or double submit creates the plan once (issue #175)
+let idempotencyKey = generateRandomUUID();
+
 function openForm(): void {
+    idempotencyKey = generateRandomUUID();
     form.value = emptyForm();
     showForm.value = true;
 }
@@ -236,7 +246,7 @@ function submit(): void {
         nextDueMonth: due.month,
         dueDay: f.dueDay,
         timezoneUtcOffset: getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
-    }).then(() => {
+    }, idempotencyKey).then(() => {
         showForm.value = false;
         showToast('Installment purchase saved');
         return reload();

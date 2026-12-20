@@ -21,6 +21,13 @@
             </f7-list-item>
         </f7-list>
 
+        <f7-block-title>{{ tt('Accounts') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="/account/list" :title="tt('Accounts')">
+                <template #media><f7-icon f7="creditcard"></f7-icon></template>
+            </f7-list-item>
+        </f7-list>
+
         <f7-block-title>{{ tt('Analysis') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half">
             <f7-list-item link="/finance/reports" :title="tt('Reports')">

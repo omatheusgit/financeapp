@@ -1,10 +1,13 @@
 package installments
 
 import (
+	"strings"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -80,6 +83,21 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		TimezoneUtcOffset: req.TimezoneUtcOffset,
 	}
 
+	key := strings.TrimSpace(c.GetHeader(idempotency.Header))
+	if key != "" {
+		if err := idempotency.ValidateKey(key); err != nil {
+			return nil, idempotency.ApiError(err)
+		}
+
+		// a replay is answered before validation: the accounts may have changed since the first request
+		if storedId, found, err := idempotency.Lookup(c, plan.Uid, idempotency.ScopeInstallmentPlan, key); err != nil {
+			log.Errorf(c, "[installments.AddHandler] failed to look up idempotency key, because %s", err.Error())
+			return nil, errs.ErrOperationFailed
+		} else if found {
+			return replayedPlan(c, plan.Uid, storedId)
+		}
+	}
+
 	if err := plan.Validate(); err != nil {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
@@ -88,12 +106,17 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, err
 	}
 
-	if err := (XormStore{}).AddPlan(c, plan); err != nil {
+	result, replayed, err := (XormStore{}).AddPlanIdempotent(c, plan, key)
+	if err != nil {
 		log.Errorf(c, "[installments.AddHandler] failed to add plan, because %s", err.Error())
-		return nil, errs.ErrOperationFailed
+		return nil, idempotency.ApiError(err)
 	}
 
-	return plan, nil
+	if !replayed {
+		audit.RecordId(c, result.Uid, audit.EntityInstallmentPlan, result.PlanId, audit.ActionCreate, audit.Snapshot(result))
+	}
+
+	return result, nil
 }
 
 // validateReferences checks that the account and the category belong to the current user
@@ -179,4 +202,14 @@ func RunJob(c core.Context) error {
 		log.Warnf(c, "[installments.RunJob] %s", e)
 	}
 	return err
+}
+
+// replayedPlan returns the plan stored for an idempotency key.
+func replayedPlan(c *core.WebContext, uid int64, storedId string) (any, *errs.Error) {
+	stored, err := (XormStore{}).GetPlanByStoredId(c, uid, storedId)
+	if err != nil {
+		return nil, errs.ErrOperationFailed
+	}
+
+	return stored, nil
 }
