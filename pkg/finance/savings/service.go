@@ -1,0 +1,455 @@
+package savings
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/models"
+)
+
+// Store persists boxes and checks. Every method is scoped to one user (uid). Get methods return
+// (nil, nil) when the row does not exist or belongs to another user.
+type Store interface {
+	ListBoxes(ctx context.Context, uid int64) ([]*Box, error)
+	GetBox(ctx context.Context, uid, accountId int64) (*Box, error)
+	// SaveBox inserts the box or replaces its settings.
+	SaveBox(ctx context.Context, box *Box) error
+	// DeleteBox removes the settings and the checks of the box. The account and its
+	// transactions stay.
+	DeleteBox(ctx context.Context, uid, accountId int64) error
+
+	// ListChecks returns the checks of a box, newest first, at most limit rows.
+	ListChecks(ctx context.Context, uid, accountId int64, limit int) ([]*Check, error)
+	// YieldTransactionIds returns the transactions created as confirmed yields of a box.
+	YieldTransactionIds(ctx context.Context, uid, accountId int64) (map[int64]bool, error)
+	AddCheck(ctx context.Context, check *Check) error
+}
+
+// Accounts reads base accounts.
+type Accounts interface {
+	GetAccount(ctx context.Context, uid, accountId int64) (*models.Account, error)
+}
+
+// Ledger reads base transactions.
+type Ledger interface {
+	// AccountTransactions returns every transaction of the account up to now.
+	AccountTransactions(ctx context.Context, uid, accountId int64) ([]*models.Transaction, error)
+}
+
+// NewTransaction is a base transaction the module creates when a check is confirmed.
+type NewTransaction struct {
+	Uid               int64
+	Kind              string // CheckYield (income), CheckDeposit or CheckWithdrawal (transfers)
+	BoxAccountId      int64
+	OtherAccountId    int64 // source of a deposit, destination of a withdrawal
+	CategoryId        int64
+	Amount            int64
+	UnixTime          int64
+	TimezoneUtcOffset int16
+	Comment           string
+}
+
+// Writer creates and deletes base transactions, so balances change exactly like manual entries.
+type Writer interface {
+	// DefaultCategoryId returns the category used for kind (an income category for yields, a
+	// transfer category otherwise), or 0 when the user has none.
+	DefaultCategoryId(ctx context.Context, uid int64, kind string) (int64, error)
+	// Create creates the transaction and returns the id of its row in the box account.
+	Create(ctx context.Context, t NewTransaction) (int64, error)
+	Delete(ctx context.Context, uid, transactionId int64) error
+}
+
+// Estimator estimates the yield a box earned since its last recorded movement. It returns 0
+// when there is no estimate (no yield setup, or no rates yet).
+type Estimator interface {
+	PendingYield(ctx context.Context, box *Box, account *models.Account, movements []Movement, now time.Time) (int64, error)
+}
+
+// Service holds the savings box rules.
+type Service struct {
+	Store     Store
+	Accounts  Accounts
+	Ledger    Ledger
+	Writer    Writer
+	Estimator Estimator // optional
+}
+
+// BoxInput is the editable part of a box.
+type BoxInput struct {
+	AccountId     int64
+	YieldKind     string
+	YieldRateBp   int
+	TaxKind       string
+	LiquidityDays int
+	GoalId        int64
+}
+
+// BoxView is a box with its account and computed values.
+type BoxView struct {
+	*Box
+	Name     string `json:"name"`
+	Currency string `json:"currency"`
+	Icon     int64  `json:"icon,string"`
+	Color    string `json:"color"`
+	// Balance is the account balance in the app.
+	Balance int64 `json:"balance"`
+	// Principal is the money deposited and still in the box (open lots).
+	Principal int64 `json:"principal"`
+	// PendingYield is the yield estimated since the last movement; Expected = Balance + PendingYield.
+	PendingYield int64  `json:"pendingYield"`
+	Expected     int64  `json:"expected"`
+	OpenLots     int    `json:"openLots"`
+	LastCheck    *Check `json:"lastCheck,omitempty"`
+}
+
+// BoxDetail is a box with its open deposits and recent checks.
+type BoxDetail struct {
+	BoxView
+	Lots   []Lot    `json:"lots"`
+	Checks []*Check `json:"checks"`
+}
+
+// ConfirmInput is a confirmed check.
+type ConfirmInput struct {
+	AccountId int64
+	// TypedValue is the value the bank shows; RecordedBalance is the balance the owner saw when
+	// checking. A different balance now means something changed and the check must be redone.
+	TypedValue      int64
+	RecordedBalance int64
+	Kind            string
+	CategoryId      int64
+	OtherAccountId  int64
+	UnixTime        int64
+}
+
+const recentChecks = 20
+
+// ListBoxes returns the user's boxes in account display order.
+func (s *Service) ListBoxes(ctx context.Context, uid int64, now time.Time) ([]BoxView, error) {
+	boxes, err := s.Store.ListBoxes(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	views := make([]BoxView, 0, len(boxes))
+	order := make(map[int64]int32, len(boxes))
+	for _, box := range boxes {
+		account, err := s.Accounts.GetAccount(ctx, uid, box.AccountId)
+		if err != nil || account == nil || account.Deleted {
+			continue // the account was deleted; the box disappears with it
+		}
+
+		view, _, err := s.view(ctx, uid, box, account, now)
+		if err != nil {
+			return nil, err
+		}
+		order[box.AccountId] = account.DisplayOrder
+		views = append(views, view)
+	}
+
+	sort.SliceStable(views, func(i, j int) bool {
+		return order[views[i].AccountId] < order[views[j].AccountId]
+	})
+
+	return views, nil
+}
+
+// GetBox returns one box with its open deposits and recent checks.
+func (s *Service) GetBox(ctx context.Context, uid, accountId int64, now time.Time) (*BoxDetail, error) {
+	box, account, err := s.load(ctx, uid, accountId)
+	if err != nil {
+		return nil, err
+	}
+
+	view, lots, err := s.view(ctx, uid, box, account, now)
+	if err != nil {
+		return nil, err
+	}
+
+	checks, err := s.Store.ListChecks(ctx, uid, accountId, recentChecks)
+	if err != nil {
+		return nil, err
+	}
+	if checks == nil {
+		checks = []*Check{}
+	}
+
+	return &BoxDetail{BoxView: view, Lots: OpenLots(lots), Checks: checks}, nil
+}
+
+// SaveBox turns an account into a box or changes its settings.
+func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.Time) (*BoxView, error) {
+	account, err := s.Accounts.GetAccount(ctx, uid, in.AccountId)
+	if err != nil || account == nil || account.Uid != uid || account.Deleted {
+		return nil, errs.ErrAccountNotFound
+	}
+	if account.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || !account.Category.IsAsset() {
+		return nil, ErrAccountNotAllowed
+	}
+
+	box := &Box{
+		AccountId:     in.AccountId,
+		Uid:           uid,
+		YieldKind:     in.YieldKind,
+		YieldRateBp:   in.YieldRateBp,
+		TaxKind:       in.TaxKind,
+		LiquidityDays: in.LiquidityDays,
+		GoalId:        in.GoalId,
+	}
+	if box.YieldKind == "" {
+		box.YieldKind = YieldNone
+	}
+	if box.TaxKind == "" {
+		box.TaxKind = TaxIrRegressive
+	}
+	if err := box.Validate(); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	if err := s.Store.SaveBox(ctx, box); err != nil {
+		return nil, err
+	}
+
+	view, _, err := s.view(ctx, uid, box, account, now)
+	if err != nil {
+		return nil, err
+	}
+
+	return &view, nil
+}
+
+// DeleteBox removes the box settings and checks. The account stays.
+func (s *Service) DeleteBox(ctx context.Context, uid, accountId int64) error {
+	box, err := s.Store.GetBox(ctx, uid, accountId)
+	if err != nil {
+		return err
+	}
+	if box == nil {
+		return ErrBoxNotFound
+	}
+
+	return s.Store.DeleteBox(ctx, uid, accountId)
+}
+
+// Check compares a typed value with the box and returns the suggestion. It writes nothing.
+func (s *Service) Check(ctx context.Context, uid, accountId, typed int64, now time.Time) (*Suggestion, error) {
+	if typed < 0 || typed > MaxAmount {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("value is out of range"))
+	}
+
+	box, account, err := s.load(ctx, uid, accountId)
+	if err != nil {
+		return nil, err
+	}
+
+	view, _, err := s.view(ctx, uid, box, account, now)
+	if err != nil {
+		return nil, err
+	}
+
+	suggestion := Suggest(view.Balance, view.Expected, typed)
+	return &suggestion, nil
+}
+
+// Confirm records a check and creates the base transaction for the confirmed kind.
+func (s *Service) Confirm(ctx context.Context, uid int64, in ConfirmInput, loc *time.Location, now time.Time) (*Check, error) {
+	if in.TypedValue < 0 || in.TypedValue > MaxAmount {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("value is out of range"))
+	}
+
+	box, account, err := s.load(ctx, uid, in.AccountId)
+	if err != nil {
+		return nil, err
+	}
+
+	view, _, err := s.view(ctx, uid, box, account, now)
+	if err != nil {
+		return nil, err
+	}
+	if view.Balance != in.RecordedBalance {
+		return nil, ErrBalanceChanged
+	}
+
+	suggestion := Suggest(view.Balance, view.Expected, in.TypedValue)
+	if !suggestion.Allows(in.Kind) {
+		return nil, ErrCheckKindNotAllowed
+	}
+
+	checkTime := in.UnixTime
+	if checkTime <= 0 || checkTime > now.Unix() {
+		checkTime = now.Unix()
+	}
+
+	check := &Check{
+		Uid:             uid,
+		AccountId:       in.AccountId,
+		CheckedUnixTime: checkTime,
+		TypedValue:      in.TypedValue,
+		RecordedBalance: view.Balance,
+		ExpectedValue:   view.Expected,
+		Kind:            in.Kind,
+		Amount:          suggestion.Amount,
+	}
+
+	if in.Kind != CheckNone {
+		transactionId, err := s.createTransaction(ctx, uid, account, in, suggestion.Amount, checkTime, loc)
+		if err != nil {
+			return nil, err
+		}
+		check.TransactionId = transactionId
+	}
+
+	if err := s.Store.AddCheck(ctx, check); err != nil {
+		if check.TransactionId != 0 {
+			_ = s.Writer.Delete(ctx, uid, check.TransactionId)
+		}
+		return nil, err
+	}
+
+	return check, nil
+}
+
+func (s *Service) createTransaction(ctx context.Context, uid int64, box *models.Account, in ConfirmInput, amount, unixTime int64, loc *time.Location) (int64, error) {
+	if in.Kind == CheckDeposit || in.Kind == CheckWithdrawal {
+		if err := s.checkOtherAccount(ctx, uid, box, in.OtherAccountId); err != nil {
+			return 0, err
+		}
+	}
+
+	categoryId := in.CategoryId
+	if categoryId == 0 {
+		id, err := s.Writer.DefaultCategoryId(ctx, uid, in.Kind)
+		if err != nil {
+			return 0, err
+		}
+		if id == 0 {
+			if in.Kind == CheckYield {
+				return 0, ErrYieldCategoryMissing
+			}
+			return 0, errs.ErrTransactionCategoryNotFound
+		}
+		categoryId = id
+	}
+
+	if loc == nil {
+		loc = time.UTC
+	}
+	_, offset := time.Unix(unixTime, 0).In(loc).Zone()
+
+	return s.Writer.Create(ctx, NewTransaction{
+		Uid:               uid,
+		Kind:              in.Kind,
+		BoxAccountId:      box.AccountId,
+		OtherAccountId:    in.OtherAccountId,
+		CategoryId:        categoryId,
+		Amount:            amount,
+		UnixTime:          unixTime,
+		TimezoneUtcOffset: int16(offset / 60),
+		Comment:           CheckComment(in.Kind, box.Name),
+	})
+}
+
+// checkOtherAccount returns an error unless the account can be the other side of a transfer with
+// the box: owned by uid, not deleted, not hidden, not a parent account, not the box itself and in
+// the box's currency.
+func (s *Service) checkOtherAccount(ctx context.Context, uid int64, box *models.Account, otherId int64) error {
+	if otherId <= 0 {
+		return ErrCounterpartRequired
+	}
+	if otherId == box.AccountId {
+		return errs.ErrTransactionSourceAndDestinationIdCannotBeEqual
+	}
+
+	other, err := s.Accounts.GetAccount(ctx, uid, otherId)
+	if err != nil || other == nil || other.Uid != uid || other.Deleted {
+		return errs.ErrAccountNotFound
+	}
+	if other.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS {
+		return errs.ErrCannotAddTransactionToParentAccount
+	}
+	if other.Hidden {
+		return errs.ErrCannotAddTransactionToHiddenAccount
+	}
+	if other.Currency != box.Currency {
+		return errs.ErrAccountCurrencyInvalid
+	}
+
+	return nil
+}
+
+// CheckComment is the comment of the transaction created by a check (UI text, pt-BR).
+func CheckComment(kind, boxName string) string {
+	switch kind {
+	case CheckYield:
+		return fmt.Sprintf("Rendimento da caixinha %s", boxName)
+	case CheckDeposit:
+		return fmt.Sprintf("Aporte na caixinha %s", boxName)
+	case CheckWithdrawal:
+		return fmt.Sprintf("Retirada da caixinha %s", boxName)
+	default:
+		return ""
+	}
+}
+
+func (s *Service) load(ctx context.Context, uid, accountId int64) (*Box, *models.Account, error) {
+	box, err := s.Store.GetBox(ctx, uid, accountId)
+	if err != nil {
+		return nil, nil, err
+	}
+	if box == nil {
+		return nil, nil, ErrBoxNotFound
+	}
+
+	account, err := s.Accounts.GetAccount(ctx, uid, accountId)
+	if err != nil || account == nil || account.Uid != uid || account.Deleted {
+		return nil, nil, ErrBoxNotFound
+	}
+
+	return box, account, nil
+}
+
+func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models.Account, now time.Time) (BoxView, []Lot, error) {
+	transactions, err := s.Ledger.AccountTransactions(ctx, uid, box.AccountId)
+	if err != nil {
+		return BoxView{}, nil, err
+	}
+
+	yieldIds, err := s.Store.YieldTransactionIds(ctx, uid, box.AccountId)
+	if err != nil {
+		return BoxView{}, nil, err
+	}
+
+	movements := Movements(transactions, box.AccountId, yieldIds)
+	lots, principal := BuildLots(movements)
+
+	var pending int64
+	if s.Estimator != nil {
+		if pending, err = s.Estimator.PendingYield(ctx, box, account, movements, now); err != nil {
+			return BoxView{}, nil, err
+		}
+	}
+
+	var last *Check
+	if checks, err := s.Store.ListChecks(ctx, uid, box.AccountId, 1); err != nil {
+		return BoxView{}, nil, err
+	} else if len(checks) > 0 {
+		last = checks[0]
+	}
+
+	return BoxView{
+		Box:          box,
+		Name:         account.Name,
+		Currency:     account.Currency,
+		Icon:         account.Icon,
+		Color:        account.Color,
+		Balance:      account.Balance,
+		Principal:    principal,
+		PendingYield: pending,
+		Expected:     account.Balance + pending,
+		OpenLots:     len(OpenLots(lots)),
+		LastCheck:    last,
+	}, lots, nil
+}

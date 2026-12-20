@@ -73,6 +73,7 @@ var expectedTables = []string{
 	"finance_goal",
 	"finance_goal_contribution",
 	"finance_savings_box",
+	"finance_savings_check",
 	"finance_schedule_override",
 	"finance_schedule_occurrence",
 }
