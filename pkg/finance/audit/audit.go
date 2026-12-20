@@ -28,6 +28,8 @@ const (
 const (
 	EntityTransaction       = "transaction"
 	EntityTransactionImport = "transaction_import"
+	EntityTransactionBatch  = "transaction_batch"
+	EntityScheduleOverride  = "schedule_override"
 	EntityAccount           = "account"
 	EntityGoal              = "goal"
 	EntityGoalContribution  = "goal_contribution"

@@ -695,6 +695,15 @@ func (a *AccountsApi) AccountModifyHandler(c *core.WebContext) (any, *errs.Error
 	log.Infof(c, "[accounts.AccountModifyHandler] user \"uid:%d\" has updated account \"id:%d\" successfully", uid, accountModifyReq.Id)
 
 	for i := 0; i < len(toUpdateAccounts); i++ {
+		account := toUpdateAccounts[i]
+		oldAccount := accountMap[account.AccountId]
+
+		account.Type = oldAccount.Type
+		account.ParentAccountId = oldAccount.ParentAccountId
+		account.Balance = oldAccount.Balance
+	}
+
+	for i := 0; i < len(toUpdateAccounts); i++ {
 		audit.RecordUpdate(c, uid, audit.EntityAccount, utils.Int64ToString(toUpdateAccounts[i].AccountId), oldAccountFields[toUpdateAccounts[i].AccountId], accountAuditFields(toUpdateAccounts[i]))
 	}
 
@@ -714,11 +723,6 @@ func (a *AccountsApi) AccountModifyHandler(c *core.WebContext) (any, *errs.Error
 
 	for i := 0; i < len(toUpdateAccounts); i++ {
 		account := toUpdateAccounts[i]
-		oldAccount := accountMap[account.AccountId]
-
-		account.Type = oldAccount.Type
-		account.ParentAccountId = oldAccount.ParentAccountId
-		account.Balance = oldAccount.Balance
 
 		accountResp := account.ToAccountInfoResponse()
 		accountRespMap[accountResp.Id] = accountResp
@@ -853,6 +857,7 @@ func (a *AccountsApi) AccountHideHandler(c *core.WebContext) (any, *errs.Error) 
 	}
 
 	log.Infof(c, "[accounts.AccountHideHandler] user \"uid:%d\" has hidden account \"id:%d\"", uid, accountHideReq.Id)
+	audit.RecordId(c, uid, audit.EntityAccount, accountHideReq.Id, audit.ActionUpdate, map[string]any{"hidden": accountHideReq.Hidden})
 	return true, nil
 }
 

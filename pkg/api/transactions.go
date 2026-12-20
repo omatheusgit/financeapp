@@ -1878,6 +1878,7 @@ func (a *TransactionsApi) TransactionBatchUpdateCategoriesHandler(c *core.WebCon
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchUpdateCategoriesHandler] user \"uid:%d\" has batch updated category of %d transactions successfully", uid, len(transactionBatchUpdateReq.TransactionIds))
+	recordTransactionBatchAudit(c, uid, "updateCategory", allTransactionIds, map[string]any{"categoryId": utils.Int64ToString(category.CategoryId)})
 	return true, nil
 }
 
@@ -2011,6 +2012,7 @@ func (a *TransactionsApi) TransactionBatchUpdateAccountsHandler(c *core.WebConte
 	}
 
 	updatedCount := 0
+	updatedIds := make([]int64, 0, len(transactions))
 
 	for i := 0; i < len(transactions); i++ {
 		transaction := transactions[i]
@@ -2032,6 +2034,7 @@ func (a *TransactionsApi) TransactionBatchUpdateAccountsHandler(c *core.WebConte
 		}
 
 		updatedCount++
+		updatedIds = append(updatedIds, transaction.TransactionId)
 	}
 
 	if updatedCount < 1 {
@@ -2039,6 +2042,7 @@ func (a *TransactionsApi) TransactionBatchUpdateAccountsHandler(c *core.WebConte
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchUpdateAccountsHandler] user \"uid:%d\" has batch updated account of %d transactions successfully", uid, updatedCount)
+	recordTransactionBatchAudit(c, uid, "updateAccount", updatedIds, map[string]any{"accountId": utils.Int64ToString(account.AccountId), "isDestinationAccount": transactionBatchUpdateReq.IsDestinationAccount})
 	return true, nil
 }
 
@@ -2164,6 +2168,7 @@ func (a *TransactionsApi) TransactionBatchAddTagsHandler(c *core.WebContext) (an
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchAddTagsHandler] user \"uid:%d\" has batch updated tag of %d transactions successfully", uid, len(allNewTransactionTagIndexes))
+	recordTransactionBatchAudit(c, uid, "addTags", transactionIds, map[string]any{"tagIds": tagIdStrings(tagIds)})
 	return true, nil
 }
 
@@ -2265,6 +2270,7 @@ func (a *TransactionsApi) TransactionBatchRemoveTagsHandler(c *core.WebContext) 
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchRemoveTagsHandler] user \"uid:%d\" has batch updated tag of %d transactions successfully", uid, len(allTransactionIds))
+	recordTransactionBatchAudit(c, uid, "removeTags", allTransactionIds, map[string]any{"tagIds": tagIdStrings(tagIds)})
 	return true, nil
 }
 
@@ -2345,6 +2351,7 @@ func (a *TransactionsApi) TransactionBatchClearTagsHandler(c *core.WebContext) (
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchClearTagsHandler] user \"uid:%d\" has batch updated tag of %d transactions successfully", uid, len(allTransactionIds))
+	recordTransactionBatchAudit(c, uid, "clearTags", allTransactionIds, nil)
 	return true, nil
 }
 
@@ -2450,6 +2457,7 @@ func (a *TransactionsApi) TransactionMoveAllBetweenAccountsHandler(c *core.WebCo
 	}
 
 	log.Infof(c, "[transactions.TransactionMoveAllBetweenAccountsHandler] user \"uid:%d\" has moved all transactions from account \"id:%d\" to account \"id:%d\" successfully", uid, transactionMoveReq.FromAccountId, transactionMoveReq.ToAccountId)
+	recordTransactionBatchAudit(c, uid, "moveAll", transactionIdsOf(transactions), map[string]any{"fromAccountId": utils.Int64ToString(fromAccount.AccountId), "toAccountId": utils.Int64ToString(toAccount.AccountId)})
 	return true, nil
 }
 
@@ -3532,4 +3540,45 @@ func transactionAuditFields(t *models.Transaction, tagIds []int64) map[string]an
 	}
 
 	return fields
+}
+
+// recordTransactionBatchAudit appends one summary event for a bulk change (count plus first and last
+// id), so a bulk edit of thousands of rows stays one small row in the trail. extra holds the new values.
+func recordTransactionBatchAudit(c *core.WebContext, uid int64, operation string, ids []int64, extra map[string]any) {
+	if len(ids) == 0 {
+		return
+	}
+
+	changes := map[string]any{
+		"operation": operation,
+		"count":     len(ids),
+		"firstId":   utils.Int64ToString(ids[0]),
+		"lastId":    utils.Int64ToString(ids[len(ids)-1]),
+	}
+
+	for k, v := range extra {
+		changes[k] = v
+	}
+
+	audit.RecordId(c, uid, audit.EntityTransactionBatch, ids[0], audit.ActionUpdate, changes)
+}
+
+func transactionIdsOf(transactions []*models.Transaction) []int64 {
+	ids := make([]int64, 0, len(transactions))
+
+	for i := 0; i < len(transactions); i++ {
+		ids = append(ids, transactions[i].TransactionId)
+	}
+
+	return ids
+}
+
+func tagIdStrings(tagIds []int64) []string {
+	ids := make([]string, 0, len(tagIds))
+
+	for i := 0; i < len(tagIds); i++ {
+		ids = append(ids, utils.Int64ToString(tagIds[i]))
+	}
+
+	return ids
 }
