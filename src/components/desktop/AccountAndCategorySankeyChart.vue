@@ -309,7 +309,7 @@ const chartOptions = computed<object>(() => {
                 roam: true,
                 layoutIterations: 0,
                 label: {
-                    color: isDarkMode.value ? '#eeebf7' : '#333',
+                    color: isDarkMode.value ? '#f2f2f3' : '#333',
                     textBorderWidth: 0,
                     formatter: (params: CallbackDataParams) => {
                         const dataItem = params.data as SankeyChartNodeItem;

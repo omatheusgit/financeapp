@@ -31,16 +31,16 @@
 }
 
 :root.dark {
-    --f7-page-bg-color: #0d0f1a;
-    --f7-list-bg-color: #161827;
-    --f7-block-strong-bg-color: #161827;
+    --f7-page-bg-color: #0b0b0d;
+    --f7-list-bg-color: #161618;
+    --f7-block-strong-bg-color: #161618;
     --f7-list-item-border-color: transparent;
     --f7-list-border-color: transparent;
-    --f7-list-bg-color-activated: #1d2033;
-    --f7-bars-bg-color: #0d0f1a;
-    --f7-toolbar-bg-color: #0d0f1a;
-    --f7-navbar-bg-color: #0d0f1a;
-    --f7-card-bg-color: #161827;
+    --f7-list-bg-color-activated: #202024;
+    --f7-bars-bg-color: #0b0b0d;
+    --f7-toolbar-bg-color: #0b0b0d;
+    --f7-navbar-bg-color: #0b0b0d;
+    --f7-card-bg-color: #161618;
     --f7-theme-color: #9b85ff;
     --f7-theme-color-rgb: 155, 133, 255;
     --ebk-card-shadow: none;
@@ -76,12 +76,12 @@
 /** Dark theme: near-black navy canvas, surfaces separated by tint instead of borders (docs/design/paleta.md) **/
 html.ios.dark,
 html.ios .dark {
-    --f7-page-bg-color: #0d0f1a;
-    --f7-list-strong-bg-color: #161827;
-    --f7-block-strong-bg-color: #161827;
-    --f7-card-bg-color: #161827;
+    --f7-page-bg-color: #0b0b0d;
+    --f7-list-strong-bg-color: #161618;
+    --f7-block-strong-bg-color: #161618;
+    --f7-card-bg-color: #161618;
     --f7-list-item-border-color: rgba(255, 255, 255, 0.06);
     --f7-list-outline-inset-border-color: transparent;
-    --f7-list-group-title-bg-color: #1d2033;
-    --f7-bars-bg-color: #0d0f1a;
+    --f7-list-group-title-bg-color: #202024;
+    --f7-bars-bg-color: #0b0b0d;
 }
