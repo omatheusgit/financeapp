@@ -45,6 +45,8 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
     const submitting = ref<boolean>(false);
     const offerCategories = ref<boolean>(true);
     const createdAccountId = ref<string>('');
+    // Error banner of the current step; the views set it, skip() and submit() of the next step clear it.
+    const errorText = ref<string>('');
 
     const accountName = ref<string>('');
     const accountCategory = ref<number>(AccountCategory.CheckingAccount.type);
@@ -134,6 +136,8 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
     }
 
     function skip(): void {
+        errorText.value = '';
+
         if (isLastStep.value) {
             finish();
             return;
@@ -238,7 +242,7 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
     });
 
     return {
-        visible, stepIndex, steps, currentStep, isLastStep, submitting, canSubmit,
+        visible, errorText, stepIndex, steps, currentStep, isLastStep, submitting, canSubmit,
         accountName, accountCategory, accountBalanceText, defaultCurrency,
         starterNames, selectedCategoryNames,
         expenseCategories, limitCategoryId, limitText, goalName, goalTargetText,
