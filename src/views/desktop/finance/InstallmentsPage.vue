@@ -59,7 +59,7 @@
                                             </div>
                                             <div class="d-flex justify-space-between mt-2" v-if="plan.progress?.nextNumber">
                                                 <span class="text-medium-emphasis">{{ tt('Next installment') }}</span>
-                                                <span>{{ plan.progress.nextNumber }}/{{ plan.count }} · {{ formatCents(plan.progress.nextAmount ?? 0, plan.accountId) }} · {{ formatDueDate(plan.progress.nextDueUnixTime) }}</span>
+                                                <span>{{ plan.progress.nextNumber }}/{{ plan.count }} · {{ formatCents(plan.progress.nextAmount ?? 0, plan.accountId) }} · {{ formatDueDate(plan.progress.nextDueUnixTime, plan.timezoneUtcOffset) }}</span>
                                             </div>
                                             <div class="mt-2 text-success" v-else>{{ tt('Fully paid') }}</div>
                                         </v-card-text>
@@ -138,7 +138,7 @@ import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/mo
 
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
+import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh } from '@mdi/js';
@@ -159,7 +159,7 @@ interface InstallmentForm {
     dueDay: number;
 }
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals, formatDateTimeToShortDate } = useI18n();
 
 const accountsStore = useAccountsStore();
 const categoriesStore = useTransactionCategoriesStore();
@@ -288,12 +288,13 @@ function formatPercent(percent: number): string {
     return formatPercentToLocalizedNumerals(percent, 1, '<0.1');
 }
 
-function formatDueDate(unixTime?: number): string {
+// The due date is shown in the plan's time zone and the app's date format, not the browser's.
+function formatDueDate(unixTime: number | undefined, timezoneUtcOffset: number): string {
     if (!unixTime) {
         return '';
     }
 
-    return new Date(unixTime * 1000).toLocaleDateString();
+    return formatDateTimeToShortDate(parseDateTimeFromUnixTimeWithTimezoneOffset(unixTime, timezoneUtcOffset));
 }
 
 function handleError(error: unknown, fallback: string): void {

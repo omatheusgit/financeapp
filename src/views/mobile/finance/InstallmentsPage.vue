@@ -1,0 +1,296 @@
+<template>
+    <f7-page ptr @ptr:refresh="reload">
+        <f7-navbar>
+            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-title :title="tt('Installments')"></f7-nav-title>
+            <f7-nav-right>
+                <f7-link icon-f7="plus" :aria-label="tt('New installment purchase')" @click="openForm"></f7-link>
+            </f7-nav-right>
+        </f7-navbar>
+
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !plans.length }">
+            <f7-list-item :title="tt('No installment purchases yet')" v-if="!loading && !plans.length"></f7-list-item>
+            <f7-list-item class="finance-progress-item" :key="plan.id" v-for="plan in plans" :title="plan.description">
+                <template #media>
+                    <ItemIcon :icon-type="getCategoryIconType(getCategory(plan.categoryId)?.iconType)"
+                              :icon-id="getCategory(plan.categoryId)?.icon ?? ''" :color="getCategory(plan.categoryId)?.color"
+                              v-if="getCategory(plan.categoryId)?.icon" />
+                    <f7-icon f7="calendar_badge_plus" v-else></f7-icon>
+                </template>
+                <template #after>
+                    <span>{{ plan.progress?.paid ?? 0 }}/{{ plan.count }}</span>
+                </template>
+                <template #footer>
+                    <div>{{ getAccountName(plan.accountId) }} · {{ tt('Total') }} {{ formatCents(plan.totalAmount, currencyOf(plan.accountId)) }}</div>
+                    <f7-progressbar class="margin-top-half" :progress="plan.progress?.percent ?? 0" />
+                    <div class="margin-top-half" v-if="plan.progress?.nextNumber">
+                        {{ tt('Next installment') }}: {{ plan.progress.nextNumber }}/{{ plan.count }} · {{ formatCents(plan.progress.nextAmount ?? 0, currencyOf(plan.accountId)) }} · {{ formatDate(plan.progress.nextDueUnixTime) }}
+                    </div>
+                    <div class="margin-top-half finance-text-ok" v-else>{{ tt('Fully paid') }}</div>
+                    <div>{{ tt('Remaining') }}: {{ formatCents(plan.progress?.remaining ?? 0, currencyOf(plan.accountId)) }}</div>
+                </template>
+            </f7-list-item>
+        </f7-list>
+
+        <f7-block class="margin-vertical-half">
+            <f7-button large round tonal :class="{ disabled: loading || submitting }" @click="generateNow">{{ tt('Post due installments now') }}</f7-button>
+        </f7-block>
+        <f7-block class="margin-vertical-half text-color-gray">{{ tt('installmentsPageHint') }}</f7-block>
+
+        <f7-popup push swipe-to-close :opened="showForm" @popup:closed="showForm = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="tt('New installment purchase')"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link :class="{ disabled: !canSubmit || submitting }" :text="tt('Save')" @click="submit"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="text" :label="tt('What did you buy?')" :placeholder="tt('e.g. Fridge')"
+                                   :maxlength="maxDescriptionLength"
+                                   :value="form.description" @input="form.description = $event.target.value" />
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Total amount')"
+                                   :value="form.totalText" @input="form.totalText = $event.target.value" />
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Installments')" min="1" max="360"
+                                   :value="form.count" @input="form.count = Number($event.target.value)" />
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Already paid')" min="0"
+                                   :value="form.alreadyPaid" @input="form.alreadyPaid = Number($event.target.value)" />
+                    <f7-list-input type="select" :label="tt('Card or account')"
+                                   :value="form.accountId" @change="form.accountId = $event.target.value">
+                        <option value="">-</option>
+                        <option :key="account.id" :value="account.id" v-for="account in accountsStore.allVisiblePlainAccounts">{{ account.name }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="select" :label="tt('Category')"
+                                   :value="form.categoryId" @change="form.categoryId = $event.target.value">
+                        <option value="">-</option>
+                        <option :key="option.id" :value="option.id" v-for="option in availableCategories">{{ option.title }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="month" :label="tt('Next due date')"
+                                   :value="form.nextDueMonth" @input="form.nextDueMonth = $event.target.value" />
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Due day')" min="1" max="31"
+                                   :value="form.dueDay" @input="form.dueDay = Number($event.target.value)" />
+                </f7-list>
+                <f7-block class="text-color-gray" v-if="previewText">{{ previewText }}</f7-block>
+            </f7-page>
+        </f7-popup>
+    </f7-page>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+
+import { useMobileFinancePage } from './financePageHelpers.ts';
+
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useTransactionsStore } from '@/stores/transaction.ts';
+import { useOverviewStore } from '@/stores/overview.ts';
+import { useStatisticsStore } from '@/stores/statistics.ts';
+
+import type { TransactionCategory } from '@/models/transaction_category.ts';
+import { CategoryType } from '@/core/category.ts';
+import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
+import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
+
+import services from '@/lib/services.ts';
+import { getCategoryIconType } from '@/lib/icon.ts';
+import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
+import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
+import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+
+interface InstallmentForm {
+    description: string;
+    totalText: string;
+    count: number;
+    alreadyPaid: number;
+    accountId: string;
+    categoryId: string;
+    nextDueMonth: string; // yyyy-MM
+    dueDay: number;
+}
+
+const { tt, showToast, currencyOf, formatCents, formatDate, getAccountName, handleError } = useMobileFinancePage();
+
+const accountsStore = useAccountsStore();
+const categoriesStore = useTransactionCategoriesStore();
+const transactionsStore = useTransactionsStore();
+const overviewStore = useOverviewStore();
+const statisticsStore = useStatisticsStore();
+
+const loading = ref<boolean>(true);
+const submitting = ref<boolean>(false);
+const plans = ref<InstallmentPlanResponse[]>([]);
+const showForm = ref<boolean>(false);
+const form = ref<InstallmentForm>(emptyForm());
+const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
+
+// Installments land on subcategories, like the computer screen.
+const availableCategories = computed<{ id: string, title: string }[]>(() => {
+    const result: { id: string, title: string }[] = [];
+
+    for (const primary of categoriesStore.allTransactionCategories[CategoryType.Expense] ?? []) {
+        if (primary.hidden) {
+            continue;
+        }
+
+        for (const sub of primary.subCategories ?? []) {
+            if (!sub.hidden) {
+                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
+            }
+        }
+    }
+
+    return result;
+});
+
+const totalCents = computed<number | null>(() => parseAmountTextToCents(form.value.totalText));
+const nextDue = computed<{ year: number, month: number } | null>(() => {
+    const match = /^(\d{4})-(\d{2})$/.exec(form.value.nextDueMonth);
+    const y = match ? Number(match[1]) : 0;
+    const m = match ? Number(match[2]) : 0;
+    return y >= 2000 && m >= 1 && m <= 12 ? { year: y, month: m } : null;
+});
+
+const canSubmit = computed<boolean>(() => {
+    const f = form.value;
+    return !!f.description.trim() && f.description.length <= maxDescriptionLength
+        && isIntegerBetween(totalCents.value, 1, TRANSACTION_MAX_AMOUNT)
+        && isIntegerBetween(f.count, 1, 360)
+        && isIntegerBetween(f.alreadyPaid, 0, f.count)
+        && !!f.accountId && !!f.categoryId && !!nextDue.value
+        && isIntegerBetween(f.dueDay, 1, 31);
+});
+
+const previewText = computed<string>(() => {
+    const total = totalCents.value;
+    const currency = currencyOf(form.value.accountId);
+
+    if (!isIntegerBetween(total, 1, TRANSACTION_MAX_AMOUNT) || !isIntegerBetween(form.value.count, 1, 360)) {
+        return '';
+    }
+
+    const parts = getInstallmentSplit(total as number, form.value.count);
+    const first = parts[0];
+    const last = parts[parts.length - 1];
+
+    if (first === undefined || last === undefined) {
+        return '';
+    } else if (first === last) {
+        return tt('format.misc.installmentPreviewEqual', { count: form.value.count, amount: formatCents(first, currency) });
+    }
+
+    return tt('format.misc.installmentPreviewWithRest', {
+        count: form.value.count,
+        first: parts.filter(part => part === first).length,
+        firstAmount: formatCents(first, currency),
+        amount: formatCents(last, currency)
+    });
+});
+
+function isIntegerBetween(value: unknown, min: number, max: number): boolean {
+    return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function emptyForm(): InstallmentForm {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+    return {
+        description: '',
+        totalText: '',
+        count: 12,
+        alreadyPaid: 0,
+        accountId: '',
+        categoryId: '',
+        nextDueMonth: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`,
+        dueDay: 10
+    };
+}
+
+function openForm(): void {
+    form.value = emptyForm();
+    showForm.value = true;
+}
+
+function submit(): void {
+    const f = form.value;
+    const due = nextDue.value;
+    const total = totalCents.value;
+
+    if (!canSubmit.value || !due || total === null) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.addInstallmentPlan({
+        description: f.description.trim(),
+        totalAmount: total,
+        count: f.count,
+        alreadyPaid: f.alreadyPaid,
+        accountId: f.accountId,
+        categoryId: f.categoryId,
+        goalName: '',
+        nextDueYear: due.year,
+        nextDueMonth: due.month,
+        dueDay: f.dueDay,
+        timezoneUtcOffset: getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
+    }).then(() => {
+        showForm.value = false;
+        showToast('Installment purchase saved');
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save installment purchase');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function getCategory(categoryId: string): TransactionCategory | undefined {
+    return categoriesStore.allTransactionCategoriesMap[categoryId];
+}
+
+function reload(done?: () => void): Promise<void> {
+    loading.value = true;
+
+    return Promise.all([
+        accountsStore.loadAllAccounts({ force: false }),
+        categoriesStore.loadAllCategories({ force: false }),
+        services.getAllInstallmentPlans()
+    ]).then(([, , response]) => {
+        plans.value = response.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve installment purchases');
+    }).finally(() => {
+        loading.value = false;
+        done?.();
+    });
+}
+
+function generateNow(): void {
+    submitting.value = true;
+
+    services.generateDueInstallments().then(response => {
+        const created = response.data?.result?.created ?? 0;
+        const failed = response.data?.result?.failed ?? 0;
+
+        showToast(failed > 0 ? tt('format.misc.installmentsFailed', { count: failed }) : tt('format.misc.installmentsPosted', { count: created }), 3000);
+
+        if (created > 0) {
+            accountsStore.updateAccountListInvalidState(true);
+            transactionsStore.updateTransactionListInvalidState(true);
+            overviewStore.updateTransactionOverviewInvalidState(true);
+            statisticsStore.updateTransactionStatisticsInvalidState(true);
+        }
+
+        return reload();
+    }).catch(error => {
+        handleError(error, 'Unable to post due installments');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+reload();
+</script>

@@ -50,6 +50,9 @@ func (f fakeSpending) ExpenseByCategory(context.Context, int64, int, int, *time.
 type fakeStore struct {
 	rows   []*Limit
 	nextId int64
+	// beforeInsert, when set, runs once before the next Insert; a non-nil error is returned
+	// instead of inserting, like a unique key violation after a concurrent insert.
+	beforeInsert func() error
 }
 
 func (s *fakeStore) ListActive(_ context.Context, uid int64) ([]*Limit, error) {
@@ -72,6 +75,12 @@ func (s *fakeStore) Get(_ context.Context, uid, id int64) (*Limit, error) {
 }
 
 func (s *fakeStore) Insert(_ context.Context, l *Limit) error {
+	if hook := s.beforeInsert; hook != nil {
+		s.beforeInsert = nil
+		if err := hook(); err != nil {
+			return err
+		}
+	}
 	s.nextId++
 	l.LimitId = 1000 + s.nextId
 	s.rows = append(s.rows, l)
@@ -299,6 +308,35 @@ func TestSaveKeepsHistory(t *testing.T) {
 		if got := ApplicableLimits(rows, 2026, tc.month)[10].Amount; got != tc.want {
 			t.Fatalf("2026-%02d limit = %d, want %d", tc.month, got, tc.want)
 		}
+	}
+}
+
+// TestSaveAfterConcurrentInsert covers issue #61: another request inserted the same month
+// between ListActive and Insert, and the unique key rejected this insert.
+func TestSaveAfterConcurrentInsert(t *testing.T) {
+	svc, store := newService()
+	ctx := context.Background()
+	concurrent := &Limit{LimitId: 9, Uid: 7, CategoryId: 10, Amount: 50000, ValidFromYear: 2026, ValidFromMonth: 3}
+	store.beforeInsert = func() error {
+		store.rows = append(store.rows, concurrent)
+		return errors.New("UNIQUE constraint failed: finance_category_limit")
+	}
+
+	got, err := svc.Save(ctx, 7, &SaveRequest{CategoryId: 10, Amount: 60000, ValidFromYear: 2026, ValidFromMonth: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.LimitId != 9 || got.Amount != 60000 {
+		t.Fatalf("saved %+v, want row 9 with 60000", got)
+	}
+	if rows, _ := store.ListActive(ctx, 7); len(rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(rows))
+	}
+
+	// An insert error with no row for that month is returned as is.
+	store.beforeInsert = func() error { return errors.New("disk full") }
+	if _, err := svc.Save(ctx, 7, &SaveRequest{CategoryId: 10, Amount: 60000, ValidFromYear: 2026, ValidFromMonth: 4}); err == nil {
+		t.Fatal("want the insert error, got nil")
 	}
 }
 

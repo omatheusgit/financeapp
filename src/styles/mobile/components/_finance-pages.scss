@@ -1,0 +1,51 @@
+// Mobile finance pages (src/views/mobile/finance).
+
+.finance-month-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.finance-month-label {
+    font-weight: 600;
+}
+
+.finance-progress-item {
+    .item-footer {
+        margin-top: 4px;
+        line-height: 1.4;
+    }
+
+    .progressbar {
+        height: 6px;
+        border-radius: 3px;
+    }
+}
+
+// Status text that keeps AA contrast (docs/design/paleta.md); Framework7's own
+// text-color-green/orange/red are too light on white cards.
+.finance-text-ok {
+    color: #047857;
+}
+
+.finance-text-warning {
+    color: #a16207;
+}
+
+.finance-text-over {
+    color: #c62a2f;
+}
+
+.dark {
+    .finance-text-ok {
+        color: #2fc18f;
+    }
+
+    .finance-text-warning {
+        color: #fbbf24;
+    }
+
+    .finance-text-over {
+        color: #ff6369;
+    }
+}

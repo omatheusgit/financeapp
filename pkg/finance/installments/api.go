@@ -103,22 +103,54 @@ func validateReferences(c *core.WebContext, plan *Plan) *errs.Error {
 	if err != nil || account == nil {
 		return errs.ErrAccountNotFound
 	}
-	if account.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS {
-		return errs.ErrCannotAddTransactionToParentAccount
-	}
-	if account.Hidden {
-		return errs.ErrCannotAddTransactionToHiddenAccount
+
+	var parentAccount *models.Account
+	if account.ParentAccountId > 0 {
+		parentAccount, err = services.Accounts.GetAccountByAccountId(c, plan.Uid, account.ParentAccountId)
+		if err != nil || parentAccount == nil {
+			return errs.ErrAccountNotFound
+		}
 	}
 
 	category, err := services.TransactionCategories.GetCategoryByCategoryId(c, plan.Uid, plan.CategoryId)
 	if err != nil || category == nil {
 		return errs.ErrTransactionCategoryNotFound
 	}
+
+	var parent *models.TransactionCategory
+	if category.ParentCategoryId != models.LevelOneTransactionCategoryParentId {
+		parent, err = services.TransactionCategories.GetCategoryByCategoryId(c, plan.Uid, category.ParentCategoryId)
+		if err != nil || parent == nil {
+			return errs.ErrTransactionCategoryNotFound
+		}
+	}
+
+	return checkReferences(account, parentAccount, category, parent)
+}
+
+// checkReferences applies the same rules as TransactionService.CreateTransaction, so a plan
+// accepted here does not fail later in every generation run. parentAccount is nil for a top-level
+// account and parent is nil for a primary category.
+func checkReferences(account, parentAccount *models.Account, category, parent *models.TransactionCategory) *errs.Error {
+	if account.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS {
+		return errs.ErrCannotAddTransactionToParentAccount
+	}
+	if account.Hidden {
+		return errs.ErrCannotAddTransactionToHiddenAccount
+	}
+	// Hiding a parent account leaves its sub-accounts visible, but the base refuses transactions on them.
+	if parentAccount != nil && parentAccount.Hidden {
+		return errs.ErrCannotUseHiddenAccount
+	}
+
 	if category.Type != models.CATEGORY_TYPE_EXPENSE {
 		return errs.ErrTransactionCategoryTypeInvalid
 	}
-	if category.ParentCategoryId == models.LevelOneTransactionCategoryParentId {
+	if category.ParentCategoryId == models.LevelOneTransactionCategoryParentId || parent == nil {
 		return errs.ErrCannotUsePrimaryCategoryForTransaction
+	}
+	if category.Hidden || parent.Hidden {
+		return errs.ErrCannotUseHiddenTransactionCategory
 	}
 
 	return nil

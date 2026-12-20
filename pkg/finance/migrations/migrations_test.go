@@ -188,6 +188,11 @@ func TestUniqueKeysKeepJobsIdempotent(t *testing.T) {
 			args:   [2][]any{{1, 7, 500, 2027, 3, 5, "created"}, {2, 7, 500, 2027, 3, 5, "created"}},
 		},
 		{
+			name:   "one active limit per category and starting month",
+			insert: "INSERT INTO finance_category_limit (limit_id, uid, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, $2, $3, $4, $5, $6)",
+			args:   [2][]any{{1, 7, 600, 50000, 2027, 1}, {2, 7, 600, 60000, 2027, 1}},
+		},
+		{
 			name:   "a transaction counts toward one goal",
 			insert: "INSERT INTO finance_goal_contribution (contribution_id, uid, goal_id, transaction_id, amount) VALUES ($1, $2, $3, $4, $5)",
 			args:   [2][]any{{1, 7, 400, 900, 5000}, {2, 7, 401, 900, 5000}},
@@ -209,6 +214,28 @@ func TestUniqueKeysKeepJobsIdempotent(t *testing.T) {
 					t.Fatal("second insert succeeded, want unique violation")
 				}
 			})
+		}
+	})
+}
+
+// TestSoftDeletedLimitsKeepHistory checks that the unique key on active limits ignores
+// soft-deleted rows: a limit can be deleted and set again for the same month.
+func TestSoftDeletedLimitsKeepHistory(t *testing.T) {
+	insert := "INSERT INTO finance_category_limit (limit_id, uid, deleted, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, 7, $2, 600, $3, 2027, 1)"
+
+	forEachDatabase(t, func(t *testing.T, db *sql.DB, databaseType string) {
+		if _, err := Up(context.Background(), db, databaseType); err != nil {
+			t.Fatal(err)
+		}
+
+		for _, args := range [][]any{{1, true, 40000}, {2, true, 45000}, {3, false, 50000}} {
+			if _, err := db.Exec(insert, args...); err != nil {
+				t.Fatalf("insert %v: %v", args, err)
+			}
+		}
+
+		if _, err := db.Exec(insert, 4, false, 60000); err == nil {
+			t.Fatal("second active limit for the same month was accepted")
 		}
 	})
 }
@@ -263,6 +290,9 @@ var (
 	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|cards|installments|bills|limits|goals|savings|schedules)_[a-z0-9_]+\.sql$`)
 	destructiveUp   = regexp.MustCompile(`(?i)\b(DROP|RENAME|TRUNCATE|DELETE\s+FROM)\b|ALTER\s+TABLE\s+\S+\s+ALTER\b`)
 	allowMarker     = regexp.MustCompile(`-- finance:allow-destructive ADR-\d{4}`)
+	addColumn       = regexp.MustCompile(`(?is)^\s*ALTER\s+TABLE\s+\S+\s+ADD\b`)
+	notNull         = regexp.MustCompile(`(?i)\bNOT\s+NULL\b`)
+	hasDefault      = regexp.MustCompile(`(?i)\bDEFAULT\b`)
 )
 
 // TestMigrationFilesAreAdditive enforces the rule of ADR-0003: an Up section only adds.
@@ -299,6 +329,11 @@ func TestCheckMigrationFileCatchesBadFiles(t *testing.T) {
 		ok      bool
 	}{
 		{"add column", "20270101000000_goals_add_note.sql", "-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255) NOT NULL DEFAULT '';\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", true},
+		{"add NOT NULL column without default", "20270101000000_goals_add_note.sql", "-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255) NOT NULL;\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", false},
+		{"add NOT NULL column without COLUMN keyword", "20270101000000_goals_add_note.sql", "-- +goose Up\nalter table finance_goal add note varchar(255)\n    not null;\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", false},
+		{"add nullable column", "20270101000000_goals_add_note.sql", "-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255);\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", true},
+		{"add NOT NULL column with ADR", "20270101000000_goals_add_note.sql", "-- finance:allow-destructive ADR-0009\n-- +goose Up\nALTER TABLE finance_goal ADD COLUMN note VARCHAR(255) NOT NULL;\n-- +goose Down\nALTER TABLE finance_goal DROP COLUMN note;\n", true},
+		{"NOT NULL in a new table is fine", "20270101000000_goals_new.sql", "-- +goose Up\nCREATE TABLE finance_x (id BIGINT NOT NULL PRIMARY KEY);\n-- +goose Down\nDROP TABLE finance_x;\n", true},
 		{"drop column in up", "20270101000000_goals_drop_note.sql", "-- +goose Up\nALTER TABLE finance_goal DROP COLUMN note;\n-- +goose Down\nSELECT 1;\n", false},
 		{"drop with ADR", "20270101000000_goals_drop_note.sql", "-- finance:allow-destructive ADR-0009\n-- +goose Up\nALTER TABLE finance_goal DROP COLUMN note;\n-- +goose Down\nSELECT 1;\n", true},
 		{"rename table", "20270101000000_goals_rename.sql", "-- +goose Up\nALTER TABLE finance_goal RENAME TO finance_target;\n-- +goose Down\nSELECT 1;\n", false},
@@ -340,6 +375,14 @@ func checkMigrationFile(name, text string) error {
 
 	if destructiveUp.MatchString(stripComments(text[upIndex:downIndex])) && !allowMarker.MatchString(text) {
 		return fmt.Errorf("%s: Up section removes or renames something; that needs its own ADR (see ADR-0003)", name)
+	}
+
+	if !allowMarker.MatchString(text) {
+		for _, statement := range strings.Split(stripComments(text[upIndex:downIndex]), ";") {
+			if addColumn.MatchString(statement) && notNull.MatchString(statement) && !hasDefault.MatchString(statement) {
+				return fmt.Errorf("%s: a NOT NULL column added in Up needs a DEFAULT, or existing rows break the deploy (see ADR-0003)", name)
+			}
+		}
 	}
 
 	return nil

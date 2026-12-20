@@ -1,0 +1,40 @@
+<template>
+    <f7-page>
+        <f7-navbar>
+            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-title :title="tt('Planning')"></f7-nav-title>
+        </f7-navbar>
+
+        <f7-block-title>{{ tt('Planning') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="/finance/installments" :title="tt('Installments')">
+                <template #media><f7-icon f7="calendar_badge_plus"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item link="/finance/bills" :title="tt('Bills and statements')">
+                <template #media><f7-icon f7="doc_text"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item link="/finance/limits" :title="tt('Limits')">
+                <template #media><f7-icon f7="gauge"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item link="/finance/goals" :title="tt('Goals')">
+                <template #media><f7-icon f7="flag"></f7-icon></template>
+            </f7-list-item>
+        </f7-list>
+
+        <f7-block-title>{{ tt('Analysis') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="/finance/reports" :title="tt('Reports')">
+                <template #media><f7-icon f7="chart_bar_alt_fill"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item link="/statistic/transaction" :title="tt('Statistics')">
+                <template #media><f7-icon f7="chart_pie"></f7-icon></template>
+            </f7-list-item>
+        </f7-list>
+    </f7-page>
+</template>
+
+<script setup lang="ts">
+import { useI18n } from '@/locales/helpers.ts';
+
+const { tt } = useI18n();
+</script>

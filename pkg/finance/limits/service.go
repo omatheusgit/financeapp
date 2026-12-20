@@ -126,6 +126,17 @@ func (s *Service) Save(ctx context.Context, uid int64, req *SaveRequest) (*Limit
 	}
 
 	if err := s.Store.Insert(ctx, limit); err != nil {
+		// The unique key on active limits (uid, category, starting month) rejected the row:
+		// a concurrent or retried request added it first. Apply this amount to that row.
+		if limits, listErr := s.Store.ListActive(ctx, uid); listErr == nil {
+			if existing := findSameMonth(limits, req.CategoryId, req.ValidFromYear, req.ValidFromMonth, 0); existing != nil {
+				existing.Amount = req.Amount
+				if err := s.Store.UpdateValues(ctx, existing); err != nil {
+					return nil, err
+				}
+				return existing, nil
+			}
+		}
 		return nil, err
 	}
 
@@ -160,6 +171,11 @@ func (s *Service) Modify(ctx context.Context, uid int64, req *ModifyRequest) (*L
 	limit.ValidFromMonth = req.ValidFromMonth
 
 	if err := s.Store.UpdateValues(ctx, limit); err != nil {
+		// Another request moved a row onto the same month in the meantime; the unique key kept one.
+		if limits, listErr := s.Store.ListActive(ctx, uid); listErr == nil &&
+			findSameMonth(limits, limit.CategoryId, req.ValidFromYear, req.ValidFromMonth, limit.LimitId) != nil {
+			return nil, ErrLimitAlreadyExistsForMonth
+		}
 		return nil, err
 	}
 

@@ -307,7 +307,7 @@ import type {
 
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { getCurrentUnixTime, getYearMonthDayDateTime } from '@/lib/datetime.ts';
+import { getCurrentUnixTime, getYearMonthDayDateTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import {
     CARD_PAYMENT_LAST_SOURCE_KEY,
     getCardPaymentSourceAccounts,
@@ -364,7 +364,7 @@ interface PaymentForm {
     createTransfer: boolean;
 }
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth, formatDateTimeToShortDate } = useI18n();
 
 const accountsStore = useAccountsStore();
 const categoriesStore = useTransactionCategoriesStore();
@@ -519,12 +519,13 @@ function formatCents(cents: number, currency: string): string {
     return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), currency);
 }
 
+// App date format and time zone, not the browser's (same rule as the installments page, #65).
 function formatDate(unixTime?: number): string {
     if (!unixTime) {
         return '';
     }
 
-    return new Date(unixTime * 1000).toLocaleDateString();
+    return formatDateTimeToShortDate(parseDateTimeFromUnixTime(unixTime));
 }
 
 function formatBillRange(bill: RecurringBillResponse): string {
