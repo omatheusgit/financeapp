@@ -29,6 +29,9 @@ const (
 	CheckYield      = "yield"
 	CheckDeposit    = "deposit"
 	CheckWithdrawal = "withdrawal"
+	// CheckOpening is only a Writer kind (never a valid check kind): the balance modification
+	// transaction created with a box that already had money when the owner started using the app.
+	CheckOpening = "opening"
 )
 
 // Limits of the settings.

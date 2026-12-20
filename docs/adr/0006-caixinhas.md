@@ -33,3 +33,11 @@ O plano define as caixinhas assim: "você digita o valor atual; o sistema compar
 - Uma retirada maior que os aportes restantes é tratada como saída de rendimento.
 - Quando a Receita regulamentar a Lei 15.588/2026 (renovação automática, compensação), entra uma regra nova na tabela, sem apagar a antiga.
 - Se o dono apagar uma movimentação criada por uma conferência, o registro da conferência fica, mas o saldo volta.
+
+## Atualização 2026-12-20: saldo inicial da caixinha
+
+- Ao criar a caixinha, o dono pode informar o saldo inicial ("valor que eu já tinha antes de usar o app") e, opcionalmente, a data. Os campos `initialBalance` (centavos) e `initialUnixTime` (0 = agora) só valem na criação; ao editar uma caixinha existente com `initialBalance > 0` a API recusa.
+- O valor vira uma transação base de ajuste de saldo (`MODIFY_BALANCE`, sem categoria, comentário "Saldo inicial da caixinha <nome>"). Não tem conta de origem. O ajuste de saldo não entra nas estatísticas de receita e despesa, então os relatórios não mudam.
+- Na base, `Amount` do ajuste é o novo saldo e `RelatedAccountAmount` é a diferença; `Movements` lê `RelatedAccountAmount`, então o ajuste conta como primeiro aporte (lote), com data `initialUnixTime`, e alimenta IOF, IR e a estimativa de rendimento.
+- `initialBalance` é o valor a somar: o saldo novo é o saldo atual da conta mais o valor informado. A base só aceita o ajuste em conta sem transações; se falhar, a linha da caixinha é apagada e o erro volta (sem caixinha pela metade).
+- Um aporte posterior pela conferência continua perguntando de qual conta o dinheiro saiu; essa pergunta vale só para dinheiro colocado depois da criação.
