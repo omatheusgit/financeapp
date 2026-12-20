@@ -215,9 +215,32 @@ Num notebook novo: instale o rclone e crie o remote `gdrive` do mesmo jeito (pas
 
 A chave privada do age nunca vai junto com os backups. Fica no gerenciador de senhas.
 
-## Exercício de restauração (uma vez por mês)
+## Exercício de restauração (automático toda semana)
 
-Um backup só vale depois de uma restauração de teste (`deploy/AGENTS.md`). O exercício abaixo não toca nos dados reais: sobe uma cópia separada do stack com outro nome e outra porta.
+Um backup só vale depois de uma restauração de teste (`deploy/AGENTS.md`). O exercício roda sozinho todo domingo às 10:00 (`scripts/backup/drill.sh --from-offsite`, unidade `financeapp-drill`). Ele baixa a cópia mais nova do Google Drive (prova que a cópia de lá é legível), sobe um stack separado (projeto `financeapp-drill`, porta 18080, arquivo de ambiente temporário), restaura nele, espera o `/healthz.json` e confere que a tabela de usuários não está vazia (conta também contas e transações). No fim derruba só o projeto `financeapp-drill` com `down -v` e apaga os temporários. Os dados reais nunca são tocados.
+
+Instalar o timer (mesmos passos do backup diário):
+
+```sh
+cp deploy/systemd/financeapp-drill.service deploy/systemd/financeapp-drill.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now financeapp-drill.timer
+systemctl --user list-timers               # próximo horário
+```
+
+Rodar agora e ler o resultado:
+
+```sh
+systemctl --user start financeapp-drill.service   # leva alguns minutos
+tail -n 5 ~/financeapp-backups/drill.log          # data, arquivo, OK/FAIL, contagens
+journalctl --user -u financeapp-drill -n 50
+```
+
+Cada execução grava uma linha em `~/financeapp-backups/drill.log`. Em caso de sucesso o arquivo `~/financeapp-backups/.last-drill-ok` é atualizado (o monitor alerta se ele passar de 9 dias, veja `docs/runbooks/monitoring.md`). Em caso de falha o script sai com erro e avisa pelo `scripts/monitor/notify.sh`. Também dá para testar um arquivo específico: `scripts/backup/drill.sh [arquivo]` (sem argumento usa o mais novo de `BACKUP_DIR`). A porta muda com `DRILL_PORT`.
+
+### Exercício manual (plano B)
+
+Se o automático falhar e você quiser investigar, o passo a passo manual é este. Ele também não toca nos dados reais.
 
 ```sh
 cd /home/cabelim/github/financeapp
@@ -247,6 +270,7 @@ Os testes automáticos dos scripts (dados fictícios, sem Docker nem Google Driv
 ```sh
 scripts/backup/test_backup.sh
 scripts/backup/test_offsite.sh      # envio ao Drive, com um rclone falso
+scripts/backup/test_drill.sh        # exercício de restauração, com docker/rclone/curl falsos
 ```
 
 ## Restauração de verdade
