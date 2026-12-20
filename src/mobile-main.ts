@@ -48,6 +48,8 @@ import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 
 import { getI18nOptions } from '@/locales/helpers.ts';
+import { initOfflineTracking } from '@/lib/offline.ts';
+import { initInstallPromptCapture } from '@/lib/install_prompt.ts';
 
 import PinCodeInput from '@/components/common/PinCodeInput.vue';
 import MapView from '@/components/common/MapView.vue';
@@ -138,6 +140,9 @@ Framework7.use([
     Framework7PhotoBrowser,
     Framework7Vue
 ]);
+
+initOfflineTracking();
+initInstallPromptCapture();
 
 const app = createApp(App);
 const pinia = createPinia();

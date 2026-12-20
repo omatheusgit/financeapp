@@ -280,6 +280,7 @@ import type {
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
+import { isCurrentlyOffline, trackApiResponseHeaders } from './offline.ts';
 
 interface ApiRequestConfig extends AxiosRequestConfig {
     readonly headers: AxiosRequestHeaders;
@@ -299,6 +300,11 @@ const cancelableRequests: Record<string, boolean> = {};
 axios.defaults.baseURL = getBasePath() + BASE_API_URL_PATH;
 axios.defaults.timeout = DEFAULT_API_TIMEOUT;
 axios.interceptors.request.use((config: ApiRequestConfig) => {
+    // Writes are never queued offline (no idempotency yet), fail fast with a clear message.
+    if (isCurrentlyOffline() && config.method && config.method.toLowerCase() !== 'get') {
+        return Promise.reject({ processed: true, message: 'No connection. The transaction was not saved.' });
+    }
+
     const token = getCurrentToken();
 
     if (token && !config.noAuth) {
@@ -333,6 +339,10 @@ axios.interceptors.request.use((config: ApiRequestConfig) => {
 });
 
 axios.interceptors.response.use(response => {
+    if (response.config.method && response.config.method.toLowerCase() === 'get') {
+        trackApiResponseHeaders(response.headers as Record<string, unknown>);
+    }
+
     if ('cancelableUuid' in response.config && response.config.cancelableUuid && cancelableRequests[response.config.cancelableUuid as string]) {
         logger.debug('Response canceled by user request, url: ' + response.config.url + ', cancelableUuid: ' + response.config.cancelableUuid);
         delete cancelableRequests[response.config.cancelableUuid as string];
