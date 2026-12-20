@@ -21,7 +21,7 @@
                        :text="tt('Customize')" @click="props.f7router.navigate('/settings/overview_layout')"></f7-button>
         </f7-block>
 
-        <onboarding-popup />
+        <onboarding-popup @done="reloadOverviewData(true)" />
 
         <new-login-banner mobile @error="showToast" />
 

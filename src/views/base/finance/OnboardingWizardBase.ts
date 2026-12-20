@@ -35,7 +35,7 @@ export const ONBOARDING_ACCOUNT_CATEGORIES: AccountCategory[] = [
     AccountCategory.SavingsAccount
 ];
 
-export function useOnboardingWizard() {
+export function useOnboardingWizard(onDataCreated?: () => void) {
     const userStore = useUserStore();
     const accountsStore = useAccountsStore();
     const categoriesStore = useTransactionCategoriesStore();
@@ -115,6 +115,9 @@ export function useOnboardingWizard() {
         }
     }
 
+    // True once the wizard created an account, limit or goal, so the home must reload its widgets.
+    let createdData = false;
+
     function finish(): void {
         const userId = getUserId();
 
@@ -123,6 +126,11 @@ export function useOnboardingWizard() {
         }
 
         visible.value = false;
+
+        if (createdData) {
+            createdData = false;
+            onDataCreated?.();
+        }
     }
 
     function skip(): void {
@@ -148,6 +156,7 @@ export function useOnboardingWizard() {
 
         const saved = await accountsStore.saveAccount({ account, subAccounts: [], isEdit: false, clientSessionId: generateRandomUUID() });
         createdAccountId.value = saved.id;
+        createdData = true;
         stepIndex.value++;
     }
 
@@ -175,9 +184,11 @@ export function useOnboardingWizard() {
                 validFromYear: now.getFullYear(),
                 validFromMonth: now.getMonth() + 1
             });
+            createdData = true;
         }
 
         if (wantsGoal.value && goalTargetCents.value !== null) {
+            createdData = true;
             await services.addGoal({
                 name: goalName.value.trim(),
                 icon: '0',

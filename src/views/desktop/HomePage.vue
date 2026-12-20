@@ -18,7 +18,7 @@
         </template>
     </main-page-layout>
 
-    <onboarding-dialog />
+    <onboarding-dialog @done="reload(true)" />
     <edit-dialog ref="editDialog" :type="TransactionEditPageType.Transaction" />
 </template>
 

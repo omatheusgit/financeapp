@@ -73,7 +73,9 @@ import { useOnboardingWizard, ONBOARDING_ACCOUNT_CATEGORIES } from '@/views/base
 
 const { tt } = useI18n();
 
-const wizard = useOnboardingWizard();
+const emit = defineEmits<{ (e: 'done'): void }>();
+
+const wizard = useOnboardingWizard(() => emit('done'));
 const errorText = ref<string>('');
 
 const accountTypes = computed(() => ONBOARDING_ACCOUNT_CATEGORIES.map(category => ({ type: category.type, title: tt(category.name) })));
