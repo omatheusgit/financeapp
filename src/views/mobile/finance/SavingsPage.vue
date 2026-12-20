@@ -433,7 +433,7 @@ function submitForm(): void {
     }).then(() => {
         showForm.value = false;
         showToast('Savings box saved');
-        accountsStore.loadAllAccounts({ force: true });
+        accountsStore.updateAccountListInvalidState(true);
         reload();
     }).catch(error => {
         handleError(error, 'Unable to save savings box');
