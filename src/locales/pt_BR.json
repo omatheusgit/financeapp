@@ -1153,6 +1153,7 @@
         "custom": "Personalizado"
     },
     "error": {
+        "Sem conexão, o lançamento não foi salvo": "Sem conexão, o lançamento não foi salvo",
         "goal not found": "Meta não encontrada",
         "goal contribution not found": "Movimentação ligada não encontrada",
         "transaction already counts toward a goal": "Esta movimentação já conta para uma meta",

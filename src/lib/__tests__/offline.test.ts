@@ -8,6 +8,8 @@ describe('createOfflineWriteError', () => {
 
         expect(error.message).toBe(OFFLINE_WRITE_MESSAGE);
         expect(error.offline).toBe(true);
+        expect(error.response.data.errorMessage).toBe(OFFLINE_WRITE_MESSAGE);
+        expect(error.response.config).toEqual({});
         expect('processed' in (error as object)).toBe(false);
     });
 });

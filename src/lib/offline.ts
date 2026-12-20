@@ -55,10 +55,15 @@ export function isCurrentlyOffline(): boolean {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-export const OFFLINE_WRITE_MESSAGE = 'No connection. The transaction was not saved.';
+// Locale key under "error": stores translate response.data.errorMessage as `error.<errorMessage>`.
+export const OFFLINE_WRITE_MESSAGE = 'No connection, the transaction was not saved';
 
-// Rejection used for writes while offline. It must NOT set `processed`: views treat processed errors as
-// already shown and skip their toast, which would leave the user without any feedback.
-export function createOfflineWriteError(): { message: string, offline: true } {
-    return { message: OFFLINE_WRITE_MESSAGE, offline: true };
+// Rejection used for writes while offline. It must NOT set `processed` (views would skip their toast) and it
+// has the same shape as an API error so stores and finance pages show the message instead of a generic one.
+export function createOfflineWriteError(): { message: string, offline: true, response: { config: object, data: { errorMessage: string } } } {
+    return {
+        message: OFFLINE_WRITE_MESSAGE,
+        offline: true,
+        response: { config: {}, data: { errorMessage: OFFLINE_WRITE_MESSAGE } }
+    };
 }

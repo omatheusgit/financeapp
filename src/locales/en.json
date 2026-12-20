@@ -1153,6 +1153,7 @@
         "custom": "User Custom"
     },
     "error": {
+        "No connection, the transaction was not saved": "No connection, the transaction was not saved",
         "goal not found": "Goal not found",
         "goal contribution not found": "Linked transaction not found",
         "transaction already counts toward a goal": "This transaction already counts toward a goal",
