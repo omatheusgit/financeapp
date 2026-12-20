@@ -1241,8 +1241,8 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
     }
 };
 
-// Fits an iPhone screen without scrolling: the month, today and this week, then the limits
-// closest to running out.
+// Short home: the month, today and this week, the main accounts, then the limits closest to
+// running out.
 export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
     widgets: [
         {
@@ -1260,6 +1260,15 @@ export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
                     DateRange.Today.type,
                     DateRange.ThisWeek.type
                 ]
+            }
+        },
+        {
+            id: 'default-account-balance-list',
+            type: OverviewWidgetType.AccountBalanceList,
+            settings: {
+                showTitle: true,
+                itemCount: 3,
+                sortBy: 'balance'
             }
         },
         {
