@@ -46,6 +46,7 @@ export interface GoalContributionResponse {
     readonly id: string;
     readonly goalId: string;
     readonly transactionId: string;
+    readonly accountId: string;
     readonly amount: number;
     readonly createdUnixTime: number;
     readonly transactionTime: number;
@@ -57,6 +58,9 @@ export interface GoalContributionResponse {
 
 export interface GoalContributionCreateRequest {
     readonly goalId: string;
-    readonly transactionId: string;
+    // '0' or omitted for an account-only contribution.
+    readonly transactionId?: string;
+    // Where the money is. Required when there is no transactionId.
+    readonly accountId?: string;
     readonly amount: number;
 }

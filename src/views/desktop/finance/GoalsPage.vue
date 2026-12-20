@@ -153,18 +153,31 @@
                     <v-card-text>
                         <div class="text-medium-emphasis mb-4">{{ tt('saveMoneyHint') }}</div>
                         <v-row>
-                            <v-col cols="12">
-                                <v-select :label="tt('Transaction')" item-title="title" item-value="id"
-                                          :loading="loadingTransactions" :no-data-text="tt('No transactions')"
-                                          :items="transactionOptions" v-model="contributionForm.transactionId"
-                                          @update:model-value="onTransactionSelected" />
-                            </v-col>
                             <v-col cols="12" sm="6">
                                 <amount-input :label="tt('Amount')" :currency="defaultCurrency" :show-currency="true"
                                               :persistent-placeholder="true" v-model="contributionForm.amount" />
                             </v-col>
                             <v-col cols="12" sm="6">
-                                <v-switch color="error" :label="tt('Withdraw from goal')" v-model="contributionForm.withdraw" />
+                                <v-switch color="error" :label="tt('Withdraw from goal')" v-model="contributionForm.withdraw"
+                                          @update:model-value="onWithdrawChanged" />
+                            </v-col>
+                            <v-col cols="12" v-if="contributionForm.withdraw">
+                                <v-radio-group inline hide-details :label="tt('Withdraw to')" v-model="contributionForm.destination"
+                                               @update:model-value="onDestinationChanged">
+                                    <v-radio value="account" :label="tt('To an account')" />
+                                    <v-radio value="transaction" :label="tt('To a transaction already posted')" />
+                                </v-radio-group>
+                            </v-col>
+                            <v-col cols="12" v-if="contributionForm.destination === 'account'">
+                                <v-select :label="tt('Where is the money?')" item-title="name" item-value="id"
+                                          :items="availableAccounts" v-model="contributionForm.accountId" />
+                            </v-col>
+                            <v-col cols="12" v-else>
+                                <div class="text-medium-emphasis mb-2">{{ tt('withdrawTransactionHint') }}</div>
+                                <v-select :label="tt('Transaction')" item-title="title" item-value="id"
+                                          :loading="loadingTransactions" :no-data-text="tt('No transactions')"
+                                          :items="transactionOptions" v-model="contributionForm.transactionId"
+                                          @update:model-value="onTransactionSelected" />
                             </v-col>
                         </v-row>
                     </v-card-text>
@@ -188,8 +201,8 @@
                         </div>
                         <v-list density="compact" v-else>
                             <v-list-item :key="item.id" v-for="item in contributions">
-                                <v-list-item-title>{{ item.transactionFound ? (item.comment || formatDate(item.transactionTime)) : tt('Transaction not found') }}</v-list-item-title>
-                                <v-list-item-subtitle v-if="item.transactionFound">{{ formatDate(item.transactionTime) }}</v-list-item-subtitle>
+                                <v-list-item-title>{{ getContributionTitle(item) }}</v-list-item-title>
+                                <v-list-item-subtitle>{{ getContributionSubtitle(item) }}</v-list-item-subtitle>
                                 <template #append>
                                     <span class="me-2" :class="item.amount < 0 ? 'text-error' : ''">{{ formatCents(item.amount) }}</span>
                                     <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Remove')"
@@ -236,7 +249,7 @@ import type { TransactionInfoResponse } from '@/models/transaction.ts';
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
-import { targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
+import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose } from '@mdi/js';
 
@@ -256,6 +269,9 @@ interface GoalForm {
 }
 
 interface ContributionForm {
+    // A deposit always goes to an account; a withdrawal goes to an account or to a posted transaction.
+    destination: 'account' | 'transaction';
+    accountId: string | null;
     transactionId: string | null;
     amount: number;
     withdraw: boolean;
@@ -284,7 +300,7 @@ const goalForm = ref<GoalForm>(emptyGoalForm());
 
 const contributionGoal = ref<GoalResponse | null>(null);
 const showContributionDialog = ref<boolean>(false);
-const contributionForm = ref<ContributionForm>({ transactionId: null, amount: 0, withdraw: false });
+const contributionForm = ref<ContributionForm>(emptyContributionForm());
 const loadingTransactions = ref<boolean>(false);
 const recentTransactions = ref<TransactionInfoResponse[]>([]);
 
@@ -326,8 +342,18 @@ const selectedTransactionAmount = computed<number>(() => transactionOptions.valu
 
 const canSubmitContribution = computed<boolean>(() => {
     const f = contributionForm.value;
-    return !!contributionGoal.value && !!f.transactionId && isIntegerBetween(f.amount, 1, selectedTransactionAmount.value);
+    return !!contributionGoal.value && canSubmitContributionForm({
+        amount: f.amount,
+        accountId: f.destination === 'account' ? f.accountId : null,
+        transactionId: f.destination === 'transaction' ? f.transactionId : null,
+        maxAmount: TRANSACTION_MAX_AMOUNT,
+        transactionMaxAmount: selectedTransactionAmount.value
+    });
 });
+
+function emptyContributionForm(): ContributionForm {
+    return { destination: 'account', accountId: null, transactionId: null, amount: 0, withdraw: false };
+}
 
 function emptyGoalForm(): GoalForm {
     return {
@@ -346,6 +372,34 @@ function emptyGoalForm(): GoalForm {
 
 function getAccountName(accountId: string): string {
     return accountsStore.allAccountsMap[accountId]?.name ?? '';
+}
+
+function getContributionTitle(item: GoalContributionResponse): string {
+    if (item.transactionFound) {
+        return item.comment || formatDate(item.transactionTime);
+    }
+
+    if (item.accountId && item.accountId !== '0') {
+        return getAccountName(item.accountId);
+    }
+
+    return tt('Transaction not found');
+}
+
+function getContributionSubtitle(item: GoalContributionResponse): string {
+    const parts: string[] = [];
+
+    if (item.transactionFound) {
+        parts.push(formatDate(item.transactionTime));
+    } else {
+        parts.push(formatDate(item.createdUnixTime));
+    }
+
+    if (item.transactionFound && item.accountId && item.accountId !== '0') {
+        parts.push(getAccountName(item.accountId));
+    }
+
+    return parts.filter(Boolean).join(' · ');
 }
 
 function getStatusName(status: GoalStatus): string {
@@ -481,8 +535,27 @@ function removeGoal(goal: GoalResponse): void {
 
 function openContributionDialog(goal: GoalResponse): void {
     contributionGoal.value = goal;
-    contributionForm.value = { transactionId: null, amount: 0, withdraw: false };
+    contributionForm.value = emptyContributionForm();
     showContributionDialog.value = true;
+}
+
+function onWithdrawChanged(): void {
+    // A deposit has no transaction picker.
+    if (!contributionForm.value.withdraw) {
+        contributionForm.value.destination = 'account';
+        contributionForm.value.transactionId = null;
+    }
+}
+
+function onDestinationChanged(): void {
+    contributionForm.value.transactionId = null;
+
+    if (contributionForm.value.destination === 'transaction' && recentTransactions.value.length < 1) {
+        loadRecentTransactions();
+    }
+}
+
+function loadRecentTransactions(): void {
     loadingTransactions.value = true;
 
     services.getTransactions({
@@ -515,17 +588,19 @@ function submitContribution(): void {
     const goal = contributionGoal.value;
     const f = contributionForm.value;
 
-    if (!canSubmitContribution.value || !goal || !f.transactionId) {
+    if (!canSubmitContribution.value || !goal) {
         return;
     }
 
     submitting.value = true;
 
-    services.addGoalContribution({
+    services.addGoalContribution(buildContributionRequest({
         goalId: goal.id,
-        transactionId: f.transactionId,
-        amount: f.withdraw ? -f.amount : f.amount
-    }).then(() => {
+        amount: f.amount,
+        withdraw: f.withdraw,
+        accountId: f.destination === 'account' ? f.accountId : null,
+        transactionId: f.destination === 'transaction' ? f.transactionId : null
+    })).then(() => {
         showContributionDialog.value = false;
         desktopPageStore.addToast('Money saved to goal');
         return reload();

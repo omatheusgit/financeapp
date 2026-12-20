@@ -36,6 +36,7 @@
                     </div>
                 </template>
                 <f7-swipeout-actions right>
+                    <f7-swipeout-button color="blue" :text="tt('Save money')" @click="openContribution(goal)"></f7-swipeout-button>
                     <f7-swipeout-button color="red" :text="tt('Delete')" @click="remove(goal)"></f7-swipeout-button>
                 </f7-swipeout-actions>
             </f7-list-item>
@@ -75,6 +76,33 @@
                 </f7-list>
             </f7-page>
         </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showContribution" @popup:closed="showContribution = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="contributionForm.withdraw ? tt('Withdraw from goal') : tt('Save money')"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link :class="{ disabled: !canSubmitContribution || submitting }" :text="tt('Save')" @click="submitContribution"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-block class="text-color-gray">{{ contributionGoal?.name }} · {{ tt('saveMoneyHint') }}</f7-block>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Amount')"
+                                   :value="contributionForm.amountText" @input="contributionForm.amountText = $event.target.value" />
+                    <f7-list-input type="select" :label="tt('Where is the money?')"
+                                   :value="contributionForm.accountId" @change="contributionForm.accountId = $event.target.value">
+                        <option value="">-</option>
+                        <option :key="account.id" :value="account.id" v-for="account in accountsStore.allVisiblePlainAccounts">{{ account.name }}</option>
+                    </f7-list-input>
+                    <f7-list-item :title="tt('Withdraw from goal')">
+                        <template #after>
+                            <f7-toggle :checked="contributionForm.withdraw" @toggle:change="contributionForm.withdraw = $event"></f7-toggle>
+                        </template>
+                    </f7-list-item>
+                </f7-list>
+            </f7-page>
+        </f7-popup>
     </f7-page>
 </template>
 
@@ -95,7 +123,7 @@ import type { GoalResponse, GoalStatus } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
-import { targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
+import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 interface GoalForm {
     id: string;
@@ -110,6 +138,12 @@ interface GoalForm {
     displayOrder: number;
 }
 
+interface ContributionForm {
+    amountText: string;
+    accountId: string;
+    withdraw: boolean;
+}
+
 const { formatPercentToLocalizedNumerals } = useI18n();
 const { showConfirm } = useI18nUIComponents();
 const { tt, showToast, currencyOf, formatCents, formatDate, handleError } = useMobileFinancePage();
@@ -121,6 +155,17 @@ const goals = ref<GoalResponse[]>([]);
 const submitting = ref<boolean>(false);
 const showForm = ref<boolean>(false);
 const form = ref<GoalForm>(emptyForm());
+
+const showContribution = ref<boolean>(false);
+const contributionGoal = ref<GoalResponse | null>(null);
+const contributionForm = ref<ContributionForm>({ amountText: '', accountId: '', withdraw: false });
+
+const contributionCents = computed<number | null>(() => parseAmountTextToCents(contributionForm.value.amountText));
+const canSubmitContribution = computed<boolean>(() => !!contributionGoal.value && canSubmitContributionForm({
+    amount: contributionCents.value ?? 0,
+    accountId: contributionForm.value.accountId,
+    maxAmount: TRANSACTION_MAX_AMOUNT
+}));
 
 const targetCents = computed<number | null>(() => parseAmountTextToCents(form.value.targetText));
 const initialCents = computed<number | null>(() => form.value.initialText.trim() ? parseAmountTextToCents(form.value.initialText) : 0);
@@ -188,6 +233,42 @@ function submit(): void {
         reload();
     }).catch(error => {
         handleError(error, 'Unable to save goal');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function openContribution(goal: GoalResponse): void {
+    if (goal.status === 'archived') {
+        return;
+    }
+
+    contributionGoal.value = goal;
+    contributionForm.value = { amountText: '', accountId: goal.accountId && goal.accountId !== '0' ? goal.accountId : '', withdraw: false };
+    showContribution.value = true;
+}
+
+function submitContribution(): void {
+    const goal = contributionGoal.value;
+    const amount = contributionCents.value;
+
+    if (!canSubmitContribution.value || !goal || amount === null) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.addGoalContribution(buildContributionRequest({
+        goalId: goal.id,
+        amount,
+        withdraw: contributionForm.value.withdraw,
+        accountId: contributionForm.value.accountId
+    })).then(() => {
+        showContribution.value = false;
+        showToast('Money saved to goal');
+        reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save money to goal');
     }).finally(() => {
         submitting.value = false;
     });

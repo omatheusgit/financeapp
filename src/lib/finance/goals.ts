@@ -1,5 +1,7 @@
 // Helpers for savings goals (pkg/finance/goals).
 
+import type { GoalContributionCreateRequest } from '@/models/finance_goal.ts';
+
 /**
  * Converts a "YYYY-MM-DD" date to the unix time of noon on that day in the browser's time zone,
  * so the server reads the same calendar day in the client's time zone. Returns 0 for an empty
@@ -35,4 +37,50 @@ export function unixTimeToTargetDate(unixTime: number): string {
     const value = new Date(unixTime * 1000);
 
     return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+}
+
+export interface ContributionInput {
+    readonly goalId: string;
+    // Positive amount in centavos, before the sign of a withdrawal is applied.
+    readonly amount: number;
+    readonly withdraw: boolean;
+    readonly accountId?: string | null;
+    readonly transactionId?: string | null;
+}
+
+/**
+ * Builds the body of contributions/add.json. A deposit holds an account (where the money is).
+ * A withdrawal holds an account or an already-posted transaction. Empty values are not sent,
+ * so the server reads them as "none" (0).
+ */
+export function buildContributionRequest(input: ContributionInput): GoalContributionCreateRequest {
+    const request: { -readonly [K in keyof GoalContributionCreateRequest]: GoalContributionCreateRequest[K] } = {
+        goalId: input.goalId,
+        amount: input.withdraw ? -input.amount : input.amount
+    };
+
+    if (input.transactionId && input.transactionId !== '0') {
+        request.transactionId = input.transactionId;
+    } else if (input.accountId && input.accountId !== '0') {
+        request.accountId = input.accountId;
+    }
+
+    return request;
+}
+
+/**
+ * Whether a contribution form can be submitted: an integer amount between 1 and the limit and
+ * a destination (account, or transaction when allowed). The limit is the transaction amount
+ * when a transaction is picked.
+ */
+export function canSubmitContribution(input: { amount: number, accountId?: string | null, transactionId?: string | null, maxAmount: number, transactionMaxAmount?: number }): boolean {
+    if (!Number.isInteger(input.amount) || input.amount < 1) {
+        return false;
+    }
+
+    if (input.transactionId) {
+        return input.amount <= (input.transactionMaxAmount ?? 0);
+    }
+
+    return !!input.accountId && input.amount <= input.maxAmount;
 }

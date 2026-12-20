@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
+import { buildContributionRequest, canSubmitContribution, targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
 
 describe('goal target date', () => {
     test.each([
@@ -31,5 +31,39 @@ describe('goal target date', () => {
 
     test('no target date', () => {
         expect(unixTimeToTargetDate(0)).toBe('');
+    });
+});
+
+describe('goal contribution request', () => {
+    test('deposit sends the account only', () => {
+        expect(buildContributionRequest({ goalId: '1', amount: 2500, withdraw: false, accountId: '9' }))
+            .toEqual({ goalId: '1', amount: 2500, accountId: '9' });
+    });
+
+    test('withdrawal to an account is negative', () => {
+        expect(buildContributionRequest({ goalId: '1', amount: 2500, withdraw: true, accountId: '9' }))
+            .toEqual({ goalId: '1', amount: -2500, accountId: '9' });
+    });
+
+    test('withdrawal linked to a transaction sends the transaction', () => {
+        expect(buildContributionRequest({ goalId: '1', amount: 100, withdraw: true, transactionId: '77', accountId: '9' }))
+            .toEqual({ goalId: '1', amount: -100, transactionId: '77' });
+    });
+
+    test('empty and zero ids are not sent', () => {
+        expect(buildContributionRequest({ goalId: '1', amount: 100, withdraw: false, accountId: '0', transactionId: '' }))
+            .toEqual({ goalId: '1', amount: 100 });
+    });
+
+    test.each([
+        [{ amount: 100, accountId: '9', maxAmount: 1000 }, true],
+        [{ amount: 100, accountId: null, maxAmount: 1000 }, false],
+        [{ amount: 0, accountId: '9', maxAmount: 1000 }, false],
+        [{ amount: 1001, accountId: '9', maxAmount: 1000 }, false],
+        [{ amount: 1.5, accountId: '9', maxAmount: 1000 }, false],
+        [{ amount: 500, transactionId: '7', maxAmount: 1000, transactionMaxAmount: 500 }, true],
+        [{ amount: 501, transactionId: '7', maxAmount: 1000, transactionMaxAmount: 500 }, false]
+    ])('can submit %j -> %s', (input, expected) => {
+        expect(canSubmitContribution(input)).toBe(expected);
     });
 });
