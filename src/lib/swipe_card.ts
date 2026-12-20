@@ -8,7 +8,12 @@ import { type SwipeDecision, getSwipeDecision } from '@/lib/review_queue.ts';
 /** Movement before the gesture is read as horizontal or vertical. */
 const GESTURE_LOCK_DISTANCE = 8;
 
-export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) => void) {
+export interface SwipeCardOptions {
+    /** Start a drag even on buttons and links (a list of tappable rows used as a swipe area). */
+    readonly allowOnInteractive?: boolean;
+}
+
+export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) => void, options: SwipeCardOptions = {}) {
     const deltaX = ref<number>(0);
     const dragging = ref<boolean>(false);
 
@@ -17,6 +22,7 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
     let pointerId: number | null = null;
     let locked: 'horizontal' | 'vertical' | null = null;
     let cardWidth = 0;
+    let captured = false;
 
     /** What a release at the current position would do, for the visual hint. */
     const pendingDecision = computed<SwipeDecision>(() => getSwipeDecision(deltaX.value, cardWidth || 300));
@@ -27,7 +33,7 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
         }
 
         // buttons inside the card keep working: a press on them never starts a drag
-        if ((event.target as HTMLElement | null)?.closest('button, a, input')) {
+        if (!options.allowOnInteractive && (event.target as HTMLElement | null)?.closest('button, a, input')) {
             return;
         }
 
@@ -35,9 +41,9 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
         startX = event.clientX;
         startY = event.clientY;
         locked = null;
+        captured = false;
         cardWidth = (event.currentTarget as HTMLElement).getBoundingClientRect().width;
         dragging.value = true;
-        (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     }
 
     function onPointerMove(event: PointerEvent): void {
@@ -53,6 +59,12 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
         }
 
         if (locked === 'horizontal') {
+            // captured only once the drag is clearly horizontal, so a plain tap still reaches the element under it
+            if (!captured) {
+                captured = true;
+                (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+            }
+
             deltaX.value = dx;
         }
     }

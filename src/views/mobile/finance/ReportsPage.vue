@@ -114,22 +114,37 @@
             </f7-list-item>
         </f7-list>
         <!-- a Sankey is unreadable on a phone: the same flow is shown as categories ranked by spending -->
-        <f7-block strong inset class="margin-vertical-half reports-flow-list" :class="{ 'skeleton-text': flowLoading }">
-            <div v-if="flowFailed && !flowLoading">{{ tt('Could not load the flow of this month.') }}</div>
-            <div v-else-if="!flowRanking.length && !flowLoading">{{ tt('No income or spending in this month.') }}</div>
-            <component :is="node.synthetic || !getFlowListRoute(node.id) ? 'div' : 'a'" class="reports-flow-row"
-                       :href="node.synthetic ? undefined : getFlowListRoute(node.id) ?? undefined"
-                       :key="node.id" v-for="node in flowRanking">
-                <div class="reports-flow-row-head">
-                    <span class="reports-flow-row-name">{{ getFlowName(node.id) }}</span>
-                    <span class="reports-flow-row-value">{{ formatCentavos(node.cents) }}</span>
-                    <small class="reports-flow-row-percent">{{ formatFlowPercent(node.percent) }}</small>
+        <div class="reports-flow-nav">
+            <f7-link icon-only icon-f7="chevron_left" :aria-label="tt('Previous month')"
+                     :class="{ disabled: flowLoading || !canShiftFlowBack }" @click="moveFlowMonth(-1)"></f7-link>
+            <span class="reports-flow-nav-month" aria-live="polite">{{ flowMonthName }}</span>
+            <f7-link icon-only icon-f7="chevron_right" :aria-label="tt('Next month')"
+                     :class="{ disabled: flowLoading || !canShiftFlowForward }" @click="moveFlowMonth(1)"></f7-link>
+        </div>
+        <f7-block strong inset class="margin-vertical-half reports-flow-list reports-swipe-area"
+                  :class="{ 'skeleton-text': flowLoading, 'reports-swipe-dragging': flowSwipe.dragging.value }"
+                  :style="swipeStyle" v-bind="flowSwipe.handlers">
+            <transition :name="`reports-slide-${slideDirection}`" mode="out-in" appear>
+                <div :key="flowMonth">
+                    <div v-if="flowFailed && !flowLoading">{{ tt('Could not load the flow of this month.') }}</div>
+                    <div v-else-if="!flowRanking.length && !flowLoading">{{ tt('No income or spending in this month.') }}</div>
+                    <div class="reports-flow-row" :class="{ 'reports-flow-row-static': node.synthetic }"
+                         :role="node.synthetic ? undefined : 'button'" :tabindex="node.synthetic ? undefined : 0"
+                         :key="node.id" v-for="node in flowRanking"
+                         @click="openFlowNode(node)" @keydown.enter.prevent="openFlowNode(node)">
+                        <div class="reports-flow-row-head">
+                            <span class="reports-flow-row-name">{{ getFlowName(node.id) }}</span>
+                            <span class="reports-flow-row-value">{{ formatCentavos(node.cents) }}</span>
+                            <small class="reports-flow-row-percent">{{ formatFlowPercent(node.percent) }}</small>
+                        </div>
+                        <div class="reports-bar-track">
+                            <div class="reports-bar" :style="{ width: Math.max(2, node.percent) + '%', backgroundColor: node.synthetic ? 'rgba(127, 127, 127, 0.5)' : amountColors.expenseAmountColor }"></div>
+                        </div>
+                    </div>
                 </div>
-                <div class="reports-bar-track">
-                    <div class="reports-bar" :style="{ width: Math.max(2, node.percent) + '%', backgroundColor: node.synthetic ? 'rgba(127, 127, 127, 0.5)' : amountColors.expenseAmountColor }"></div>
-                </div>
-            </component>
+            </transition>
         </f7-block>
+        <category-drill-sheet-mobile ref="drillSheet" />
 
         <f7-block-title>{{ tt('Cards') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half">
@@ -163,7 +178,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
+
+import { ref, computed, useTemplateRef } from 'vue';
+import { f7 } from 'framework7-vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
@@ -174,6 +192,9 @@ import { useEnvironmentsStore } from '@/stores/environment.ts';
 import type { BigDecimal } from '@/core/numeral.ts';
 
 import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
+import { getMonthDeltaOfSwipe } from '@/lib/category_drill.ts';
+import { useSwipeCard } from '@/lib/swipe_card.ts';
+import type { FlowNode } from '@/lib/finance_flow.ts';
 
 const { tt } = useI18n();
 const { showToast } = useI18nUIComponents();
@@ -209,6 +230,10 @@ const {
     flowFailed,
     getFlowName,
     getFlowListRoute,
+    getFlowDrillRequest,
+    shiftFlowMonth,
+    canShiftFlowBack,
+    canShiftFlowForward,
     getCategory,
     formatAmount,
     formatChange,
@@ -226,6 +251,38 @@ const showFlowMonthPopup = ref<boolean>(false);
 const flowMonthName = computed<string>(() => flowMonthOptions.value.find(item => item.value === flowMonth.value)?.title ?? '');
 // the expense categories (and the left over), biggest first; income is already summed in the header
 const flowRanking = computed(() => flow.value.targets);
+
+const drillSheet = useTemplateRef<InstanceType<typeof CategoryDrillSheetMobile>>('drillSheet');
+const slideDirection = ref<'next' | 'previous'>('next');
+
+function moveFlowMonth(delta: -1 | 1): void {
+    slideDirection.value = delta > 0 ? 'next' : 'previous';
+    shiftFlowMonth(delta);
+}
+
+// a horizontal drag on the list changes the month; a vertical drag still scrolls the page (touch-action: pan-y)
+const flowSwipe = useSwipeCard(decision => moveFlowMonth(getMonthDeltaOfSwipe(decision)), { allowOnInteractive: true });
+const swipeStyle = computed(() => flowSwipe.dragging.value && flowSwipe.deltaX.value !== 0 ? { transform: `translateX(${Math.round(flowSwipe.deltaX.value * 0.3)}px)` } : undefined);
+
+// tapping a spending category opens its breakdown; the transaction list is the fallback
+function openFlowNode(node: FlowNode): void {
+    if (node.synthetic) {
+        return;
+    }
+
+    const request = getFlowDrillRequest(node.id);
+
+    if (request && drillSheet.value) {
+        drillSheet.value.open(request);
+        return;
+    }
+
+    const route = getFlowListRoute(node.id);
+
+    if (route) {
+        f7.views.main?.router.navigate(route);
+    }
+}
 
 function formatFlowPercent(percent: number): string {
     return `${percent.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
@@ -300,6 +357,73 @@ reload();
     display: block;
     padding: 10px 0;
     color: inherit;
+    cursor: pointer;
+}
+
+.reports-flow-row-static {
+    cursor: default;
+}
+
+.reports-flow-row:focus-visible {
+    outline: 2px solid var(--f7-theme-color);
+    outline-offset: 2px;
+}
+
+.reports-flow-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 16px;
+}
+
+.reports-flow-nav .link {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+}
+
+.reports-flow-nav .disabled {
+    opacity: 0.35;
+}
+
+.reports-flow-nav-month {
+    flex: 1;
+    text-align: center;
+    font-weight: 600;
+}
+
+.reports-swipe-area {
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.reports-slide-next-enter-active,
+.reports-slide-next-leave-active,
+.reports-slide-previous-enter-active,
+.reports-slide-previous-leave-active {
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.reports-slide-next-enter-from,
+.reports-slide-previous-leave-to {
+    opacity: 0;
+    transform: translateX(24px);
+}
+
+.reports-slide-next-leave-to,
+.reports-slide-previous-enter-from {
+    opacity: 0;
+    transform: translateX(-24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reports-slide-next-enter-active,
+    .reports-slide-next-leave-active,
+    .reports-slide-previous-enter-active,
+    .reports-slide-previous-leave-active {
+        transition: none;
+    }
 }
 
 .reports-flow-row + .reports-flow-row {

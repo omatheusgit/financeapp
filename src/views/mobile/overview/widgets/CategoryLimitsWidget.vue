@@ -13,7 +13,7 @@
         <f7-list-item :title="tt('No limits for this month')"
                       v-if="!loading && loaded && !loadFailed && !items.length"></f7-list-item>
 
-        <f7-list-item class="statistics-list-item item-no-divider" link="/finance/limits" :key="item.limitId" v-for="item in visibleItems">
+        <f7-list-item class="statistics-list-item item-no-divider" link="#" @click="openCategory(item)" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
                 <div class="display-flex no-padding-horizontal">
                     <div class="display-flex align-items-center statistics-icon">
@@ -52,12 +52,16 @@
             </template>
         </f7-list-item>
     </f7-list>
+    <category-drill-sheet-mobile ref="drillSheet" />
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
+
+import { computed, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { useCategoryDrillBase } from '@/views/base/finance/CategoryDrillBase.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -91,6 +95,13 @@ const userStore = useUserStore();
 
 const settingsStore = useSettingsStore();
 const limitStatusStore = useFinanceLimitStatusStore();
+
+const { getLimitRequest } = useCategoryDrillBase();
+const drillSheet = useTemplateRef<InstanceType<typeof CategoryDrillSheetMobile>>('drillSheet');
+
+function openCategory(item: CategoryLimitStatusItem): void {
+    drillSheet.value?.open(getLimitRequest(item, !settingsStore.appSettings.showAmountInHomePage));
+}
 
 const items = computed<CategoryLimitStatusItem[]>(() => limitStatusStore.currentMonthItems);
 const loaded = computed<boolean>(() => limitStatusStore.loaded);

@@ -36,7 +36,8 @@
 
         <template v-else-if="rankingItems.length">
             <f7-list-item class="statistics-list-item item-no-divider"
-                          :link="getTransactionItemLinkUrl(item.id)"
+                          link="#"
+                          @click="openCategory(item)"
                           :key="item.id"
                           v-for="item in rankingItems"
             >
@@ -70,12 +71,19 @@
             </f7-list-item>
         </template>
     </f7-list>
+    <category-drill-sheet-mobile ref="drillSheet" />
 </template>
 
 <script setup lang="ts">
+import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
+
+import { useTemplateRef } from 'vue';
+import { f7 } from 'framework7-vue';
+
 import { useI18n } from '@/locales/helpers.ts';
 import {
     type CommonExpenseCategoryRankingWidgetProps,
+    type RankingItem,
     useExpenseCategoryRankingWidgetBase
 } from '@/views/base/overview/ExpenseCategoryRankingWidgetBase.ts';
 
@@ -93,6 +101,20 @@ const {
     rankingData,
     rankingItems,
     getDisplayAmount,
+    getDrillRequest,
     getTransactionItemLinkUrl
 } = useExpenseCategoryRankingWidgetBase(props);
+
+const drillSheet = useTemplateRef<InstanceType<typeof CategoryDrillSheetMobile>>('drillSheet');
+
+// tapping a category opens its breakdown; the transaction list is the fallback when the period has no breakdown
+function openCategory(item: RankingItem): void {
+    const request = getDrillRequest(item);
+
+    if (request && drillSheet.value) {
+        drillSheet.value.open(request);
+    } else {
+        f7.views.main?.router.navigate(getTransactionItemLinkUrl(item.id));
+    }
+}
 </script>
