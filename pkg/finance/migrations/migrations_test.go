@@ -76,6 +76,7 @@ var expectedTables = []string{
 	"finance_savings_check",
 	"finance_schedule_override",
 	"finance_schedule_occurrence",
+	"finance_idempotency_key",
 }
 
 func tableExists(t *testing.T, db *sql.DB, databaseType, table string) bool {
@@ -287,7 +288,7 @@ func TestNewProviderRejectsMySQL(t *testing.T) {
 }
 
 var (
-	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|cards|installments|bills|limits|goals|savings|schedules)_[a-z0-9_]+\.sql$`)
+	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|cards|installments|bills|limits|goals|savings|schedules|idempotency)_[a-z0-9_]+\.sql$`)
 	destructiveUp   = regexp.MustCompile(`(?i)\b(DROP|RENAME|TRUNCATE|DELETE\s+FROM)\b|ALTER\s+TABLE\s+\S+\s+ALTER\b`)
 	allowMarker     = regexp.MustCompile(`-- finance:allow-destructive ADR-\d{4}`)
 	addColumn       = regexp.MustCompile(`(?is)^\s*ALTER\s+TABLE\s+\S+\s+ADD\b`)

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -12,12 +13,19 @@ import (
 // RemoveExpiredTokensJob represents the cron job which periodically remove expired user tokens from the database
 var RemoveExpiredTokensJob = &CronJob{
 	Name:        "RemoveExpiredTokens",
-	Description: "Periodically remove expired user tokens from the database.",
+	Description: "Periodically remove expired user tokens and old idempotency keys from the database.",
 	Period: CronJobFixedHourPeriod{
 		Hour: 0,
 	},
 	Run: func(c *core.CronContext) error {
-		return services.Tokens.DeleteAllExpiredTokens(c)
+		err := services.Tokens.DeleteAllExpiredTokens(c)
+
+		if err != nil {
+			return err
+		}
+
+		// financeapp: purge idempotency keys older than 30 days (issue #175)
+		return idempotency.PurgeAll(c, time.Now())
 	},
 }
 
