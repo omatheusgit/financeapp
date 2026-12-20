@@ -15,7 +15,7 @@
                 </template>
             </f7-list-item>
             <f7-list-item swipeout link="#" :key="box.accountId" v-for="box in boxes" :title="box.name"
-                          :subtitle="yieldLabel(box)" @click="openActions(box)">
+                          @click="openActions(box)">
                 <template #media>
                     <ItemIcon icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
                 </template>
@@ -23,6 +23,7 @@
                     <span>{{ formatCents(box.balance, box.currency) }}</span>
                 </template>
                 <template #footer>
+                    <div>{{ yieldLabel(box) }}</div>
                     <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.balance - box.principal, box.currency) }}</div>
                     <div v-if="box.pendingYield">{{ tt('Expected today') }} {{ formatCents(box.expected, box.currency) }}</div>
                     <div v-if="box.dailyYield">{{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}</div>
