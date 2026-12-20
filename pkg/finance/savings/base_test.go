@@ -3,6 +3,7 @@ package savings
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -183,5 +184,70 @@ func TestConfirmAgainstRealBase(t *testing.T) {
 	}
 	if got := balance(box.AccountId); got != 51000 {
 		t.Fatalf("deleting the box changed the account: %d", got)
+	}
+}
+
+// failingChecks stores boxes normally but fails to store checks, to test the rollback.
+type failingChecks struct{ XormStore }
+
+func (failingChecks) AddCheck(context.Context, *Check) error { return errors.New("disk full") }
+
+func TestConfirmRollbackAgainstRealBase(t *testing.T) {
+	c := startBase(t)
+
+	user := &models.User{Username: "rollback", Email: "rollback@example.invalid", Nickname: "rollback",
+		Password: "fictitious-password-123", DefaultCurrency: "BRL", FirstDayOfWeek: core.WEEKDAY_MONDAY}
+	if err := services.Users.CreateUser(c, user, false); err != nil {
+		t.Fatal(err)
+	}
+	uid := user.Uid
+
+	newAccount := func(name string, category models.AccountCategory, initial int64) *models.Account {
+		a := &models.Account{Uid: uid, Name: name, Category: category, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT,
+			Icon: 1, Color: "000000", Currency: "BRL", Balance: initial}
+		if err := services.Accounts.CreateAccounts(c, a, at(2026, 1, 5).Unix(), nil, nil, brt); err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	checkingAcc := newAccount("Corrente", models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, 500000)
+	box := newAccount("Reserva", models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT, 100000)
+	for _, kind := range []models.TransactionCategoryType{models.CATEGORY_TYPE_INCOME, models.CATEGORY_TYPE_TRANSFER} {
+		parent := &models.TransactionCategory{Uid: uid, Name: "Rendimentos", Type: kind, Icon: 1, Color: "000000"}
+		child := &models.TransactionCategory{Uid: uid, Name: "Rendimentos", Type: kind, Icon: 1, Color: "000000"}
+		if _, err := services.TransactionCategories.CreateCategories(c, uid, map[*models.TransactionCategory][]*models.TransactionCategory{nil: {parent}, parent: {child}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	balance := func(accountId int64) int64 {
+		a, err := services.Accounts.GetAccountByAccountId(c, uid, accountId)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a.Balance
+	}
+
+	now := time.Now().In(brt)
+	if _, err := Default.SaveBox(c, uid, BoxInput{AccountId: box.AccountId}, now); err != nil {
+		t.Fatal(err)
+	}
+
+	s := &Service{Store: failingChecks{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Writer: BaseWriter{}}
+	cases := []ConfirmInput{
+		{AccountId: box.AccountId, TypedValue: 101000, RecordedBalance: 100000, Kind: CheckYield},
+		{AccountId: box.AccountId, TypedValue: 150000, RecordedBalance: 100000, Kind: CheckDeposit, OtherAccountId: checkingAcc.AccountId},
+		{AccountId: box.AccountId, TypedValue: 40000, RecordedBalance: 100000, Kind: CheckWithdrawal, OtherAccountId: checkingAcc.AccountId},
+	}
+	for _, in := range cases {
+		if _, err := s.Confirm(c, uid, in, brt, now); err == nil {
+			t.Fatalf("%s: confirm succeeded without storing the check", in.Kind)
+		}
+		if got := balance(box.AccountId); got != 100000 {
+			t.Fatalf("%s: box balance %d after rollback", in.Kind, got)
+		}
+		if got := balance(checkingAcc.AccountId); got != 500000 {
+			t.Fatalf("%s: checking balance %d after rollback", in.Kind, got)
+		}
 	}
 }

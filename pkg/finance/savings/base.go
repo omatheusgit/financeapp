@@ -94,9 +94,20 @@ func (BaseWriter) Create(ctx context.Context, t NewTransaction) (int64, error) {
 	return tx.TransactionId, nil
 }
 
-// Delete implements Writer.
+// Delete implements Writer. The base deletes a transfer only through its transfer-out row, so
+// the box side of a deposit (transfer in) is deleted through its related row.
 func (BaseWriter) Delete(ctx context.Context, uid, transactionId int64) error {
-	return services.Transactions.DeleteTransaction(coreContext(ctx), uid, transactionId)
+	c := coreContext(ctx)
+
+	tx, err := services.Transactions.GetTransactionByTransactionId(c, uid, transactionId)
+	if err != nil {
+		return err
+	}
+	if tx.Type == models.TRANSACTION_DB_TYPE_TRANSFER_IN {
+		transactionId = tx.RelatedId
+	}
+
+	return services.Transactions.DeleteTransaction(c, uid, transactionId)
 }
 
 // Default wires the service to the base database and services.
