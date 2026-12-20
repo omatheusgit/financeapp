@@ -278,6 +278,7 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
+import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
@@ -933,6 +934,9 @@ export default {
     },
     getAllCategoryLimits: (): ApiResponsePromise<CategoryLimitResponse[]> => {
         return axios.get<ApiResponse<CategoryLimitResponse[]>>('v1/finance/limits/list.json');
+    },
+    getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
+        return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');
     },
     getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
         return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);

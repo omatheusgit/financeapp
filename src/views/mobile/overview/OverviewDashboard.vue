@@ -38,8 +38,36 @@ function onNavigate(type: MobileOverviewWidgetNavigationType, path?: string): vo
     display: none;
 }
 
+.mobile-overview-dashboard {
+    padding-block: 4px 24px;
+    font-variant-numeric: tabular-nums;
+}
+
+.mobile-overview-dashboard-item > .card,
+.mobile-overview-dashboard-item > .list.inset,
+.mobile-overview-dashboard-item > .list.inset ul {
+    --f7-card-border-radius: 16px;
+    --f7-list-inset-border-radius: 16px;
+    border-radius: 16px;
+}
+
+.mobile-overview-dashboard-item .list li.list-group-title,
+.mobile-overview-dashboard-item .list .list-group-title {
+    background: transparent;
+    color: var(--f7-text-color);
+    opacity: 0.6;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    font-weight: 600;
+}
+
+.mobile-overview-dashboard-item .item-after,
+.mobile-overview-dashboard-item .card-header {
+    font-variant-numeric: tabular-nums;
+}
+
 .mobile-overview-dashboard-item:not(:empty) ~ .mobile-overview-dashboard-item:not(:empty) {
-    margin-block-start: 16px;
+    margin-block-start: 20px;
 }
 
 .mobile-overview-dashboard-item > .card,

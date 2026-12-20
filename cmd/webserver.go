@@ -22,6 +22,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
@@ -511,6 +512,9 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/bills/occurrences.json", bindApi(bills.OccurrencesHandler, config))
 			apiV1Route.POST("/finance/bills/occurrences/mark_paid.json", bindApi(bills.MarkPaidHandler, config))
 			apiV1Route.POST("/finance/bills/occurrences/unmark_paid.json", bindApi(bills.UnmarkPaidHandler, config))
+
+			// Finance: month forecast, safe to spend (issue #180)
+			apiV1Route.GET("/finance/forecast/safe-to-spend.json", bindApi(forecast.SafeToSpendHandler, config))
 
 			// Finance: new-device login notices (issue #178)
 			apiV1Route.GET("/finance/security/login_events.json", bindApi(loginevents.ListHandler, config))

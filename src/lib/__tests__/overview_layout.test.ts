@@ -251,9 +251,11 @@ describe('mobile overview layout', () => {
 
         expect(serializeMobileOverviewLayout(layout)).toBe(serializeMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT));
         expect(getOverviewDataRequirements(layout, MOBILE_OVERVIEW_WIDGET_DEFINITIONS)).toEqual({
+            [OverviewWidgetDataRequirement.Accounts]: true,
             [OverviewWidgetDataRequirement.TransactionOverview]: true,
             [OverviewWidgetDataRequirement.TransactionCategories]: true,
-            [OverviewWidgetDataRequirement.CategoryLimitStatus]: true
+            [OverviewWidgetDataRequirement.CategoryLimitStatus]: true,
+            [OverviewWidgetDataRequirement.SafeToSpend]: true
         });
     });
 

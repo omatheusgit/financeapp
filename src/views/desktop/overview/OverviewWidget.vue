@@ -81,6 +81,9 @@
     <category-limits-widget :loading="loading" :editing="editing" :title="widgetTitle"
                             :item-count="widget.settings['itemCount'] as number"
                             v-else-if="widget.type === OverviewWidgetType.CategoryLimits" />
+
+    <safe-to-spend-widget :loading="loading" :editing="editing" :title="widgetTitle"
+                          v-else-if="widget.type === OverviewWidgetType.SafeToSpend" />
 </template>
 
 <script setup lang="ts">
@@ -100,6 +103,7 @@ import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import TransactionCalendarHeatmapWidget from './widgets/TransactionCalendarHeatmapWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
+import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
 
 import { TransactionType } from '@/core/transaction.ts';
 import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';

@@ -1,8 +1,13 @@
 <template>
     <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
-        <f7-navbar>
-            <f7-nav-title :title="tt('global.app.title')"></f7-nav-title>
+        <f7-navbar class="home-navbar">
+            <f7-nav-left>
+                <span class="home-greeting">{{ greeting }}</span>
+            </f7-nav-left>
             <f7-nav-right>
+                <f7-link :icon-f7="showAmountInHomePage ? 'eye' : 'eye_slash'"
+                         :aria-label="showAmountInHomePage ? tt('Hide Values') : tt('Show Values')"
+                         @click="showAmountInHomePage = !showAmountInHomePage"></f7-link>
                 <f7-link icon-f7="chart_pie" href="/statistic/transaction" :aria-label="tt('Statistics')"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -12,28 +17,30 @@
         <new-login-banner mobile @error="showToast" />
 
         <f7-toolbar tabbar icons bottom class="main-tabbar">
-            <f7-link class="link" href="/transaction/list" :aria-label="tt('Details')">
-                <f7-icon f7="square_list" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Details') }}</span>
+            <f7-link class="link tab-link-active" href="/" :aria-label="tt('Home')" aria-current="page">
+                <f7-icon f7="house_fill" aria-hidden="true"></f7-icon>
+                <span class="tabbar-label">{{ tt('Home') }}</span>
             </f7-link>
-            <f7-link class="link" href="/account/list" :aria-label="tt('Accounts')">
-                <f7-icon f7="creditcard" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Accounts') }}</span>
+            <f7-link class="link" href="/transaction/list" :aria-label="tt('Movements')">
+                <f7-icon f7="square_list" aria-hidden="true"></f7-icon>
+                <span class="tabbar-label">{{ tt('Movements') }}</span>
             </f7-link>
             <!-- "homepage-add-button" must have the "dragenabled" class, otherwise the popover disappears immediately after the second long press -->
-            <f7-link id="homepage-add-button" class="link dragenabled"
+            <f7-link id="homepage-add-button" class="link dragenabled main-tabbar-add"
                      href="/transaction/add"
                      :aria-label="tt('Add Transaction')"
                      @taphold="openTransactionTemplatePopover">
-                <f7-icon f7="plus_square" class="ebk-tarbar-big-icon" aria-hidden="true"></f7-icon>
+                <span class="main-tabbar-add-circle">
+                    <f7-icon f7="plus" aria-hidden="true"></f7-icon>
+                </span>
             </f7-link>
             <f7-link class="link" href="/finance" :aria-label="tt('Plan')">
                 <f7-icon f7="square_grid_2x2" aria-hidden="true"></f7-icon>
                 <span class="tabbar-label">{{ tt('Plan') }}</span>
             </f7-link>
-            <f7-link class="link" href="/settings" :aria-label="tt('Settings')">
-                <f7-icon f7="gear_alt" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Settings') }}</span>
+            <f7-link class="link" href="/settings" :aria-label="tt('More')">
+                <f7-icon f7="ellipsis_circle" aria-hidden="true"></f7-icon>
+                <span class="tabbar-label">{{ tt('More') }}</span>
             </f7-link>
         </f7-toolbar>
 
@@ -79,16 +86,19 @@ import OverviewDashboard from './overview/OverviewDashboard.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
+import { f7ready } from 'framework7-vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, isiOS } from '@/lib/ui/mobile.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
+import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
 import {
@@ -125,17 +135,31 @@ const props = defineProps<{
     f7router: Router.Router;
 }>();
 
-const { tt } = useI18n();
+const { tt, formatPercentToLocalizedNumerals } = useI18n();
 const { showToast } = useI18nUIComponents();
 
 const settingsStore = useSettingsStore();
+const userStore = useUserStore();
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTemplatesStore = useTransactionTemplatesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
+const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 
 const aiImageRecognitionSheet = useTemplateRef<AIImageRecognitionSheetType>('aiImageRecognitionSheet');
+
+const showAmountInHomePage = computed<boolean>({
+    get: () => settingsStore.appSettings.showAmountInHomePage,
+    set: (value) => settingsStore.setShowAmountInHomePage(value)
+});
+
+const greeting = computed<string>(() => {
+    const hour = new Date().getHours();
+    const salutation = hour < 12 ? tt('Good morning') : (hour < 18 ? tt('Good afternoon') : tt('Good evening'));
+    const nickname = userStore.currentUserNickname;
+    return nickname ? `${salutation}, ${nickname}` : salutation;
+});
 
 const loading = ref<boolean>(true);
 const showTransactionTemplatePopover = ref<boolean>(false);
@@ -179,12 +203,31 @@ function init(): void {
             }
 
             loading.value = false;
+            announceLimitAlerts();
         }).catch(error => {
             loading.value = false;
 
             if (!error.processed) {
                 showToast(error.message || error);
             }
+        });
+    }
+}
+
+// One toast per category and level, once per month: a limit that crossed 80% or 100%.
+function announceLimitAlerts(): void {
+    const texts = financeLimitStatusStore.consumeNewAlerts().slice(0, 3).map(alert => {
+        const category = transactionCategoriesStore.allTransactionCategoriesMap[alert.categoryId];
+
+        return tt(alert.level === 'exceeded' ? 'format.misc.limitAlertExceeded' : 'format.misc.limitAlertWarning', {
+            category: category?.name ?? '',
+            percent: formatPercentToLocalizedNumerals(alert.percent, 0, '<1')
+        });
+    });
+
+    if (texts.length) {
+        f7ready((f7) => {
+            f7.toast.create({ text: texts.join('\n'), position: 'center', closeTimeout: 3500 }).open();
         });
     }
 }
@@ -200,6 +243,7 @@ function reload(done?: () => void): void {
 
     Promise.all(promises).then(() => {
         done?.();
+        announceLimitAlerts();
 
         if (force) {
             showToast('Data has been updated');
@@ -262,6 +306,10 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
 
     if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
         promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
+        promises.push(financeSafeToSpendStore.loadSafeToSpend());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
@@ -434,15 +482,75 @@ init();
     text-overflow: ellipsis;
 }
 
-.tabbar.main-tabbar .link i + span.tabbar-label {
-    margin-top: var(--ebk-icon-text-margin);
+.home-navbar .home-greeting {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    padding-inline-start: 4px;
 }
 
-.tabbar.main-tabbar .link i.ebk-tarbar-big-icon {
-    font-size: var(--ebk-big-icon-button-size);
-    width: var(--ebk-big-icon-button-size);
-    height: var(--ebk-big-icon-button-size);
-    line-height: var(--ebk-big-icon-button-size);
+.tabbar.main-tabbar .link i + span.tabbar-label {
+    margin-top: 2px;
+}
+
+.toolbar.main-tabbar,
+.toolbar.main-tabbar .toolbar-inner {
+    overflow: visible;
+}
+
+.toolbar.main-tabbar .link {
+    color: var(--f7-tabbar-link-inactive-color, #8b8a99);
+    min-width: 0;
+}
+
+.toolbar.main-tabbar .link {
+    flex: 1 1 0;
+    padding-inline: 0;
+    overflow: visible;
+}
+
+.toolbar.main-tabbar .link.main-tabbar-add {
+    flex: 0 0 64px;
+    overflow: visible;
+}
+
+.toolbar.main-tabbar .link .tabbar-label {
+    font-size: 10px;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.toolbar.main-tabbar .link.tab-link-active {
+    color: var(--f7-theme-color);
+}
+
+.toolbar.main-tabbar .link.tab-link-active .tabbar-label {
+    font-weight: 700;
+}
+
+.toolbar.main-tabbar .link.main-tabbar-add {
+    color: #fff;
+}
+
+.main-tabbar-add-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-top: -16px;
+    border-radius: 50%;
+    background-color: var(--f7-theme-color);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(109, 74, 255, 0.35);
+}
+
+.main-tabbar-add-circle i {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
 }
 
 .template-popover-menu .popover-inner {
