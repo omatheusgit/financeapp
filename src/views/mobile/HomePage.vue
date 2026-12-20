@@ -83,6 +83,7 @@ import OverviewDashboard from './overview/OverviewDashboard.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
+import { f7ready } from 'framework7-vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, isiOS } from '@/lib/ui/mobile.ts';
@@ -94,6 +95,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
 import {
@@ -130,7 +132,7 @@ const props = defineProps<{
     f7router: Router.Router;
 }>();
 
-const { tt } = useI18n();
+const { tt, formatPercentToLocalizedNumerals } = useI18n();
 const { showToast } = useI18nUIComponents();
 
 const settingsStore = useSettingsStore();
@@ -140,6 +142,7 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTemplatesStore = useTransactionTemplatesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
+const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 
 const aiImageRecognitionSheet = useTemplateRef<AIImageRecognitionSheetType>('aiImageRecognitionSheet');
 
@@ -197,12 +200,31 @@ function init(): void {
             }
 
             loading.value = false;
+            announceLimitAlerts();
         }).catch(error => {
             loading.value = false;
 
             if (!error.processed) {
                 showToast(error.message || error);
             }
+        });
+    }
+}
+
+// One toast per category and level, once per month: a limit that crossed 80% or 100%.
+function announceLimitAlerts(): void {
+    const texts = financeLimitStatusStore.consumeNewAlerts().slice(0, 3).map(alert => {
+        const category = transactionCategoriesStore.allTransactionCategoriesMap[alert.categoryId];
+
+        return tt(alert.level === 'exceeded' ? 'format.misc.limitAlertExceeded' : 'format.misc.limitAlertWarning', {
+            category: category?.name ?? '',
+            percent: formatPercentToLocalizedNumerals(alert.percent, 0, '<1')
+        });
+    });
+
+    if (texts.length) {
+        f7ready((f7) => {
+            f7.toast.create({ text: texts.join('\n'), position: 'center', closeTimeout: 3500 }).open();
         });
     }
 }
@@ -218,6 +240,7 @@ function reload(done?: () => void): void {
 
     Promise.all(promises).then(() => {
         done?.();
+        announceLimitAlerts();
 
         if (force) {
             showToast('Data has been updated');
@@ -280,6 +303,10 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
 
     if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
         promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
+        promises.push(financeSafeToSpendStore.loadSafeToSpend());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

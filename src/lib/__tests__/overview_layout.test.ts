@@ -254,7 +254,8 @@ describe('mobile overview layout', () => {
             [OverviewWidgetDataRequirement.Accounts]: true,
             [OverviewWidgetDataRequirement.TransactionOverview]: true,
             [OverviewWidgetDataRequirement.TransactionCategories]: true,
-            [OverviewWidgetDataRequirement.CategoryLimitStatus]: true
+            [OverviewWidgetDataRequirement.CategoryLimitStatus]: true,
+            [OverviewWidgetDataRequirement.SafeToSpend]: true
         });
     });
 

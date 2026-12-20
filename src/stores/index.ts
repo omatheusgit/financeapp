@@ -16,6 +16,7 @@ import { useUserCustomIconsStore } from './userCustomIcon.ts';
 import { useImportPresetsStore } from './importPreset.ts';
 import { useExchangeRatesStore } from './exchangeRates.ts';
 import { useFinanceLimitStatusStore } from './financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from './financeSafeToSpend.ts';
 
 import type { AuthResponse, RegisterResponse } from '@/models/auth_response.ts';
 import type {
@@ -60,6 +61,7 @@ export const useRootStore = defineStore('root', () => {
     const userCustomIconsStore = useUserCustomIconsStore();
     const importPresetsStore = useImportPresetsStore();
     const financeLimitStatusStore = useFinanceLimitStatusStore();
+    const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 
     const currentNotification = ref<string | null>(null);
 
@@ -76,6 +78,7 @@ export const useRootStore = defineStore('root', () => {
         statisticsStore.resetTransactionStatistics();
         overviewStore.resetTransactionOverview();
         financeLimitStatusStore.resetLimitStatus();
+        financeSafeToSpendStore.resetSafeToSpend();
         transactionsStore.resetTransactions();
         transactionTagsStore.resetTransactionTags();
         transactionCategoriesStore.resetTransactionCategories();
