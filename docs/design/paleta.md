@@ -1,6 +1,6 @@
 # Paleta do app
 
-> **Atualizado:** 2026-12-20 · **Decisões em vigor:** ADR-0002 · **Issues:** #84, #164, #185
+> **Atualizado:** 2026-12-20 · **Decisões em vigor:** ADR-0002 · **Issues:** #84, #164, #185 (só as superfícies; gráficos interativos seguem abertos)
 
 Visual mais leve e pessoal, no lugar do marrom do ezBookkeeping.
 
