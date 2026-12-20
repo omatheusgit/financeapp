@@ -1,7 +1,7 @@
 <template>
     <f7-page ptr @ptr:refresh="reload">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
             <f7-nav-title :title="tt('Goals')"></f7-nav-title>
             <f7-nav-right>
                 <f7-link icon-f7="plus" :aria-label="tt('New goal')" @click="openForm()"></f7-link>

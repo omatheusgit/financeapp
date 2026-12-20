@@ -1,7 +1,7 @@
 {
     "global": {
         "app": {
-            "title": "ezBookkeeping"
+            "title": "Finance App"
         }
     },
     "language": {
@@ -181,7 +181,7 @@
             "ruleCount": "{count} regras",
             "accountActivationAndResendValidationEmailTip": "O link de ativação da conta foi enviado para seu endereço de e-mail: {email}. Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação.",
             "resendValidationEmailTip": "Se você não receber o e-mail, por favor, insira a senha novamente e clique no botão abaixo para reenviar o e-mail de validação para: {email}",
-            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do ezBookkeeping para verificar.",
+            "oauth2bindTip": "Você está fazendo login como {userName} usando {providerName}. Por favor, insira sua senha do Finance App para verificar.",
             "installmentPreviewEqual": "{count} parcelas de {amount}",
             "installmentPreviewWithRest": "{count} parcelas: as {first} primeiras de {firstAmount} e as demais de {amount}",
             "installmentsPosted": "{count} parcela(s) lançada(s)",
@@ -1890,8 +1890,8 @@
     "Date is too early": "A data é muito antiga",
     "User Canceled": "Usuário cancelou",
     "Unable to load language resources. Please try again.": "Não foi possível carregar os textos do idioma. Tente de novo.",
-    "Welcome to ezBookkeeping": "Bem-vindo ao ezBookkeeping",
-    "Please log in with your ezBookkeeping account": "Por favor, faça login com sua conta ezBookkeeping",
+    "Welcome to ezBookkeeping": "Bem-vindo ao Finance App",
+    "Please log in with your ezBookkeeping account": "Por favor, faça login com sua conta Finance App",
     "Unlock Application": "Desbloquear Aplicativo",
     "Please enter your PIN code or use WebAuthn to unlock application": "Por favor, digite seu código PIN ou use o WebAuthn para desbloquear o aplicativo",
     "Please enter your PIN code to unlock application": "Por favor, digite seu código PIN para desbloquear o aplicativo",
