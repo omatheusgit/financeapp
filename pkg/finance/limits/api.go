@@ -5,6 +5,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 )
 
@@ -66,9 +67,25 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	limit, err := Default.Save(c, c.GetCurrentUid(), &req)
+	uid := c.GetCurrentUid()
+
+	// Save updates the row of the same category and month when one exists, so look it up first.
+	var before map[string]any
+	if active, listErr := Default.Store.ListActive(c, uid); listErr == nil {
+		if existing := findSameMonth(active, req.CategoryId, req.ValidFromYear, req.ValidFromMonth, 0); existing != nil {
+			before = audit.Snapshot(existing)
+		}
+	}
+
+	limit, err := Default.Save(c, uid, &req)
 	if err != nil {
 		return nil, toApiError(c, "AddHandler", err)
+	}
+
+	if before != nil {
+		audit.RecordUpdate(c, uid, audit.EntityCategoryLimit, audit.IdString(limit.LimitId), before, audit.Snapshot(limit))
+	} else {
+		audit.RecordId(c, uid, audit.EntityCategoryLimit, limit.LimitId, audit.ActionCreate, audit.Snapshot(limit))
 	}
 
 	return limit, nil
@@ -81,10 +98,19 @@ func ModifyHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	limit, err := Default.Modify(c, c.GetCurrentUid(), &req)
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, getErr := Default.Store.Get(c, uid, req.Id); getErr == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	limit, err := Default.Modify(c, uid, &req)
 	if err != nil {
 		return nil, toApiError(c, "ModifyHandler", err)
 	}
+
+	audit.RecordUpdate(c, uid, audit.EntityCategoryLimit, audit.IdString(limit.LimitId), before, audit.Snapshot(limit))
 
 	return limit, nil
 }
@@ -96,9 +122,19 @@ func DeleteHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if err := Default.Delete(c, c.GetCurrentUid(), &req); err != nil {
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, getErr := Default.Store.Get(c, uid, req.Id); getErr == nil && old != nil {
+		before = audit.Snapshot(old)
+		before["allVersions"] = req.AllVersions
+	}
+
+	if err := Default.Delete(c, uid, &req); err != nil {
 		return nil, toApiError(c, "DeleteHandler", err)
 	}
+
+	audit.RecordId(c, uid, audit.EntityCategoryLimit, req.Id, audit.ActionDelete, before)
 
 	return true, nil
 }

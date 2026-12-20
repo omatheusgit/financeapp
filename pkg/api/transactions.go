@@ -18,6 +18,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -1403,6 +1404,7 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 	}
 
 	log.Infof(c, "[transactions.TransactionCreateHandler] user \"uid:%d\" has created a new transaction \"id:%d\" successfully", uid, transaction.TransactionId)
+	audit.RecordId(c, uid, audit.EntityTransaction, transaction.TransactionId, audit.ActionCreate, transactionAuditFields(transaction, tagIds))
 
 	a.SetSubmissionRemarkIfEnable(duplicatechecker.DUPLICATE_CHECKER_TYPE_NEW_TRANSACTION, uid, transactionCreateReq.ClientSessionId, utils.Int64ToString(transaction.TransactionId))
 	transactionResp := transaction.ToTransactionInfoResponse(tagIds, transactionEditable)
@@ -1636,6 +1638,7 @@ func (a *TransactionsApi) TransactionModifyHandler(c *core.WebContext) (any, *er
 	}
 
 	log.Infof(c, "[transactions.TransactionModifyHandler] user \"uid:%d\" has updated transaction \"id:%d\" successfully", uid, transactionModifyReq.Id)
+	audit.RecordUpdate(c, uid, audit.EntityTransaction, utils.Int64ToString(transactionModifyReq.Id), transactionAuditFields(transaction, transactionTagIds), transactionAuditFields(newTransaction, tagIds))
 
 	newTransactionResp := newTransaction.ToTransactionInfoResponse(tagIds, transactionEditable)
 
@@ -1755,6 +1758,11 @@ func (a *TransactionsApi) TransactionCreateBatchHandler(c *core.WebContext) (any
 	}
 
 	log.Infof(c, "[transactions.TransactionCreateBatchHandler] user \"uid:%d\" has created %d transactions", uid, len(newTransactions))
+
+	// A batch holds at most 10 transactions, so each one gets its own event.
+	for i := 0; i < len(newTransactions); i++ {
+		audit.RecordId(c, uid, audit.EntityTransaction, newTransactions[i].TransactionId, audit.ActionCreate, transactionAuditFields(newTransactions[i], newTransactionTagIdsMap[i]))
+	}
 
 	transactionResps := make([]*models.TransactionInfoResponse, len(newTransactions))
 
@@ -2506,6 +2514,7 @@ func (a *TransactionsApi) TransactionDeleteHandler(c *core.WebContext) (any, *er
 	}
 
 	log.Infof(c, "[transactions.TransactionDeleteHandler] user \"uid:%d\" has deleted transaction \"id:%d\"", uid, transactionDeleteReq.Id)
+	audit.RecordId(c, uid, audit.EntityTransaction, transactionDeleteReq.Id, audit.ActionDelete, transactionAuditFields(transaction, nil))
 	return true, nil
 }
 
@@ -2584,6 +2593,7 @@ func (a *TransactionsApi) TransactionBatchDeleteHandler(c *core.WebContext) (any
 		}
 
 		deletedCount++
+		audit.RecordId(c, uid, audit.EntityTransaction, transaction.TransactionId, audit.ActionDelete, transactionAuditFields(transaction, nil))
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchDeleteHandler] user \"uid:%d\" has deleted %d transactions", uid, deletedCount)
@@ -3102,6 +3112,15 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 
 	log.Infof(c, "[transactions.TransactionImportHandler] user \"uid:%d\" has imported %d of %d transactions", uid, result.ImportedCount, result.TotalCount)
 
+	// An import can hold thousands of rows: one summary event per request keeps the trail small.
+	if result.ImportedCount > 0 {
+		audit.RecordId(c, uid, audit.EntityTransactionImport, newTransactions[0].TransactionId, audit.ActionCreate, map[string]any{
+			"count":   result.ImportedCount,
+			"firstId": utils.Int64ToString(newTransactions[0].TransactionId),
+			"lastId":  utils.Int64ToString(newTransactions[len(newTransactions)-1].TransactionId),
+		})
+	}
+
 	return result, nil
 }
 
@@ -3484,4 +3503,33 @@ func (a *TransactionsApi) createNewTransactionModel(uid int64, transactionCreate
 	}
 
 	return transaction
+}
+
+// transactionAuditFields returns the fields of a transaction kept in the audit trail. The comment,
+// pictures and geographic location are left out on purpose: they are free text or personal data.
+func transactionAuditFields(t *models.Transaction, tagIds []int64) map[string]any {
+	fields := map[string]any{
+		"type":       int(t.Type),
+		"categoryId": utils.Int64ToString(t.CategoryId),
+		"accountId":  utils.Int64ToString(t.AccountId),
+		"amount":     t.Amount,
+		"time":       utils.GetUnixTimeFromTransactionTime(t.TransactionTime),
+		"hideAmount": t.HideAmount,
+	}
+
+	if t.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
+		fields["relatedAccountId"] = utils.Int64ToString(t.RelatedAccountId)
+		fields["relatedAmount"] = t.RelatedAccountAmount
+	}
+
+	if len(tagIds) > 0 {
+		ids := make([]string, len(tagIds))
+		for i, id := range tagIds {
+			ids[i] = utils.Int64ToString(id)
+		}
+
+		fields["tagIds"] = ids
+	}
+
+	return fields
 }

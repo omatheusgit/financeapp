@@ -7,6 +7,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -346,6 +347,11 @@ func (a *AccountsApi) AccountCreateHandler(c *core.WebContext) (any, *errs.Error
 	}
 
 	log.Infof(c, "[accounts.AccountCreateHandler] user \"uid:%d\" has created a new account \"id:%d\" successfully", uid, mainAccount.AccountId)
+	audit.RecordId(c, uid, audit.EntityAccount, mainAccount.AccountId, audit.ActionCreate, accountAuditFields(mainAccount))
+
+	for i := 0; i < len(childrenAccounts); i++ {
+		audit.RecordId(c, uid, audit.EntityAccount, childrenAccounts[i].AccountId, audit.ActionCreate, accountAuditFields(childrenAccounts[i]))
+	}
 
 	a.SetSubmissionRemarkIfEnable(duplicatechecker.DUPLICATE_CHECKER_TYPE_NEW_ACCOUNT, uid, accountCreateReq.ClientSessionId, utils.Int64ToString(mainAccount.AccountId))
 	accountInfoResp := mainAccount.ToAccountInfoResponse()
@@ -662,6 +668,23 @@ func (a *AccountsApi) AccountModifyHandler(c *core.WebContext) (any, *errs.Error
 		}
 	}
 
+	// Snapshots before the service call, which may change the models.
+	oldAccountFields := make(map[int64]map[string]any, len(toUpdateAccounts))
+
+	for i := 0; i < len(toUpdateAccounts); i++ {
+		if oldAccount, ok := accountMap[toUpdateAccounts[i].AccountId]; ok {
+			oldAccountFields[toUpdateAccounts[i].AccountId] = accountAuditFields(oldAccount)
+		}
+	}
+
+	deletedAccountFields := make(map[int64]map[string]any, len(toDeleteAccountIds))
+
+	for _, id := range toDeleteAccountIds {
+		if oldAccount, ok := accountMap[id]; ok {
+			deletedAccountFields[id] = accountAuditFields(oldAccount)
+		}
+	}
+
 	err = a.accounts.ModifyAccounts(c, mainAccount, toUpdateAccounts, toAddAccounts, toAddAccountBalanceTimes, toDeleteAccountIds, updateMainAccountCurrency, clientTimezone)
 
 	if err != nil {
@@ -670,6 +693,18 @@ func (a *AccountsApi) AccountModifyHandler(c *core.WebContext) (any, *errs.Error
 	}
 
 	log.Infof(c, "[accounts.AccountModifyHandler] user \"uid:%d\" has updated account \"id:%d\" successfully", uid, accountModifyReq.Id)
+
+	for i := 0; i < len(toUpdateAccounts); i++ {
+		audit.RecordUpdate(c, uid, audit.EntityAccount, utils.Int64ToString(toUpdateAccounts[i].AccountId), oldAccountFields[toUpdateAccounts[i].AccountId], accountAuditFields(toUpdateAccounts[i]))
+	}
+
+	for i := 0; i < len(toAddAccounts); i++ {
+		audit.RecordId(c, uid, audit.EntityAccount, toAddAccounts[i].AccountId, audit.ActionCreate, accountAuditFields(toAddAccounts[i]))
+	}
+
+	for _, id := range toDeleteAccountIds {
+		audit.RecordId(c, uid, audit.EntityAccount, id, audit.ActionDelete, deletedAccountFields[id])
+	}
 
 	if len(toAddAccounts) > 0 {
 		a.SetSubmissionRemarkIfEnable(duplicatechecker.DUPLICATE_CHECKER_TYPE_NEW_SUBACCOUNT, uid, accountModifyReq.ClientSessionId, utils.Int64ToString(mainAccount.AccountId))
@@ -867,6 +902,12 @@ func (a *AccountsApi) AccountDeleteHandler(c *core.WebContext) (any, *errs.Error
 	}
 
 	uid := c.GetCurrentUid()
+	var deletedFields map[string]any
+
+	if oldAccount, getErr := a.accounts.GetAccountByAccountId(c, uid, accountDeleteReq.Id); getErr == nil && oldAccount != nil {
+		deletedFields = accountAuditFields(oldAccount)
+	}
+
 	err = a.accounts.DeleteAccount(c, uid, accountDeleteReq.Id)
 
 	if err != nil {
@@ -875,6 +916,7 @@ func (a *AccountsApi) AccountDeleteHandler(c *core.WebContext) (any, *errs.Error
 	}
 
 	log.Infof(c, "[accounts.AccountDeleteHandler] user \"uid:%d\" has deleted account \"id:%d\"", uid, accountDeleteReq.Id)
+	audit.RecordId(c, uid, audit.EntityAccount, accountDeleteReq.Id, audit.ActionDelete, deletedFields)
 	return true, nil
 }
 
@@ -889,6 +931,12 @@ func (a *AccountsApi) SubAccountDeleteHandler(c *core.WebContext) (any, *errs.Er
 	}
 
 	uid := c.GetCurrentUid()
+	var deletedFields map[string]any
+
+	if oldAccount, getErr := a.accounts.GetAccountByAccountId(c, uid, accountDeleteReq.Id); getErr == nil && oldAccount != nil {
+		deletedFields = accountAuditFields(oldAccount)
+	}
+
 	err = a.accounts.DeleteSubAccount(c, uid, accountDeleteReq.Id)
 
 	if err != nil {
@@ -897,6 +945,7 @@ func (a *AccountsApi) SubAccountDeleteHandler(c *core.WebContext) (any, *errs.Er
 	}
 
 	log.Infof(c, "[accounts.SubAccountDeleteHandler] user \"uid:%d\" has deleted sub-account \"id:%d\"", uid, accountDeleteReq.Id)
+	audit.RecordId(c, uid, audit.EntityAccount, accountDeleteReq.Id, audit.ActionDelete, deletedFields)
 	return true, nil
 }
 
@@ -1074,4 +1123,18 @@ func (a *AccountsApi) isAccountsIconTypeValid(c *core.WebContext, uid int64, acc
 	}
 
 	return iconExists
+}
+
+// accountAuditFields returns the fields of an account kept in the audit trail. The comment and
+// the extend blob are left out on purpose.
+func accountAuditFields(a *models.Account) map[string]any {
+	return map[string]any{
+		"name":            a.Name,
+		"category":        int(a.Category),
+		"type":            int(a.Type),
+		"parentAccountId": utils.Int64ToString(a.ParentAccountId),
+		"currency":        a.Currency,
+		"balance":         a.Balance,
+		"hidden":          a.Hidden,
+	}
 }
