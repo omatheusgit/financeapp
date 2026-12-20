@@ -79,6 +79,8 @@ func (s *UserService) GetUserByUsernameOrEmailAndPassword(c core.Context, loginn
 		return nil, user.Uid, errs.ErrUserPasswordWrong
 	}
 
+	s.UpgradePasswordHashIfNeeded(c, password, user)
+
 	return user, user.Uid, nil
 }
 
@@ -213,9 +215,11 @@ func (s *UserService) CreateUser(c core.Context, user *models.User, noPassword b
 	}
 
 	if !noPassword {
-		user.Password = utils.EncodePassword(user.Password, user.Salt)
+		user.Password = utils.EncodePasswordWithIterations(user.Password, user.Salt, utils.PasswordHashIterationsTarget)
+		user.PasswordHashIterations = utils.PasswordHashIterationsTarget
 	} else {
 		user.Password = ""
+		user.PasswordHashIterations = 0
 	}
 
 	user.Deleted = false
@@ -260,10 +264,12 @@ func (s *UserService) UpdateUser(c core.Context, user *models.User, modifyUserLa
 	}
 
 	if user.Password != "" {
-		user.Password = utils.EncodePassword(user.Password, user.Salt)
+		user.Password = utils.EncodePasswordWithIterations(user.Password, user.Salt, utils.PasswordHashIterationsTarget)
+		user.PasswordHashIterations = utils.PasswordHashIterationsTarget
 
 		keyProfileUpdated = true
 		updateCols = append(updateCols, "password")
+		updateCols = append(updateCols, "password_hash_iterations")
 	}
 
 	if user.Nickname != "" {
@@ -390,11 +396,12 @@ func (s *UserService) UpdateUserPassword(c core.Context, user *models.User) erro
 		return errs.ErrPasswordIsEmpty
 	}
 
-	user.Password = utils.EncodePassword(user.Password, user.Salt)
+	user.Password = utils.EncodePasswordWithIterations(user.Password, user.Salt, utils.PasswordHashIterationsTarget)
+	user.PasswordHashIterations = utils.PasswordHashIterationsTarget
 	user.UpdatedUnixTime = time.Now().Unix()
 
 	return s.UserDB().DoTransaction(c, func(sess datastore.DatabaseSession) error {
-		updatedRows, err := sess.ID(user.Uid).Cols("password", "updated_unix_time").Where("deleted=?", false).Update(user)
+		updatedRows, err := sess.ID(user.Uid).Cols("password", "password_hash_iterations", "updated_unix_time").Where("deleted=?", false).Update(user)
 
 		if err != nil {
 			return err
@@ -742,5 +749,36 @@ func (s *UserService) SendVerifyEmail(user *models.User, verifyEmailToken string
 
 // IsPasswordEqualsUserPassword returns whether the given password is correct
 func (s *UserService) IsPasswordEqualsUserPassword(password string, user *models.User) bool {
-	return user.Password == utils.EncodePassword(password, user.Salt)
+	return utils.VerifyPassword(password, user.Salt, user.GetPasswordHashIterations(), user.Password)
+}
+
+// UpgradePasswordHashIfNeeded recomputes the password hash with the target iteration count after a successful
+// password check. The plain password must already be verified. A failed update is only logged.
+func (s *UserService) UpgradePasswordHashIfNeeded(c core.Context, password string, user *models.User) {
+	if user.GetPasswordHashIterations() >= utils.PasswordHashIterationsTarget {
+		return
+	}
+
+	newPassword := utils.EncodePasswordWithIterations(password, user.Salt, utils.PasswordHashIterationsTarget)
+
+	var updatedRows int64
+	err := s.UserDB().DoTransaction(c, func(sess datastore.DatabaseSession) error {
+		var err error
+		// only touch the row if the hash is still the one we verified, so a concurrent password change is not overwritten
+		updatedRows, err = sess.ID(user.Uid).Cols("password", "password_hash_iterations").Where("deleted=? AND password=?", false, user.Password).Update(&models.User{
+			Password:               newPassword,
+			PasswordHashIterations: utils.PasswordHashIterationsTarget,
+		})
+		return err
+	})
+
+	if err != nil {
+		log.Warnf(c, "[users.UpgradePasswordHashIfNeeded] failed to upgrade password hash for user \"uid:%d\", because %s", user.Uid, err.Error())
+		return
+	}
+
+	if updatedRows > 0 {
+		user.Password = newPassword
+		user.PasswordHashIterations = utils.PasswordHashIterationsTarget
+	}
 }

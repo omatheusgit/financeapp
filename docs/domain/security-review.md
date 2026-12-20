@@ -11,7 +11,7 @@ Pode usar dados reais no notebook, acessando só por `127.0.0.1` (e depois pelo 
 
 | Item | O que a base faz | Situação |
 |---|---|---|
-| Senha | PBKDF2-SHA256, 10.000 iterações, chave de 48 bytes, sal por usuário (`utils.EncodePassword`) | Aceito no MVP. 10.000 está abaixo da recomendação atual (OWASP: 600.000 para PBKDF2-SHA256). Com um só usuário, rede privada, senha forte e limite de tentativas, o risco é baixo. Aumentar exige rehash no login e mexe na autenticação da base: proposta separada. |
+| Senha | PBKDF2-SHA256, chave de 48 bytes, sal por usuário (`utils.EncodePasswordWithIterations`). Contagem de iterações guardada por usuário em `user.password_hash_iterations` (0 = legado, 10.000). | **Corrigido (#122):** hashes novos (cadastro, troca e redefinição de senha, CLI) usam 600.000 iterações (OWASP). Usuários antigos continuam entrando com 10.000 e são regravados com 600.000 no próximo login bem-sucedido; se a regravação falhar, o login segue e o servidor registra um aviso. Custo: cerca de 0,18 s de CPU por verificação de senha (medido em 4 vCPUs); o limite de tentativas continua checado antes do hash. |
 | Tokens de login | Token textual criptografado (AES-GCM) com a `secret_key`; cada sessão tem um segredo aleatório guardado em `token_record`, então sair ou revogar no app invalida a sessão. Tokens JWT antigos só aceitam HMAC com o segredo da sessão. Validade de 30 dias. | Ok. A segurança depende da `secret_key`. |
 | Chave secreta | Sem `secret_key`, a base usa o valor público `ezbookkeeping` e só mostra um aviso. A mesma chave criptografa os segredos do 2FA. | **Corrigido:** em modo produção o servidor agora se recusa a subir com chave vazia, padrão, de exemplo (`change-me`) ou com menos de 32 caracteres (`pkg/finance/security`). O compose já exigia a variável. |
 | Cadastro | Aberto por padrão na base | Fechado no `deploy/compose.yaml` (`EBK_USER_ENABLE_REGISTER=false`). Se ficar aberto, o servidor avisa no log ao subir. |
@@ -26,7 +26,7 @@ Pode usar dados reais no notebook, acessando só por `127.0.0.1` (e depois pelo 
 
 ## Fica para depois (não bloqueia o uso no notebook)
 
-1. **Iterações de senha (proposta):** subir PBKDF2 para 600.000 com rehash no próximo login. Mexe na autenticação da base, então é PR próprio com revisão do dono.
+1. ~~**Iterações de senha:**~~ feito (#122), ver tabela acima.
 2. **Dependências do front-end:** `npm audit` (18/12) aponta vue-i18n 11.4.17 (sanitização de HTML em traduções), dompurify via monaco-editor, e vite/terser (só afetam o build e o servidor de desenvolvimento, que não roda no deploy). Nenhum é explorável no uso atual (traduções são do próprio repo, servidor de desenvolvimento não é exposto), mas vale atualizar em PR separado. O `govulncheck` não rodou aqui por falta de acesso a `vuln.go.dev`; o CI tem CodeQL e o Dependabot cobre Go.
 3. **Proxy confiável:** `trusted_proxy_ips` confia em redes privadas (inclui a rede do Docker), então o limite por IP pode ser contornado com `X-Forwarded-For` por quem já alcança a porta. O limite por usuário continua valendo. Ao configurar o Tailscale (#13), restringir `EBK_SECURITY_TRUSTED_PROXY_IPS` ao proxy usado.
 4. **Imagem do deploy:** o compose ainda usa a imagem original `mayswind/ezbookkeeping:2.2.0`, que não tem os módulos financeiros nem a trava da chave. A imagem própria vem com o PR #120; até lá, a proteção da chave depende do `.env` bem preenchido.
