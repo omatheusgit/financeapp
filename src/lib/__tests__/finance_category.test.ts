@@ -63,6 +63,37 @@ describe('financeapp expense preset colors', () => {
     });
 });
 
+describe('financeapp expense preset content', () => {
+    const find = (name: string) => FINANCEAPP_EXPENSE_CATEGORIES.find(c => c.name === name);
+
+    it('keeps a compact list of primary categories with 2 to 5 subcategories each', () => {
+        expect(FINANCEAPP_EXPENSE_CATEGORIES.length).toBeLessThanOrEqual(14);
+
+        for (const category of FINANCEAPP_EXPENSE_CATEGORIES) {
+            expect(category.subCategories.length, category.name).toBeGreaterThanOrEqual(2);
+            expect(category.subCategories.length, category.name).toBeLessThanOrEqual(5);
+        }
+    });
+
+    it('does not repeat the primary name as its only subcategory', () => {
+        for (const category of FINANCEAPP_EXPENSE_CATEGORIES) {
+            expect(category.subCategories.map(s => s.name), category.name).not.toEqual([category.name]);
+        }
+    });
+
+    it('offers home appliances and furniture under Compras', () => {
+        const names = find('Compras')?.subCategories.map(s => s.name) ?? [];
+        expect(names).toContain('Eletrodomésticos');
+        expect(names).toContain('Eletrônicos');
+        expect(names).toContain('Móveis e decoração');
+    });
+
+    it('offers a Empresa category with DAS, suppliers and tools', () => {
+        const names = find('Empresa')?.subCategories.map(s => s.name) ?? [];
+        expect(names).toEqual(expect.arrayContaining(['DAS (MEI/Simples)', 'Fornecedores', 'Ferramentas e sistemas']));
+    });
+});
+
 describe('getFinanceAppPresetCategories', () => {
     const cases: { locale: string; type: CategoryType; expected: PresetCategory[] | null }[] = [
         { locale: 'pt-BR', type: CategoryType.Expense, expected: FINANCEAPP_EXPENSE_CATEGORIES },

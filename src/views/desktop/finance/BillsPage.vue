@@ -203,8 +203,24 @@
                                           :items="availableAccounts" v-model="billForm.accountId" />
                             </v-col>
                             <v-col cols="12">
-                                <v-select :label="tt('Category (optional)')" item-title="title" item-value="id" clearable
-                                          :items="availableCategories" v-model="billForm.categoryId" />
+                                <div class="d-flex align-center ga-2">
+                                    <div class="flex-grow-1">
+                                        <two-column-select primary-key-field="id" primary-value-field="id" primary-title-field="name"
+                                                 primary-icon-field="icon" primary-icon-type-field="iconType" primary-icon-type="category" primary-color-field="color"
+                                                 primary-hidden-field="hidden" primary-sub-items-field="subCategories"
+                                                 secondary-key-field="id" secondary-value-field="id" secondary-title-field="name"
+                                                 secondary-icon-field="icon" secondary-icon-type-field="iconType" secondary-icon-type="category" secondary-color-field="color"
+                                                 secondary-hidden-field="hidden"
+                                                 :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
+                                                 :show-selection-primary-text="true"
+                                                 :custom-selection-primary-text="getTransactionPrimaryCategoryName(billForm.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                                 :custom-selection-secondary-text="getTransactionSecondaryCategoryName(billForm.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                                 :label="tt('Category (optional)')" :placeholder="tt('Category (optional)')"
+                                                 :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
+                                                 v-model="billForm.categoryId" />
+                                    </div>
+                                    <v-btn variant="text" :disabled="!billForm.categoryId" @click="billForm.categoryId = null">{{ tt('Clear') }}</v-btn>
+                                </div>
                             </v-col>
                             <v-col cols="6">
                                 <v-text-field :label="tt('First month')" type="month" v-model="billForm.startMonth" />
@@ -302,6 +318,7 @@ import { useExplorersStore } from '@/stores/explorer.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { CategoryType } from '@/core/category.ts';
+import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type {
     CardResponse,
@@ -342,11 +359,6 @@ import {
     mdiDeleteOutline,
     mdiCalendarEdit
 } from '@mdi/js';
-
-interface Option {
-    id: string;
-    title: string;
-}
 
 interface BillForm {
     id: string;
@@ -463,25 +475,6 @@ function toggleItemPaid(item: BillsCalendarItem, paid: boolean): void {
 const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.paid).reduce((sum, occ) => sum + occ.expectedAmount, 0));
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
-
-const availableCategories = computed<Option[]>(() => {
-    const result: Option[] = [];
-    const primaries = categoriesStore.allTransactionCategories[CategoryType.Expense] ?? [];
-
-    for (const primary of primaries) {
-        if (primary.hidden) {
-            continue;
-        }
-
-        for (const sub of primary.subCategories ?? []) {
-            if (!sub.hidden) {
-                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
-            }
-        }
-    }
-
-    return result;
-});
 
 function isIntegerBetween(value: unknown, min: number, max: number): boolean {
     return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;

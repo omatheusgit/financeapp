@@ -1,7 +1,7 @@
 <template>
     <f7-page ptr @ptr:refresh="reload">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
             <f7-nav-title :title="tt('Installments')"></f7-nav-title>
             <f7-nav-right>
                 <f7-link icon-f7="plus" :aria-label="tt('New installment purchase')" @click="openForm"></f7-link>
@@ -66,11 +66,30 @@
                         <option value="">-</option>
                         <option :key="account.id" :value="account.id" v-for="account in accountsStore.allVisiblePlainAccounts">{{ account.name }}</option>
                     </f7-list-input>
-                    <f7-list-input type="select" :label="tt('Category')"
-                                   :value="form.categoryId" @change="form.categoryId = $event.target.value">
-                        <option value="">-</option>
-                        <option :key="option.id" :value="option.id" v-for="option in availableCategories">{{ option.title }}</option>
-                    </f7-list-input>
+                    <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow" link="#" no-chevron
+                                  :header="tt('Category')" @click="showCategorySheet = true">
+                        <template #title>
+                            <div class="list-item-custom-title" v-if="form.categoryId">
+                                <span>{{ getTransactionPrimaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense]) }}</span>
+                                <f7-icon class="category-separate-icon icon-with-direction" f7="chevron_right"></f7-icon>
+                                <span>{{ getTransactionSecondaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense]) }}</span>
+                            </div>
+                            <div class="list-item-custom-title" v-else>
+                                <span>{{ tt('None') }}</span>
+                            </div>
+                        </template>
+                        <tree-view-selection-sheet primary-key-field="id" primary-title-field="name"
+                                                   primary-icon-field="icon" primary-icon-type-field="iconType" primary-icon-type="category" primary-color-field="color"
+                                                   primary-hidden-field="hidden" primary-sub-items-field="subCategories"
+                                                   secondary-key-field="id" secondary-value-field="id" secondary-title-field="name"
+                                                   secondary-icon-field="icon" secondary-icon-type-field="iconType" secondary-icon-type="category" secondary-color-field="color"
+                                                   secondary-hidden-field="hidden"
+                                                   :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
+                                                   :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
+                                                   v-model:show="showCategorySheet"
+                                                   v-model="form.categoryId">
+                        </tree-view-selection-sheet>
+                    </f7-list-item>
                     <f7-list-input type="select" :label="tt('Is it for a goal?')"
                                    :value="form.goalId" @change="form.goalId = $event.target.value">
                         <option value="">{{ tt('None') }}</option>
@@ -108,6 +127,7 @@ import type { GoalResponse } from '@/models/finance_goal.ts';
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
@@ -138,27 +158,9 @@ const plans = ref<InstallmentPlanResponse[]>([]);
 const goals = ref<GoalResponse[]>([]);
 const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'));
 const showForm = ref<boolean>(false);
+const showCategorySheet = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
 const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
-
-// Installments land on subcategories, like the computer screen.
-const availableCategories = computed<{ id: string, title: string }[]>(() => {
-    const result: { id: string, title: string }[] = [];
-
-    for (const primary of categoriesStore.allTransactionCategories[CategoryType.Expense] ?? []) {
-        if (primary.hidden) {
-            continue;
-        }
-
-        for (const sub of primary.subCategories ?? []) {
-            if (!sub.hidden) {
-                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
-            }
-        }
-    }
-
-    return result;
-});
 
 const totalCents = computed<number | null>(() => parseAmountTextToCents(form.value.totalText));
 const nextDue = computed<{ year: number, month: number } | null>(() => {

@@ -1,7 +1,7 @@
 {
     "global": {
         "app": {
-            "title": "ezBookkeeping"
+            "title": "Finance App"
         }
     },
     "language": {
@@ -181,7 +181,7 @@
             "ruleCount": "{count} rules",
             "accountActivationAndResendValidationEmailTip": "Account activation link has been sent to your email address: {email}, If you don't receive the mail, please fill password again and click the button below to resend the validation mail.",
             "resendValidationEmailTip": "If you don't receive the mail, please fill password again and click the button below to resend the validation mail to: {email}",
-            "oauth2bindTip": "You're signing in to the {userName} user using {providerName}. Please enter your ezBookkeeping password to verify.",
+            "oauth2bindTip": "You're signing in to the {userName} user using {providerName}. Please enter your Finance App password to verify.",
             "installmentPreviewEqual": "{count} installments of {amount}",
             "installmentPreviewWithRest": "{count} installments: the first {first} of {firstAmount}, the rest of {amount}",
             "installmentsPosted": "{count} installment(s) posted",
@@ -1891,8 +1891,8 @@
     "Date is too early": "Date is too early",
     "User Canceled": "User Canceled",
     "Unable to load language resources. Please try again.": "Unable to load language resources. Please try again.",
-    "Welcome to ezBookkeeping": "Welcome to ezBookkeeping",
-    "Please log in with your ezBookkeeping account": "Please log in with your ezBookkeeping account",
+    "Welcome to ezBookkeeping": "Welcome to Finance App",
+    "Please log in with your ezBookkeeping account": "Please log in with your Finance App account",
     "Unlock Application": "Unlock Application",
     "Please enter your PIN code or use WebAuthn to unlock application": "Please enter your PIN code or use WebAuthn to unlock application",
     "Please enter your PIN code to unlock application": "Please enter your PIN code to unlock application",
@@ -3483,7 +3483,7 @@
     "Showing data saved on {time}": "Showing data saved on {time}",
     "You are offline. Showing data saved on {time}": "You are offline. Showing data saved on {time}",
     "No connection. The transaction was not saved.": "No connection. The transaction was not saved.",
-    "Install financeapp": "Install financeapp",
+    "Install financeapp": "Install Finance App",
     "Installing keeps your saved data on the phone for longer, so the app still opens without internet.": "Installing keeps your saved data on the phone for longer, so the app still opens without internet.",
     "On iPhone: tap Share, then Add to Home Screen.": "On iPhone: tap Share, then Add to Home Screen.",
     "Install": "Install",

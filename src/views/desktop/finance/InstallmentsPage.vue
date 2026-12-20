@@ -96,8 +96,19 @@
                                               :items="availableAccounts" v-model="form.accountId" />
                                 </v-col>
                                 <v-col cols="12">
-                                    <v-select :label="tt('Category')" item-title="title" item-value="id"
-                                              :items="availableCategories" v-model="form.categoryId" />
+                                    <two-column-select primary-key-field="id" primary-value-field="id" primary-title-field="name"
+                                                 primary-icon-field="icon" primary-icon-type-field="iconType" primary-icon-type="category" primary-color-field="color"
+                                                 primary-hidden-field="hidden" primary-sub-items-field="subCategories"
+                                                 secondary-key-field="id" secondary-value-field="id" secondary-title-field="name"
+                                                 secondary-icon-field="icon" secondary-icon-type-field="iconType" secondary-icon-type="category" secondary-color-field="color"
+                                                 secondary-hidden-field="hidden"
+                                                 :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
+                                                 :show-selection-primary-text="true"
+                                                 :custom-selection-primary-text="getTransactionPrimaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                                 :custom-selection-secondary-text="getTransactionSecondaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                                 :label="tt('Category')" :placeholder="tt('Category')"
+                                                 :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
+                                                 v-model="form.categoryId" />
                                 </v-col>
                                 <v-col cols="12">
                                     <v-select :label="tt('Is it for a goal?')" item-title="name" item-value="id"
@@ -138,6 +149,7 @@ import { useExplorersStore } from '@/stores/explorer.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { CategoryType } from '@/core/category.ts';
+import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/models/finance_installment.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
@@ -149,11 +161,6 @@ import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromU
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh, mdiTarget } from '@mdi/js';
-
-interface CategoryOption {
-    id: string;
-    title: string;
-}
 
 interface InstallmentForm {
     description: string;
@@ -187,25 +194,6 @@ const showAddDialog = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
-
-const availableCategories = computed<CategoryOption[]>(() => {
-    const result: CategoryOption[] = [];
-    const primaries = categoriesStore.allTransactionCategories[CategoryType.Expense] ?? [];
-
-    for (const primary of primaries) {
-        if (primary.hidden) {
-            continue;
-        }
-
-        for (const sub of primary.subCategories ?? []) {
-            if (!sub.hidden) {
-                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
-            }
-        }
-    }
-
-    return result;
-});
 
 // Only active goals can receive installments; the plan's own goal stays listed even when it is done.
 const goalOptions = computed(() => [
