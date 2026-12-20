@@ -8,6 +8,7 @@
                    @click="addExpense">
                 {{ tt('Add Expense') }}
             </v-btn>
+            <new-login-banner />
         </template>
     </main-page-layout>
 
@@ -15,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
 import EditDialog from './transactions/list/dialogs/EditDialog.vue';
 
