@@ -65,6 +65,7 @@ import type { ScheduleOverrideAction, ScheduleOverrideResponse } from '@/models/
 
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
+import { getYearMonthDayDateTime } from '@/lib/datetime.ts';
 
 import { mdiCalendarRemoveOutline, mdiCashEdit, mdiDeleteOutline } from '@mdi/js';
 
@@ -72,7 +73,7 @@ const emit = defineEmits<{
     (e: 'changed'): void;
 }>();
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
 
 const accountsStore = useAccountsStore();
 const desktopPageStore = useDesktopPageStore();
@@ -137,7 +138,7 @@ function toMonthText(value: { year: number, month: number }): string {
 }
 
 function formatMonth(year: number, m: number): string {
-    return new Date(year, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    return formatDateTimeToGregorianLikeLongYearMonth(getYearMonthDayDateTime(year, m, 1));
 }
 
 function formatCents(cents: number): string {
