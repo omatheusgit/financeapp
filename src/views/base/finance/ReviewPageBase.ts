@@ -11,7 +11,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 
 import type { TransactionInfoResponse } from '@/models/transaction.ts';
 
-import { getCurrentUnixTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getCurrentUserInfo } from '@/lib/userstate.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
@@ -138,7 +138,7 @@ export function useReviewPageBase(isDarkMode: () => boolean) {
     }
 
     function formatDate(item: TransactionInfoResponse): string {
-        return formatDateTimeToLongDate(parseDateTimeFromUnixTime(item.time));
+        return formatDateTimeToLongDate(parseDateTimeFromUnixTimeWithTimezoneOffset(item.time, item.utcOffset));
     }
 
     return {
