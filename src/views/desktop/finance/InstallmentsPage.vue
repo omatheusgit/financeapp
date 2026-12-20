@@ -36,6 +36,7 @@
                                         <v-card-item>
                                             <v-card-title class="text-wrap">{{ plan.description }}</v-card-title>
                                             <v-card-subtitle>{{ getAccountName(plan.accountId) }} · {{ getCategoryName(plan.categoryId) }}</v-card-subtitle>
+                                            <v-chip size="small" class="mt-2" :prepend-icon="mdiTarget" v-if="getPlanGoalName(plan)">{{ tt('Goal (installment)', { name: getPlanGoalName(plan) }) }}</v-chip>
                                         </v-card-item>
                                         <v-card-text>
                                             <div class="d-flex align-center justify-space-between mb-1">
@@ -109,6 +110,10 @@
                                                  :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
                                                  v-model="form.categoryId" />
                                 </v-col>
+                                <v-col cols="12">
+                                    <v-select :label="tt('Is it for a goal?')" item-title="name" item-value="id"
+                                              :items="goalOptions" v-model="form.goalId" />
+                                </v-col>
                                 <v-col cols="6">
                                     <v-text-field :label="tt('Next due date')" type="month" v-model="form.nextDueMonth" />
                                 </v-col>
@@ -147,6 +152,7 @@ import { CategoryType } from '@/core/category.ts';
 import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/models/finance_installment.ts';
+import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
@@ -154,7 +160,7 @@ import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
-import { mdiPlus, mdiRefresh } from '@mdi/js';
+import { mdiPlus, mdiRefresh, mdiTarget } from '@mdi/js';
 
 interface InstallmentForm {
     description: string;
@@ -163,6 +169,7 @@ interface InstallmentForm {
     alreadyPaid: number;
     accountId: string;
     categoryId: string;
+    goalId: string;
     nextDueMonth: string;
     dueDay: number;
 }
@@ -182,10 +189,17 @@ const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const plans = ref<InstallmentPlanResponse[]>([]);
+const goals = ref<GoalResponse[]>([]);
 const showAddDialog = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+
+// Only active goals can receive installments; the plan's own goal stays listed even when it is done.
+const goalOptions = computed(() => [
+    { id: '', name: tt('None') },
+    ...goals.value.filter(goal => goal.status === 'active').map(goal => ({ id: goal.id, name: goal.name }))
+]);
 
 const selectedCurrency = computed<string>(() => accountsStore.allAccountsMap[form.value.accountId]?.currency ?? '');
 
@@ -256,6 +270,7 @@ function emptyForm(): InstallmentForm {
         alreadyPaid: 0,
         accountId: '',
         categoryId: '',
+        goalId: '',
         nextDueMonth: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`,
         dueDay: 10
     };
@@ -263,6 +278,14 @@ function emptyForm(): InstallmentForm {
 
 function getAccountName(accountId: string): string {
     return accountsStore.allAccountsMap[accountId]?.name ?? '';
+}
+
+function getPlanGoalName(plan: InstallmentPlanResponse): string {
+    if (!plan.goalId || plan.goalId === '0') {
+        return '';
+    }
+
+    return goals.value.find(goal => goal.id === plan.goalId)?.name ?? plan.goalName;
 }
 
 function getCategoryName(categoryId: string): string {
@@ -302,9 +325,11 @@ function reload(): Promise<void> {
     return Promise.all([
         accountsStore.loadAllAccounts({ force: false }),
         categoriesStore.loadAllCategories({ force: false }),
-        services.getAllInstallmentPlans()
-    ]).then(([, , response]) => {
+        services.getAllInstallmentPlans(),
+        services.getAllGoals()
+    ]).then(([, , response, goalsResponse]) => {
         plans.value = response.data?.result ?? [];
+        goals.value = goalsResponse.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve installment purchases');
     }).finally(() => {
@@ -340,6 +365,7 @@ function submit(): void {
         alreadyPaid: f.alreadyPaid,
         accountId: f.accountId,
         categoryId: f.categoryId,
+        goalId: f.goalId || '0',
         goalName: '',
         nextDueYear: due.year,
         nextDueMonth: due.month,

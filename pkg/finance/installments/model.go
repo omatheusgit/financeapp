@@ -13,6 +13,7 @@ type Plan struct {
 	AlreadyPaid       int    `xorm:"NOT NULL" json:"alreadyPaid"`
 	AccountId         int64  `xorm:"NOT NULL" json:"accountId,string"`
 	CategoryId        int64  `xorm:"NOT NULL" json:"categoryId,string"`
+	GoalId            int64  `xorm:"NOT NULL" json:"goalId,string"`
 	GoalName          string `xorm:"VARCHAR(255) NOT NULL" json:"goalName"`
 	NextDueYear       int    `xorm:"NOT NULL" json:"nextDueYear"`
 	NextDueMonth      int    `xorm:"NOT NULL" json:"nextDueMonth"`
@@ -68,6 +69,10 @@ func (p *Plan) Validate() error {
 
 	if p.TimezoneUtcOffset < -720 || p.TimezoneUtcOffset > 840 {
 		return errInvalid("timezoneUtcOffset must be between -720 and 840 minutes")
+	}
+
+	if p.GoalId < 0 {
+		return errInvalid("goalId is invalid")
 	}
 
 	if p.AccountId <= 0 || p.CategoryId <= 0 {

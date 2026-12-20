@@ -20,6 +20,7 @@ export interface InstallmentPlanResponse {
     readonly alreadyPaid: number;
     readonly accountId: string;
     readonly categoryId: string;
+    readonly goalId: string;
     readonly goalName: string;
     readonly nextDueYear: number;
     readonly nextDueMonth: number;
@@ -35,6 +36,8 @@ export interface InstallmentPlanCreateRequest {
     readonly alreadyPaid: number;
     readonly accountId: string;
     readonly categoryId: string;
+    // '0' or omitted when the purchase is not for a goal.
+    readonly goalId?: string;
     readonly goalName: string;
     readonly nextDueYear: number;
     readonly nextDueMonth: number;

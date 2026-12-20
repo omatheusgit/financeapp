@@ -436,3 +436,28 @@ func stripComments(sqlText string) string {
 
 	return b.String()
 }
+
+// TestAccountOnlyGoalContributionsAreNotUnique checks the partial unique index of ADR-0007:
+// contributions without a transaction (transaction_id = 0) can repeat, real transactions cannot.
+func TestAccountOnlyGoalContributionsAreNotUnique(t *testing.T) {
+	insert := "INSERT INTO finance_goal_contribution (contribution_id, uid, goal_id, transaction_id, account_id, amount) VALUES ($1, 7, 400, $2, 11, 5000)"
+
+	forEachDatabase(t, func(t *testing.T, db *sql.DB, databaseType string) {
+		if _, err := Up(context.Background(), db, databaseType); err != nil {
+			t.Fatal(err)
+		}
+
+		for id := 1; id <= 2; id++ {
+			if _, err := db.Exec(insert, id, 0); err != nil {
+				t.Fatalf("account-only insert %d: %v", id, err)
+			}
+		}
+
+		if _, err := db.Exec(insert, 3, 900); err != nil {
+			t.Fatalf("first transaction insert: %v", err)
+		}
+		if _, err := db.Exec(insert, 4, 900); err == nil {
+			t.Fatal("same transaction counted twice")
+		}
+	})
+}

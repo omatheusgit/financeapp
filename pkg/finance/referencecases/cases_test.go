@@ -372,7 +372,7 @@ func TestCase07OneUserCannotReadAnotherUsersData(t *testing.T) {
 	_, err = goals.Default.GetGoal(b.ctx, other.Uid, goal.GoalId, now)
 	deny("goal", err)
 	deny("goal delete", goals.Default.DeleteGoal(b.ctx, other.Uid, goal.GoalId, now))
-	_, err = goals.Default.AddContribution(b.ctx, other.Uid, goal.GoalId, 0, 1000)
+	_, err = goals.Default.AddContribution(b.ctx, other.Uid, goal.GoalId, 0, 1000, 0)
 	deny("goal contribution", err)
 
 	if e := bills.Default.DeleteBill(b.ctx, other.Uid, bill.BillId); e == nil {
@@ -391,5 +391,80 @@ func TestCase07OneUserCannotReadAnotherUsersData(t *testing.T) {
 
 	if _, err := services.Transactions.GetTransactionByTransactionId(b.c, owner.Uid, tx.TransactionId); err != nil {
 		t.Errorf("the owner can no longer read the transaction: %v", err)
+	}
+}
+
+// An installment plan linked to a goal adds each posted installment (remainder included) to the
+// goal's saved amount, a re-run adds nothing, and the plan check refuses archived or foreign goals.
+func TestInstallmentPlanLinkedToGoalAddsProgress(t *testing.T) {
+	b := newBase(t, "")
+	u := b.user("metaparcela")
+	other := b.user("metaparcela2")
+	account := b.account(u.Uid, "Cartão Fictício", true, 0)
+	category := b.category(u.Uid, models.CATEGORY_TYPE_EXPENSE, "Casa")
+	now := day(2027, time.March, 20)
+
+	goal, err := goals.Default.AddGoal(b.ctx, u.Uid, goals.GoalInput{Name: "Geladeira", TargetAmount: 360000, Color: "000000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	saved := func() int64 {
+		t.Helper()
+		g, err := goals.Default.GetGoal(b.ctx, u.Uid, goal.GoalId, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g.Progress.Saved
+	}
+
+	// R$ 1.000,01 in 3x: 33334 + 33334 + 33333.
+	plan := &installments.Plan{
+		Uid: u.Uid, Description: "Geladeira", TotalAmount: 100001, Count: 3, GoalId: goal.GoalId,
+		AccountId: account.AccountId, CategoryId: category.CategoryId,
+		NextDueYear: 2027, NextDueMonth: 1, DueDay: 10, TimezoneUtcOffset: brtOffset,
+	}
+	if err := (installments.XormStore{}).AddPlan(b.ctx, plan); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, step := range []struct {
+		run         time.Time
+		wantCreated int
+		wantSaved   int64
+	}{
+		{day(2027, time.January, 15), 1, 33334},
+		{day(2027, time.January, 15), 0, 33334}, // re-run: nothing new
+		{day(2027, time.March, 15), 2, 100001},
+		{day(2027, time.March, 15), 0, 100001},
+	} {
+		res, err := installments.Default.GenerateDue(b.ctx, u.Uid, step.run)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Created != step.wantCreated || len(res.Errors) != 0 {
+			t.Fatalf("run at %s: %+v, want %d created and no errors", step.run.Format("2006-01-02"), res, step.wantCreated)
+		}
+		if got := saved(); got != step.wantSaved {
+			t.Fatalf("saved %d after run at %s, want %d", got, step.run.Format("2006-01-02"), step.wantSaved)
+		}
+	}
+
+	// The plan check: active goal passes; foreign, missing and archived goals do not.
+	lookup := installments.GoalLookup{}
+	if err := lookup.CheckGoal(b.ctx, u.Uid, goal.GoalId); err != nil {
+		t.Fatalf("active goal refused: %v", err)
+	}
+	if err := lookup.CheckGoal(b.ctx, other.Uid, goal.GoalId); err == nil {
+		t.Fatal("another user's goal accepted")
+	}
+	if err := lookup.CheckGoal(b.ctx, u.Uid, goal.GoalId+1000); err == nil {
+		t.Fatal("missing goal accepted")
+	}
+	if _, err := goals.Default.UpdateGoal(b.ctx, u.Uid, goal.GoalId, goals.GoalInput{Name: "Geladeira", TargetAmount: 360000, Color: "000000", Status: goals.StatusArchived}); err != nil {
+		t.Fatal(err)
+	}
+	if err := lookup.CheckGoal(b.ctx, u.Uid, goal.GoalId); err == nil {
+		t.Fatal("archived goal accepted")
 	}
 }

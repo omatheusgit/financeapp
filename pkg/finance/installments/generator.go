@@ -27,6 +27,12 @@ type TransactionCreator interface {
 	CreateInstallmentExpense(ctx context.Context, plan *Plan, number int, amount int64, due time.Time) (int64, error)
 }
 
+// GoalLinker adds the amount of a posted installment to the goal the plan belongs to.
+// goals.Default implements it through GoalContributor in ledger.go.
+type GoalLinker interface {
+	AddInstallmentContribution(ctx context.Context, uid int64, goalId int64, transactionId int64, amount int64) error
+}
+
 // Result reports what one generation run did.
 type Result struct {
 	Created int `json:"created"`
@@ -40,6 +46,9 @@ type Result struct {
 type Generator struct {
 	Store   Store
 	Creator TransactionCreator
+	// Goals is optional. When nil, plans linked to a goal still create their transactions
+	// but add nothing to the goal.
+	Goals GoalLinker
 }
 
 // GenerateDue creates every installment that is due at now and not created yet,
@@ -131,6 +140,15 @@ func (g *Generator) generatePlan(ctx context.Context, plan *Plan, now time.Time)
 		}
 
 		res.Created++
+
+		// A failed contribution (goal archived or deleted) never fails the installment: the expense
+		// already happened. A re-run does not retry it, and cannot double count, because the entry
+		// exists and a goal counts each transaction once.
+		if plan.GoalId > 0 && g.Goals != nil {
+			if err := g.Goals.AddInstallmentContribution(ctx, plan.Uid, plan.GoalId, txId, entry.Amount); err != nil {
+				res.Errors = append(res.Errors, fmt.Sprintf("plan %d installment %d/%d: goal %d contribution: %v", plan.PlanId, n, plan.Count, plan.GoalId, err))
+			}
+		}
 	}
 
 	return res, nil

@@ -25,6 +25,7 @@
                     <span>{{ plan.progress?.paid ?? 0 }}/{{ plan.count }}</span>
                 </template>
                 <template #footer>
+                    <div v-if="getPlanGoalName(plan)">{{ tt('Goal (installment)', { name: getPlanGoalName(plan) }) }}</div>
                     <div>{{ getAccountName(plan.accountId) }} · {{ tt('Total') }} {{ formatCents(plan.totalAmount, currencyOf(plan.accountId)) }}</div>
                     <f7-progressbar class="margin-top-half" :progress="plan.progress?.percent ?? 0" />
                     <div class="margin-top-half" v-if="plan.progress?.nextNumber">
@@ -89,6 +90,11 @@
                                                    v-model="form.categoryId">
                         </tree-view-selection-sheet>
                     </f7-list-item>
+                    <f7-list-input type="select" :label="tt('Is it for a goal?')"
+                                   :value="form.goalId" @change="form.goalId = $event.target.value">
+                        <option value="">{{ tt('None') }}</option>
+                        <option :key="goal.id" :value="goal.id" v-for="goal in activeGoals">{{ goal.name }}</option>
+                    </f7-list-input>
                     <f7-list-input type="month" :label="tt('Next due date')"
                                    :value="form.nextDueMonth" @input="form.nextDueMonth = $event.target.value" />
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Due day')" min="1" max="31"
@@ -116,6 +122,7 @@ import type { TransactionCategory } from '@/models/transaction_category.ts';
 import { CategoryType } from '@/core/category.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
+import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
@@ -132,6 +139,7 @@ interface InstallmentForm {
     alreadyPaid: number;
     accountId: string;
     categoryId: string;
+    goalId: string;
     nextDueMonth: string; // yyyy-MM
     dueDay: number;
 }
@@ -147,6 +155,8 @@ const statisticsStore = useStatisticsStore();
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const plans = ref<InstallmentPlanResponse[]>([]);
+const goals = ref<GoalResponse[]>([]);
+const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'));
 const showForm = ref<boolean>(false);
 const showCategorySheet = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
@@ -211,6 +221,7 @@ function emptyForm(): InstallmentForm {
         alreadyPaid: 0,
         accountId: '',
         categoryId: '',
+        goalId: '',
         nextDueMonth: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`,
         dueDay: 10
     };
@@ -243,6 +254,7 @@ function submit(): void {
         alreadyPaid: f.alreadyPaid,
         accountId: f.accountId,
         categoryId: f.categoryId,
+        goalId: f.goalId || '0',
         goalName: '',
         nextDueYear: due.year,
         nextDueMonth: due.month,
@@ -259,6 +271,14 @@ function submit(): void {
     });
 }
 
+function getPlanGoalName(plan: InstallmentPlanResponse): string {
+    if (!plan.goalId || plan.goalId === '0') {
+        return '';
+    }
+
+    return goals.value.find(goal => goal.id === plan.goalId)?.name ?? plan.goalName;
+}
+
 function getCategory(categoryId: string): TransactionCategory | undefined {
     return categoriesStore.allTransactionCategoriesMap[categoryId];
 }
@@ -269,9 +289,11 @@ function reload(done?: () => void): Promise<void> {
     return Promise.all([
         accountsStore.loadAllAccounts({ force: false }),
         categoriesStore.loadAllCategories({ force: false }),
-        services.getAllInstallmentPlans()
-    ]).then(([, , response]) => {
+        services.getAllInstallmentPlans(),
+        services.getAllGoals()
+    ]).then(([, , response, goalsResponse]) => {
         plans.value = response.data?.result ?? [];
+        goals.value = goalsResponse.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve installment purchases');
     }).finally(() => {

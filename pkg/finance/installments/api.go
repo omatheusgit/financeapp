@@ -1,6 +1,7 @@
 package installments
 
 import (
+	"errors"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ type AddPlanRequest struct {
 	AlreadyPaid       int    `json:"alreadyPaid" binding:"min=0"`
 	AccountId         int64  `json:"accountId,string" binding:"required,min=1"`
 	CategoryId        int64  `json:"categoryId,string" binding:"required,min=1"`
+	GoalId            int64  `json:"goalId,string" binding:"min=0"`
 	GoalName          string `json:"goalName" binding:"max=255"`
 	NextDueYear       int    `json:"nextDueYear" binding:"required"`
 	NextDueMonth      int    `json:"nextDueMonth" binding:"required,min=1,max=12"`
@@ -76,6 +78,7 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		AlreadyPaid:       req.AlreadyPaid,
 		AccountId:         req.AccountId,
 		CategoryId:        req.CategoryId,
+		GoalId:            req.GoalId,
 		GoalName:          req.GoalName,
 		NextDueYear:       req.NextDueYear,
 		NextDueMonth:      req.NextDueMonth,
@@ -106,6 +109,10 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, err
 	}
 
+	if err := validateGoal(c, Goals, plan); err != nil {
+		return nil, err
+	}
+
 	result, replayed, err := (XormStore{}).AddPlanIdempotent(c, plan, key)
 	if err != nil {
 		log.Errorf(c, "[installments.AddHandler] failed to add plan, because %s", err.Error())
@@ -117,6 +124,29 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	return result, nil
+}
+
+// Goals checks the goal of a plan. Tests replace it.
+var Goals GoalChecker = GoalLookup{}
+
+// validateGoal checks that the goal of a plan belongs to the user and is not archived.
+func validateGoal(c *core.WebContext, checker GoalChecker, plan *Plan) *errs.Error {
+	if plan.GoalId <= 0 {
+		return nil
+	}
+
+	err := checker.CheckGoal(c, plan.Uid, plan.GoalId)
+	if err == nil {
+		return nil
+	}
+
+	var apiErr *errs.Error
+	if errors.As(err, &apiErr) {
+		return apiErr
+	}
+
+	log.Errorf(c, "[installments.AddHandler] failed to check goal, because %s", err.Error())
+	return errs.ErrOperationFailed
 }
 
 // validateReferences checks that the account and the category belong to the current user
