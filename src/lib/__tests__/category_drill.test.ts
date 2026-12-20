@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
     buildCategoryListRoute,
+    convertToDefaultCurrency,
+    resolveCurrency,
     getMonthDeltaOfKey,
     getMonthDeltaOfSwipe,
     getSharePercent,
@@ -32,16 +34,20 @@ describe('pickTopEntries', () => {
 });
 
 describe('getSharePercent', () => {
+    it('goes above 100 when the limit was exceeded', () => {
+        expect(getSharePercent(750, 500)).toBe(150);
+    });
+
+
     it('rounds to one decimal', () => {
         expect(getSharePercent(1, 3)).toBe(33.3);
         expect(getSharePercent(2, 3)).toBe(66.7);
     });
 
-    it('is 0 without a total and never above 100', () => {
+    it('is 0 without a total', () => {
         expect(getSharePercent(5, 0)).toBe(0);
         expect(getSharePercent(0, 100)).toBe(0);
-        expect(getSharePercent(150, 100)).toBe(100);
-    });
+            });
 });
 
 describe('summarizeDrill', () => {
@@ -81,5 +87,21 @@ describe('swipe and key mapping', () => {
         expect(getMonthDeltaOfKey('ArrowLeft')).toBe(-1);
         expect(getMonthDeltaOfKey('ArrowRight')).toBe(1);
         expect(getMonthDeltaOfKey('ArrowUp')).toBe(0);
+    });
+});
+
+describe('currency resolution', () => {
+    it('prefers the embedded currency and falls back to the account one', () => {
+        expect(resolveCurrency('USD', 'BRL')).toBe('USD');
+        expect(resolveCurrency(undefined, 'USD')).toBe('USD');
+        expect(resolveCurrency(undefined, undefined)).toBeUndefined();
+    });
+
+    it('converts only foreign currencies and fails without a rate', () => {
+        const convert = (amount: number, from: string) => from === 'USD' ? amount * 5 : null;
+        expect(convertToDefaultCurrency(100, 'USD', 'BRL', convert)).toBe(500);
+        expect(convertToDefaultCurrency(100, 'BRL', 'BRL', convert)).toBe(100);
+        expect(convertToDefaultCurrency(100, undefined, 'BRL', convert)).toBe(100);
+        expect(convertToDefaultCurrency(100, 'EUR', 'BRL', convert)).toBeNull();
     });
 });

@@ -2,6 +2,7 @@ import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import { useAccountsStore } from '@/stores/account.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
@@ -18,6 +19,8 @@ import {
     type DrillSummary,
     DRILL_TOP_COUNT,
     buildCategoryListRoute,
+    convertToDefaultCurrency,
+    resolveCurrency,
     summarizeDrill
 } from '@/lib/category_drill.ts';
 import logger from '@/lib/logger.ts';
@@ -60,6 +63,7 @@ export function useCategoryDrillBase() {
     const { formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToShortDate } = useI18n();
 
     const userStore = useUserStore();
+    const accountsStore = useAccountsStore();
     const exchangeRatesStore = useExchangeRatesStore();
     const categoriesStore = useTransactionCategoriesStore();
     const overviewStore = useOverviewStore();
@@ -86,18 +90,15 @@ export function useCategoryDrillBase() {
     }
 
     function toEntry(transaction: TransactionInfoResponse): DrillEntry | null {
-        const currency = transaction.sourceAccount?.currency;
-        let amount = parseBigDecimal(transaction.sourceAmount);
+        // the list service trims the account, so the currency comes from the accounts store
+        const currency = resolveCurrency(transaction.sourceAccount?.currency, accountsStore.allAccountsMap[transaction.sourceAccountId]?.currency);
+        const converted = convertToDefaultCurrency(parseBigDecimal(transaction.sourceAmount), currency, defaultCurrency.value, (value, from, to) => exchangeRatesStore.getExchangedAmount(value, from, to));
 
-        if (currency && currency !== defaultCurrency.value) {
-            const exchanged = exchangeRatesStore.getExchangedAmount(amount, currency, defaultCurrency.value);
-
-            if (!exchanged) {
-                return null;
-            }
-
-            amount = exchanged.truncate();
+        if (!converted) {
+            return null;
         }
+
+        const amount = currency && currency !== defaultCurrency.value ? converted.truncate() : converted;
 
         return {
             id: transaction.id,
@@ -154,7 +155,10 @@ export function useCategoryDrillBase() {
         loading.value = true;
 
         try {
-            await categoriesStore.loadAllCategories({ force: false });
+            await Promise.all([
+                categoriesStore.loadAllCategories({ force: false }),
+                accountsStore.loadAllAccounts({ force: false })
+            ]);
             const entries = await fetchEntries(request);
 
             if (currentId !== requestId) {

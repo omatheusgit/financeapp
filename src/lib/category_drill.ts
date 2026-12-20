@@ -25,7 +25,7 @@ export interface DrillSummary {
     readonly entries: DrillEntry[];
     /** Entries that were considered, which can be more than the ones listed. */
     readonly count: number;
-    /** Share of the category in the spending of the period, 0-100 with one decimal. */
+    /** Share of the category in the spending of the period, with one decimal, above 100 when a limit was exceeded. */
     readonly sharePercent: number;
 }
 
@@ -37,13 +37,31 @@ export function pickTopEntries(entries: DrillEntry[], limit: number = DRILL_TOP_
         .slice(0, Math.max(0, limit));
 }
 
-/** Share of `part` in `total`, 0-100 with one decimal; 0 when there is no total. */
+/** Share of `part` in `total`, in percent with one decimal; 0 when there is no total. */
 export function getSharePercent(part: number, total: number): number {
     if (total <= 0 || part <= 0) {
         return 0;
     }
 
-    return Math.min(100, Math.round(part / total * 1000) / 10);
+    // not clamped: a limit that was exceeded shows above 100 (the progress bar clamps its own width)
+    return Math.round(part / total * 1000) / 10;
+}
+
+/** Currency of a transaction: the one the service sent, else the one of its source account (the list service trims it). */
+export function resolveCurrency(embedded: string | undefined, accountCurrency: string | undefined): string | undefined {
+    return embedded || accountCurrency || undefined;
+}
+
+/**
+ * Amount in the default currency, or null when no rate is known. `convert` returns the converted amount or null/undefined.
+ * A missing currency is read as already being the default currency.
+ */
+export function convertToDefaultCurrency<T>(amount: T, currency: string | undefined, defaultCurrency: string, convert: (amount: T, from: string, to: string) => T | null | undefined): T | null {
+    if (!currency || currency === defaultCurrency) {
+        return amount;
+    }
+
+    return convert(amount, currency, defaultCurrency) ?? null;
 }
 
 export function summarizeDrill(entries: DrillEntry[], categoryCents: number, periodCents: number, limit: number = DRILL_TOP_COUNT): DrillSummary {

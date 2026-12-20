@@ -23,6 +23,7 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
     let locked: 'horizontal' | 'vertical' | null = null;
     let cardWidth = 0;
     let captured = false;
+    let windowListening = false;
 
     /** What a release at the current position would do, for the visual hint. */
     const pendingDecision = computed<SwipeDecision>(() => getSwipeDecision(deltaX.value, cardWidth || 300));
@@ -44,6 +45,41 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
         captured = false;
         cardWidth = (event.currentTarget as HTMLElement).getBoundingClientRect().width;
         dragging.value = true;
+        listenOnWindow(true);
+    }
+
+    // until the pointer is captured, a release outside the element is not delivered to it: the window sees it
+    function listenOnWindow(enable: boolean): void {
+        if (typeof window === 'undefined' || windowListening === enable) {
+            return;
+        }
+
+        windowListening = enable;
+        const listener = onWindowRelease as (event: Event) => void;
+
+        if (enable) {
+            window.addEventListener('pointerup', listener);
+            window.addEventListener('pointercancel', listener);
+        } else {
+            window.removeEventListener('pointerup', listener);
+            window.removeEventListener('pointercancel', listener);
+        }
+    }
+
+    function onWindowRelease(event: PointerEvent): void {
+        // a captured pointer reaches the element itself, which decides the swipe
+        if (!captured) {
+            finish(event, true);
+        }
+    }
+
+    function reset(): void {
+        pointerId = null;
+        locked = null;
+        captured = false;
+        dragging.value = false;
+        deltaX.value = 0;
+        listenOnWindow(false);
     }
 
     function onPointerMove(event: PointerEvent): void {
@@ -56,6 +92,12 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
 
         if (!locked && Math.max(Math.abs(dx), Math.abs(dy)) >= GESTURE_LOCK_DISTANCE) {
             locked = Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical';
+
+            // the browser scrolls the page and may never send the release to this element
+            if (locked === 'vertical') {
+                reset();
+                return;
+            }
         }
 
         if (locked === 'horizontal') {
@@ -75,10 +117,7 @@ export function useSwipeCard(onSwipe: (decision: Exclude<SwipeDecision, null>) =
         }
 
         const decision = cancelled ? null : getSwipeDecision(deltaX.value, cardWidth);
-        pointerId = null;
-        locked = null;
-        dragging.value = false;
-        deltaX.value = 0;
+        reset();
 
         if (decision) {
             onSwipe(decision);
