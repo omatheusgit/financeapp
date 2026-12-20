@@ -4,6 +4,7 @@ import {
     FLOW_LEFT_OVER_ID,
     FLOW_UNCOVERED_ID,
     type FlowEntry,
+    allocateBalanced,
     allocateProportionally,
     buildMonthFlow,
     resolveFlowClick,
@@ -123,5 +124,55 @@ describe('toSankeyItems', () => {
 
         expect(items.map(item => item.name)).toEqual([ 'SALARY', 'RENT', FLOW_LEFT_OVER_ID.toUpperCase() ]);
         expect(salary.outflows.map(outflow => [ outflow.relatedItem.id, outflow.amount.toSafeIntegerNumber() ])).toEqual([ [ 'rent', 300 ], [ FLOW_LEFT_OVER_ID, 700 ] ]);
+    });
+});
+
+describe('allocateBalanced', () => {
+    it('keeps rows and columns exact for the reported case', () => {
+        const matrix = allocateBalanced([ 101, 101, 198 ], [ 300, 100 ]);
+
+        expect(matrix.map(sum)).toEqual([ 101, 101, 198 ]);
+        expect([ 0, 1 ].map(column => sum(matrix.map(row => row[column]!)))).toEqual([ 300, 100 ]);
+    });
+
+    it('keeps rows and columns exact for random tables', () => {
+        let seed = 12345;
+        const next = (max: number): number => {
+            seed = (seed * 1103515245 + 12345) % 2147483648;
+            return seed % (max + 1);
+        };
+
+        for (let round = 0; round < 200; round++) {
+            const columns = Array.from({ length: 1 + next(5) }, () => next(100000));
+            const total = sum(columns);
+            const rows: number[] = [];
+            let left = total;
+
+            for (let i = 0, count = 1 + next(6); i < count; i++) {
+                const part = i === count - 1 ? left : next(left);
+                rows.push(part);
+                left -= part;
+            }
+
+            const matrix = allocateBalanced(rows, columns);
+
+            expect(matrix.map(sum)).toEqual(rows);
+            columns.forEach((value, column) => expect(sum(matrix.map(row => row[column]!))).toBe(value));
+            expect(matrix.every(row => row.every(cents => Number.isInteger(cents) && cents >= 0))).toBe(true);
+        }
+    });
+});
+
+describe('buildMonthFlow link balance', () => {
+    it('makes outgoing links add up to each source and incoming links to each target', () => {
+        const flow = buildMonthFlow([ income('a', 300), income('b', 100), expense('x', 101), expense('y', 101), expense('z', 198) ]);
+
+        for (const source of flow.sources) {
+            expect(sum(flow.links.filter(link => link.sourceId === source.id).map(link => link.cents))).toBe(source.cents);
+        }
+
+        for (const target of flow.targets) {
+            expect(sum(flow.links.filter(link => link.targetId === target.id).map(link => link.cents))).toBe(target.cents);
+        }
     });
 });

@@ -19,6 +19,7 @@ import {
     type DrillSummary,
     DRILL_TOP_COUNT,
     buildCategoryListRoute,
+    getEntryDateTime,
     convertToDefaultCurrency,
     resolveCurrency,
     summarizeDrill
@@ -103,6 +104,7 @@ export function useCategoryDrillBase() {
         return {
             id: transaction.id,
             time: transaction.time,
+            utcOffset: transaction.utcOffset,
             description: transaction.comment || transaction.category?.name || categoriesStore.allTransactionCategoriesMap[transaction.categoryId]?.name || '',
             cents: amount.toSafeIntegerNumber()
         };
@@ -205,6 +207,10 @@ export function useCategoryDrillBase() {
         return formatAmountToLocalizedNumeralsWithCurrency(hidden ? DISPLAY_HIDDEN_AMOUNT : parseBigDecimal(cents), defaultCurrency.value);
     }
 
+    function formatEntryDate(entry: DrillEntry): string {
+        return formatDateTimeToShortDate(getEntryDateTime(entry));
+    }
+
     function formatUnixDate(unixTime: number): string {
         return formatDateTimeToShortDate(parseDateTimeFromUnixTime(unixTime));
     }
@@ -216,6 +222,7 @@ export function useCategoryDrillBase() {
         load,
         getLimitRequest,
         formatCents,
+        formatEntryDate,
         formatUnixDate
     };
 }

@@ -22,7 +22,7 @@
             <p class="drill-sheet__empty" v-if="!view.summary.entries.length">{{ tt('No entries in this period') }}</p>
             <ul class="drill-sheet__list" v-else>
                 <li class="drill-sheet__row" :key="entry.id" v-for="entry in view.summary.entries">
-                    <span class="drill-sheet__date">{{ formatUnixDate(entry.time) }}</span>
+                    <span class="drill-sheet__date">{{ formatEntryDate(entry) }}</span>
                     <span class="drill-sheet__desc" :title="entry.description">{{ entry.description || '-' }}</span>
                     <span class="drill-sheet__entry-amount">{{ formatCents(entry.cents, view.request.hideAmounts) }}</span>
                 </li>
@@ -57,7 +57,7 @@ const emit = defineEmits<{
 }>();
 
 const { tt, formatPercentToLocalizedNumerals } = useI18n();
-const { formatCents, formatUnixDate } = useCategoryDrillBase();
+const { formatCents, formatEntryDate, formatUnixDate } = useCategoryDrillBase();
 
 const periodText = computed<string>(() => props.view ? `${formatUnixDate(props.view.request.minTime)} - ${formatUnixDate(props.view.request.maxTime)}` : '');
 

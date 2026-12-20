@@ -34,7 +34,7 @@ import {
     isObject,
     isString
 } from '@/lib/common.ts';
-import { clearTransactionPictureCache, clearAllUserCaches } from '@/lib/cache.ts';
+import { clearTransactionPictureCache, clearApiCache, clearAllUserCaches } from '@/lib/cache.ts';
 import {
     hasUserAppLockState,
     getUserAppLockState,
@@ -557,6 +557,11 @@ export const useRootStore = defineStore('root', () => {
                     logger.warn('failed to clear transaction picture cache', error);
                 });
 
+                // the service worker would otherwise keep serving the deleted transactions and old balances offline
+                clearApiCache().catch(error => {
+                    logger.warn('failed to clear api cache', error);
+                });
+
                 resolve(data.result);
             }).catch(error => {
                 logger.error('failed to clear user data', error);
@@ -598,6 +603,11 @@ export const useRootStore = defineStore('root', () => {
 
                 clearTransactionPictureCache().catch(error => {
                     logger.warn('failed to clear transaction picture cache', error);
+                });
+
+                // the service worker would otherwise keep serving the deleted transactions and old balances offline
+                clearApiCache().catch(error => {
+                    logger.warn('failed to clear api cache', error);
                 });
 
                 resolve(data.result);

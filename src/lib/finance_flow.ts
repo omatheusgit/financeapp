@@ -133,8 +133,65 @@ export function allocateProportionally(amount: number, weights: number[]): numbe
 }
 
 /**
+ * Splits a table in whole centavos so that every row adds up to its `rowTotals` entry and every column to its
+ * `columnTotals` entry (both must have the same sum). Each cell starts at its proportional share rounded down; the
+ * leftover centavos go to the cells with the largest fractions that still have room in both their row and column, and
+ * whatever is still open after that is paired directly, which always works because the open totals match.
+ */
+export function allocateBalanced(rowTotals: number[], columnTotals: number[]): number[][] {
+    const grand = columnTotals.reduce((sum, value) => sum + value, 0);
+    const matrix = rowTotals.map(() => columnTotals.map(() => 0));
+
+    if (grand <= 0 || rowTotals.reduce((sum, value) => sum + value, 0) !== grand) {
+        return matrix;
+    }
+
+    const rowOpen = [ ...rowTotals ];
+    const columnOpen = [ ...columnTotals ];
+    const cells: { row: number; column: number; remainder: number }[] = [];
+
+    rowTotals.forEach((rowTotal, row) => {
+        columnTotals.forEach((columnTotal, column) => {
+            const share = Math.floor(rowTotal * columnTotal / grand);
+            matrix[row]![column] = share;
+            rowOpen[row]! -= share;
+            columnOpen[column]! -= share;
+            cells.push({ row, column, remainder: (rowTotal * columnTotal) % grand });
+        });
+    });
+
+    cells.sort((a, b) => b.remainder - a.remainder || a.row - b.row || a.column - b.column);
+
+    for (const { row, column } of cells) {
+        if (rowOpen[row]! > 0 && columnOpen[column]! > 0) {
+            matrix[row]![column]!++;
+            rowOpen[row]!--;
+            columnOpen[column]!--;
+        }
+    }
+
+    let column = 0;
+
+    for (let row = 0; row < rowOpen.length; row++) {
+        while (rowOpen[row]! > 0) {
+            while (columnOpen[column]! <= 0) {
+                column++;
+            }
+
+            const moved = Math.min(rowOpen[row]!, columnOpen[column]!);
+            matrix[row]![column]! += moved;
+            rowOpen[row]! -= moved;
+            columnOpen[column]! -= moved;
+        }
+    }
+
+    return matrix;
+}
+
+/**
  * Builds the flow of one month. The data has no link between a given income and a given expense, so every expense
- * category is paid by the income sources in proportion to what each one brought in. Spending above the income comes
+ * category is paid by the income sources in proportion to what each one brought in, and each source's links add up to
+ * exactly its own amount. Spending above the income comes
  * from the synthetic "uncovered" source; income not spent goes to the synthetic "left over" target, so both columns
  * always have the same total.
  */
@@ -154,18 +211,16 @@ export function buildMonthFlow(entries: FlowEntry[]): MonthFlow {
         targetItems.push({ id: FLOW_LEFT_OVER_ID, cents: incomeTotal - expenseTotal, synthetic: true });
     }
 
+    const matrix = allocateBalanced(targetItems.map(item => item.cents), sourceItems.map(item => item.cents));
     const links: FlowLink[] = [];
-    const weights = sourceItems.map(item => item.cents);
 
-    for (const target of targetItems) {
-        const parts = allocateProportionally(target.cents, weights);
-
-        parts.forEach((cents, index) => {
+    targetItems.forEach((target, row) => {
+        matrix[row]!.forEach((cents, column) => {
             if (cents > 0) {
-                links.push({ sourceId: sourceItems[index]!.id, targetId: target.id, cents });
+                links.push({ sourceId: sourceItems[column]!.id, targetId: target.id, cents });
             }
         });
-    }
+    });
 
     return {
         incomeTotal,

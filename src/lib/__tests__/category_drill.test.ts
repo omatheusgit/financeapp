@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
     buildCategoryListRoute,
     convertToDefaultCurrency,
+    getEntryDateTime,
+    hasHomePageExclusions,
     resolveCurrency,
     getMonthDeltaOfKey,
     getMonthDeltaOfSwipe,
@@ -13,7 +15,7 @@ import {
 } from '@/lib/category_drill.ts';
 import { DateRange } from '@/core/datetime.ts';
 
-const entry = (id: string, cents: number, time = 100) => ({ id, time, description: id, cents });
+const entry = (id: string, cents: number, time = 100) => ({ id, time, utcOffset: 0, description: id, cents });
 
 describe('pickTopEntries', () => {
     it('keeps the five biggest, biggest first', () => {
@@ -103,5 +105,25 @@ describe('currency resolution', () => {
         expect(convertToDefaultCurrency(100, 'BRL', 'BRL', convert)).toBe(100);
         expect(convertToDefaultCurrency(100, undefined, 'BRL', convert)).toBe(100);
         expect(convertToDefaultCurrency(100, 'EUR', 'BRL', convert)).toBeNull();
+    });
+});
+
+describe('getEntryDateTime', () => {
+    it('keeps the calendar day of the timezone the entry was recorded in', () => {
+        // 2024-03-10 02:00 UTC is still 23:00 of March 9 at UTC-3 and 21:00 of March 9 at UTC-5
+        const time = Date.UTC(2024, 2, 10, 2, 0, 0) / 1000;
+
+        expect(getEntryDateTime({ time, utcOffset: -300 }).getGregorianCalendarDay()).toBe(9);
+        expect(getEntryDateTime({ time, utcOffset: 0 }).getGregorianCalendarDay()).toBe(10);
+        expect(getEntryDateTime({ time, utcOffset: 120 }).getGregorianCalendarDay()).toBe(10);
+    });
+});
+
+describe('hasHomePageExclusions', () => {
+    it('is true only when some id is flagged as excluded', () => {
+        expect(hasHomePageExclusions({}, {})).toBe(false);
+        expect(hasHomePageExclusions({ a: false }, {})).toBe(false);
+        expect(hasHomePageExclusions({}, { c: true })).toBe(true);
+        expect(hasHomePageExclusions({ a: true }, {})).toBe(true);
     });
 });

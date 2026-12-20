@@ -21,6 +21,7 @@ import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { CategoryDrillRequest } from '@/views/base/finance/CategoryDrillBase.ts';
 
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
+import { hasHomePageExclusions } from '@/lib/category_drill.ts';
 
 export interface RankingItem {
     id: string;
@@ -152,7 +153,8 @@ export function useExpenseCategoryRankingWidgetBase(props: CommonExpenseCategory
         const range = props.dateType === DateRange.ThisMonth.type ? overviewStore.transactionDataRange.thisMonth
             : props.dateType === DateRange.ThisYear.type ? overviewStore.transactionDataRange.thisYear : null;
 
-        if (!range || rankingData.value.incomplete) {
+        // the breakdown cannot apply the home page exclusions, so it would list entries the ranking left out
+        if (!range || rankingData.value.incomplete || hasHomePageExclusions(settingsStore.appSettings.overviewAccountFilterInHomePage, settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage)) {
             return null;
         }
 
