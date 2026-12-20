@@ -5,6 +5,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -92,6 +93,8 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		log.Errorf(c, "[installments.AddHandler] failed to add plan, because %s", err.Error())
 		return nil, errs.ErrOperationFailed
 	}
+
+	audit.RecordId(c, plan.Uid, audit.EntityInstallmentPlan, plan.PlanId, audit.ActionCreate, audit.Snapshot(plan))
 
 	return plan, nil
 }
