@@ -74,6 +74,7 @@ var expectedTables = []string{
 	"finance_goal_contribution",
 	"finance_savings_box",
 	"finance_savings_check",
+	"finance_rate",
 	"finance_schedule_override",
 	"finance_schedule_occurrence",
 	"finance_audit_event",
@@ -124,6 +125,34 @@ func TestUpCreatesEveryTableAndIsIdempotent(t *testing.T) {
 
 		if len(applied) != 0 {
 			t.Fatalf("second run applied %v, want nothing", applied)
+		}
+	})
+}
+
+// A database that already applied a newer migration (merged first) still gets an older file that
+// arrives later (merged second): the savings checks table came after the audit table on some databases.
+func TestUpAppliesAnOlderFileAfterANewerOne(t *testing.T) {
+	forEachDatabase(t, func(t *testing.T, db *sql.DB, databaseType string) {
+		ctx := context.Background()
+
+		if _, err := Up(ctx, db, databaseType); err != nil {
+			t.Fatal(err)
+		}
+
+		// Forget the oldest savings migration, as if the file had arrived after the newer ones.
+		if _, err := db.Exec("DROP TABLE finance_savings_check"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec("DELETE FROM " + VersionTable + " WHERE version_id = 20261220010000"); err != nil {
+			t.Fatal(err)
+		}
+
+		applied, err := Up(ctx, db, databaseType)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(applied) != 1 || applied[0] != 20261220010000 || !tableExists(t, db, databaseType, "finance_savings_check") {
+			t.Fatalf("applied %v", applied)
 		}
 	})
 }

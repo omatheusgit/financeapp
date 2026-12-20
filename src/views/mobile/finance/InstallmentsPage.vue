@@ -9,7 +9,11 @@
         </f7-navbar>
 
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !plans.length }">
-            <f7-list-item :title="tt('No installment purchases yet')" v-if="!loading && !plans.length"></f7-list-item>
+            <f7-list-item v-if="!loading && !plans.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')" />
+                </template>
+            </f7-list-item>
             <f7-list-item class="finance-progress-item" :key="plan.id" v-for="plan in plans" :title="plan.description">
                 <template #media>
                     <ItemIcon :icon-type="getCategoryIconType(getCategory(plan.categoryId)?.iconType)"
@@ -78,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';

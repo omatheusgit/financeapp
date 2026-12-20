@@ -40,9 +40,8 @@
                                 <span class="text-h6">{{ tt('Credit card statements') }}</span>
                             </div>
 
-                            <div class="text-medium-emphasis py-4" v-if="!loading && cards.length < 1">
-                                {{ tt('No credit card accounts yet') }}
-                            </div>
+                            <EmptyState illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')"
+                                        v-if="!loading && cards.length < 1" />
 
                             <v-table density="comfortable" class="mb-8" v-if="cards.length > 0">
                                 <thead>
@@ -99,9 +98,8 @@
                                 </span>
                             </div>
 
-                            <div class="text-medium-emphasis py-4" v-if="!loading && occurrences.length < 1">
-                                {{ tt('No fixed bills this month') }}
-                            </div>
+                            <EmptyState illustration="calendar" :title="tt('No fixed bills this month')" :hint="tt('emptyStateBillsHint')"
+                                        v-if="!loading && occurrences.length < 1" />
 
                             <v-table density="comfortable" v-if="occurrences.length > 0">
                                 <thead>
@@ -282,6 +280,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

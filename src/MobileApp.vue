@@ -124,15 +124,15 @@ function setThemeColorMeta(darkMode: boolean | undefined): void {
 
     if (darkMode) {
         if (hasBackdrop.value) {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0b0b0b');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#05060d');
         } else {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#121212');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0d0f1a');
         }
     } else {
         if (hasBackdrop.value) {
             document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#949495');
         } else {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#f6f6f8');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#f6f5fb');
         }
     }
 }

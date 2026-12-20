@@ -9,7 +9,11 @@
         </f7-navbar>
 
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !visibleGoals.length }">
-            <f7-list-item :title="tt('No goals yet')" v-if="!loading && !visibleGoals.length"></f7-list-item>
+            <f7-list-item v-if="!loading && !visibleGoals.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="target" :title="tt('No goals yet')" :hint="tt('emptyStateGoalsHint')" />
+                </template>
+            </f7-list-item>
             <f7-list-item swipeout link="#" class="finance-progress-item" :key="goal.id" v-for="goal in visibleGoals" :title="goal.name"
                           @click="openForm(goal)">
                 <template #media>
@@ -75,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

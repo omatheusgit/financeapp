@@ -2,6 +2,7 @@
 @use './override/framework7';
 @use './override/vue-datepicker';
 @use './base/global';
+@use './base/motion';
 @use './components/auth';
 @use './components/swipe-handler';
 @use './components/paste-context-menu';
