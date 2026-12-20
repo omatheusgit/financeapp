@@ -266,6 +266,15 @@
                                         </template>
                                     </v-tooltip>
                                 </v-col>
+                                <v-col cols="12" md="6" v-if="showGoalSelect">
+                                    <v-select
+                                        item-title="name"
+                                        item-value="id"
+                                        :disabled="loading || submitting || recognizing"
+                                        :label="tt('Is it for a goal?')"
+                                        :items="goalOptions"
+                                        v-model="goalId" />
+                                </v-col>
                                 <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Transaction">
                                     <date-time-select
                                         :readonly="mode === TransactionEditPageMode.View"
@@ -539,6 +548,7 @@ import { SUPPORTED_IMAGE_EXTENSIONS } from '@/consts/file.ts';
 import { TransactionTemplate } from '@/models/transaction_template.ts';
 import type { TransactionPictureInfoBasicResponse } from '@/models/transaction_picture_info.ts';
 import { Transaction } from '@/models/transaction.ts';
+import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import { isDefined, isEquals } from '@/lib/common.ts';
 import {
@@ -546,6 +556,8 @@ import {
     getCurrentUnixTime
 } from '@/lib/datetime.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
+import services from '@/lib/services.ts';
+import { buildTransactionGoalContribution } from '@/lib/finance/goals.ts';
 import {
     getTransactionPrimaryCategoryName,
     getTransactionSecondaryCategoryName
@@ -665,6 +677,38 @@ const transactionsStore = useTransactionsStore();
 const transactionTemplatesStore = useTransactionTemplatesStore();
 const desktopPageStore = useDesktopPageStore();
 
+const goals = ref<GoalResponse[]>([]);
+const goalId = ref<string>('');
+const goalOptions = computed(() => [
+    { id: '', name: tt('None') },
+    ...goals.value.filter(goal => goal.status === 'active').map(goal => ({ id: goal.id, name: goal.name }))
+]);
+const showGoalSelect = computed<boolean>(() => props.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add && transaction.value.type !== TransactionType.ModifyBalance && goals.value.some(goal => goal.status === 'active'));
+
+function loadGoals(): void {
+    services.getAllGoals().then(response => {
+        goals.value = response.data?.result ?? [];
+    }).catch(() => {
+        goals.value = [];
+    });
+}
+
+function linkTransactionToGoal(savedTransaction: Transaction): void {
+    const request = buildTransactionGoalContribution(goalId.value, savedTransaction.id, savedTransaction.sourceAmount);
+
+    if (!request) {
+        return;
+    }
+
+    services.addGoalContribution(request).then(response => {
+        if (!response.data?.success) {
+            desktopPageStore.addErrorToast({ message: 'The transaction was saved, but it was not linked to the goal' });
+        }
+    }).catch(() => {
+        desktopPageStore.addErrorToast({ message: 'The transaction was saved, but it was not linked to the goal' });
+    });
+}
+
 const map = useTemplateRef<MapViewType>('map');
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
@@ -733,6 +777,11 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
     setGeoLocationByClickMap.value = false;
     originalTransactionEditable.value = false;
     noTransactionDraft.value = options.noTransactionDraft || false;
+    goalId.value = '';
+
+    if (props.type === TransactionEditPageType.Transaction && !options.id) {
+        loadGoals();
+    }
 
     initOptions.value = options;
 
@@ -905,9 +954,14 @@ function save(afterAction: AfterSaveAction): void {
                 defaultCurrency: defaultCurrency.value,
                 isEdit: mode.value === TransactionEditPageMode.Edit,
                 clientSessionId: clientSessionId.value
-            }).then(() => {
+            }).then(savedTransaction => {
                 submitting.value = false;
                 submitted.value = true;
+
+                if (mode.value === TransactionEditPageMode.Add) {
+                    linkTransactionToGoal(savedTransaction);
+                    goalId.value = '';
+                }
 
                 if (mode.value === TransactionEditPageMode.Add && !noTransactionDraft.value && !addByTemplateId.value && !duplicateFromId.value) {
                     transactionsStore.clearTransactionDraft();

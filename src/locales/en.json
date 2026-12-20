@@ -3310,6 +3310,7 @@
     "To an account": "To an account",
     "To a transaction already posted": "To a transaction already posted",
     "withdrawTransactionHint": "Pick one of your last 50 transactions. The withdrawal is linked to it.",
+    "The transaction was saved, but it was not linked to the goal": "The transaction was saved, but it was not linked to the goal",
     "Is it for a goal?": "Is it for a goal?",
     "Goal": "Goal",
     "Goal (installment)": "Goal: {name}",

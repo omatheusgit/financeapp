@@ -84,3 +84,19 @@ export function canSubmitContribution(input: { amount: number, accountId?: strin
 
     return !!input.accountId && input.amount <= input.maxAmount;
 }
+
+/**
+ * Builds the contribution that links a just-saved transaction to a goal. Income, expense and
+ * transfer all count, with the transaction amount as a positive number of centavos. Returns
+ * null when no goal was picked, there is no transaction id, or the amount is not a positive
+ * integer.
+ */
+export function buildTransactionGoalContribution(goalId: string | null | undefined, transactionId: string | null | undefined, amount: number): GoalContributionCreateRequest | null {
+    const value = Math.abs(amount);
+
+    if (!goalId || goalId === '0' || !transactionId || transactionId === '0' || !Number.isInteger(value) || value < 1) {
+        return null;
+    }
+
+    return buildContributionRequest({ goalId, amount: value, withdraw: false, transactionId });
+}
