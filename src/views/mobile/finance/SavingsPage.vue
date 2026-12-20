@@ -1,0 +1,520 @@
+<template>
+    <f7-page ptr @ptr:refresh="reload">
+        <f7-navbar>
+            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-title :title="tt('Savings boxes')"></f7-nav-title>
+            <f7-nav-right>
+                <f7-link icon-f7="plus" :aria-label="tt('New savings box')" @click="openForm()"></f7-link>
+            </f7-nav-right>
+        </f7-navbar>
+
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !boxes.length }">
+            <f7-list-item v-if="!loading && !boxes.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('savingsPageHint')" />
+                </template>
+            </f7-list-item>
+            <f7-list-item swipeout link="#" :key="box.accountId" v-for="box in boxes" :title="box.name"
+                          @click="openActions(box)">
+                <template #media>
+                    <ItemIcon icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
+                </template>
+                <template #after>
+                    <span>{{ formatCents(box.balance, box.currency) }}</span>
+                </template>
+                <template #footer>
+                    <div>{{ yieldLabel(box) }}</div>
+                    <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.balance - box.principal, box.currency) }}</div>
+                    <div v-if="box.pendingYield">{{ tt('Expected today') }} {{ formatCents(box.expected, box.currency) }}</div>
+                    <div v-if="box.dailyYield">{{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}</div>
+                    <div class="finance-text-warning" v-if="box.underIof">
+                        {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatIsoDate(box.iofFreeDate) }) }}
+                    </div>
+                    <div v-if="box.lastCheck">{{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}</div>
+                    <div v-else>{{ tt('Never checked') }}</div>
+                    <div v-if="!box.rateDate && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
+                </template>
+                <f7-swipeout-actions right>
+                    <f7-swipeout-button color="red" :text="tt('Delete')" @click="remove(box)"></f7-swipeout-button>
+                </f7-swipeout-actions>
+            </f7-list-item>
+        </f7-list>
+
+        <f7-block class="margin-vertical-half text-color-gray">{{ tt('savingsPageHint') }}</f7-block>
+
+        <f7-actions :opened="showActions" @actions:closed="showActions = false">
+            <f7-actions-group>
+                <f7-actions-label>{{ actionBox?.name }}</f7-actions-label>
+                <f7-actions-button bold @click="openCheck(actionBox)">{{ tt('Update value') }}</f7-actions-button>
+                <f7-actions-button @click="openDetail(actionBox)">{{ tt('Deposits') }}</f7-actions-button>
+                <f7-actions-button @click="openForm(actionBox)">{{ tt('Edit') }}</f7-actions-button>
+            </f7-actions-group>
+            <f7-actions-group>
+                <f7-actions-button color="red">{{ tt('Cancel') }}</f7-actions-button>
+            </f7-actions-group>
+        </f7-actions>
+
+        <f7-popup push swipe-to-close :opened="showForm" @popup:closed="showForm = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="form.editing ? tt('Edit savings box') : tt('New savings box')"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link :class="{ disabled: !canSubmitForm || submitting }" :text="tt('Save')" @click="submitForm"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-block class="text-color-gray" v-if="!form.editing">{{ tt('savingsBoxAccountHint') }}</f7-block>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="select" :label="tt('Account')" :disabled="form.editing"
+                                   :value="form.accountId" @change="form.accountId = $event.target.value">
+                        <option value="">-</option>
+                        <option :key="account.id" :value="account.id" v-for="account in formAccountOptions">{{ account.name }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="select" :label="tt('How it yields')"
+                                   :value="form.yieldKind" @change="form.yieldKind = $event.target.value">
+                        <option value="cdi_percent">{{ tt('Percent of CDI') }}</option>
+                        <option value="fixed_rate">{{ tt('Fixed rate a year') }}</option>
+                        <option value="none">{{ tt('Does not yield') }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="text" inputmode="decimal" v-if="form.yieldKind !== 'none'"
+                                   :label="form.yieldKind === 'cdi_percent' ? tt('Percent of CDI') : tt('Percent a year')"
+                                   :error-message="tt('Type a number with up to two decimals')" :error-message-force="rateError"
+                                   :value="form.rate" @input="form.rate = $event.target.value" />
+                    <f7-list-input type="select" :label="tt('Investment type')"
+                                   :value="form.taxKind" @change="form.taxKind = $event.target.value">
+                        <option :key="option.value" :value="option.value" v-for="option in taxKindOptions">{{ option.title }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Days until you can withdraw')"
+                                   :value="form.liquidityDays" @input="form.liquidityDays = Number($event.target.value)" />
+                </f7-list>
+            </f7-page>
+        </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showCheck" @popup:closed="showCheck = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="checkBox?.name || tt('Update value')"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link v-if="!suggestion" :class="{ disabled: !canCompare || submitting }" :text="tt('Compare')" @click="compare"></f7-link>
+                        <f7-link v-else :class="{ disabled: !canConfirm || submitting }" :text="tt('Confirm')" @click="confirmCheck"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-block class="text-color-gray">{{ tt('savingsCheckHint') }}</f7-block>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Value the bank shows')"
+                                   :value="check.valueText" @input="onValueInput($event.target.value)" />
+                </f7-list>
+
+                <template v-if="suggestion">
+                    <f7-list strong inset dividers>
+                        <f7-list-item :title="tt('In the app')" :after="formatCents(suggestion.recordedBalance, checkBox?.currency)" />
+                        <f7-list-item v-if="suggestion.expectedValue !== suggestion.recordedBalance" :title="tt('Expected with yield')"
+                                      :after="formatCents(suggestion.expectedValue, checkBox?.currency)" />
+                        <f7-list-item :title="tt('Difference')" :after="formatSignedCents(suggestion.difference, checkBox?.currency)" />
+                    </f7-list>
+                    <f7-list strong inset dividers>
+                        <f7-list-input type="select" :label="tt('What was it?')"
+                                       :value="check.kind" @change="check.kind = $event.target.value">
+                            <option :key="kind" :value="kind" v-for="kind in suggestion.allowed">{{ checkKindLabel(kind) }}</option>
+                        </f7-list-input>
+                        <f7-list-input type="select" v-if="check.kind === 'deposit' || check.kind === 'withdrawal'"
+                                       :label="check.kind === 'deposit' ? tt('Money came from') : tt('Money went to')"
+                                       :value="check.otherAccountId" @change="check.otherAccountId = $event.target.value">
+                            <option value="">-</option>
+                            <option :key="account.id" :value="account.id" v-for="account in otherAccountOptions">{{ account.name }}</option>
+                        </f7-list-input>
+                    </f7-list>
+                </template>
+            </f7-page>
+        </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showDetail" @popup:closed="showDetail = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Close')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="detail?.name || tt('Deposits')"></f7-nav-title>
+                </f7-navbar>
+                <f7-block class="text-align-center" v-if="loadingDetail"><f7-preloader /></f7-block>
+                <template v-else-if="detail">
+                    <f7-block class="text-color-gray">{{ tt('savingsDepositsHint') }}</f7-block>
+                    <f7-list strong inset dividers v-if="detail.lots.length">
+                        <f7-list-item :key="lot.transactionId" v-for="lot in detail.lots"
+                                      :title="`${formatDate(lot.unixTime)} · ${tt('format.misc.savingsDaysHeld', { days: lot.tax.daysHeld })}`"
+                                      :after="formatCents(lot.remaining, detail.currency)">
+                            <template #footer>
+                                <div v-if="lot.remaining !== lot.amount">{{ tt('format.misc.savingsLotPartial', { amount: formatCents(lot.amount, detail.currency) }) }}</div>
+                                <div :class="lot.tax.iofPercent ? 'finance-text-warning' : ''">{{ iofText(lot) }}</div>
+                                <div>{{ irText(lot) }}</div>
+                                <div v-if="lot.gain">{{ tt('format.misc.savingsLotGain', { amount: formatCents(lot.gain, detail.currency) }) }}</div>
+                            </template>
+                        </f7-list-item>
+                    </f7-list>
+                    <f7-block class="text-align-center text-color-gray" v-else>{{ tt('No money in this box') }}</f7-block>
+
+                    <template v-if="detail.lots.length && detail.yieldKind !== 'none' && detail.rateDate">
+                        <f7-block-title>{{ tt('If you redeem everything today') }}</f7-block-title>
+                        <f7-list strong inset dividers>
+                            <f7-list-item :title="tt('Estimated yield')" :after="formatCents(detail.redemption.gain, detail.currency)" />
+                            <f7-list-item title="IOF" :after="formatCents(detail.redemption.iof, detail.currency)" />
+                            <f7-list-item :title="tt('Income tax')" :after="formatCents(detail.redemption.ir, detail.currency)" />
+                            <f7-list-item :title="tt('You would receive')" :after="formatCents(detail.redemption.net, detail.currency)" />
+                        </f7-list>
+                        <f7-block class="text-color-gray">{{ tt('savingsTaxHint') }}</f7-block>
+                    </template>
+
+                    <template v-if="detail.checks.length">
+                        <f7-block-title>{{ tt('Value checks') }}</f7-block-title>
+                        <f7-list strong inset dividers>
+                            <f7-list-item :key="item.id" v-for="item in detail.checks"
+                                          :title="`${formatDate(item.checkedUnixTime)} · ${checkKindLabel(item.kind)}`"
+                                          :footer="tt('format.misc.savingsCheckTyped', { amount: formatCents(item.typedValue, detail.currency) })"
+                                          :after="item.kind === 'none' ? '' : formatCents(item.amount, detail.currency)" />
+                        </f7-list>
+                    </template>
+                </template>
+            </f7-page>
+        </f7-popup>
+    </f7-page>
+</template>
+
+<script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
+import { ref, computed } from 'vue';
+
+import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
+import { useMobileFinancePage } from './financePageHelpers.ts';
+
+import { useAccountsStore } from '@/stores/account.ts';
+
+import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
+import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
+import type {
+    SavingsBoxResponse,
+    SavingsBoxDetailResponse,
+    SavingsCheckKind,
+    SavingsLotViewResponse,
+    SavingsSuggestionResponse,
+    SavingsTaxKind,
+    SavingsYieldKind
+} from '@/models/finance_savings.ts';
+
+import services from '@/lib/services.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+
+interface BoxForm {
+    editing: boolean;
+    accountId: string;
+    yieldKind: SavingsYieldKind;
+    rate: string;
+    taxKind: SavingsTaxKind;
+    liquidityDays: number;
+    goalId: string;
+}
+
+const { showConfirm } = useI18nUIComponents();
+const { tt, showToast, formatCents, formatDate, handleError } = useMobileFinancePage();
+
+const accountsStore = useAccountsStore();
+
+const loading = ref<boolean>(true);
+const submitting = ref<boolean>(false);
+const boxes = ref<SavingsBoxResponse[]>([]);
+
+const showActions = ref<boolean>(false);
+const actionBox = ref<SavingsBoxResponse | null>(null);
+
+const showForm = ref<boolean>(false);
+const form = ref<BoxForm>(emptyForm());
+
+const showCheck = ref<boolean>(false);
+const checkBox = ref<SavingsBoxResponse | null>(null);
+const check = ref<{ valueText: string, kind: SavingsCheckKind | '', otherAccountId: string }>({ valueText: '', kind: '', otherAccountId: '' });
+const suggestion = ref<SavingsSuggestionResponse | null>(null);
+
+const showDetail = ref<boolean>(false);
+const loadingDetail = ref<boolean>(false);
+const detail = ref<SavingsBoxDetailResponse | null>(null);
+
+const taxKindOptions = computed(() => [
+    { value: 'ir_regressive', title: tt('savingsTaxIrRegressive') },
+    { value: 'exempt', title: tt('savingsTaxExempt') },
+    { value: 'lci', title: tt('savingsTaxLci') },
+    { value: 'lca', title: tt('savingsTaxLca') }
+]);
+
+// A box can sit on a hidden account, so editing lists every account; a new box only the free visible assets.
+const formAccountOptions = computed(() => {
+    if (form.value.editing) {
+        return accountsStore.allPlainAccounts.map(account => ({ id: account.id, name: account.name }));
+    }
+
+    const used = new Set(boxes.value.map(box => box.accountId));
+    return accountsStore.allVisiblePlainAccounts
+        .filter(account => account.isAsset && !used.has(account.id))
+        .map(account => ({ id: account.id, name: account.name }));
+});
+
+const otherAccountOptions = computed(() => {
+    const box = checkBox.value;
+    return accountsStore.allVisiblePlainAccounts
+        .filter(account => !!box && account.id !== box.accountId && account.currency === box.currency)
+        .map(account => ({ id: account.id, name: account.name }));
+});
+
+const rateBp = computed<number>(() => form.value.yieldKind === 'none' ? 0 : percentToBasisPoints(form.value.rate));
+const rateError = computed<boolean>(() => form.value.yieldKind !== 'none' && form.value.rate.trim() !== '' && rateBp.value < 0);
+
+const canSubmitForm = computed<boolean>(() => {
+    const f = form.value;
+    const days = f.liquidityDays;
+    return !!f.accountId
+        && (f.yieldKind === 'none' || (rateBp.value > 0 && rateBp.value <= 100000))
+        && Number.isInteger(days) && days >= 0 && days <= 3650;
+});
+
+const typedCents = computed<number | null>(() => parseAmountTextToCents(check.value.valueText));
+const canCompare = computed<boolean>(() => {
+    const v = typedCents.value;
+    return !!checkBox.value && v !== null && v >= 0 && v <= TRANSACTION_MAX_AMOUNT;
+});
+const canConfirm = computed<boolean>(() => {
+    const k = check.value.kind;
+    if (!suggestion.value || !k || !suggestion.value.allowed.includes(k)) {
+        return false;
+    }
+    return k === 'deposit' || k === 'withdrawal' ? !!check.value.otherAccountId : true;
+});
+
+function emptyForm(): BoxForm {
+    return { editing: false, accountId: '', yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', liquidityDays: 0, goalId: '0' };
+}
+
+function centsToText(cents: number): string {
+    return (cents / 100).toFixed(2).replace('.', ',');
+}
+
+function yieldLabel(box: SavingsBoxResponse): string {
+    const rate = basisPointsToPercent(box.yieldRateBp);
+    const tax = taxKindOptions.value.find(option => option.value === box.taxKind)?.title ?? box.taxKind;
+
+    switch (box.yieldKind) {
+        case 'cdi_percent':
+            return `${tt('format.misc.savingsCdiPercent', { rate })} · ${tax}`;
+        case 'fixed_rate':
+            return `${tt('format.misc.savingsFixedRate', { rate })} · ${tax}`;
+        default:
+            return `${tt('Does not yield')} · ${tax}`;
+    }
+}
+
+function checkKindLabel(kind: SavingsCheckKind): string {
+    switch (kind) {
+        case 'yield':
+            return tt('It was yield');
+        case 'deposit':
+            return tt('It was a deposit I did not record');
+        case 'withdrawal':
+            return tt('It was a withdrawal I did not record');
+        default:
+            return tt('The value is right');
+    }
+}
+
+// Dates that come as "YYYY-MM-DD" from the server (no time zone involved).
+function formatIsoDate(date: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    return match ? formatDate(Math.floor(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12).getTime() / 1000)) : date;
+}
+
+function formatSignedCents(cents: number, currency?: string): string {
+    return (cents > 0 ? '+' : '') + formatCents(cents, currency);
+}
+
+function iofText(lot: SavingsLotViewResponse): string {
+    if (!lot.tax.iofNorm) {
+        return tt('No IOF');
+    }
+
+    if (lot.tax.iofPercent) {
+        return tt('format.misc.savingsIofUntil', { percent: lot.tax.iofPercent, date: formatIsoDate(lot.tax.iofFreeDate) });
+    }
+
+    return tt('IOF free');
+}
+
+function irText(lot: SavingsLotViewResponse): string {
+    if (!lot.tax.irRateBp) {
+        return tt('No income tax');
+    }
+
+    const rate = `${basisPointsToPercent(lot.tax.irRateBp)}%`;
+
+    if (lot.tax.nextIrDate) {
+        return tt('format.misc.savingsIrNext', { rate, next: `${basisPointsToPercent(lot.tax.nextIrRateBp)}%`, date: formatIsoDate(lot.tax.nextIrDate) });
+    }
+
+    return tt('format.misc.savingsIr', { rate });
+}
+
+function openActions(box: SavingsBoxResponse): void {
+    actionBox.value = box;
+    showActions.value = true;
+}
+
+function openForm(box?: SavingsBoxResponse | null): void {
+    form.value = box ? {
+        editing: true,
+        accountId: box.accountId,
+        yieldKind: box.yieldKind,
+        rate: box.yieldKind === 'none' ? '' : basisPointsToPercent(box.yieldRateBp),
+        taxKind: box.taxKind,
+        liquidityDays: box.liquidityDays,
+        goalId: box.goalId || '0'
+    } : emptyForm();
+    showForm.value = true;
+}
+
+function submitForm(): void {
+    const f = form.value;
+
+    if (!canSubmitForm.value) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.saveSavingsBox({
+        accountId: f.accountId,
+        yieldKind: f.yieldKind,
+        yieldRateBp: rateBp.value,
+        taxKind: f.taxKind,
+        liquidityDays: f.liquidityDays,
+        goalId: f.goalId
+    }).then(() => {
+        showForm.value = false;
+        showToast('Savings box saved');
+        reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save savings box');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function remove(box: SavingsBoxResponse): void {
+    showConfirm('Are you sure you want to delete this savings box?', () => {
+        services.deleteSavingsBox({ accountId: box.accountId }).then(() => {
+            showToast('Savings box deleted');
+            reload();
+        }).catch(error => {
+            handleError(error, 'Unable to delete savings box');
+        });
+    });
+}
+
+function openCheck(box: SavingsBoxResponse | null): void {
+    if (!box) {
+        return;
+    }
+
+    checkBox.value = box;
+    check.value = { valueText: centsToText(box.expected), kind: '', otherAccountId: '' };
+    suggestion.value = null;
+    showCheck.value = true;
+}
+
+function onValueInput(text: string): void {
+    check.value.valueText = text;
+    suggestion.value = null;
+}
+
+function compare(): void {
+    const box = checkBox.value;
+    const value = typedCents.value;
+
+    if (!canCompare.value || !box || value === null) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.checkSavingsBox({ accountId: box.accountId, value }).then(response => {
+        const result = response.data?.result ?? null;
+        suggestion.value = result;
+        check.value.kind = result?.kind ?? '';
+        check.value.otherAccountId = '';
+    }).catch(error => {
+        handleError(error, 'Unable to compare the value');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function confirmCheck(): void {
+    const box = checkBox.value;
+    const s = suggestion.value;
+    const kind = check.value.kind;
+
+    if (!canConfirm.value || !box || !s || !kind) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.confirmSavingsBoxCheck({
+        accountId: box.accountId,
+        value: s.typedValue,
+        recordedBalance: s.recordedBalance,
+        kind,
+        categoryId: '0',
+        otherAccountId: check.value.otherAccountId || '0',
+        unixTime: 0
+    }).then(() => {
+        showCheck.value = false;
+        showToast('Savings box value updated');
+        return Promise.all([accountsStore.loadAllAccounts({ force: true }), reload()]);
+    }).catch(error => {
+        handleError(error, 'Unable to update the value');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function openDetail(box: SavingsBoxResponse | null): void {
+    if (!box) {
+        return;
+    }
+
+    detail.value = null;
+    showDetail.value = true;
+    loadingDetail.value = true;
+
+    services.getSavingsBox({ accountId: box.accountId }).then(response => {
+        detail.value = response.data?.result ?? null;
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve deposits');
+    }).finally(() => {
+        loadingDetail.value = false;
+    });
+}
+
+function reload(done?: () => void): Promise<void> {
+    loading.value = true;
+
+    return Promise.all([
+        accountsStore.loadAllAccounts({ force: false }),
+        services.getAllSavingsBoxes()
+    ]).then(([, response]) => {
+        boxes.value = response.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve savings boxes');
+    }).finally(() => {
+        loading.value = false;
+        done?.();
+    });
+}
+
+reload();
+</script>

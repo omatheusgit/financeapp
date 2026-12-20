@@ -26,6 +26,9 @@
             <f7-list-item link="/finance/goals" :title="tt('Goals')">
                 <template #media><f7-icon f7="flag"></f7-icon></template>
             </f7-list-item>
+            <f7-list-item link="/finance/savings" :title="tt('Savings boxes')">
+                <template #media><f7-icon f7="lock_shield"></f7-icon></template>
+            </f7-list-item>
         </f7-list>
 
         <f7-block-title>{{ tt('Accounts') }}</f7-block-title>
