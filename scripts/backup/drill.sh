@@ -115,6 +115,13 @@ else
 fi
 [ -f "$archive" ] || fail "archive not found: $archive"
 log "drill: testing $archive_name"
+case "$archive_name" in
+  *.age)
+    [ -n "${BACKUP_AGE_IDENTITY:-}" ] \
+      || fail "encrypted archive: set BACKUP_AGE_IDENTITY (absolute path to the age key file) in backup.env"
+    [ -r "$BACKUP_AGE_IDENTITY" ] || fail "BACKUP_AGE_IDENTITY is not a readable file: $BACKUP_AGE_IDENTITY"
+    ;;
+esac
 
 # 2. Temp env file for the drill stack: own port and project name, everything else from the real one.
 cp "$BACKUP_ENV_FILE" "$drill_env"

@@ -219,6 +219,14 @@ A chave privada do age nunca vai junto com os backups. Fica no gerenciador de se
 
 Um backup só vale depois de uma restauração de teste (`deploy/AGENTS.md`). O exercício roda sozinho todo domingo às 10:00 (`scripts/backup/drill.sh --from-offsite`, unidade `financeapp-drill`). Ele baixa a cópia mais nova do Google Drive (prova que a cópia de lá é legível), sobe um stack separado (projeto `financeapp-drill`, porta 18080, arquivo de ambiente temporário), restaura nele, espera o `/healthz.json` e confere que a tabela de usuários não está vazia (conta também contas e transações). No fim derruba só o projeto `financeapp-drill` com `down -v` e apaga os temporários. Os dados reais nunca são tocados.
 
+O exercício precisa ler os arquivos `.age`, então acrescente a chave privada ao `~/.config/financeapp/backup.env`, com caminho absoluto (o systemd não expande `~`):
+
+```sh
+BACKUP_AGE_IDENTITY=/home/<seu-usuario>/.config/financeapp/backup-key.txt
+```
+
+Sem ela o exercício falha logo no começo, antes de subir qualquer container, e avisa.
+
 Instalar o timer (mesmos passos do backup diário):
 
 ```sh

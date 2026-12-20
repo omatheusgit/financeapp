@@ -20,6 +20,8 @@ export BACKUP_COMPOSE_FILE="$tmp/compose.yaml" BACKUP_ENV_FILE="$tmp/real.env"
 export NOTIFY_WINDOWS=0 NOTIFY_LOG_FILE="$tmp/notify.log"
 export DRILL_WAIT_INTERVAL=0 DRILL_HEALTH_TIMEOUT=1
 unset BACKUP_AGE_RECIPIENT BACKUP_AGE_RECIPIENTS_FILE NOTIFY_NTFY_URL COMPOSE_PROJECT_NAME BACKUP_COMPOSE_PROJECT
+: > "$tmp/age-key.txt"
+export BACKUP_AGE_IDENTITY="$tmp/age-key.txt"
 mkdir -p "$BACKUP_DIR"
 : > "$BACKUP_COMPOSE_FILE"
 printf 'POSTGRES_PASSWORD=fake\nFINANCEAPP_PORT=8080\nCOMPOSE_PROJECT_NAME=financeapp\n' > "$BACKUP_ENV_FILE"
@@ -144,5 +146,14 @@ printf 'COMPOSE_PROJECT_NAME=financeapp-drill\n' >> "$BACKUP_ENV_FILE"; run
 [ "$rc" -ne 0 ] || fail "same name: exit 0"
 [ ! -e "$fake/docker.log" ] || fail "same name: docker was called"
 ok "refuses to run when the real project has the drill name"
+
+# 9. encrypted archive without an age identity fails before docker
+sed -i '/^COMPOSE_PROJECT_NAME=financeapp-drill$/d' "$BACKUP_ENV_FILE"
+reset; touch "$BACKUP_DIR/financeapp-backup-20261210T000000Z.tar.gz.age"
+saved_identity="$BACKUP_AGE_IDENTITY"; unset BACKUP_AGE_IDENTITY; run
+export BACKUP_AGE_IDENTITY="$saved_identity"
+[ "$rc" -ne 0 ] || fail "no identity: exit 0"
+[ ! -e "$fake/docker.log" ] || fail "no identity: docker was called"
+ok "encrypted archive without BACKUP_AGE_IDENTITY fails before docker"
 
 printf '\n%s checks passed\n' "$passed"

@@ -1,5 +1,7 @@
 # Weekly restore drill: downloads the newest backup from Google Drive and restores it into a throwaway
 # stack (project financeapp-drill, port 18080). Install: see docs/runbooks/backup.md.
+# backup.env must also set BACKUP_AGE_IDENTITY to the absolute path of the age key file
+# (systemd does not expand ~), e.g. BACKUP_AGE_IDENTITY=/home/<user>/.config/financeapp/backup-key.txt.
 # Assumes the repository at ~/github/financeapp; edit the two paths below if it lives elsewhere.
 [Unit]
 Description=financeapp restore drill (newest Drive backup into an isolated stack)
