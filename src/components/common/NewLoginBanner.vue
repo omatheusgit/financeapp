@@ -79,6 +79,7 @@ onMounted(() => {
     display: flex;
     align-items: center;
     gap: 8px;
+    box-sizing: border-box;
     max-width: min(560px, calc(100vw - 32px));
     padding: 8px 12px;
     border-radius: 8px;
@@ -93,11 +94,24 @@ onMounted(() => {
     left: 8px;
     right: 8px;
     bottom: calc(var(--f7-toolbar-height, 56px) + env(safe-area-inset-bottom, 0px) + 8px);
-    max-width: none;
+    width: auto;
+    max-width: calc(100vw - 16px);
+    /* Text on its own line, buttons below it, so a narrow screen never squeezes the text into a thin column. */
+    flex-wrap: wrap;
+}
+
+.new-login-banner-mobile .new-login-banner-text {
+    flex: 1 1 100%;
+}
+
+.new-login-banner-mobile .new-login-banner-close {
+    margin-left: auto;
 }
 
 .new-login-banner-text {
     flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .new-login-banner-btn {
