@@ -275,6 +275,7 @@ import type {
 
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
+import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
@@ -297,7 +298,7 @@ interface CheckForm {
     otherAccountId: string | null;
 }
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToShortDate } = useI18n();
 
 const accountsStore = useAccountsStore();
 const userStore = useUserStore();
@@ -323,7 +324,8 @@ const detail = ref<SavingsBoxDetailResponse | null>(null);
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 
-const allAccountOptions = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+// A box can sit on a hidden account, so the edit dialog lists every account (#148).
+const allAccountOptions = computed(() => accountsStore.allPlainAccounts.map(account => ({ id: account.id, name: account.name })));
 
 const freeAccountOptions = computed(() => {
     const used = new Set(boxes.value.map(box => box.accountId));
@@ -427,17 +429,14 @@ function formatSignedCents(cents: number, currency?: string): string {
     return (cents > 0 ? '+' : '') + formatCents(cents, currency);
 }
 
+// App date format and time zone, not the browser's (#149).
 function formatDate(unixTime?: number): string {
-    if (!unixTime) {
-        return '';
-    }
-
-    return new Date(unixTime * 1000).toLocaleDateString();
+    return unixTime ? formatDateTimeToShortDate(parseDateTimeFromUnixTime(unixTime)) : '';
 }
 
 function formatRateDate(date: string): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-    return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString() : date;
+    return match ? formatDate(Math.floor(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12).getTime() / 1000)) : date;
 }
 
 function formatBasisPoints(bp: number): string {
