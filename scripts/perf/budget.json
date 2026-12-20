@@ -1,0 +1,6 @@
+{
+    "note": "gzip bytes, measured size + 10%. Regenerate with: node scripts/perf/bundle-budget.mjs --update",
+    "mobileInitialJsGzip": 1033921,
+    "totalCssGzip": 277288,
+    "largestChunkGzip": 1103649
+}
