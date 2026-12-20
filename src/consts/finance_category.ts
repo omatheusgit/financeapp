@@ -16,7 +16,8 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         subCategories: [
             { name: 'Mercado', categoryIconId: '5102', color: 'ff6b22' },
             { name: 'Restaurante', categoryIconId: '2', color: 'ff6b22' },
-            { name: 'Delivery', categoryIconId: '10', color: 'ff6b22' }
+            { name: 'Delivery', categoryIconId: '10', color: 'ff6b22' },
+            { name: 'Padaria e café', categoryIconId: '31', color: 'ff6b22' }
         ]
     },
     {
@@ -49,17 +50,19 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
             { name: 'Combustível', categoryIconId: '341', color: '2196f3' },
             { name: 'App de transporte', categoryIconId: '320', color: '2196f3' },
             { name: 'Transporte público', categoryIconId: '310', color: '2196f3' },
-            { name: 'Estacionamento', categoryIconId: '300', color: '2196f3' }
+            { name: 'Estacionamento', categoryIconId: '300', color: '2196f3' },
+            { name: 'Manutenção do veículo', categoryIconId: '251', color: '2196f3' }
         ]
     },
     {
-        name: 'Saúde',
+        name: 'Saúde e beleza',
         categoryIconId: '500',
         color: 'ff3b30',
         subCategories: [
             { name: 'Farmácia', categoryIconId: '862', color: 'ff3b30' },
             { name: 'Consultas', categoryIconId: '840', color: 'ff3b30' },
-            { name: 'Academia', categoryIconId: '510', color: 'ff3b30' }
+            { name: 'Academia', categoryIconId: '510', color: 'ff3b30' },
+            { name: 'Salão e cosméticos', categoryIconId: '190', color: 'ff3b30' }
         ]
     },
     {
@@ -78,15 +81,9 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         subCategories: [
             { name: 'Roupas', categoryIconId: '110', color: 'ff9500' },
             { name: 'Eletrônicos', categoryIconId: '431', color: 'ff9500' },
-            { name: 'Casa', categoryIconId: '220', color: 'ff9500' }
-        ]
-    },
-    {
-        name: 'Beleza',
-        categoryIconId: '190',
-        color: 'ff2d55',
-        subCategories: [
-            { name: 'Beleza', categoryIconId: '190', color: 'ff2d55' }
+            { name: 'Eletrodomésticos', categoryIconId: '232', color: 'ff9500' },
+            { name: 'Móveis e decoração', categoryIconId: '220', color: 'ff9500' },
+            { name: 'Presentes', categoryIconId: '710', color: 'ff9500' }
         ]
     },
     {
@@ -94,7 +91,9 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         categoryIconId: '560',
         color: '5ac8fa',
         subCategories: [
-            { name: 'Lazer', categoryIconId: '560', color: '5ac8fa' }
+            { name: 'Cinema e shows', categoryIconId: '552', color: '5ac8fa' },
+            { name: 'Jogos', categoryIconId: '560', color: '5ac8fa' },
+            { name: 'Bares e festas', categoryIconId: '32', color: '5ac8fa' }
         ]
     },
     {
@@ -102,7 +101,9 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         categoryIconId: '390',
         color: '2196f3',
         subCategories: [
-            { name: 'Viagens', categoryIconId: '390', color: '2196f3' }
+            { name: 'Passagens', categoryIconId: '390', color: '2196f3' },
+            { name: 'Hospedagem', categoryIconId: '597', color: '2196f3' },
+            { name: 'Passeios', categoryIconId: '590', color: '2196f3' }
         ]
     },
     {
@@ -110,15 +111,9 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         categoryIconId: '640',
         color: '673ab7',
         subCategories: [
-            { name: 'Educação', categoryIconId: '640', color: '673ab7' }
-        ]
-    },
-    {
-        name: 'Presentes',
-        categoryIconId: '710',
-        color: 'ff2d55',
-        subCategories: [
-            { name: 'Presentes', categoryIconId: '710', color: 'ff2d55' }
+            { name: 'Cursos', categoryIconId: '660', color: '673ab7' },
+            { name: 'Livros', categoryIconId: '611', color: '673ab7' },
+            { name: 'Mensalidade', categoryIconId: '640', color: '673ab7' }
         ]
     },
     {
@@ -126,7 +121,9 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         categoryIconId: '580',
         color: 'ff6b22',
         subCategories: [
-            { name: 'Pets', categoryIconId: '580', color: 'ff6b22' }
+            { name: 'Ração', categoryIconId: '589', color: 'ff6b22' },
+            { name: 'Veterinário', categoryIconId: '840', color: 'ff6b22' },
+            { name: 'Banho e tosa', categoryIconId: '580', color: 'ff6b22' }
         ]
     },
     {
@@ -134,7 +131,19 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         categoryIconId: '970',
         color: '8e8e93',
         subCategories: [
-            { name: 'Impostos e taxas', categoryIconId: '970', color: '8e8e93' }
+            { name: 'IPTU/IPVA', categoryIconId: '950', color: '8e8e93' },
+            { name: 'Taxas bancárias', categoryIconId: '900', color: '8e8e93' },
+            { name: 'Imposto de renda', categoryIconId: '970', color: '8e8e93' }
+        ]
+    },
+    {
+        name: 'Empresa',
+        categoryIconId: '2000',
+        color: 'ff2d55',
+        subCategories: [
+            { name: 'DAS (MEI/Simples)', categoryIconId: '290', color: 'ff2d55' },
+            { name: 'Fornecedores', categoryIconId: '471', color: 'ff2d55' },
+            { name: 'Ferramentas e sistemas', categoryIconId: '1021', color: 'ff2d55' }
         ]
     },
     {
@@ -142,7 +151,8 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         categoryIconId: '211',
         color: '000000',
         subCategories: [
-            { name: 'Imprevistos', categoryIconId: '211', color: '000000' }
+            { name: 'Emergências', categoryIconId: '811', color: '000000' },
+            { name: 'Outros', categoryIconId: '211', color: '000000' }
         ]
     }
 ];

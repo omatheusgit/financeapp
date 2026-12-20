@@ -65,11 +65,30 @@
                         <option value="">-</option>
                         <option :key="account.id" :value="account.id" v-for="account in accountsStore.allVisiblePlainAccounts">{{ account.name }}</option>
                     </f7-list-input>
-                    <f7-list-input type="select" :label="tt('Category')"
-                                   :value="form.categoryId" @change="form.categoryId = $event.target.value">
-                        <option value="">-</option>
-                        <option :key="option.id" :value="option.id" v-for="option in availableCategories">{{ option.title }}</option>
-                    </f7-list-input>
+                    <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow" link="#" no-chevron
+                                  :header="tt('Category')" @click="showCategorySheet = true">
+                        <template #title>
+                            <div class="list-item-custom-title" v-if="form.categoryId">
+                                <span>{{ getTransactionPrimaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense]) }}</span>
+                                <f7-icon class="category-separate-icon icon-with-direction" f7="chevron_right"></f7-icon>
+                                <span>{{ getTransactionSecondaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense]) }}</span>
+                            </div>
+                            <div class="list-item-custom-title" v-else>
+                                <span>{{ tt('None') }}</span>
+                            </div>
+                        </template>
+                        <tree-view-selection-sheet primary-key-field="id" primary-title-field="name"
+                                                   primary-icon-field="icon" primary-icon-type-field="iconType" primary-icon-type="category" primary-color-field="color"
+                                                   primary-hidden-field="hidden" primary-sub-items-field="subCategories"
+                                                   secondary-key-field="id" secondary-value-field="id" secondary-title-field="name"
+                                                   secondary-icon-field="icon" secondary-icon-type-field="iconType" secondary-icon-type="category" secondary-color-field="color"
+                                                   secondary-hidden-field="hidden"
+                                                   :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
+                                                   :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
+                                                   v-model:show="showCategorySheet"
+                                                   v-model="form.categoryId">
+                        </tree-view-selection-sheet>
+                    </f7-list-item>
                     <f7-list-input type="month" :label="tt('Next due date')"
                                    :value="form.nextDueMonth" @input="form.nextDueMonth = $event.target.value" />
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Due day')" min="1" max="31"
@@ -101,6 +120,7 @@ import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
@@ -128,27 +148,9 @@ const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const plans = ref<InstallmentPlanResponse[]>([]);
 const showForm = ref<boolean>(false);
+const showCategorySheet = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
 const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
-
-// Installments land on subcategories, like the computer screen.
-const availableCategories = computed<{ id: string, title: string }[]>(() => {
-    const result: { id: string, title: string }[] = [];
-
-    for (const primary of categoriesStore.allTransactionCategories[CategoryType.Expense] ?? []) {
-        if (primary.hidden) {
-            continue;
-        }
-
-        for (const sub of primary.subCategories ?? []) {
-            if (!sub.hidden) {
-                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
-            }
-        }
-    }
-
-    return result;
-});
 
 const totalCents = computed<number | null>(() => parseAmountTextToCents(form.value.totalText));
 const nextDue = computed<{ year: number, month: number } | null>(() => {
