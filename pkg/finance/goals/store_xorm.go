@@ -114,20 +114,27 @@ func (XormStore) GetContribution(ctx context.Context, uid int64, contributionId 
 // AddContribution implements Store. The unique key (uid, transaction_id) is the real guard;
 // the existence check only turns the common case into a clear error.
 func (XormStore) AddContribution(ctx context.Context, c *Contribution) error {
-	exists, err := userDB(c.Uid).NewSession(coreContext(ctx)).Where("uid=? AND transaction_id=?", c.Uid, c.TransactionId).Exist(&Contribution{})
+	if c.TransactionId > 0 {
+		exists, err := userDB(c.Uid).NewSession(coreContext(ctx)).Where("uid=? AND transaction_id=?", c.Uid, c.TransactionId).Exist(&Contribution{})
+		if err != nil {
+			return err
+		}
+		if exists {
+			return ErrTransactionAlreadyInGoal
+		}
+	}
+
+	id, err := newId()
 	if err != nil {
 		return err
 	}
-	if exists {
-		return ErrTransactionAlreadyInGoal
-	}
-
-	if c.ContributionId, err = newId(); err != nil {
-		return err
-	}
+	c.ContributionId = id
 	c.CreatedUnixTime = time.Now().Unix()
 
 	if _, err := userDB(c.Uid).NewSession(coreContext(ctx)).Insert(c); err != nil {
+		if c.TransactionId <= 0 {
+			return err
+		}
 		again, checkErr := userDB(c.Uid).NewSession(coreContext(ctx)).Where("uid=? AND transaction_id=?", c.Uid, c.TransactionId).Exist(&Contribution{})
 		if checkErr == nil && again {
 			return ErrTransactionAlreadyInGoal

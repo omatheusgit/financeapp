@@ -372,7 +372,7 @@ func TestCase07OneUserCannotReadAnotherUsersData(t *testing.T) {
 	_, err = goals.Default.GetGoal(b.ctx, other.Uid, goal.GoalId, now)
 	deny("goal", err)
 	deny("goal delete", goals.Default.DeleteGoal(b.ctx, other.Uid, goal.GoalId, now))
-	_, err = goals.Default.AddContribution(b.ctx, other.Uid, goal.GoalId, 0, 1000)
+	_, err = goals.Default.AddContribution(b.ctx, other.Uid, goal.GoalId, 0, 1000, 0)
 	deny("goal contribution", err)
 
 	if e := bills.Default.DeleteBill(b.ctx, other.Uid, bill.BillId); e == nil {

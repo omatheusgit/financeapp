@@ -73,6 +73,15 @@ type ContributionView struct {
 	TransactionFound  bool   `json:"transactionFound"`
 }
 
+// sortTime is the transaction time, or the creation time for an account-only contribution.
+func (v ContributionView) sortTime() int64 {
+	if v.TransactionFound {
+		return v.TransactionTime
+	}
+
+	return v.CreatedUnixTime
+}
+
 // ListGoals returns the user's goals with progress, sorted by display order.
 func (s *Service) ListGoals(ctx context.Context, uid int64, now time.Time) ([]GoalWithProgress, error) {
 	goals, err := s.Store.ListGoals(ctx, uid)
@@ -177,8 +186,10 @@ func (s *Service) DeleteGoal(ctx context.Context, uid int64, goalId int64, now t
 	return s.Store.DeleteGoal(ctx, uid, goalId, now.Unix())
 }
 
-// AddContribution links one of the user's transactions to one of the user's goals.
-func (s *Service) AddContribution(ctx context.Context, uid int64, goalId int64, transactionId int64, amount int64) (*Contribution, error) {
+// AddContribution adds money to one of the user's goals (negative amount withdraws).
+// With transactionId > 0 it links that transaction; accountId is optional then.
+// With transactionId == 0 it is an account-only contribution and accountId is required.
+func (s *Service) AddContribution(ctx context.Context, uid int64, goalId int64, transactionId int64, amount int64, accountId int64) (*Contribution, error) {
 	goal, err := s.ownedGoal(ctx, uid, goalId)
 	if err != nil {
 		return nil, err
@@ -187,8 +198,30 @@ func (s *Service) AddContribution(ctx context.Context, uid int64, goalId int64, 
 		return nil, ErrGoalArchived
 	}
 
-	if transactionId <= 0 {
-		return nil, errs.ErrTransactionNotFound
+	if transactionId < 0 || accountId < 0 {
+		return nil, errs.ErrIncompleteOrIncorrectSubmission
+	}
+
+	if accountId > 0 {
+		if err := s.Ledger.CheckAccount(ctx, uid, accountId); err != nil {
+			return nil, err
+		}
+	}
+
+	if transactionId == 0 {
+		if accountId <= 0 {
+			return nil, ErrContributionAccountRequired
+		}
+		if amount == 0 || amount > MaxAmount || amount < -MaxAmount {
+			return nil, ErrContributionAmountInvalid
+		}
+
+		c := &Contribution{Uid: uid, GoalId: goal.GoalId, AccountId: accountId, Amount: amount}
+		if err := s.Store.AddContribution(ctx, c); err != nil {
+			return nil, err
+		}
+
+		return c, nil
 	}
 
 	tx, err := s.Ledger.GetTransaction(ctx, uid, transactionId)
@@ -224,7 +257,7 @@ func (s *Service) AddContribution(ctx context.Context, uid int64, goalId int64, 
 		return nil, err
 	}
 
-	c := &Contribution{Uid: uid, GoalId: goal.GoalId, TransactionId: tx.TransactionId, Amount: amount}
+	c := &Contribution{Uid: uid, GoalId: goal.GoalId, TransactionId: tx.TransactionId, AccountId: accountId, Amount: amount}
 	if err := s.Store.AddContribution(ctx, c); err != nil {
 		return nil, err
 	}
@@ -267,7 +300,9 @@ func (s *Service) ListContributions(ctx context.Context, uid int64, goalId int64
 
 	ids := make([]int64, 0, len(contributions))
 	for _, c := range contributions {
-		ids = append(ids, c.TransactionId)
+		if c.TransactionId > 0 {
+			ids = append(ids, c.TransactionId)
+		}
 	}
 
 	txs, err := s.Ledger.GetTransactions(ctx, uid, ids)
@@ -292,7 +327,10 @@ func (s *Service) ListContributions(ctx context.Context, uid int64, goalId int64
 		result = append(result, view)
 	}
 
-	sort.SliceStable(result, func(i, j int) bool { return result[i].TransactionTime > result[j].TransactionTime })
+	sort.SliceStable(result, func(i, j int) bool {
+		ti, tj := result[i].sortTime(), result[j].sortTime()
+		return ti > tj
+	})
 
 	return result, nil
 }

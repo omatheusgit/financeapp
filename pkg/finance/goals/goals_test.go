@@ -284,7 +284,7 @@ func (s *fakeStore) GetContribution(_ context.Context, uid int64, id int64) (*Co
 
 func (s *fakeStore) AddContribution(_ context.Context, c *Contribution) error {
 	for _, other := range s.contributions {
-		if other.Uid == c.Uid && other.TransactionId == c.TransactionId {
+		if c.TransactionId > 0 && other.Uid == c.Uid && other.TransactionId == c.TransactionId {
 			return ErrTransactionAlreadyInGoal
 		}
 	}
@@ -400,7 +400,7 @@ func TestOwnership(t *testing.T) {
 	now := at(2027, 3, 10)
 
 	goal := addGoal(t, s, alice, "Viagem")
-	c, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 50000)
+	c, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 50000, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -417,9 +417,9 @@ func TestOwnership(t *testing.T) {
 		}, ErrGoalNotFound},
 		{"delete", func() error { return s.DeleteGoal(ctx, bob, goal.GoalId, now) }, ErrGoalNotFound},
 		{"list contributions", func() error { _, err := s.ListContributions(ctx, bob, goal.GoalId); return err }, ErrGoalNotFound},
-		{"contribute to other user's goal", func() error { _, err := s.AddContribution(ctx, bob, goal.GoalId, 9, 100); return err }, ErrGoalNotFound},
+		{"contribute to other user's goal", func() error { _, err := s.AddContribution(ctx, bob, goal.GoalId, 9, 100, 0); return err }, ErrGoalNotFound},
 		{"contribute other user's transaction", func() error {
-			_, err := s.AddContribution(ctx, alice, goal.GoalId, 9, 100)
+			_, err := s.AddContribution(ctx, alice, goal.GoalId, 9, 100, 0)
 			return err
 		}, errs.ErrTransactionNotFound},
 		{"remove other user's contribution", func() error { return s.RemoveContribution(ctx, bob, c.ContributionId) }, ErrContributionNotFound},
@@ -462,22 +462,22 @@ func TestAddContributionRules(t *testing.T) {
 		{"transfer in side counts as the transfer", nil, 4, 50000, nil},
 		{"transfer in without its pair", nil, 5, 100, errs.ErrTransactionNotFound},
 		{"transfer linked by its out side, then by its in side", func(s *Service, goal *Goal, _ *Goal) {
-			if _, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 100); err != nil {
+			if _, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 100, 0); err != nil {
 				t.Fatal(err)
 			}
 		}, 4, 200, ErrTransactionAlreadyInGoal},
 		{"transfer linked by its in side, then by its out side in another goal", func(s *Service, _ *Goal, other *Goal) {
-			if _, err := s.AddContribution(ctx, alice, other.GoalId, 4, 100); err != nil {
+			if _, err := s.AddContribution(ctx, alice, other.GoalId, 4, 100, 0); err != nil {
 				t.Fatal(err)
 			}
 		}, 1, 200, ErrTransactionAlreadyInGoal},
 		{"same transaction twice in one goal", func(s *Service, goal *Goal, _ *Goal) {
-			if _, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 100); err != nil {
+			if _, err := s.AddContribution(ctx, alice, goal.GoalId, 1, 100, 0); err != nil {
 				t.Fatal(err)
 			}
 		}, 1, 200, ErrTransactionAlreadyInGoal},
 		{"transaction already in another goal", func(s *Service, _ *Goal, other *Goal) {
-			if _, err := s.AddContribution(ctx, alice, other.GoalId, 1, 100); err != nil {
+			if _, err := s.AddContribution(ctx, alice, other.GoalId, 1, 100, 0); err != nil {
 				t.Fatal(err)
 			}
 		}, 1, 200, ErrTransactionAlreadyInGoal},
@@ -502,7 +502,7 @@ func TestAddContributionRules(t *testing.T) {
 				tc.setup(s, goal, other)
 			}
 
-			c, err := s.AddContribution(ctx, alice, goal.GoalId, tc.txId, tc.amount)
+			c, err := s.AddContribution(ctx, alice, goal.GoalId, tc.txId, tc.amount, 0)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
@@ -525,11 +525,11 @@ func TestContributionLifecycle(t *testing.T) {
 	trip := addGoal(t, s, alice, "Viagem")
 	reserve := addGoal(t, s, alice, "Reserva")
 
-	c1, err := s.AddContribution(ctx, alice, trip.GoalId, 1, 50000)
+	c1, err := s.AddContribution(ctx, alice, trip.GoalId, 1, 50000, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.AddContribution(ctx, alice, trip.GoalId, 2, -10000); err != nil {
+	if _, err := s.AddContribution(ctx, alice, trip.GoalId, 2, -10000, 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -552,7 +552,7 @@ func TestContributionLifecycle(t *testing.T) {
 	if err := s.RemoveContribution(ctx, alice, c1.ContributionId); !errors.Is(err, ErrContributionNotFound) {
 		t.Fatalf("second remove err = %v", err)
 	}
-	if _, err := s.AddContribution(ctx, alice, reserve.GoalId, 1, 50000); err != nil {
+	if _, err := s.AddContribution(ctx, alice, reserve.GoalId, 1, 50000, 0); err != nil {
 		t.Fatalf("removed contribution still blocks its transaction: %v", err)
 	}
 
@@ -563,7 +563,7 @@ func TestContributionLifecycle(t *testing.T) {
 	if _, err := s.GetGoal(ctx, alice, trip.GoalId, now); !errors.Is(err, ErrGoalNotFound) {
 		t.Fatalf("deleted goal still visible: %v", err)
 	}
-	if _, err := s.AddContribution(ctx, alice, reserve.GoalId, 2, 30000); err != nil {
+	if _, err := s.AddContribution(ctx, alice, reserve.GoalId, 2, 30000, 0); err != nil {
 		t.Fatalf("deleted goal still holds its transaction: %v", err)
 	}
 	goals, _ = s.ListGoals(ctx, alice, now)
@@ -615,5 +615,96 @@ func TestStructsFitMigratedTables(t *testing.T) {
 	}
 	if found, _ := engine.Where("uid=? AND goal_id=? AND deleted=?", alice, 1001, false).Get(&Goal{}); found {
 		t.Fatal("soft-deleted goal still found")
+	}
+}
+
+func TestAccountOnlyContributions(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newTestService()
+	goal := addGoal(t, s, alice, "Geladeira")
+
+	dep, err := s.AddContribution(ctx, alice, goal.GoalId, 0, 20000, 11)
+	if err != nil || dep.AccountId != 11 || dep.TransactionId != 0 || dep.Amount != 20000 {
+		t.Fatalf("deposit = %+v, err %v", dep, err)
+	}
+	// a second account-only contribution on the same goal is allowed
+	if _, err := s.AddContribution(ctx, alice, goal.GoalId, 0, 5000, 11); err != nil {
+		t.Fatalf("second account-only contribution: %v", err)
+	}
+	if _, err := s.AddContribution(ctx, alice, goal.GoalId, 0, -3000, 11); err != nil {
+		t.Fatalf("account-only withdrawal: %v", err)
+	}
+
+	got, err := s.GetGoal(ctx, alice, goal.GoalId, at(2027, 1, 1))
+	if err != nil || got.Progress.Saved != 22000 {
+		t.Fatalf("saved = %+v, err %v; want 22000", got, err)
+	}
+
+	views, err := s.ListContributions(ctx, alice, goal.GoalId)
+	if err != nil || len(views) != 3 || views[0].TransactionFound {
+		t.Fatalf("views = %+v, err %v", views, err)
+	}
+
+	cases := []struct {
+		name      string
+		txId      int64
+		amount    int64
+		accountId int64
+		want      error
+	}{
+		{"account required", 0, 100, 0, ErrContributionAccountRequired},
+		{"zero amount", 0, 0, 11, ErrContributionAmountInvalid},
+		{"too large", 0, MaxAmount + 1, 11, ErrContributionAmountInvalid},
+		{"other user's account", 0, 100, 19, errs.ErrAccountNotFound},
+		{"transaction with account", 1, 100, 11, nil},
+		{"transaction with other user's account", 2, 100, 19, errs.ErrAccountNotFound},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := s.AddContribution(ctx, alice, goal.GoalId, tc.txId, tc.amount, tc.accountId)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("err = %v, want %v", err, tc.want)
+			}
+		})
+	}
+
+	if _, err := s.UpdateGoal(ctx, alice, goal.GoalId, GoalInput{Name: goal.Name, TargetAmount: goal.TargetAmount, Status: StatusArchived}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddContribution(ctx, alice, goal.GoalId, 0, 100, 11); !errors.Is(err, ErrGoalArchived) {
+		t.Fatalf("archived goal: err = %v", err)
+	}
+}
+
+// TestPartialUniqueIndexOnContributions checks the migrated table on SQLite: the partial unique index must
+// allow many account-only rows and still reject a transaction counted twice.
+func TestPartialUniqueIndexOnContributions(t *testing.T) {
+	engine, err := xorm.NewEngine("sqlite3", filepath.Join(t.TempDir(), "finance.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = engine.Close() })
+
+	if _, err := migrations.Up(context.Background(), engine.DB().DB, settings.Sqlite3DbType); err != nil {
+		t.Fatal(err)
+	}
+
+	rows := []*Contribution{
+		{ContributionId: 1, Uid: alice, GoalId: 1, AccountId: 11, Amount: 100},
+		{ContributionId: 2, Uid: alice, GoalId: 1, AccountId: 11, Amount: 200},
+		{ContributionId: 3, Uid: alice, GoalId: 1, TransactionId: 5, Amount: 300},
+	}
+	for _, r := range rows {
+		if _, err := engine.Insert(r); err != nil {
+			t.Fatalf("insert %d: %v", r.ContributionId, err)
+		}
+	}
+	if _, err := engine.Insert(&Contribution{ContributionId: 4, Uid: alice, GoalId: 2, TransactionId: 5, Amount: 1}); err == nil {
+		t.Fatal("transaction 5 counted twice")
+	}
+
+	got := &Contribution{}
+	if found, err := engine.Where("contribution_id=?", 1).Get(got); err != nil || !found || got.AccountId != 11 {
+		t.Fatalf("read back = %+v found=%v err=%v", got, found, err)
 	}
 }

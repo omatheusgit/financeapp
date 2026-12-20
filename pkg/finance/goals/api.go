@@ -38,7 +38,8 @@ type GoalIdQuery struct {
 // ContributionRequest is the body of contributions/add.json. A negative amount withdraws.
 type ContributionRequest struct {
 	GoalId        int64 `json:"goalId,string" binding:"required,min=1"`
-	TransactionId int64 `json:"transactionId,string" binding:"required,min=1"`
+	TransactionId int64 `json:"transactionId,string" binding:"min=0"`
+	AccountId     int64 `json:"accountId,string" binding:"min=0"`
 	Amount        int64 `json:"amount" binding:"required"`
 }
 
@@ -177,7 +178,7 @@ func ContributionListHandler(c *core.WebContext) (any, *errs.Error) {
 	return contributions, nil
 }
 
-// ContributionAddHandler links a transaction to a goal.
+// ContributionAddHandler adds a contribution (account and/or transaction) to a goal.
 func ContributionAddHandler(c *core.WebContext) (any, *errs.Error) {
 	var req ContributionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -185,7 +186,7 @@ func ContributionAddHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	uid := c.GetCurrentUid()
-	contribution, err := Default.AddContribution(c, uid, req.GoalId, req.TransactionId, req.Amount)
+	contribution, err := Default.AddContribution(c, uid, req.GoalId, req.TransactionId, req.Amount, req.AccountId)
 	if err != nil {
 		return nil, toApiError(c, "ContributionAddHandler", err)
 	}

@@ -50,14 +50,17 @@ type Goal struct {
 // TableName returns the database table name.
 func (Goal) TableName() string { return "finance_goal" }
 
-// Contribution links one ledger transaction to a goal. A positive amount adds to the goal,
+// Contribution adds money to a goal or withdraws it. It points to the account that holds the money
+// (AccountId), to a ledger transaction (TransactionId), or both. A positive amount adds to the goal,
 // a negative amount withdraws from it. A transaction counts toward at most one goal
-// (unique key on uid, transaction_id).
+// (partial unique key on uid, transaction_id where transaction_id > 0); TransactionId 0 means
+// an account-only contribution.
 type Contribution struct {
 	ContributionId  int64 `xorm:"PK" json:"id,string"`
 	Uid             int64 `xorm:"NOT NULL" json:"-"`
 	GoalId          int64 `xorm:"NOT NULL" json:"goalId,string"`
 	TransactionId   int64 `xorm:"NOT NULL" json:"transactionId,string"`
+	AccountId       int64 `xorm:"NOT NULL" json:"accountId,string"`
 	Amount          int64 `xorm:"NOT NULL" json:"amount"`
 	CreatedUnixTime int64 `json:"createdUnixTime"`
 }
