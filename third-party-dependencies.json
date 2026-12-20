@@ -241,6 +241,13 @@
         "licenseUrl": "https://github.com/intlify/vue-i18n-next/blob/v11.5.2/LICENSE"
     },
     {
+        "name": "Plus Jakarta Sans (@fontsource-variable/plus-jakarta-sans)",
+        "copyright": "Copyright 2020 The Plus Jakarta Sans Project Authors",
+        "url": "https://github.com/tokotype/PlusJakartaSans",
+        "license": "SIL Open Font License 1.1",
+        "licenseUrl": "https://github.com/fontsource/font-files/blob/main/fonts/variable/plus-jakarta-sans/LICENSE"
+    },
+    {
         "name": "vuetify",
         "copyright": "Copyright (c) 2016-now Vuetify, LLC",
         "url": "https://vuetifyjs.com",

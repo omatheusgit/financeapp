@@ -44,9 +44,8 @@
                                 {{ tt('limitsOtherCurrencyExcluded') }}
                             </v-alert>
 
-                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && items.length < 1">
-                                {{ tt('No limits for this month') }}
-                            </div>
+                            <EmptyState illustration="gauge" :title="tt('No limits for this month')" :hint="tt('emptyStateLimitsHint')"
+                                        v-if="!loading && items.length < 1" />
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="item.limitId" v-for="item in items">
@@ -126,6 +125,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';

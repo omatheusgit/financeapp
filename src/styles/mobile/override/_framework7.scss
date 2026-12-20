@@ -471,3 +471,9 @@ html[dir="rtl"] .icon.las .badge.right-bottom-icon {
     width: var(--ebk-right-bottom-icon-font-size);
     height: var(--ebk-right-bottom-icon-font-size);
 }
+
+/** Surfaces are separated by tint (dark) or a very soft shadow (light), not by borders **/
+.list.inset,
+.card {
+    box-shadow: var(--ebk-card-shadow);
+}
