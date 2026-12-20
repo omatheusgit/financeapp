@@ -157,8 +157,8 @@ export default defineConfig(() => {
                 injectRegister: false,
                 manifestFilename: 'manifest.json',
                 manifest: {
-                    name: 'financeapp',
-                    short_name: 'financeapp',
+                    name: 'Finance App',
+                    short_name: 'Finance App',
                     description: 'Finanças pessoais: lançamentos, parcelas, contas recorrentes, cartões, limites e metas.',
                     lang: 'pt-BR',
                     theme_color: '#6d4aff',
