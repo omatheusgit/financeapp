@@ -1,0 +1,247 @@
+// Shared state and actions of the first-run onboarding wizard (issue #188), used by the desktop
+// dialog and the mobile popup. The pure decisions live in src/lib/onboarding.ts.
+
+import { ref, computed } from 'vue';
+
+import { useUserStore } from '@/stores/user.ts';
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+
+import { AccountCategory } from '@/core/account.ts';
+import { CategoryType } from '@/core/category.ts';
+import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
+import { Account } from '@/models/account.ts';
+import type { TransactionCategory } from '@/models/transaction_category.ts';
+
+import services from '@/lib/services.ts';
+import { generateRandomUUID } from '@/lib/misc.ts';
+import { getCurrentUserInfo } from '@/lib/userstate.ts';
+import { getCurrentUnixTime } from '@/lib/datetime.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import {
+    isOnboardingDone,
+    markOnboardingDone,
+    shouldShowOnboarding,
+    shouldOfferCategoryStep,
+    buildStarterCategoryRequest,
+    getStarterExpenseCategories
+} from '@/lib/onboarding.ts';
+
+export type OnboardingStepId = 'account' | 'categories' | 'targets';
+
+export const ONBOARDING_ACCOUNT_CATEGORIES: AccountCategory[] = [
+    AccountCategory.CheckingAccount,
+    AccountCategory.Cash,
+    AccountCategory.SavingsAccount
+];
+
+export function useOnboardingWizard(onDataCreated?: () => void) {
+    const userStore = useUserStore();
+    const accountsStore = useAccountsStore();
+    const categoriesStore = useTransactionCategoriesStore();
+
+    const visible = ref<boolean>(false);
+    const stepIndex = ref<number>(0);
+    const submitting = ref<boolean>(false);
+    const offerCategories = ref<boolean>(true);
+    const createdAccountId = ref<string>('');
+
+    const accountName = ref<string>('');
+    const accountCategory = ref<number>(AccountCategory.CheckingAccount.type);
+    const accountBalanceText = ref<string>('');
+
+    const starterNames = getStarterExpenseCategories().map(category => category.name);
+    const selectedCategoryNames = ref<string[]>([...starterNames]);
+
+    const limitCategoryId = ref<string>('');
+    const limitText = ref<string>('');
+    const goalName = ref<string>('');
+    const goalTargetText = ref<string>('');
+
+    const steps = computed<OnboardingStepId[]>(() => offerCategories.value ? ['account', 'categories', 'targets'] : ['account', 'targets']);
+    const currentStep = computed<OnboardingStepId>(() => steps.value[Math.min(stepIndex.value, steps.value.length - 1)]!);
+    const isLastStep = computed<boolean>(() => stepIndex.value >= steps.value.length - 1);
+    const expenseCategories = computed<TransactionCategory[]>(() => (categoriesStore.allTransactionCategories[CategoryType.Expense] ?? []).filter(category => category.visible));
+    const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+
+    const accountBalanceCents = computed<number | null>(() => accountBalanceText.value.trim() ? parseAmountTextToCents(accountBalanceText.value) : 0);
+    const canSaveAccount = computed<boolean>(() => !!accountName.value.trim() && accountBalanceCents.value !== null);
+    const limitCents = computed<number | null>(() => parseAmountTextToCents(limitText.value));
+    const goalTargetCents = computed<number | null>(() => parseAmountTextToCents(goalTargetText.value));
+    const wantsLimit = computed<boolean>(() => !!limitText.value.trim());
+    const wantsGoal = computed<boolean>(() => !!goalName.value.trim() || !!goalTargetText.value.trim());
+    const canSaveTargets = computed<boolean>(() => {
+        const limitOk = !wantsLimit.value || (!!limitCategoryId.value && limitCents.value !== null && limitCents.value > 0);
+        const goalOk = !wantsGoal.value || (!!goalName.value.trim() && goalTargetCents.value !== null && goalTargetCents.value > 0);
+        return limitOk && goalOk && (wantsLimit.value || wantsGoal.value);
+    });
+
+    // Session tokens are opaque and carry no user id, so the username identifies the user.
+    function getUserId(): string | null {
+        return getCurrentUserInfo()?.username ?? null;
+    }
+
+    // Decides if the wizard opens. Never throws: a failed check just leaves the wizard closed.
+    async function checkAndOpen(): Promise<boolean> {
+        const userId = getUserId();
+
+        if (!userId || isOnboardingDone(localStorage, userId)) {
+            return false;
+        }
+
+        try {
+            const [, categories, limits, goals] = await Promise.all([
+                accountsStore.loadAllAccounts({ force: false }),
+                categoriesStore.loadAllCategories({ force: false }),
+                services.getAllCategoryLimits(),
+                services.getAllGoals()
+            ]);
+
+            const show = shouldShowOnboarding(false, {
+                accountCount: accountsStore.allPlainAccounts.length,
+                limitCount: limits.data.result?.length ?? 0,
+                goalCount: goals.data.result?.length ?? 0
+            });
+
+            if (show) {
+                offerCategories.value = shouldOfferCategoryStep((categories[CategoryType.Expense] ?? []).length);
+                stepIndex.value = 0;
+                visible.value = true;
+            }
+
+            return show;
+        } catch {
+            return false;
+        }
+    }
+
+    // True once the wizard created an account, limit or goal, so the home must reload its widgets.
+    let createdData = false;
+
+    function finish(): void {
+        const userId = getUserId();
+
+        if (userId) {
+            markOnboardingDone(localStorage, userId);
+        }
+
+        visible.value = false;
+
+        if (createdData) {
+            createdData = false;
+            onDataCreated?.();
+        }
+    }
+
+    function skip(): void {
+        if (isLastStep.value) {
+            finish();
+            return;
+        }
+
+        stepIndex.value++;
+    }
+
+    async function saveAccount(): Promise<void> {
+        const balance = accountBalanceCents.value;
+
+        if (!canSaveAccount.value || balance === null) {
+            return;
+        }
+
+        const category = AccountCategory.valueOf(accountCategory.value) ?? AccountCategory.CheckingAccount;
+        const account = Account.createNewAccount(category, defaultCurrency.value, getCurrentUnixTime());
+        account.name = accountName.value.trim();
+        account.numericBalance = balance;
+
+        const saved = await accountsStore.saveAccount({ account, subAccounts: [], isEdit: false, clientSessionId: generateRandomUUID() });
+        createdAccountId.value = saved.id;
+        createdData = true;
+        stepIndex.value++;
+    }
+
+    async function saveCategories(): Promise<void> {
+        if (!selectedCategoryNames.value.length) {
+            return;
+        }
+
+        await categoriesStore.addCategories({ categories: buildStarterCategoryRequest(selectedCategoryNames.value) });
+        await categoriesStore.loadAllCategories({ force: true });
+        stepIndex.value++;
+    }
+
+    async function saveTargets(): Promise<void> {
+        if (!canSaveTargets.value) {
+            return;
+        }
+
+        const now = new Date();
+
+        if (wantsLimit.value && limitCents.value !== null) {
+            await services.saveCategoryLimit({
+                categoryId: limitCategoryId.value,
+                amount: limitCents.value,
+                validFromYear: now.getFullYear(),
+                validFromMonth: now.getMonth() + 1
+            });
+            createdData = true;
+        }
+
+        if (wantsGoal.value && goalTargetCents.value !== null) {
+            createdData = true;
+            await services.addGoal({
+                name: goalName.value.trim(),
+                icon: '0',
+                color: DEFAULT_ACCOUNT_COLOR,
+                targetAmount: goalTargetCents.value,
+                initialAmount: 0,
+                targetUnixTime: 0,
+                accountId: createdAccountId.value || '0',
+                status: 'active',
+                displayOrder: 0
+            });
+        }
+
+        finish();
+    }
+
+    // Runs the action of the current step ("Continuar" / "Concluir").
+    async function submit(): Promise<void> {
+        submitting.value = true;
+
+        try {
+            if (currentStep.value === 'account') {
+                await saveAccount();
+            } else if (currentStep.value === 'categories') {
+                await saveCategories();
+            } else {
+                await saveTargets();
+            }
+        } finally {
+            submitting.value = false;
+        }
+    }
+
+    const canSubmit = computed<boolean>(() => {
+        if (submitting.value) {
+            return false;
+        }
+
+        switch (currentStep.value) {
+            case 'account':
+                return canSaveAccount.value;
+            case 'categories':
+                return selectedCategoryNames.value.length > 0;
+            default:
+                return canSaveTargets.value;
+        }
+    });
+
+    return {
+        visible, stepIndex, steps, currentStep, isLastStep, submitting, canSubmit,
+        accountName, accountCategory, accountBalanceText, defaultCurrency,
+        starterNames, selectedCategoryNames,
+        expenseCategories, limitCategoryId, limitText, goalName, goalTargetText,
+        checkAndOpen, skip, submit, finish
+    };
+}

@@ -103,7 +103,7 @@ import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 
 interface InstallmentForm {
     description: string;

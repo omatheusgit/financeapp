@@ -3,24 +3,33 @@
         <template #content>
             <overview-dashboard class="home-dashboard-with-fab" :layout="layout" :loading="loadingOverview"
                                 fit-viewport :fit-viewport-bottom-offset="FAB_SPACE" @refresh="reload" />
-            <v-btn class="add-expense-fab" color="primary" size="x-large" rounded="pill" elevation="6"
-                   :prepend-icon="mdiPlus" :aria-label="tt('Add Expense')"
-                   @click="addExpense">
-                {{ tt('Add Expense') }}
-            </v-btn>
+            <div class="home-fab-bar">
+                <v-btn class="customize-home-button" color="primary" variant="tonal" size="large" rounded="pill"
+                       :prepend-icon="mdiTuneVariant" :aria-label="tt('Customize')" @click="router.push('/overview/edit')">
+                    {{ tt('Customize') }}
+                </v-btn>
+                <v-btn class="add-expense-fab" color="primary" size="x-large" rounded="pill" elevation="6"
+                       :prepend-icon="mdiPlus" :aria-label="tt('Add Expense')"
+                       @click="addExpense">
+                    {{ tt('Add Expense') }}
+                </v-btn>
+            </div>
             <new-login-banner @error="desktopPageStore.addErrorToast" />
         </template>
     </main-page-layout>
 
+    <onboarding-dialog @done="reload(true)" />
     <edit-dialog ref="editDialog" :type="TransactionEditPageType.Transaction" />
 </template>
 
 <script setup lang="ts">
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
+import OnboardingDialog from './finance/OnboardingDialog.vue';
 import EditDialog from './transactions/list/dialogs/EditDialog.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -52,13 +61,14 @@ import {
 } from '@/lib/overview_layout.ts';
 import logger from '@/lib/logger.ts';
 
-import { mdiPlus } from '@mdi/js';
+import { mdiPlus, mdiTuneVariant } from '@mdi/js';
 
 type EditDialogType = InstanceType<typeof EditDialog>;
 
 // Room kept under the dashboard for the floating "Add Expense" button (see .home-dashboard-with-fab).
 const FAB_SPACE: number = 88;
 
+const router = useRouter();
 const { tt, formatPercentToLocalizedNumerals } = useI18n();
 
 const settingsStore = useSettingsStore();
@@ -227,11 +237,23 @@ if (isUserLogined() && isUserUnlocked()) {
     padding-bottom: 88px;
 }
 
-.add-expense-fab.v-btn {
+.home-fab-bar {
     position: fixed;
     right: 24px;
     bottom: 24px;
     z-index: 1004;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.customize-home-button.v-btn {
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.add-expense-fab.v-btn {
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;

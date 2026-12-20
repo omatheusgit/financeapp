@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 
 describe('parseAmountTextToCents', () => {
     test.each([
