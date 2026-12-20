@@ -252,6 +252,7 @@ import type {
     SavingsConfirmRequest,
     SavingsSuggestionResponse
 } from '@/models/finance_savings.ts';
+import type { LoginEventResponse } from '@/models/finance_login_event.ts';
 import type {
     CardResponse,
     YearMonthRequest,
@@ -998,6 +999,12 @@ export default {
     },
     deleteGoalContribution: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/finance/goals/contributions/delete.json', { id });
+    },
+    getLoginEvents: (): ApiResponsePromise<LoginEventResponse[]> => {
+        return axios.get<ApiResponse<LoginEventResponse[]>>('v1/finance/security/login_events.json');
+    },
+    acknowledgeLoginEvents: (id?: string): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/security/login_events/acknowledge.json', { id: id ?? '' });
     },
     getAllSavingsBoxes: (): ApiResponsePromise<SavingsBoxResponse[]> => {
         return axios.get<ApiResponse<SavingsBoxResponse[]>>('v1/finance/savings/list.json');

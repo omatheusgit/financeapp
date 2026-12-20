@@ -14,6 +14,8 @@
 
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
+        <new-login-banner mobile @error="showToast" />
+
         <f7-toolbar tabbar icons bottom class="main-tabbar">
             <f7-link class="link tab-link-active" href="/" :aria-label="tt('Home')" aria-current="page">
                 <f7-icon f7="house_fill" aria-hidden="true"></f7-icon>
@@ -78,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import AIImageRecognitionSheet, { type AIImageRecognitionResult } from '@/components/mobile/AIImageRecognitionSheet.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
 

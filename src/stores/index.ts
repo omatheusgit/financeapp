@@ -17,6 +17,7 @@ import { useImportPresetsStore } from './importPreset.ts';
 import { useExchangeRatesStore } from './exchangeRates.ts';
 import { useFinanceLimitStatusStore } from './financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from './financeSafeToSpend.ts';
+import { useLoginEventsStore } from './loginEvents.ts';
 
 import type { AuthResponse, RegisterResponse } from '@/models/auth_response.ts';
 import type {
@@ -62,6 +63,7 @@ export const useRootStore = defineStore('root', () => {
     const importPresetsStore = useImportPresetsStore();
     const financeLimitStatusStore = useFinanceLimitStatusStore();
     const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+    const loginEventsStore = useLoginEventsStore();
 
     const currentNotification = ref<string | null>(null);
 
@@ -79,6 +81,7 @@ export const useRootStore = defineStore('root', () => {
         overviewStore.resetTransactionOverview();
         financeLimitStatusStore.resetLimitStatus();
         financeSafeToSpendStore.resetSafeToSpend();
+        loginEventsStore.resetLoginEvents();
         transactionsStore.resetTransactions();
         transactionTagsStore.resetTransactionTags();
         transactionCategoriesStore.resetTransactionCategories();
