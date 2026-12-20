@@ -9,10 +9,10 @@ import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
+import { parseDateTimeFromUnixTime, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 
 export function useMobileFinancePage() {
-    const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
+    const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth, formatDateTimeToShortDate } = useI18n();
     const { showToast } = useI18nUIComponents();
 
     const userStore = useUserStore();
@@ -43,8 +43,9 @@ export function useMobileFinancePage() {
         return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), currency || defaultCurrency.value);
     }
 
+    // App date format and time zone, not the browser's (#65).
     function formatDate(unixTime?: number): string {
-        return unixTime ? new Date(unixTime * 1000).toLocaleDateString() : '';
+        return unixTime ? formatDateTimeToShortDate(parseDateTimeFromUnixTime(unixTime)) : '';
     }
 
     function getAccountName(accountId?: string | null): string {
