@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
@@ -38,5 +39,36 @@ func (LedgerCreator) CreateInstallmentExpense(ctx context.Context, plan *Plan, n
 	return tx.TransactionId, nil
 }
 
+// GoalContributor adds installment amounts to goals through the goals module.
+type GoalContributor struct{}
+
+// AddInstallmentContribution implements GoalLinker. The contribution links the installment's
+// transaction, so it is unique per transaction.
+func (GoalContributor) AddInstallmentContribution(ctx context.Context, uid int64, goalId int64, transactionId int64, amount int64) error {
+	_, err := goals.Default.AddContribution(ctx, uid, goalId, transactionId, amount, 0)
+	return err
+}
+
+// GoalChecker checks that a goal can receive installment contributions.
+type GoalChecker interface {
+	CheckGoal(ctx context.Context, uid int64, goalId int64) error
+}
+
+// GoalLookup checks goals through the goals module.
+type GoalLookup struct{}
+
+// CheckGoal implements GoalChecker: the goal must exist, belong to the user and not be archived.
+func (GoalLookup) CheckGoal(ctx context.Context, uid int64, goalId int64) error {
+	goal, err := goals.Default.GetGoal(ctx, uid, goalId, time.Now())
+	if err != nil {
+		return err
+	}
+	if goal.Status == goals.StatusArchived {
+		return goals.ErrGoalArchived
+	}
+
+	return nil
+}
+
 // Default wires the generator to the base database and ledger.
-var Default = &Generator{Store: XormStore{}, Creator: LedgerCreator{}}
+var Default = &Generator{Store: XormStore{}, Creator: LedgerCreator{}, Goals: GoalContributor{}}

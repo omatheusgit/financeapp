@@ -294,3 +294,82 @@ func TestValidate(t *testing.T) {
 		t.Fatal("description longer than the transaction comment allows was accepted")
 	}
 }
+
+type fakeGoals struct {
+	calls []goalCall
+	err   error
+}
+
+type goalCall struct {
+	uid, goalId, transactionId, amount int64
+}
+
+func (f *fakeGoals) AddInstallmentContribution(_ context.Context, uid, goalId, transactionId, amount int64) error {
+	f.calls = append(f.calls, goalCall{uid, goalId, transactionId, amount})
+	return f.err
+}
+
+func TestGenerateAddsContributionToGoal(t *testing.T) {
+	plan := fridgePlan()
+	plan.AlreadyPaid = 0 // 359900 in 18x: the first 8 installments carry the extra cent
+	plan.GoalId = 77
+	plan.NextDueYear, plan.NextDueMonth = 2026, 1
+	goalsFake := &fakeGoals{}
+	store := newFakeStore(plan)
+	g := &Generator{Store: store, Creator: &fakeCreator{}, Goals: goalsFake}
+	now := time.Date(2026, 2, 28, 12, 0, 0, 0, time.UTC) // installments 1 and 2
+
+	res, err := g.GenerateDue(context.Background(), 0, now)
+	if err != nil || res.Created != 2 || len(res.Errors) != 0 {
+		t.Fatalf("res = %+v, err %v", res, err)
+	}
+	want := []goalCall{{42, 77, 1001, 19995}, {42, 77, 1002, 19995}}
+	if len(goalsFake.calls) != 2 || goalsFake.calls[0] != want[0] || goalsFake.calls[1] != want[1] {
+		t.Fatalf("calls = %+v, want %+v", goalsFake.calls, want)
+	}
+
+	// the last installment has no remainder: 19994
+	late := time.Date(2027, 6, 30, 12, 0, 0, 0, time.UTC)
+	if _, err := g.GenerateDue(context.Background(), 0, late); err != nil {
+		t.Fatal(err)
+	}
+	last := goalsFake.calls[len(goalsFake.calls)-1]
+	if last.transactionId != 1018 || last.amount != 19994 {
+		t.Fatalf("last call = %+v, want installment 18 of 19994", last)
+	}
+
+	// a second run creates nothing and adds nothing
+	before := len(goalsFake.calls)
+	if _, err := g.GenerateDue(context.Background(), 0, late); err != nil || len(goalsFake.calls) != before {
+		t.Fatalf("re-run changed contributions: %d -> %d, err %v", before, len(goalsFake.calls), err)
+	}
+}
+
+func TestGenerateWithoutGoalAddsNothing(t *testing.T) {
+	goalsFake := &fakeGoals{}
+	g := &Generator{Store: newFakeStore(fridgePlan()), Creator: &fakeCreator{}, Goals: goalsFake}
+
+	res, err := g.GenerateDue(context.Background(), 0, time.Date(2026, 12, 17, 15, 0, 0, 0, time.UTC))
+	if err != nil || res.Created != 1 || len(goalsFake.calls) != 0 {
+		t.Fatalf("res = %+v, calls %+v, err %v", res, goalsFake.calls, err)
+	}
+}
+
+func TestGenerateGoalErrorKeepsInstallment(t *testing.T) {
+	plan := fridgePlan()
+	plan.GoalId = 77
+	goalsFake := &fakeGoals{err: errors.New("goal is archived")}
+	store := newFakeStore(plan)
+	g := &Generator{Store: store, Creator: &fakeCreator{}, Goals: goalsFake}
+
+	res, err := g.GenerateDue(context.Background(), 0, time.Date(2026, 12, 17, 15, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Created != 1 || res.Failed != 0 || len(res.Errors) != 1 || !strings.Contains(res.Errors[0], "goal is archived") {
+		t.Fatalf("res = %+v, want created 1 and one recorded error", res)
+	}
+	if len(store.entries) != 1 {
+		t.Fatalf("entries = %d, want the entry kept", len(store.entries))
+	}
+}

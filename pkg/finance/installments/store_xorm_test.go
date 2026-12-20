@@ -75,6 +75,7 @@ func TestXormStore(t *testing.T) {
 	store := XormStore{}
 
 	fridge := storeFridgePlan(7)
+	fridge.GoalId = 555
 	if err := store.AddPlan(ctx, fridge); err != nil {
 		t.Fatalf("add plan: %v", err)
 	}
@@ -105,6 +106,9 @@ func TestXormStore(t *testing.T) {
 		}
 		if len(plans) != 1 || plans[0].PlanId != fridge.PlanId || plans[0].Description != "Geladeira" {
 			t.Fatalf("user 7 plans = %+v, want only the fridge", plans)
+		}
+		if plans[0].GoalId != 555 {
+			t.Fatalf("goal id read back = %d, want 555", plans[0].GoalId)
 		}
 		if plans[0].TimezoneUtcOffset != -180 || plans[0].AlreadyPaid != 10 {
 			t.Fatalf("plan read back wrong: %+v", plans[0])
