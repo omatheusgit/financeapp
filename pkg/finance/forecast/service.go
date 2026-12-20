@@ -25,6 +25,13 @@ type Cards interface {
 	MonthStatements(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
 }
 
+// Installments reads the installments that are still to be generated in a month.
+type Installments interface {
+	// MonthInstallments returns the not yet generated installments due after now and within
+	// year/month, of plans on accounts that are not credit cards.
+	MonthInstallments(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
+}
+
 // Payable is a bill or a card statement still to be paid or already paid.
 type Payable struct {
 	Amount   int64
@@ -37,18 +44,21 @@ type Service struct {
 	Accounts Accounts
 	Bills    Bills
 	Cards    Cards
+	// Installments is optional; nil means no installment source.
+	Installments Installments
 }
 
 // SafeToSpend is the response of safe-to-spend.json. Amounts are in centavos.
 type SafeToSpend struct {
-	Currency          string   `json:"currency"`
-	Available         int64    `json:"available"`
-	UnpaidBills       int64    `json:"unpaidBills"`
-	UnpaidStatements  int64    `json:"unpaidStatements"`
-	SafeToSpend       int64    `json:"safeToSpend"`
-	DaysLeft          int      `json:"daysLeft"`
-	PerDay            int64    `json:"perDay"`
-	SkippedCurrencies []string `json:"skippedCurrencies"`
+	Currency           string   `json:"currency"`
+	Available          int64    `json:"available"`
+	UnpaidBills        int64    `json:"unpaidBills"`
+	UnpaidStatements   int64    `json:"unpaidStatements"`
+	UnpaidInstallments int64    `json:"unpaidInstallments"`
+	SafeToSpend        int64    `json:"safeToSpend"`
+	DaysLeft           int      `json:"daysLeft"`
+	PerDay             int64    `json:"perDay"`
+	SkippedCurrencies  []string `json:"skippedCurrencies"`
 }
 
 // SumAvailable adds the balances of the asset accounts that are not credit cards, not hidden
@@ -76,12 +86,13 @@ func SumAvailable(accounts []*models.Account, currency string, skipped map[strin
 	return total
 }
 
-// SumUnpaid adds the unpaid payables in the default currency; other currencies are reported.
+// SumUnpaid adds the unpaid, positive payables in the default currency; other currencies are reported.
 func SumUnpaid(items []Payable, currency string, skipped map[string]bool) int64 {
 	var total int64
 
 	for _, p := range items {
-		if p.Paid {
+		// A statement with net refunds is negative; it never adds money to the month.
+		if p.Paid || p.Amount <= 0 {
 			continue
 		}
 
@@ -121,23 +132,33 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 		return nil, err
 	}
 
+	var installments []Payable
+	if s.Installments != nil {
+		installments, err = s.Installments.MonthInstallments(ctx, uid, year, month, now, loc)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	skipped := map[string]bool{}
 	in := Input{
-		Available:        SumAvailable(accounts, currency, skipped),
-		UnpaidBills:      SumUnpaid(bills, currency, skipped),
-		UnpaidStatements: SumUnpaid(statements, currency, skipped),
-		DaysLeft:         DaysLeft(now, loc),
+		Available:          SumAvailable(accounts, currency, skipped),
+		UnpaidBills:        SumUnpaid(bills, currency, skipped),
+		UnpaidStatements:   SumUnpaid(statements, currency, skipped),
+		UnpaidInstallments: SumUnpaid(installments, currency, skipped),
+		DaysLeft:           DaysLeft(now, loc),
 	}
 	result := Compute(in)
 
 	return &SafeToSpend{
-		Currency:          currency,
-		Available:         in.Available,
-		UnpaidBills:       in.UnpaidBills,
-		UnpaidStatements:  in.UnpaidStatements,
-		SafeToSpend:       result.SafeToSpend,
-		DaysLeft:          in.DaysLeft,
-		PerDay:            result.PerDay,
-		SkippedCurrencies: SkippedCurrencies(skipped),
+		Currency:           currency,
+		Available:          in.Available,
+		UnpaidBills:        in.UnpaidBills,
+		UnpaidStatements:   in.UnpaidStatements,
+		UnpaidInstallments: in.UnpaidInstallments,
+		SafeToSpend:        result.SafeToSpend,
+		DaysLeft:           in.DaysLeft,
+		PerDay:             result.PerDay,
+		SkippedCurrencies:  SkippedCurrencies(skipped),
 	}, nil
 }

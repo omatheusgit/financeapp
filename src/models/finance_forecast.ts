@@ -4,6 +4,7 @@ export interface SafeToSpendResponse {
     readonly available: number;
     readonly unpaidBills: number;
     readonly unpaidStatements: number;
+    readonly unpaidInstallments: number;
     readonly safeToSpend: number;
     readonly daysLeft: number;
     readonly perDay: number;

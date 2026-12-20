@@ -18,6 +18,7 @@
                     <span class="safe-to-spend-widget__segment bg-primary" :style="{ width: `${segments.safe}%` }"></span>
                     <span class="safe-to-spend-widget__segment bg-warning" :style="{ width: `${segments.bills}%` }"></span>
                     <span class="safe-to-spend-widget__segment bg-error" :style="{ width: `${segments.statements}%` }"></span>
+                    <span class="safe-to-spend-widget__segment bg-info" :style="{ width: `${segments.installments}%` }"></span>
                 </div>
 
                 <div class="safe-to-spend-widget__line">
@@ -34,6 +35,11 @@
                     <span class="safe-to-spend-widget__dot bg-error"></span>
                     <span class="flex-grow-1">{{ tt('Statements to pay') }}</span>
                     <span class="overview-widget__amount">{{ formatCents(forecast.unpaidStatements) }}</span>
+                </div>
+                <div class="safe-to-spend-widget__line" v-if="forecast.unpaidInstallments">
+                    <span class="safe-to-spend-widget__dot bg-info"></span>
+                    <span class="flex-grow-1">{{ tt('Installments to pay') }}</span>
+                    <span class="overview-widget__amount">{{ formatCents(forecast.unpaidInstallments) }}</span>
                 </div>
                 <div class="text-caption text-medium-emphasis mt-1" v-if="forecast.skippedCurrencies.length">
                     {{ tt('format.misc.safeSkippedCurrencies', { currencies: forecast.skippedCurrencies.join(', ') }) }}
@@ -84,7 +90,7 @@ const safeToSpendStore = useFinanceSafeToSpendStore();
 
 const forecast = computed<SafeToSpendResponse | null>(() => safeToSpendStore.forecast);
 const loadFailed = computed<boolean>(() => safeToSpendStore.loadFailed);
-const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, bills: 0, statements: 0 });
+const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, bills: 0, statements: 0, installments: 0 });
 
 function formatCents(cents: number): string {
     const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;

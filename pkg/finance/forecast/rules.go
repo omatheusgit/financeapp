@@ -9,10 +9,11 @@ import (
 
 // Input holds the amounts of the rule, all in centavos of the user's default currency.
 type Input struct {
-	Available        int64
-	UnpaidBills      int64
-	UnpaidStatements int64
-	DaysLeft         int
+	Available          int64
+	UnpaidBills        int64
+	UnpaidStatements   int64
+	UnpaidInstallments int64
+	DaysLeft           int
 }
 
 // Result is the outcome of the rule.
@@ -21,10 +22,10 @@ type Result struct {
 	PerDay      int64
 }
 
-// Compute applies the rule: safe = available - unpaid bills - unpaid statements (it may be
+// Compute applies the rule: safe = available - unpaid bills - unpaid statements - unpaid installments (it may be
 // negative); per day = safe / days left rounded down to the centavo, 0 when safe is negative.
 func Compute(in Input) Result {
-	safe := in.Available - in.UnpaidBills - in.UnpaidStatements
+	safe := in.Available - in.UnpaidBills - in.UnpaidStatements - in.UnpaidInstallments
 
 	perDay := int64(0)
 	if safe > 0 && in.DaysLeft > 0 {
