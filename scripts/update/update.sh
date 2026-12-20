@@ -28,14 +28,15 @@ UPDATE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Same settings for a manual run as for the systemd unit: load the backup settings (so the pre-update
 # backup is encrypted) and the optional update settings. Variables already set in the environment win.
 UPDATE_CONFIG_DIR="${UPDATE_CONFIG_DIR:-$HOME/.config/financeapp}"
-for _cfg in "$UPDATE_CONFIG_DIR/backup.env" "$UPDATE_CONFIG_DIR/update.env"; do
+# update.env is read first so it overrides backup.env, as the systemd unit does (the first value set wins here).
+for _cfg in "$UPDATE_CONFIG_DIR/update.env" "$UPDATE_CONFIG_DIR/backup.env"; do
   [ -r "$_cfg" ] || continue
   while IFS= read -r _line || [ -n "$_line" ]; do
     case "$_line" in ''|'#'*) continue ;; esac
     _key="${_line%%=*}"
     case "$_key" in *[!A-Za-z0-9_]*|'') continue ;; esac
     if [ -z "${!_key+x}" ]; then
-      _val="${_line#*=}"; _val="${_val%\"}"; _val="${_val#\"}"
+      _val="${_line#*=}"; _val="${_val%\"}"; _val="${_val#\"}"; _val="${_val%\'}"; _val="${_val#\'}"
       export "$_key=$_val"
     fi
   done < "$_cfg"

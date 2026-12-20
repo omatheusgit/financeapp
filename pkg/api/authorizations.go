@@ -651,7 +651,7 @@ func (a *AuthorizationsApi) update2FAPasscodeUsed(c *core.WebContext, uid int64,
 	found, remark := a.GetOrSetSubmissionRemarkWithCustomExpiration(duplicatechecker.DUPLICATE_CHECKER_TYPE_2FA_PASSCODE, uid, passcodeHash, utils.Int64ToString(time.Now().Unix()), a.twoFactorAuthorizations.GetTwoFactorPasscodeExpirationDuration())
 
 	if found {
-		log.Warnf(c, "[authorizations.update2FAPasscodeUsed] passcode \"%s\" has been used for user \"uid:%d\" in unix timestamp %s", passcode, uid, remark)
+		log.Warnf(c, "[authorizations.update2FAPasscodeUsed] a 2FA passcode has been used again for user \"uid:%d\" in unix timestamp %s", uid, remark)
 	}
 
 	return found
