@@ -94,7 +94,7 @@ import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { GoalResponse, GoalStatus } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
 
 interface GoalForm {

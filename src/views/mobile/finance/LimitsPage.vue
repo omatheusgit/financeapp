@@ -91,7 +91,7 @@ import type { CategoryLimitLevel, CategoryLimitStatusItem } from '@/models/finan
 import services from '@/lib/services.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getLimitProgressValue, sortLimitItemsByUrgency } from '@/lib/finance/limits.ts';
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 
 interface LimitForm {
     categoryId: string;

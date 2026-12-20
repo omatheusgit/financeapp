@@ -14,6 +14,13 @@
 
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
+        <f7-block class="text-align-center home-customize-block">
+            <f7-button small tonal round icon-f7="slider_horizontal_3" class="home-customize-button"
+                       :text="tt('Customize')" @click="props.f7router.navigate('/settings/overview_layout')"></f7-button>
+        </f7-block>
+
+        <onboarding-popup />
+
         <new-login-banner mobile @error="showToast" />
 
         <f7-toolbar tabbar icons bottom class="main-tabbar">
@@ -83,6 +90,7 @@
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import AIImageRecognitionSheet, { type AIImageRecognitionResult } from '@/components/mobile/AIImageRecognitionSheet.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
+import OnboardingPopup from './finance/OnboardingPopup.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
@@ -418,6 +426,13 @@ init();
 </script>
 
 <style>
+.home-customize-block .home-customize-button {
+    display: inline-flex;
+    width: auto;
+    padding-inline: 20px;
+    text-transform: none;
+}
+
 .home-summary-card {
     background-color: var(--f7-color-yellow);
 }

@@ -152,7 +152,7 @@ import {
 } from '@/lib/bills_calendar.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getCurrentDateTime, getCurrentUnixTime } from '@/lib/datetime.ts';
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import {
     CARD_PAYMENT_LAST_SOURCE_KEY,
     getCardPaymentSourceAccounts,
