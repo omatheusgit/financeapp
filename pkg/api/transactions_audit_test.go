@@ -172,6 +172,17 @@ func TestAccountModifyAuditHasNoFalseDiff(t *testing.T) {
 	page, err = audit.List(nullCtx, alice, audit.ListRequest{EntityType: audit.EntityAccount, EntityId: "11"})
 	assert.Nil(t, err)
 	assert.Equal(t, int64(2), page.TotalCount, "hiding an account must be audited")
+
+	var hideDiff map[string][2]any
+	assert.Nil(t, json.Unmarshal(page.Items[0].Changes, &hideDiff))
+	assert.Equal(t, map[string][2]any{"hidden": {false, true}}, hideDiff)
+
+	// hiding an already hidden account changes nothing and writes no event
+	_, e = Accounts.AccountHideHandler(call(alice, "/hide", `{"id":"11","hidden":true}`))
+	assert.Nil(t, e)
+	page, err = audit.List(nullCtx, alice, audit.ListRequest{EntityType: audit.EntityAccount, EntityId: "11"})
+	assert.Nil(t, err)
+	assert.Equal(t, int64(2), page.TotalCount, "a hide that changes nothing must not be audited")
 }
 
 // TestTransactionBatchCategoryWritesSummaryEvent checks one summary event per bulk call.

@@ -108,6 +108,25 @@ func Remember(sess datastore.DatabaseSession, uid int64, scope, key, resourceId 
 // ErrAlreadyStored is returned by Remember when the key belongs to another request.
 var ErrAlreadyStored = errConflict
 
+// ReplayAfterError resolves a request that failed validation because a concurrent request with the
+// same key committed first (for example its pictures are already attached, or the opening balance
+// already exists). It only acts when the key is not empty and err is one of replayable; then the
+// stored resource id is returned with found=true. In every other case, including a key that is not
+// stored, found is false and the caller keeps the original error.
+func ReplayAfterError(c core.Context, uid int64, scope, key string, err error, replayable ...error) (resourceId string, found bool, lookupErr error) {
+	if key == "" || err == nil {
+		return "", false, nil
+	}
+
+	for _, target := range replayable {
+		if errors.Is(err, target) {
+			return Lookup(c, uid, scope, key)
+		}
+	}
+
+	return "", false, nil
+}
+
 // Run creates a resource at most once per (uid, scope, key). create runs inside a database
 // transaction and must return the new resource id; the key is stored in the same transaction.
 // A replay, including a concurrent one that lost the race, returns the stored resource id with

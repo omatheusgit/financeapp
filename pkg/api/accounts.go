@@ -849,6 +849,14 @@ func (a *AccountsApi) AccountHideHandler(c *core.WebContext) (any, *errs.Error) 
 	}
 
 	uid := c.GetCurrentUid()
+	account, err := a.accounts.GetAccountByAccountId(c, uid, accountHideReq.Id)
+
+	if err != nil {
+		log.Errorf(c, "[accounts.AccountHideHandler] failed to get account \"id:%d\" for user \"uid:%d\", because %s", accountHideReq.Id, uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	oldHidden := account.Hidden
 	err = a.accounts.HideAccount(c, uid, []int64{accountHideReq.Id}, accountHideReq.Hidden)
 
 	if err != nil {
@@ -857,7 +865,7 @@ func (a *AccountsApi) AccountHideHandler(c *core.WebContext) (any, *errs.Error) 
 	}
 
 	log.Infof(c, "[accounts.AccountHideHandler] user \"uid:%d\" has hidden account \"id:%d\"", uid, accountHideReq.Id)
-	audit.RecordId(c, uid, audit.EntityAccount, accountHideReq.Id, audit.ActionUpdate, map[string]any{"hidden": accountHideReq.Hidden})
+	audit.RecordUpdate(c, uid, audit.EntityAccount, utils.Int64ToString(accountHideReq.Id), map[string]any{"hidden": oldHidden}, map[string]any{"hidden": accountHideReq.Hidden})
 	return true, nil
 }
 

@@ -1508,6 +1508,13 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 		return a.getReplayedTransactionResponse(c, user, clientTimezone, storedId)
 	}
 
+	// a concurrent request with the same key may have committed between the first lookup and the
+	// validation (pictures already attached, opening balance already added): answer with its resource
+	if storedId, found, lookupErr := idempotency.ReplayAfterError(c, uid, idempotency.ScopeTransaction, idempotencyKey, err,
+		errs.ErrTransactionPictureIdInvalid, errs.ErrBalanceModificationTransactionCannotAddWhenNotEmpty); lookupErr == nil && found {
+		return a.getReplayedTransactionResponse(c, user, clientTimezone, storedId)
+	}
+
 	if err != nil {
 		log.Errorf(c, "[transactions.TransactionCreateHandler] failed to create transaction \"id:%d\" for user \"uid:%d\", because %s", transaction.TransactionId, uid, err.Error())
 		return nil, errs.Or(err, errs.ErrOperationFailed)
