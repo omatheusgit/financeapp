@@ -200,7 +200,7 @@ import type {
 } from '@/models/finance_savings.ts';
 
 import services from '@/lib/services.ts';
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 interface BoxForm {
