@@ -20,7 +20,7 @@ updates:
     open-pull-requests-limit: 0
   # deploy/compose.yaml pins images as tag@sha256 (issue #156). Version bumps stay with upstream syncs;
   # only the digest of the same tag is refreshed here, so every version-update type is ignored.
-  - package-ecosystem: docker
+  - package-ecosystem: docker-compose
     directory: /deploy
     schedule:
       interval: weekly
