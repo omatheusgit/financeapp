@@ -96,6 +96,41 @@
             </f7-list-item>
         </f7-list>
 
+        <f7-block-title>{{ tt('Flow') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="#" :title="tt('Month')" :after="flowMonthName" @click="showFlowMonthPopup = true">
+                <list-item-selection-popup value-type="item" key-field="value" value-field="value"
+                                           title-field="title" :title="tt('Month')"
+                                           :items="flowMonthOptions"
+                                           v-model:show="showFlowMonthPopup"
+                                           v-model="flowMonth">
+                </list-item-selection-popup>
+            </f7-list-item>
+            <f7-list-item class="list-item-with-header-and-title" :header="tt('Inflows')">
+                <template #title><span :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(flow.incomeTotal) }}</span></template>
+            </f7-list-item>
+            <f7-list-item class="list-item-with-header-and-title" :header="tt('Outflows')">
+                <template #title><span :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(flow.expenseTotal) }}</span></template>
+            </f7-list-item>
+        </f7-list>
+        <!-- a Sankey is unreadable on a phone: the same flow is shown as categories ranked by spending -->
+        <f7-block strong inset class="margin-vertical-half reports-flow-list" :class="{ 'skeleton-text': flowLoading }">
+            <div v-if="flowFailed && !flowLoading">{{ tt('Could not load the flow of this month.') }}</div>
+            <div v-else-if="!flowRanking.length && !flowLoading">{{ tt('No income or spending in this month.') }}</div>
+            <component :is="node.synthetic || !getFlowListRoute(node.id) ? 'div' : 'a'" class="reports-flow-row"
+                       :href="node.synthetic ? undefined : getFlowListRoute(node.id) ?? undefined"
+                       :key="node.id" v-for="node in flowRanking">
+                <div class="reports-flow-row-head">
+                    <span class="reports-flow-row-name">{{ getFlowName(node.id) }}</span>
+                    <span class="reports-flow-row-value">{{ formatCentavos(node.cents) }}</span>
+                    <small class="reports-flow-row-percent">{{ formatFlowPercent(node.percent) }}</small>
+                </div>
+                <div class="reports-bar-track">
+                    <div class="reports-bar" :style="{ width: Math.max(2, node.percent) + '%', backgroundColor: node.synthetic ? 'rgba(127, 127, 127, 0.5)' : amountColors.expenseAmountColor }"></div>
+                </div>
+            </component>
+        </f7-block>
+
         <f7-block-title>{{ tt('Cards') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half">
             <f7-list-item :title="tt('No credit cards yet')" v-if="!cards.length" />
@@ -167,6 +202,13 @@ const {
     cardStatementsFailed,
     categoryRows,
     categoryRowsLoading,
+    flowMonth,
+    flowMonthOptions,
+    flow,
+    flowLoading,
+    flowFailed,
+    getFlowName,
+    getFlowListRoute,
     getCategory,
     formatAmount,
     formatChange,
@@ -179,6 +221,15 @@ const {
 } = useReportsPageBase(() => environmentsStore.framework7DarkMode || false);
 
 const showWeekCountPopup = ref<boolean>(false);
+const showFlowMonthPopup = ref<boolean>(false);
+
+const flowMonthName = computed<string>(() => flowMonthOptions.value.find(item => item.value === flowMonth.value)?.title ?? '');
+// the expense categories (and the left over), biggest first; income is already summed in the header
+const flowRanking = computed(() => flow.value.targets);
+
+function formatFlowPercent(percent: number): string {
+    return `${percent.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
+}
 
 const weekCountName = computed<string>(() => weekCountOptions.value.find(item => item.type === weekCount.value)?.displayName ?? '');
 const reversedWeekdayDays = computed(() => [ ...weekdayComparison.value.days ].reverse());
@@ -243,6 +294,42 @@ reload();
 .reports-bar-value {
     min-width: 88px;
     text-align: right;
+}
+
+.reports-flow-row {
+    display: block;
+    padding: 10px 0;
+    color: inherit;
+}
+
+.reports-flow-row + .reports-flow-row {
+    border-top: 1px solid rgba(127, 127, 127, 0.18);
+}
+
+.reports-flow-row-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.reports-flow-row-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.reports-flow-row-value {
+    font-variant-numeric: tabular-nums;
+}
+
+.reports-flow-row-percent {
+    min-width: 44px;
+    text-align: right;
+    opacity: 0.7;
 }
 
 .reports-bar-label {

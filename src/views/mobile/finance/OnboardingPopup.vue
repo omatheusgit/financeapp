@@ -65,7 +65,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
 
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -76,7 +76,7 @@ const { tt } = useI18n();
 const emit = defineEmits<{ (e: 'done'): void }>();
 
 const wizard = useOnboardingWizard(() => emit('done'));
-const errorText = ref<string>('');
+const errorText = wizard.errorText;
 
 const accountTypes = computed(() => ONBOARDING_ACCOUNT_CATEGORIES.map(category => ({ type: category.type, title: tt(category.name) })));
 
