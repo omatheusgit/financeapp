@@ -428,11 +428,14 @@ export function clearApiCache(): Promise<void> {
 }
 
 export function clearAllUserCaches(): Promise<void> {
+    // The API cache is cleared too, otherwise deleted data could still be served offline for up to 35 days.
+    const apiCacheCleared = clearApiCache();
+
     return clearFileCaches(
         FileCacheType.UserAvatars,
         FileCacheType.TransactionPictures,
         FileCacheType.CustomIcons
-    );
+    ).then(() => apiCacheCleared);
 }
 
 export function clearAllBrowserCaches(): Promise<void> {
