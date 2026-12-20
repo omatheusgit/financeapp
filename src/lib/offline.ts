@@ -54,3 +54,11 @@ export function useOfflineState(): OfflineState {
 export function isCurrentlyOffline(): boolean {
     return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
+
+export const OFFLINE_WRITE_MESSAGE = 'No connection. The transaction was not saved.';
+
+// Rejection used for writes while offline. It must NOT set `processed`: views treat processed errors as
+// already shown and skip their toast, which would leave the user without any feedback.
+export function createOfflineWriteError(): { message: string, offline: true } {
+    return { message: OFFLINE_WRITE_MESSAGE, offline: true };
+}

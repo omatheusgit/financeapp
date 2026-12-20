@@ -282,7 +282,7 @@ import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
-import { isCurrentlyOffline, trackApiResponseHeaders } from './offline.ts';
+import { createOfflineWriteError, isCurrentlyOffline, trackApiResponseHeaders } from './offline.ts';
 
 interface ApiRequestConfig extends AxiosRequestConfig {
     readonly headers: AxiosRequestHeaders;
@@ -304,7 +304,7 @@ axios.defaults.timeout = DEFAULT_API_TIMEOUT;
 axios.interceptors.request.use((config: ApiRequestConfig) => {
     // Writes are never queued offline (no idempotency yet), fail fast with a clear message.
     if (isCurrentlyOffline() && config.method && config.method.toLowerCase() !== 'get') {
-        return Promise.reject({ processed: true, message: 'No connection. The transaction was not saved.' });
+        return Promise.reject(createOfflineWriteError());
     }
 
     const token = getCurrentToken();
