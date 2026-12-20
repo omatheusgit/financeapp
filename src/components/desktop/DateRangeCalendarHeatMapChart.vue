@@ -216,7 +216,7 @@ const chartOptions = computed<object>(() => {
             max: outlierThreshold ?? heatMapData.value.maxValue.toDoubleNumber(),
             unboundedRange: !isNumber(outlierThreshold),
             inRange: {
-                color: isDarkMode.value ? [ '#1c1926', '#9b85ff' ] : [ '#f6f5fb', '#6d4aff' ]
+                color: isDarkMode.value ? [ '#161827', '#9b85ff' ] : [ '#f6f5fb', '#6d4aff' ]
             },
             outOfRange: {
                 color: isDarkMode.value ? '#a0a0a0' : '#8f8f8f'

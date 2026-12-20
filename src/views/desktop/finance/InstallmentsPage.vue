@@ -27,9 +27,8 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('installmentsPageHint') }}</div>
 
-                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && plans.length < 1">
-                                {{ tt('No installment purchases yet') }}
-                            </div>
+                            <EmptyState illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')"
+                                        v-if="!loading && plans.length < 1" />
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
@@ -120,6 +119,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

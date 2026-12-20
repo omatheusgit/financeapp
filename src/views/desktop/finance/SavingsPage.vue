@@ -24,9 +24,8 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('savingsPageHint') }}</div>
 
-                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && boxes.length < 1">
-                                {{ tt('No savings boxes yet') }}
-                            </div>
+                            <EmptyState illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('emptyStateSavingsHint')"
+                                        v-if="!loading && boxes.length < 1" />
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="box.accountId" v-for="box in boxes">
@@ -209,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
