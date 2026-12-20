@@ -18,6 +18,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -1403,6 +1404,7 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 	}
 
 	log.Infof(c, "[transactions.TransactionCreateHandler] user \"uid:%d\" has created a new transaction \"id:%d\" successfully", uid, transaction.TransactionId)
+	audit.RecordId(c, uid, audit.EntityTransaction, transaction.TransactionId, audit.ActionCreate, transactionAuditFields(transaction, tagIds))
 
 	a.SetSubmissionRemarkIfEnable(duplicatechecker.DUPLICATE_CHECKER_TYPE_NEW_TRANSACTION, uid, transactionCreateReq.ClientSessionId, utils.Int64ToString(transaction.TransactionId))
 	transactionResp := transaction.ToTransactionInfoResponse(tagIds, transactionEditable)
@@ -1636,6 +1638,7 @@ func (a *TransactionsApi) TransactionModifyHandler(c *core.WebContext) (any, *er
 	}
 
 	log.Infof(c, "[transactions.TransactionModifyHandler] user \"uid:%d\" has updated transaction \"id:%d\" successfully", uid, transactionModifyReq.Id)
+	audit.RecordUpdate(c, uid, audit.EntityTransaction, utils.Int64ToString(transactionModifyReq.Id), transactionAuditFields(transaction, transactionTagIds), transactionAuditFields(newTransaction, tagIds))
 
 	newTransactionResp := newTransaction.ToTransactionInfoResponse(tagIds, transactionEditable)
 
@@ -1756,6 +1759,11 @@ func (a *TransactionsApi) TransactionCreateBatchHandler(c *core.WebContext) (any
 
 	log.Infof(c, "[transactions.TransactionCreateBatchHandler] user \"uid:%d\" has created %d transactions", uid, len(newTransactions))
 
+	// A batch holds at most 10 transactions, so each one gets its own event.
+	for i := 0; i < len(newTransactions); i++ {
+		audit.RecordId(c, uid, audit.EntityTransaction, newTransactions[i].TransactionId, audit.ActionCreate, transactionAuditFields(newTransactions[i], newTransactionTagIdsMap[i]))
+	}
+
 	transactionResps := make([]*models.TransactionInfoResponse, len(newTransactions))
 
 	for i := 0; i < len(newTransactions); i++ {
@@ -1870,6 +1878,7 @@ func (a *TransactionsApi) TransactionBatchUpdateCategoriesHandler(c *core.WebCon
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchUpdateCategoriesHandler] user \"uid:%d\" has batch updated category of %d transactions successfully", uid, len(transactionBatchUpdateReq.TransactionIds))
+	recordTransactionBatchAudit(c, uid, "updateCategory", allTransactionIds, map[string]any{"categoryId": utils.Int64ToString(category.CategoryId)})
 	return true, nil
 }
 
@@ -2003,6 +2012,7 @@ func (a *TransactionsApi) TransactionBatchUpdateAccountsHandler(c *core.WebConte
 	}
 
 	updatedCount := 0
+	updatedIds := make([]int64, 0, len(transactions))
 
 	for i := 0; i < len(transactions); i++ {
 		transaction := transactions[i]
@@ -2024,6 +2034,7 @@ func (a *TransactionsApi) TransactionBatchUpdateAccountsHandler(c *core.WebConte
 		}
 
 		updatedCount++
+		updatedIds = append(updatedIds, transaction.TransactionId)
 	}
 
 	if updatedCount < 1 {
@@ -2031,6 +2042,7 @@ func (a *TransactionsApi) TransactionBatchUpdateAccountsHandler(c *core.WebConte
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchUpdateAccountsHandler] user \"uid:%d\" has batch updated account of %d transactions successfully", uid, updatedCount)
+	recordTransactionBatchAudit(c, uid, "updateAccount", updatedIds, map[string]any{"accountId": utils.Int64ToString(account.AccountId), "isDestinationAccount": transactionBatchUpdateReq.IsDestinationAccount})
 	return true, nil
 }
 
@@ -2156,6 +2168,7 @@ func (a *TransactionsApi) TransactionBatchAddTagsHandler(c *core.WebContext) (an
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchAddTagsHandler] user \"uid:%d\" has batch updated tag of %d transactions successfully", uid, len(allNewTransactionTagIndexes))
+	recordTransactionBatchAudit(c, uid, "addTags", transactionIds, map[string]any{"tagIds": tagIdStrings(tagIds)})
 	return true, nil
 }
 
@@ -2257,6 +2270,7 @@ func (a *TransactionsApi) TransactionBatchRemoveTagsHandler(c *core.WebContext) 
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchRemoveTagsHandler] user \"uid:%d\" has batch updated tag of %d transactions successfully", uid, len(allTransactionIds))
+	recordTransactionBatchAudit(c, uid, "removeTags", allTransactionIds, map[string]any{"tagIds": tagIdStrings(tagIds)})
 	return true, nil
 }
 
@@ -2337,6 +2351,7 @@ func (a *TransactionsApi) TransactionBatchClearTagsHandler(c *core.WebContext) (
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchClearTagsHandler] user \"uid:%d\" has batch updated tag of %d transactions successfully", uid, len(allTransactionIds))
+	recordTransactionBatchAudit(c, uid, "clearTags", allTransactionIds, nil)
 	return true, nil
 }
 
@@ -2442,6 +2457,7 @@ func (a *TransactionsApi) TransactionMoveAllBetweenAccountsHandler(c *core.WebCo
 	}
 
 	log.Infof(c, "[transactions.TransactionMoveAllBetweenAccountsHandler] user \"uid:%d\" has moved all transactions from account \"id:%d\" to account \"id:%d\" successfully", uid, transactionMoveReq.FromAccountId, transactionMoveReq.ToAccountId)
+	recordTransactionBatchAudit(c, uid, "moveAll", transactionIdsOf(transactions), map[string]any{"fromAccountId": utils.Int64ToString(fromAccount.AccountId), "toAccountId": utils.Int64ToString(toAccount.AccountId)})
 	return true, nil
 }
 
@@ -2506,6 +2522,7 @@ func (a *TransactionsApi) TransactionDeleteHandler(c *core.WebContext) (any, *er
 	}
 
 	log.Infof(c, "[transactions.TransactionDeleteHandler] user \"uid:%d\" has deleted transaction \"id:%d\"", uid, transactionDeleteReq.Id)
+	audit.RecordId(c, uid, audit.EntityTransaction, transactionDeleteReq.Id, audit.ActionDelete, transactionAuditFields(transaction, nil))
 	return true, nil
 }
 
@@ -2584,6 +2601,7 @@ func (a *TransactionsApi) TransactionBatchDeleteHandler(c *core.WebContext) (any
 		}
 
 		deletedCount++
+		audit.RecordId(c, uid, audit.EntityTransaction, transaction.TransactionId, audit.ActionDelete, transactionAuditFields(transaction, nil))
 	}
 
 	log.Infof(c, "[transactions.TransactionBatchDeleteHandler] user \"uid:%d\" has deleted %d transactions", uid, deletedCount)
@@ -3102,6 +3120,15 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 
 	log.Infof(c, "[transactions.TransactionImportHandler] user \"uid:%d\" has imported %d of %d transactions", uid, result.ImportedCount, result.TotalCount)
 
+	// An import can hold thousands of rows: one summary event per request keeps the trail small.
+	if result.ImportedCount > 0 {
+		audit.RecordId(c, uid, audit.EntityTransactionImport, newTransactions[0].TransactionId, audit.ActionCreate, map[string]any{
+			"count":   result.ImportedCount,
+			"firstId": utils.Int64ToString(newTransactions[0].TransactionId),
+			"lastId":  utils.Int64ToString(newTransactions[len(newTransactions)-1].TransactionId),
+		})
+	}
+
 	return result, nil
 }
 
@@ -3484,4 +3511,74 @@ func (a *TransactionsApi) createNewTransactionModel(uid int64, transactionCreate
 	}
 
 	return transaction
+}
+
+// transactionAuditFields returns the fields of a transaction kept in the audit trail. The comment,
+// pictures and geographic location are left out on purpose: they are free text or personal data.
+func transactionAuditFields(t *models.Transaction, tagIds []int64) map[string]any {
+	fields := map[string]any{
+		"type":       int(t.Type),
+		"categoryId": utils.Int64ToString(t.CategoryId),
+		"accountId":  utils.Int64ToString(t.AccountId),
+		"amount":     t.Amount,
+		"time":       utils.GetUnixTimeFromTransactionTime(t.TransactionTime),
+		"hideAmount": t.HideAmount,
+	}
+
+	if t.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
+		fields["relatedAccountId"] = utils.Int64ToString(t.RelatedAccountId)
+		fields["relatedAmount"] = t.RelatedAccountAmount
+	}
+
+	if len(tagIds) > 0 {
+		ids := make([]string, len(tagIds))
+		for i, id := range tagIds {
+			ids[i] = utils.Int64ToString(id)
+		}
+
+		fields["tagIds"] = ids
+	}
+
+	return fields
+}
+
+// recordTransactionBatchAudit appends one summary event for a bulk change (count plus first and last
+// id), so a bulk edit of thousands of rows stays one small row in the trail. extra holds the new values.
+func recordTransactionBatchAudit(c *core.WebContext, uid int64, operation string, ids []int64, extra map[string]any) {
+	if len(ids) == 0 {
+		return
+	}
+
+	changes := map[string]any{
+		"operation": operation,
+		"count":     len(ids),
+		"firstId":   utils.Int64ToString(ids[0]),
+		"lastId":    utils.Int64ToString(ids[len(ids)-1]),
+	}
+
+	for k, v := range extra {
+		changes[k] = v
+	}
+
+	audit.RecordId(c, uid, audit.EntityTransactionBatch, ids[0], audit.ActionUpdate, changes)
+}
+
+func transactionIdsOf(transactions []*models.Transaction) []int64 {
+	ids := make([]int64, 0, len(transactions))
+
+	for i := 0; i < len(transactions); i++ {
+		ids = append(ids, transactions[i].TransactionId)
+	}
+
+	return ids
+}
+
+func tagIdStrings(tagIds []int64) []string {
+	ids := make([]string, 0, len(tagIds))
+
+	for i := 0; i < len(tagIds); i++ {
+		ids = append(ids, utils.Int64ToString(tagIds[i]))
+	}
+
+	return ids
 }
