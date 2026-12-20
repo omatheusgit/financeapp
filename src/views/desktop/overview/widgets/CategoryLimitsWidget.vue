@@ -14,8 +14,10 @@
                 <span class="text-medium-emphasis" v-else>{{ tt('All limits under control') }}</span>
             </div>
 
-            <router-link class="category-limits-widget__item link-no-color" :key="item.limitId"
-                         :to="editing ? '' : '/finance/limits'" v-for="item in visibleItems">
+            <div class="category-limits-widget__item link-no-color" role="button" :tabindex="editing ? -1 : 0" :key="item.limitId"
+                 :aria-label="tt('format.misc.drillOpenCategory', { category: getCategoryName(item.categoryId) })"
+                 @click="openCategory(item)" @keydown.enter.prevent="openCategory(item)" @keydown.space.prevent="openCategory(item)"
+                 v-for="item in visibleItems">
                 <ItemIcon size="28px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                           :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color" />
                 <div class="category-limits-widget__content">
@@ -38,7 +40,7 @@
                         <span v-else>{{ tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}</span>
                     </div>
                 </div>
-            </router-link>
+            </div>
 
             <div class="overview-widget__empty" v-if="!loading && loadFailed && !items.length">
                 <v-icon :icon="mdiSpeedometer" size="32" />
@@ -55,15 +57,19 @@
                 <v-btn size="small" variant="tonal" color="primary" class="text-none" to="/finance/limits" :disabled="editing">{{ tt('New limit') }}</v-btn>
             </div>
         </v-card-text>
+        <category-drill-dialog ref="drillDialog" />
     </v-card>
 </template>
 
 <script setup lang="ts">
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
+import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
 
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { useCategoryDrillBase } from '@/views/base/finance/CategoryDrillBase.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -100,6 +106,23 @@ const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 const limitStatusStore = useFinanceLimitStatusStore();
 
+const router = useRouter();
+const { getLimitRequest } = useCategoryDrillBase();
+const drillDialog = useTemplateRef<InstanceType<typeof CategoryDrillDialog>>('drillDialog');
+
+// tapping a limit opens the breakdown of its category; the limits page is the fallback while editing the layout
+function openCategory(item: CategoryLimitStatusItem): void {
+    if (props.editing) {
+        return;
+    }
+
+    if (drillDialog.value) {
+        drillDialog.value.open(getLimitRequest(item, !settingsStore.appSettings.showAmountInHomePage));
+    } else {
+        router.push('/finance/limits');
+    }
+}
+
 const items = computed<CategoryLimitStatusItem[]>(() => limitStatusStore.currentMonthItems);
 const loaded = computed<boolean>(() => limitStatusStore.loaded);
 const loadFailed = computed<boolean>(() => limitStatusStore.loadFailed);
@@ -133,6 +156,13 @@ function formatPercent(percent: number): string {
     gap: 12px;
     padding-block: 6px;
     text-decoration: none;
+    cursor: pointer;
+}
+
+.category-limits-widget__item:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+    border-radius: 6px;
 }
 
 .category-limits-widget__content {

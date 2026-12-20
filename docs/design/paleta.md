@@ -1,6 +1,6 @@
 # Paleta do app
 
-> **Atualizado:** 2026-12-20 · **Decisões em vigor:** ADR-0002 · **Issues:** #84, #164, #185 (só as superfícies; gráficos interativos seguem abertos)
+> **Atualizado:** 2026-12-20 · **Decisões em vigor:** ADR-0002 · **Issues:** #84, #164, #185
 
 Visual mais leve e pessoal, no lugar do marrom do ezBookkeeping.
 
@@ -23,6 +23,7 @@ Regras:
 - Superfícies se separam por tom, não por borda: no escuro, fundo `#0d0f1a`, cartão `#161827`, elevado `#1d2033`; no claro, cartão branco com sombra bem leve.
 - Fonte: Plus Jakarta Sans (licença OFL, servida pelo próprio app). Valores com números tabulares.
 - Movimento: transições curtas (150-250 ms) com leve efeito de mola; tudo desligado quando o sistema pede menos movimento.
+- Gráficos e rankings são interativos: tocar numa categoria abre o detalhamento (maiores lançamentos, total e % do período) e, no celular, deslizar na horizontal troca o mês; no desktop valem as setas do mês e as teclas esquerda/direita.
 - Telas vazias usam o componente `EmptyState` com ilustração própria em SVG.
 
 Referências usadas na escolha: [Progress, cores em fintech](https://www.progress.com/blogs/how-choose-right-colors-fintech), [Wix, roxo Gen Z](https://www.wix.com/wixel/resources/gen-z-purple), [Digidop, tendências 2026 para sites de finanças](https://www.digidop.com/blog/2026-design-trends-for-finance-websites).

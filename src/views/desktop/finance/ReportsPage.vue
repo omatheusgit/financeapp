@@ -170,9 +170,17 @@
                         <v-icon :icon="mdiChartSankey" class="me-2" />
                         <span>{{ tt('Flow') }}</span>
                         <v-spacer/>
+                        <v-btn density="comfortable" variant="text" class="me-1" :icon="true" :aria-label="tt('Previous month')"
+                               :disabled="flowLoading || !canShiftFlowBack" @click="shiftFlowMonth(-1)">
+                            <v-icon :icon="mdiChevronLeft" />
+                        </v-btn>
                         <v-select density="compact" variant="outlined" hide-details class="reports-period-select"
                                   item-title="title" item-value="value" :aria-label="tt('Month')"
                                   :disabled="flowLoading" :items="flowMonthOptions" v-model="flowMonth" />
+                        <v-btn density="comfortable" variant="text" class="ms-1" :icon="true" :aria-label="tt('Next month')"
+                               :disabled="flowLoading || !canShiftFlowForward" @click="shiftFlowMonth(1)">
+                            <v-icon :icon="mdiChevronRight" />
+                        </v-btn>
                     </div>
                 </template>
 
@@ -198,14 +206,18 @@
                         </v-col>
                     </v-row>
 
-                    <v-progress-linear indeterminate class="mt-4" v-if="flowLoading" />
-                    <p class="text-body-medium text-error mt-4" v-else-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
-                    <p class="text-body-medium mt-4" v-else-if="!flowSankeyItems.length">{{ tt('No income or spending in this month.') }}</p>
-                    <template v-else>
-                        <p class="text-body-small mt-4 mb-2">{{ tt('Each category is paid by the income sources in proportion to what each one brought in. Click a category or a flow to open its entries.') }}</p>
-                        <account-and-category-sankey-chart class="reports-flow-chart" :items="flowSankeyItems"
-                                                           :enable-click-item="true" @click="clickFlow" />
-                    </template>
+                    <div class="reports-flow-focus" tabindex="0" role="group" :aria-label="tt('Flow')" @keydown="onFlowKeydown">
+                        <v-progress-linear indeterminate class="mt-4" v-if="flowLoading" />
+                        <p class="text-body-medium text-error mt-4" v-else-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
+                        <p class="text-body-medium mt-4" v-else-if="!flowSankeyItems.length">{{ tt('No income or spending in this month.') }}</p>
+                        <template v-else>
+                            <p class="text-body-small mt-4 mb-2">{{ tt('Each category is paid by the income sources in proportion to what each one brought in. Click a category or a flow to open its entries.') }}</p>
+                            <transition name="reports-period" appear>
+                                <account-and-category-sankey-chart class="reports-flow-chart" :items="flowSankeyItems"
+                                                                   :enable-click-item="true" @click="clickFlow" />
+                            </transition>
+                        </template>
+                    </div>
                 </v-card-text>
             </v-card>
         </v-col>
@@ -275,11 +287,13 @@
     </v-row>
 
     <snack-bar ref="snackbar" />
+    <category-drill-dialog ref="drillDialog" />
 </template>
 
 <script setup lang="ts">
 import SnackBar from '@/components/desktop/SnackBar.vue';
 import AccountAndCategorySankeyChart from '@/components/desktop/AccountAndCategorySankeyChart.vue';
+import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
 
 import { computed, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
@@ -296,6 +310,7 @@ import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
 import { getYearMonthFirstUnixTime } from '@/lib/datetime.ts';
+import { getMonthDeltaOfKey } from '@/lib/category_drill.ts';
 import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
 
 import {
@@ -303,7 +318,9 @@ import {
     mdiCalendarWeek,
     mdiCalendarMonth,
     mdiChartSankey,
-    mdiCreditCardOutline
+    mdiCreditCardOutline,
+    mdiChevronLeft,
+    mdiChevronRight
 } from '@mdi/js';
 
 type SnackBarType = InstanceType<typeof SnackBar>;
@@ -341,6 +358,10 @@ const {
     flowLoading,
     flowFailed,
     getFlowListRoute,
+    getFlowDrillRequest,
+    shiftFlowMonth,
+    canShiftFlowBack,
+    canShiftFlowForward,
     getCategory,
     formatAmount,
     formatChange,
@@ -355,6 +376,7 @@ const {
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
 
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
+const drillDialog = useTemplateRef<InstanceType<typeof CategoryDrillDialog>>('drillDialog');
 
 const isDarkMode = computed<boolean>(() => theme.global.name.value === ThemeType.Dark);
 const reversedMonthlyTotals = computed(() => [ ...monthlyTotals.value ].reverse());
@@ -450,10 +472,27 @@ function clickWeekdayChart(e: ECElementEvent): void {
 }
 
 function clickFlow(sourceType: 'account' | 'category', sourceId: string, targetType?: 'account' | 'category', targetId?: string): void {
-    const route = sourceType === 'category' ? getFlowListRoute(sourceId, targetType === 'category' ? targetId : undefined) : null;
+    const target = sourceType === 'category' && targetType === 'category' ? targetId : undefined;
+    const request = sourceType === 'category' ? getFlowDrillRequest(sourceId, target) : null;
+
+    // spending categories open their breakdown; income sources and the left over still open the list
+    if (request && drillDialog.value) {
+        drillDialog.value.open(request);
+        return;
+    }
+
+    const route = sourceType === 'category' ? getFlowListRoute(sourceId, target) : null;
 
     if (route) {
         router.push(route);
+    }
+}
+
+function onFlowKeydown(event: KeyboardEvent): void {
+    const delta = getMonthDeltaOfKey(event.key);
+
+    if (delta && !event.altKey && !event.ctrlKey && !event.metaKey && shiftFlowMonth(delta)) {
+        event.preventDefault();
     }
 }
 
@@ -514,6 +553,34 @@ reload();
 
 .reports-flow-chart.account-category-sankey-chart-container {
     height: 460px;
+}
+
+.reports-flow-focus {
+    padding: 4px;
+    border-radius: 12px;
+}
+
+.reports-flow-focus:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+}
+
+.reports-period-enter-active,
+.reports-period-leave-active {
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.reports-period-enter-from,
+.reports-period-leave-to {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reports-period-enter-active,
+    .reports-period-leave-active {
+        transition: none;
+    }
 }
 
 .reports-weekday-chart {

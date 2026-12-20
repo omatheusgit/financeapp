@@ -65,6 +65,8 @@ import {
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import services from '@/lib/services.ts';
+import { shiftMonthWithin } from '@/lib/category_drill.ts';
+import type { CategoryDrillRequest } from '@/views/base/finance/CategoryDrillBase.ts';
 import logger from '@/lib/logger.ts';
 
 /** Months of history loaded once and shared by every report on the page. */
@@ -433,6 +435,44 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         return `/transaction/list?type=${target.transactionType}&categoryIds=${categoryIds.join(',')}&dateType=${DateRange.Custom.type}&minTime=${first.minTime}&maxTime=${last.maxTime}`;
     }
 
+    /** Request of the category breakdown for a click on the flow, or null when it is not an expense category. */
+    function getFlowDrillRequest(sourceId: string, targetId?: string): CategoryDrillRequest | null {
+        const target: FlowClickTarget | null = resolveFlowClick(flow.value, sourceId, targetId);
+        const first = getDateUnixTimeRange(`${flowMonth.value}-01`);
+        const last = getDateUnixTimeRange(addDays(`${addMonths(flowMonth.value, 1)}-01`, -1));
+        const node = target ? flow.value.targets.find(item => item.id === target.categoryId) : undefined;
+
+        if (!target || target.transactionType !== 3 || !node || !first || !last) {
+            return null;
+        }
+
+        return {
+            categoryId: target.categoryId,
+            categoryCents: node.cents,
+            baseCents: flow.value.expenseTotal,
+            shareOf: 'period',
+            minTime: first.minTime,
+            maxTime: last.maxTime
+        };
+    }
+
+    /** Moves the month of the flow by one, stopping at the ends of the history. Returns false when it did not move. */
+    function shiftFlowMonth(delta: -1 | 1): boolean {
+        const newest = flowMonthOptions.value[0]?.value;
+        const oldest = flowMonthOptions.value[flowMonthOptions.value.length - 1]?.value;
+        const shifted = newest && oldest ? shiftMonthWithin(flowMonth.value, delta, oldest, newest) : null;
+
+        if (!shifted || flowLoading.value) {
+            return false;
+        }
+
+        flowMonth.value = shifted;
+        return true;
+    }
+
+    const canShiftFlowBack = computed<boolean>(() => !!flowMonthOptions.value.length && flowMonth.value > (flowMonthOptions.value[flowMonthOptions.value.length - 1] as { value: string }).value);
+    const canShiftFlowForward = computed<boolean>(() => !!flowMonthOptions.value.length && flowMonth.value < (flowMonthOptions.value[0] as { value: string }).value);
+
     watch(flowMonth, () => {
         loadFlow();
     });
@@ -584,6 +624,10 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         // functions
         getFlowName,
         getFlowListRoute,
+        getFlowDrillRequest,
+        shiftFlowMonth,
+        canShiftFlowBack,
+        canShiftFlowForward,
         getCategory,
         formatAmount,
         formatChange,
