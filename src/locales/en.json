@@ -3382,6 +3382,7 @@
     "savingsTaxLca": "LCA, CRA or CRI",
     "Initial balance (money you already had)": "Initial balance (money you already had)",
     "savingsInitialBalanceHint": "Money that was already in this box before you started using the app. It does not leave any account and is not counted as income.",
+    "Type a valid amount": "Type a valid amount",
     "Initial balance date": "Initial balance date",
     "savingsLiquidityHint": "Waiting time to withdraw: how many days the bank takes to release the money after you ask to redeem it. Use 0 if it is available immediately (e.g. CDB with daily liquidity).",
     "savingsCheckSourceHint": "This question about where the money came from only applies to money added after the box was created. The balance you already had is set when creating the box.",
