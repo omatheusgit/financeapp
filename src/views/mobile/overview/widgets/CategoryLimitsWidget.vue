@@ -72,10 +72,10 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import {
-    getLimitAlertLevel,
     getLimitProgressValue,
     sortLimitItemsByUrgency
 } from '@/lib/finance/limits.ts';
+import { getLimitAlertLevel } from '@/lib/finance_limit_alerts.ts';
 
 const props = defineProps<{
     loading: boolean;

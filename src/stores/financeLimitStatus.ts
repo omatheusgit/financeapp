@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 
 import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
-import { type LimitAlert, pickNewLimitAlerts } from '@/lib/finance/limits.ts';
+import { type LimitAlert, pickNewLimitAlerts } from '@/lib/finance_limit_alerts.ts';
 import services from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
 
