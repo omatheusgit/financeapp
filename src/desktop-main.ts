@@ -51,6 +51,7 @@ import { VWindow, VWindowItem } from 'vuetify/components/VWindow';
 import type { LocaleInstance } from 'vuetify/lib/framework.d.ts';
 
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import 'vuetify/styles';
 
 import * as echarts from 'echarts/core';
@@ -357,8 +358,8 @@ const vuetify = createVuetify({
                     'success': '#12a378',
                     'success-darken-1': '#0e8a65',
                     'on-success': '#ffffff',
-                    'info': '#3b82f6',
-                    'info-darken-1': '#2f6fdc',
+                    'info': '#2563eb',
+                    'info-darken-1': '#1d4fc4',
                     'on-info': '#ffffff',
                     'warning': '#f59e0b',
                     'warning-darken-1': '#d98a06',
@@ -421,28 +422,28 @@ const vuetify = createVuetify({
                 colors: {
                     'primary': '#9b85ff',
                     'primary-darken-1': '#8a72f5',
-                    'on-primary': '#14121c',
+                    'on-primary': '#0d0f1a',
                     'secondary': '#9e9aae',
                     'secondary-darken-1': '#3c3949',
                     'on-secondary': '#fff',
                     'success': '#2fc18f',
                     'success-darken-1': '#26a87b',
-                    'on-success': '#14121c',
+                    'on-success': '#0d0f1a',
                     'info': '#60a5fa',
                     'info-darken-1': '#4a90e8',
-                    'on-info': '#14121c',
+                    'on-info': '#0d0f1a',
                     'warning': '#fbbf24',
                     'warning-darken-1': '#e0a91c',
-                    'on-warning': '#14121c',
+                    'on-warning': '#0d0f1a',
                     'error': '#ff6369',
                     'error-darken-1': '#e5555b',
-                    'on-error': '#14121c',
+                    'on-error': '#0d0f1a',
                     'teal': '#009688',
-                    'background': '#100e17',
+                    'background': '#0d0f1a',
                     'on-background': '#eeebf7',
-                    'surface': '#1c1926',
+                    'surface': '#161827',
                     'on-surface': '#eeebf7',
-                    'notification-background': '#2e2e2e',
+                    'notification-background': '#1d2033',
                     'on-notification-background': '#fff',
                     'grey': '#4d4c4b',
                     'grey-50': '#212121',
@@ -455,13 +456,13 @@ const vuetify = createVuetify({
                     'grey-700': '#c6c6c6',
                     'grey-800': '#d8d8d8',
                     'grey-900': '#eaeaea',
-                    'skin-bordered-background': '#2a2540',
-                    'skin-bordered-surface': '#2a2540',
-                    'expansion-panel-text-custom-bg': '#262236'
+                    'skin-bordered-background': '#1d2033',
+                    'skin-bordered-surface': '#1d2033',
+                    'expansion-panel-text-custom-bg': '#1d2033'
                 },
                 variables: {
                     'code-color': '#ff8000',
-                    'overlay-scrim-background': '#3a3550',
+                    'overlay-scrim-background': '#05060d',
                     'tooltip-background': '#333333',
                     'tooltip-color': '#eeeeee',
                     'overlay-scrim-opacity': 0.2,
@@ -472,9 +473,9 @@ const vuetify = createVuetify({
                     'pressed-opacity': 0.14,
                     'disabled-opacity': 0.4,
                     'dragged-opacity': 0.1,
-                    'border-color': '#edece9',
+                    'border-color': '#d9dcf5',
                     'border-opacity': 0.12,
-                    'table-header-background': '#23201d',
+                    'table-header-background': '#1d2033',
                     'high-emphasis-opacity': 0.9,
                     'medium-emphasis-opacity': 0.7,
 

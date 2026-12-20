@@ -24,9 +24,8 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('goalsPageHint') }}</div>
 
-                            <div class="text-center text-medium-emphasis py-8" v-if="!loading && goals.length < 1">
-                                {{ tt('No goals yet') }}
-                            </div>
+                            <EmptyState illustration="target" :title="tt('No goals yet')" :hint="tt('emptyStateGoalsHint')"
+                                        v-if="!loading && goals.length < 1" />
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="goal.id" v-for="goal in goals">
@@ -214,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';

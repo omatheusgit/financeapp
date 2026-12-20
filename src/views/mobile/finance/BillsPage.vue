@@ -13,7 +13,11 @@
 
         <f7-block-title>{{ tt('Credit card statements') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !cards.length }">
-            <f7-list-item :title="tt('No credit card accounts yet')" v-if="!loading && !cards.length"></f7-list-item>
+            <f7-list-item v-if="!loading && !cards.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')" />
+                </template>
+            </f7-list-item>
             <f7-list-item :key="card.accountId" v-for="card in cards" :title="card.name">
                 <template #media>
                     <ItemIcon :icon-type="getAccountIconType(getAccount(card.accountId)?.iconType)"
@@ -40,7 +44,11 @@
 
         <f7-block-title>{{ tt('Fixed bills') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !occurrences.length }">
-            <f7-list-item :title="tt('No fixed bills this month')" v-if="!loading && !occurrences.length"></f7-list-item>
+            <f7-list-item v-if="!loading && !occurrences.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="calendar" :title="tt('No fixed bills this month')" :hint="tt('emptyStateBillsHint')" />
+                </template>
+            </f7-list-item>
             <f7-list-item :key="occ.id" v-for="occ in occurrences" :title="occ.name">
                 <template #media>
                     <ItemIcon :icon-type="getCategoryIconType(getCategory(occ.categoryId)?.iconType)"
@@ -95,6 +103,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
