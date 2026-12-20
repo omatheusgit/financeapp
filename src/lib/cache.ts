@@ -7,6 +7,8 @@ import {
 
 import {
     SW_SHARE_CACHE_NAME,
+    SW_API_CACHE_NAME,
+    SW_MESSAGE_TYPE_CLEAR_API_CACHE,
     SW_MESSAGE_TYPE_UPDATE_MAP_CACHE_CONFIG,
     SW_MESSAGE_TYPE_UPDATE_MAP_CACHE_CONFIG_RESPONSE,
     SW_MESSAGE_TYPE_UPDATE_TRANSACTION_PICTURE_CACHE_CONFIG,
@@ -410,6 +412,19 @@ export function clearFileCaches(...cacheTypes: FileCacheType[]): Promise<void> {
 
 export function clearTransactionPictureCache(): Promise<void> {
     return clearFileCaches(FileCacheType.TransactionPictures);
+}
+
+// The API cache holds data of the logged-in user, so it is wiped on logout, user change and 401.
+export function clearApiCache(): Promise<void> {
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: SW_MESSAGE_TYPE_CLEAR_API_CACHE });
+    }
+
+    if (!window.caches) {
+        return Promise.resolve();
+    }
+
+    return window.caches.delete(SW_API_CACHE_NAME).then(() => undefined);
 }
 
 export function clearAllUserCaches(): Promise<void> {

@@ -12,6 +12,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <install-prompt-card />
+
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
         <new-login-banner mobile @error="showToast" />
@@ -82,6 +84,7 @@
 <script setup lang="ts">
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import AIImageRecognitionSheet, { type AIImageRecognitionResult } from '@/components/mobile/AIImageRecognitionSheet.vue';
+import InstallPromptCard from '@/components/mobile/InstallPromptCard.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
