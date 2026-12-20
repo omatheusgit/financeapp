@@ -16,7 +16,7 @@ export const ONBOARDING_STARTER_CATEGORY_NAMES: readonly string[] = [
     'Moradia',
     'Contas da casa',
     'Transporte',
-    'Saúde',
+    'Saúde e beleza',
     'Assinaturas',
     'Compras',
     'Lazer'
