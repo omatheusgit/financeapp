@@ -469,3 +469,22 @@ func TestDecryptSecretFromHex_ShortCiphertext(t *testing.T) {
 	_, err := DecryptSecretFromHex("00", "bar")
 	assert.NotNil(t, err)
 }
+
+func TestEncodePasswordWithIterations_LegacyEqualsEncodePassword(t *testing.T) {
+	assert.Equal(t, EncodePassword("foobar", "salt"), EncodePasswordWithIterations("foobar", "salt", PasswordHashIterationsLegacy))
+	assert.Equal(t, 10000, PasswordHashIterationsLegacy)
+	assert.Equal(t, 600000, PasswordHashIterationsTarget)
+}
+
+func TestVerifyPassword(t *testing.T) {
+	legacy := EncodePassword("foobar", "salt")
+	target := EncodePasswordWithIterations("foobar", "salt", PasswordHashIterationsTarget)
+
+	assert.NotEqual(t, legacy, target)
+	assert.True(t, VerifyPassword("foobar", "salt", PasswordHashIterationsLegacy, legacy))
+	assert.True(t, VerifyPassword("foobar", "salt", PasswordHashIterationsTarget, target))
+	assert.False(t, VerifyPassword("foobar", "salt", PasswordHashIterationsTarget, legacy))
+	assert.False(t, VerifyPassword("wrong", "salt", PasswordHashIterationsLegacy, legacy))
+	assert.False(t, VerifyPassword("wrong", "salt", PasswordHashIterationsTarget, target))
+	assert.False(t, VerifyPassword("foobar", "salt", PasswordHashIterationsTarget, ""))
+}
