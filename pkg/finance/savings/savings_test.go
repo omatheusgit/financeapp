@@ -286,6 +286,8 @@ type fakeBank struct {
 	nextTx       int64
 	yieldCat     int64
 	deleted      []int64
+	failCreate   bool
+	created      []NewTransaction
 }
 
 func newFakeBank() *fakeBank {
@@ -347,7 +349,20 @@ func (f *fakeBank) deposit(amount int64, when time.Time) {
 }
 
 func (f *fakeBank) Create(_ context.Context, t NewTransaction) (int64, error) {
+	if f.failCreate {
+		return 0, errors.New("base is down")
+	}
+	f.created = append(f.created, t)
 	switch t.Kind {
+	case CheckOpening:
+		// Like the base: Amount is the new balance, RelatedAccountAmount the change.
+		acc := f.accounts[t.BoxAccountId]
+		f.nextTx++
+		f.transactions = append(f.transactions, &models.Transaction{TransactionId: f.nextTx, Uid: t.Uid, Type: models.TRANSACTION_DB_TYPE_MODIFY_BALANCE,
+			AccountId: t.BoxAccountId, Amount: acc.Balance + t.Amount, RelatedAccountId: t.BoxAccountId, RelatedAccountAmount: t.Amount,
+			TransactionTime: utils.GetMinTransactionTimeFromUnixTime(t.UnixTime)})
+		acc.Balance += t.Amount
+		return f.nextTx, nil
 	case CheckYield:
 		return f.add(models.TRANSACTION_DB_TYPE_INCOME, t.BoxAccountId, t.Amount, t.UnixTime), nil
 	case CheckDeposit:
@@ -589,5 +604,93 @@ func TestStructsFitMigratedTables(t *testing.T) {
 	var checks []*Check
 	if err := engine.Cols("transaction_id").Where("uid=? AND account_id=? AND kind=?", alice, boxId, CheckYield).Find(&checks); err != nil || len(checks) != 1 || checks[0].TransactionId != 99 {
 		t.Fatalf("read checks: %+v %v", checks, err)
+	}
+}
+
+func TestSaveBoxWithInitialBalance(t *testing.T) {
+	s, store, bank := newService()
+	ctx := context.Background()
+	now := at(2027, 3, 10)
+	when := at(2027, 1, 5).Unix()
+
+	view, err := s.SaveBox(ctx, alice, BoxInput{AccountId: boxId, InitialBalance: 150000, InitialUnixTime: when}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bank.created) != 1 || bank.created[0].Kind != CheckOpening || bank.created[0].Amount != 150000 ||
+		bank.created[0].UnixTime != when || bank.created[0].Comment != "Saldo inicial da caixinha Reserva" {
+		t.Fatalf("opening transactions: %+v", bank.created)
+	}
+	if view.Balance != 150000 || view.Principal != 150000 || view.OpenLots != 1 {
+		t.Fatalf("view: %+v", view)
+	}
+	if store.boxes[boxId] == nil {
+		t.Fatal("box not saved")
+	}
+
+	tx, _ := bank.AccountTransactions(ctx, alice, boxId)
+	lots, principal := BuildLots(Movements(tx, boxId, nil))
+	if len(lots) != 1 || lots[0].Amount != 150000 || lots[0].UnixTime != when || principal != 150000 {
+		t.Fatalf("lots: %+v", lots)
+	}
+
+	// Editing never adds money again.
+	if _, err := s.SaveBox(ctx, alice, BoxInput{AccountId: boxId, InitialBalance: 1}, now); err == nil {
+		t.Fatal("initial balance accepted when editing")
+	}
+	if _, err := s.SaveBox(ctx, alice, BoxInput{AccountId: boxId, TaxKind: TaxExempt}, now); err != nil || len(bank.created) != 1 {
+		t.Fatalf("edit: err=%v created=%d", err, len(bank.created))
+	}
+}
+
+func TestSaveBoxWithoutInitialBalanceCreatesNothing(t *testing.T) {
+	s, _, bank := newService()
+	if _, err := s.SaveBox(context.Background(), alice, BoxInput{AccountId: boxId}, at(2027, 3, 10)); err != nil {
+		t.Fatal(err)
+	}
+	if len(bank.created) != 0 || len(bank.transactions) != 0 {
+		t.Fatalf("unexpected transactions: %+v", bank.created)
+	}
+}
+
+func TestSaveBoxInitialBalanceRange(t *testing.T) {
+	s, store, bank := newService()
+	now := at(2027, 3, 10)
+	for _, in := range []BoxInput{
+		{AccountId: boxId, InitialBalance: -1},
+		{AccountId: boxId, InitialBalance: MaxAmount + 1},
+		{AccountId: boxId, InitialBalance: 100, InitialUnixTime: now.Unix() + 3600},
+	} {
+		if _, err := s.SaveBox(context.Background(), alice, in, now); err == nil {
+			t.Fatalf("accepted %+v", in)
+		}
+	}
+	if len(store.boxes) != 0 || len(bank.created) != 0 {
+		t.Fatal("invalid input left data behind")
+	}
+}
+
+func TestSaveBoxRollsBackWhenOpeningFails(t *testing.T) {
+	s, store, bank := newService()
+	bank.failCreate = true
+	if _, err := s.SaveBox(context.Background(), alice, BoxInput{AccountId: boxId, InitialBalance: 5000}, at(2027, 3, 10)); err == nil {
+		t.Fatal("save succeeded without the opening balance")
+	}
+	if store.boxes[boxId] != nil {
+		t.Fatal("box row not rolled back")
+	}
+}
+
+// initialBalance means "amount to add": an account that already has a balance keeps it and the
+// box gets the typed value on top (the base then needs the account to have no transactions).
+func TestSaveBoxInitialBalanceAddsToExistingBalance(t *testing.T) {
+	s, _, bank := newService()
+	bank.accounts[boxId].Balance = 1000
+	view, err := s.SaveBox(context.Background(), alice, BoxInput{AccountId: boxId, InitialBalance: 500}, at(2027, 3, 10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.Balance != 1500 {
+		t.Fatalf("balance: %d", view.Balance)
 	}
 }

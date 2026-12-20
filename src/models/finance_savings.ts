@@ -87,6 +87,10 @@ export interface SavingsBoxSaveRequest {
     readonly taxKind: SavingsTaxKind;
     readonly liquidityDays: number;
     readonly goalId: string;
+    /** Centavos the box already held before the app; only used when the box is created. */
+    readonly initialBalance?: number;
+    /** Unix time of that balance; 0 or omitted means now. */
+    readonly initialUnixTime?: number;
 }
 
 export interface SavingsSuggestionResponse {
