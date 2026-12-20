@@ -165,4 +165,15 @@ run
 grep -q -- '--wait-timeout 5 ' "$tmp/calls.log" || fail "environment should win over backup.env"
 ok "manual run loads backup.env without overriding the environment"
 
+# 13. update.env overrides backup.env (as in the systemd unit) and single quotes are stripped
+reset; mkdir -p "$tmp/config"
+printf "BACKUP_AGE_RECIPIENT='age1quoted'\nUPDATE_HEALTH_TIMEOUT=7\n" > "$tmp/config/backup.env"
+printf 'UPDATE_HEALTH_TIMEOUT=9\n' > "$tmp/config/update.env"
+unset UPDATE_HEALTH_TIMEOUT
+run
+export UPDATE_HEALTH_TIMEOUT=5
+[ "$rc" = 0 ] && grep -q 'age=age1quoted' "$tmp/calls.log" || fail "single quotes should be stripped"
+grep -q -- '--wait-timeout 9 ' "$tmp/calls.log" || fail "update.env should override backup.env"
+ok "update.env wins over backup.env and single quotes are stripped"
+
 printf '%d passed\n' "$passed"

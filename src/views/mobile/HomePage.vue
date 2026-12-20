@@ -12,6 +12,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <install-prompt-card />
+
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
         <f7-block class="text-align-center home-customize-block">
@@ -89,6 +91,7 @@
 <script setup lang="ts">
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import AIImageRecognitionSheet, { type AIImageRecognitionResult } from '@/components/mobile/AIImageRecognitionSheet.vue';
+import InstallPromptCard from '@/components/mobile/InstallPromptCard.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
 import OnboardingPopup from './finance/OnboardingPopup.vue';
 

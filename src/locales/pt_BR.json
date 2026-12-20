@@ -1153,6 +1153,7 @@
         "custom": "Personalizado"
     },
     "error": {
+        "Sem conexão, o lançamento não foi salvo": "Sem conexão, o lançamento não foi salvo",
         "goal not found": "Meta não encontrada",
         "goal contribution not found": "Movimentação ligada não encontrada",
         "transaction already counts toward a goal": "Esta movimentação já conta para uma meta",
@@ -3445,5 +3446,14 @@
     "onboarding.goalName": "Nome da meta",
     "onboarding.goalNamePlaceholder": "Ex.: Viagem",
     "onboarding.goalTarget": "Valor da meta",
-    "onboarding.error": "Não foi possível salvar. Tente de novo."
+    "onboarding.error": "Não foi possível salvar. Tente de novo.",
+    "You are offline.": "Você está offline.",
+    "Showing data saved on {time}": "Mostrando dados salvos de {time}",
+    "You are offline. Showing data saved on {time}": "Você está offline. Mostrando dados salvos de {time}",
+    "No connection. The transaction was not saved.": "Sem conexão. O lançamento não foi salvo.",
+    "Install financeapp": "Instalar o financeapp",
+    "Installing keeps your saved data on the phone for longer, so the app still opens without internet.": "Instalar mantém os dados salvos no celular por mais tempo, e o app abre mesmo sem internet.",
+    "On iPhone: tap Share, then Add to Home Screen.": "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.",
+    "Install": "Instalar",
+    "Not now": "Agora não"
 }

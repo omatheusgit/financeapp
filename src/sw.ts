@@ -10,6 +10,8 @@ import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
 import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 
+import { isCacheableApiRequest } from './lib/offline_cache.ts';
+
 interface CacheTimestampEntry {
     request: Request;
     time: number;
@@ -184,6 +186,15 @@ interface AuthenticatedImageCacheConfig {
 
 declare const self: ServiceWorkerGlobalScope;
 
+const SW_API_CACHE_NAME: string = 'financeapp-api-v1';
+const SW_API_CACHE_MAX_ENTRIES: number = 200;
+const SW_API_CACHE_MAX_AGE_MILLISECONDS: number = 35 * 24 * 60 * 60 * 1000;
+const SW_API_NETWORK_TIMEOUT_SECONDS: number = 4;
+const SW_MESSAGE_TYPE_CLEAR_API_CACHE: string = 'CLEAR_API_CACHE';
+const API_FROM_CACHE_HEADER: string = 'x-financeapp-from-cache';
+const API_CACHE_TIME_HEADER: string = 'x-financeapp-cache-time';
+const SW_CACHE_TIME_HEADER: string = 'ezbookkeeping-sw-cache-time';
+
 const SW_ASSETS_CACHE_NAME: string = 'ezbookkeeping-assets-cache';
 const SW_CODE_CACHE_NAME: string = 'ezbookkeeping-code-cache';
 const SW_MAP_CACHE_NAME: string = 'ezbookkeeping-map-cache';
@@ -226,6 +237,45 @@ const transactionPictureCacheConfig: TransactionPictureCacheConfig = {
 const customIconCacheConfig: AuthenticatedImageCacheConfig = {
     imageRequestStripTokenPlugin: new AuthenticatedImageRequestStripTokenPlugin()
 };
+
+// Read-only API cache. Requests carry a bearer token, so the cache is wiped on logout, user change and any 401.
+class ApiCacheGuardPlugin implements WorkboxPlugin {
+    public async fetchDidSucceed(param: { response: Response }): Promise<Response> {
+        if (param.response.status === 401) {
+            await caches.delete(SW_API_CACHE_NAME);
+        }
+
+        return param.response;
+    }
+
+    public async cacheWillUpdate(param: CacheWillUpdateCallbackParam): Promise<Response | null> {
+        return param.response && param.response.status === 200 ? param.response : null;
+    }
+
+    public async cachedResponseWillBeUsed(param: CachedResponseWillBeUsedCallbackParam): Promise<Response | null> {
+        const cachedResponse = param.cachedResponse;
+
+        if (!cachedResponse) {
+            return null;
+        }
+
+        const headers = new Headers(cachedResponse.headers);
+        headers.set(API_FROM_CACHE_HEADER, '1');
+        const cacheTime = cachedResponse.headers.get(SW_CACHE_TIME_HEADER);
+
+        if (cacheTime) {
+            headers.set(API_CACHE_TIME_HEADER, cacheTime);
+        }
+
+        return new Response(await cachedResponse.blob(), {
+            status: cachedResponse.status,
+            statusText: cachedResponse.statusText,
+            headers: headers
+        });
+    }
+}
+
+const apiCacheExpirationPlugin = new DynamicExpirationPlugin(SW_API_CACHE_MAX_ENTRIES, SW_API_CACHE_MAX_AGE_MILLISECONDS);
 
 self.skipWaiting();
 clientsClaim();
@@ -312,6 +362,18 @@ registerRoute(
 );
 
 registerRoute(
+    ({ url, request }) => isCacheableApiRequest(request.method, url.pathname),
+    new NetworkFirst({
+        cacheName: SW_API_CACHE_NAME,
+        networkTimeoutSeconds: SW_API_NETWORK_TIMEOUT_SECONDS,
+        plugins: [
+            apiCacheExpirationPlugin,
+            new ApiCacheGuardPlugin()
+        ]
+    })
+);
+
+registerRoute(
     /.*\/avatar\/\d+\.[a-zA-Z0-9]+/,
     new StaleWhileRevalidate({
         cacheName: SW_USER_AVATAR_CACHE_NAME,
@@ -381,7 +443,9 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 
 self.addEventListener('message', (event: ExtendableMessageEvent) => {
     try {
-        if (event.data && event.data.type === SW_MESSAGE_TYPE_UPDATE_MAP_CACHE_CONFIG && 'payload' in event.data) {
+        if (event.data && event.data.type === SW_MESSAGE_TYPE_CLEAR_API_CACHE) {
+            event.waitUntil(caches.delete(SW_API_CACHE_NAME));
+        } else if (event.data && event.data.type === SW_MESSAGE_TYPE_UPDATE_MAP_CACHE_CONFIG && 'payload' in event.data) {
             mapCacheConfig.enabled = !!event.data.payload['enabled'];
             mapCacheConfig.patterns = [];
             mapCacheConfig.expirationPlugin.setMaxEntries(event.data.payload['maxEntries'] ?? DEFAULT_MAP_CACHE_MAX_ENTRIES);

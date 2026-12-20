@@ -72,7 +72,7 @@ fi
 max_backup=$((MONITOR_BACKUP_MAX_AGE_HOURS * 3600))
 newest=""
 if [ -d "$BACKUP_DIR" ]; then
-  newest="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "$BACKUP_PREFIX-*.tar.gz*" -printf '%T@ %f\n' | sort -rn | head -n 1 || true)"
+  newest="$(find "$BACKUP_DIR" -maxdepth 1 -type f \( -name "$BACKUP_PREFIX-*.tar.gz" -o -name "$BACKUP_PREFIX-*.tar.gz.age" \) -printf '%T@ %f\n' | sort -rn | head -n 1 || true)"
 fi
 if [ -z "$newest" ]; then
   record FAIL backup "no archive in $BACKUP_DIR"

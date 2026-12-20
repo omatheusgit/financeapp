@@ -16,7 +16,8 @@
     "build": "cross-env NODE_ENV=production vite build",
     "serve:dist": "vite preview",
     "lint": "vue-tsc --noEmit && eslint . --fix",
-    "test": "vitest run"
+    "test": "vitest run",
+    "perf:budget": "node scripts/perf/bundle-budget.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.1",
