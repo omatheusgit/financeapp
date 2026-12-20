@@ -349,9 +349,6 @@ export function clearCurrentTokenAndUserInfo(clearAppLockState: boolean): void {
         logger.warn('failed to clear user caches', error);
     });
 
-    clearApiCache().catch(error => {
-        logger.warn('failed to clear api cache', error);
-    });
     localStorage.removeItem(apiCacheUserLocalStorageKey);
 
     if (clearAppLockState) {
