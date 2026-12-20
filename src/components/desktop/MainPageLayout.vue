@@ -198,6 +198,8 @@ import {
     mdiHomeVariantOutline,
     mdiSwapHorizontal,
     mdiSwapHorizontalBold,
+    mdiCards,
+    mdiCardsOutline,
     mdiWallet,
     mdiWalletOutline,
     mdiCalendarCheck,
@@ -345,6 +347,7 @@ const mainMenuGroups = computed<MainMenuGroup[]>(() => [
         items: [
             buildMainMenuItem('home', 'Home', '/', mdiHomeVariantOutline, mdiHomeVariant, route.path === '/'),
             buildMainMenuItem('transactions', 'Transactions', '/transaction/list?pageType=0&dateType=7', mdiSwapHorizontal, mdiSwapHorizontalBold, route.path === '/transaction/list'),
+            buildMainMenuItem('review', 'Review', '/finance/review', mdiCardsOutline, mdiCards, route.path === '/finance/review'),
             buildMainMenuItem('accounts', 'Accounts', '/account/list', mdiWalletOutline, mdiWallet, route.path === '/account/list')
         ]
     },

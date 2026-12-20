@@ -5,6 +5,13 @@
             <f7-nav-title :title="tt('Planning')"></f7-nav-title>
         </f7-navbar>
 
+        <f7-block-title>{{ tt('Review') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="/finance/review" :title="tt('Review')">
+                <template #media><f7-icon f7="rectangle_stack"></f7-icon></template>
+            </f7-list-item>
+        </f7-list>
+
         <f7-block-title>{{ tt('Planning') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half">
             <f7-list-item link="/finance/installments" :title="tt('Installments')">

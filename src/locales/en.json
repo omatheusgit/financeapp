@@ -228,7 +228,8 @@
             "weekdaysWithoutSpending": "{weekday} without spending",
             "spentMoreOnFirstDay": "On {first} you spent {amount} more than on {second}.",
             "spentLessOnFirstDay": "On {first} you spent {amount} less than on {second}.",
-            "billDueOn": "due on {date}"
+            "billDueOn": "due on {date}",
+            "reviewProgress": "{done} of {total} reviewed"
         }
     },
     "dataExport": {
@@ -3447,6 +3448,21 @@
     "onboarding.goalNamePlaceholder": "E.g. Trip",
     "onboarding.goalTarget": "Goal amount",
     "onboarding.error": "Could not save. Try again.",
+    "Flow": "Flow",
+    "Not covered by income": "Not covered by income",
+    "Could not load the flow of this month.": "Could not load the flow of this month.",
+    "No income or spending in this month.": "No income or spending in this month.",
+    "Each category is paid by the income sources in proportion to what each one brought in. Click a category or a flow to open its entries.": "Each category is paid by the income sources in proportion to what each one brought in. Click a category or a flow to open its entries.",
+    "Review": "Review",
+    "Review queue": "Review queue",
+    "Undo": "Undo",
+    "No description": "No description",
+    "All reviewed": "All reviewed",
+    "Nothing to review": "Nothing to review",
+    "Could not load the entries to review.": "Could not load the entries to review.",
+    "Swipe right to confirm, left to edit.": "Swipe right to confirm, left to edit.",
+    "reviewPageHint": "Income and spending from the last 7 days that you have not confirmed yet. Confirm the ones that are right and edit the others.",
+    "emptyStateReviewHint": "Entries from the last 7 days show up here until you confirm them.",
     "You are offline.": "You are offline.",
     "Showing data saved on {time}": "Showing data saved on {time}",
     "You are offline. Showing data saved on {time}": "You are offline. Showing data saved on {time}",

@@ -228,7 +228,8 @@
             "weekdaysWithoutSpending": "Dias sem gastos ({weekday})",
             "spentMoreOnFirstDay": "Em {first} você gastou {amount} a mais que em {second}.",
             "spentLessOnFirstDay": "Em {first} você gastou {amount} a menos que em {second}.",
-            "billDueOn": "vence em {date}"
+            "billDueOn": "vence em {date}",
+            "reviewProgress": "{done} de {total} revisados"
         }
     },
     "dataExport": {
@@ -3447,6 +3448,21 @@
     "onboarding.goalNamePlaceholder": "Ex.: Viagem",
     "onboarding.goalTarget": "Valor da meta",
     "onboarding.error": "Não foi possível salvar. Tente de novo.",
+    "Flow": "Fluxo",
+    "Not covered by income": "Além da renda",
+    "Could not load the flow of this month.": "Não foi possível carregar o fluxo deste mês.",
+    "No income or spending in this month.": "Sem entradas nem gastos neste mês.",
+    "Each category is paid by the income sources in proportion to what each one brought in. Click a category or a flow to open its entries.": "Cada categoria é paga pelas fontes de renda na proporção do que cada uma trouxe. Clique em uma categoria ou fluxo para abrir os lançamentos.",
+    "Review": "Revisar",
+    "Review queue": "Fila de revisão",
+    "Undo": "Desfazer",
+    "No description": "Sem descrição",
+    "All reviewed": "Tudo revisado",
+    "Nothing to review": "Nada para revisar",
+    "Could not load the entries to review.": "Não foi possível carregar os lançamentos para revisar.",
+    "Swipe right to confirm, left to edit.": "Deslize para a direita para confirmar, para a esquerda para editar.",
+    "reviewPageHint": "Entradas e saídas dos últimos 7 dias que você ainda não confirmou. Confirme as que estão certas e edite as que não estão.",
+    "emptyStateReviewHint": "Os lançamentos dos últimos 7 dias aparecem aqui até você confirmá-los.",
     "You are offline.": "Você está offline.",
     "Showing data saved on {time}": "Mostrando dados salvos de {time}",
     "You are offline. Showing data saved on {time}": "Você está offline. Mostrando dados salvos de {time}",
