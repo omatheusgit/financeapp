@@ -12,10 +12,10 @@ Uso pessoal fica fora da LGPD (Lei 13.709/2018, art. 4º, I). Como o repositóri
 | Contas, categorias, tags, transações (valor, descrição, local), modelos, agendamentos | Banco | Valores e descrições ficam em texto no banco. |
 | Tabelas dos módulos `pkg/finance` (cartões, parcelas, contas a pagar, metas, limites, chaves de idempotência) | Banco | Mesmo banco, mesmas regras. |
 | Trilha de auditoria (`finance_audit_event`) | Banco | Guarda IP, ID da requisição e o antes/depois de cada alteração. Só é escrita, nunca alterada ou apagada pelo app. |
-| Histórico de logins (`loginevents`) | Banco | Guarda IP, navegador/sistema (`User-Agent`) e horário. |
+| Histórico de logins (`finance_login_event`) | Banco | Guarda IP, navegador/sistema (`User-Agent`) e horário. |
 | Sessões (tokens) | Banco | Tokens de login do usuário. |
 | Fotos de transações, ícones e avatar | Pasta `storage` (volume `app-storage` no Docker) | Arquivos comuns, sem criptografia. |
-| Logs | Volume `app-log` (`log/ezbookkeeping.log`) e console | Veja a seção 3. Rotação: 7 dias, 100 MB por arquivo (`conf/ezbookkeeping.ini`). |
+| Logs | Volume `app-log` (`log/ezbookkeeping.log`) e console | Veja a seção 3. Rotação desligada por padrão (`log_file_rotate = false`): os logs ficam guardados sem limite até você ligar `log_file_rotate = true` (ou `EBK_LOG_LOG_FILE_ROTATE=true`), que ativa 100 MB por arquivo e 7 dias. |
 | Backups | `~/financeapp-backups` e cópia no Google Drive | `.tar.gz.age`, criptografado com age (seção 5). Contêm banco, `storage` e `deploy/.env`. |
 
 O app não envia dados financeiros a terceiros por conta própria. Integrações opcionais (cotações, mapas, login OAuth, LLM) só rodam se forem configuradas.
