@@ -5,7 +5,7 @@ import { useUserCustomIconsStore } from '@/stores/userCustomIcon.ts';
 import type { CommonIconItemType } from '@/core/icon.ts';
 import type { ColorStyleValue, ColorValue } from '@/core/color.ts';
 import { ALL_ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON, ALL_CATEGORY_ICONS, DEFAULT_CATEGORY_ICON } from '@/consts/icon.ts';
-import { DEFAULT_ICON_COLOR, DEFAULT_ACCOUNT_COLOR, DEFAULT_CATEGORY_COLOR, DEFAULT_COLOR_STYLE_VARIABLE } from '@/consts/color.ts';
+import { DEFAULT_ICON_COLOR, DEFAULT_ACCOUNT_COLOR, AUTO_ACCOUNT_COLORS, DEFAULT_CATEGORY_COLOR, DEFAULT_COLOR_STYLE_VARIABLE } from '@/consts/color.ts';
 
 import { isNumber } from '@/lib/common.ts';
 
@@ -82,6 +82,9 @@ export function useItemIconBase(props: CommonIconProps) {
 
         if (color && color !== DEFAULT_ACCOUNT_COLOR) {
             displayColor = `#${color}`;
+        } else {
+            const n = parseInt(String(props.iconId), 10);
+            displayColor = `#${AUTO_ACCOUNT_COLORS[(isNaN(n) ? 0 : Math.abs(n)) % AUTO_ACCOUNT_COLORS.length]}`;
         }
 
         const ret: Record<IconItemStyleName, IconItemStyleValue> = {

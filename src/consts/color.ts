@@ -6,6 +6,9 @@ export const DEFAULT_ICON_COLOR: ColorValue = defaultColor;
 export const DEFAULT_ACCOUNT_COLOR: ColorValue = defaultColor;
 export const DEFAULT_CATEGORY_COLOR: ColorValue = defaultColor;
 
+// Accounts without a chosen color get one of these (red, yellow, green, blue) derived from the icon id
+export const AUTO_ACCOUNT_COLORS: ColorValue[] = ['ff3b30', 'ffcc00', '4cd964', '2196f3'];
+
 export const DEFAULT_COLOR_STYLE_VARIABLE: ColorStyleValue = 'var(--ebk-icon-default-color)';
 
 const allAvailableColors: ColorValue[] = [
@@ -29,7 +32,7 @@ export const ALL_ACCOUNT_COLORS: ColorValue[] = allAvailableColors;
 export const ALL_CATEGORY_COLORS: ColorValue[] = allAvailableColors;
 
 export const DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR: ColorValue = 'e9e4ff';
-export const DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR: ColorValue = '3b2f7a';
+export const DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR: ColorValue = '202024';
 export const DEFAULT_MOBILE_ADD_TRANSACTION_BUTTON_BACKGROUND_COLOR: ColorValue = '6d4aff';
 
 export const DEFAULT_CHART_COLORS: ColorValue[] = [

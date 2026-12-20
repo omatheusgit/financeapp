@@ -204,7 +204,7 @@ button.bills-cal__cell:focus-visible {
 
 .dark .bills-cal__cell--selected .bills-cal__day,
 .v-theme--dark .bills-cal__cell--selected .bills-cal__day {
-    color: #0d0f1a;
+    color: #0b0b0d;
 }
 
 .bills-cal__dots {

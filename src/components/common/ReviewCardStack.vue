@@ -122,14 +122,14 @@ function hintOpacity(side: 'confirm' | 'edit'): number {
 
 .v-theme--dark .ebk-review,
 :root.dark .ebk-review {
-    --rv-card: #1d2033;
+    --rv-card: #202024;
     --rv-card-edge: rgba(238, 235, 247, 0.08);
-    --rv-ghost: #161827;
-    --rv-text: #eeebf7;
+    --rv-ghost: #161618;
+    --rv-text: #f2f2f3;
     --rv-muted: #b4afc9;
     --rv-chip: rgba(155, 133, 255, 0.16);
     --rv-primary: #9b85ff;
-    --rv-on-primary: #0d0f1a;
+    --rv-on-primary: #0b0b0d;
     --rv-confirm: #2fc18f;
     --rv-edit: #fbbf24;
     --rv-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);

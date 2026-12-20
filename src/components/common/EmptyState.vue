@@ -105,8 +105,8 @@ defineProps<{
     --es-main: rgb(155, 133, 255);
     --es-mid: rgba(155, 133, 255, 0.5);
     --es-soft: rgba(155, 133, 255, 0.18);
-    --es-light: #1d2033;
-    --es-dark: #0d0f1a;
+    --es-light: #202024;
+    --es-dark: #0b0b0d;
 }
 
 .ebk-es-main { fill: var(--es-main); }

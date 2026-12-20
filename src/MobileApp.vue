@@ -127,9 +127,9 @@ function setThemeColorMeta(darkMode: boolean | undefined): void {
 
     if (darkMode) {
         if (hasBackdrop.value) {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#05060d');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#000000');
         } else {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0d0f1a');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0b0b0d');
         }
     } else {
         if (hasBackdrop.value) {
