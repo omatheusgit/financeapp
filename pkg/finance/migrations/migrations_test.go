@@ -76,6 +76,7 @@ var expectedTables = []string{
 	"finance_savings_check",
 	"finance_schedule_override",
 	"finance_schedule_occurrence",
+	"finance_audit_event",
 }
 
 func tableExists(t *testing.T, db *sql.DB, databaseType, table string) bool {
@@ -259,6 +260,10 @@ func TestChecksRejectInvalidValues(t *testing.T) {
 		{"statement closed with a credit (refund larger than purchases)", "INSERT INTO finance_card_statement (statement_id, uid, account_id, reference_year, reference_month, closing_unix_time, due_unix_time, closed_amount) VALUES ($1, 7, 200, 2027, 2, 1, 2, $2)", []any{10, -40000}, true},
 		{"limit of zero", "INSERT INTO finance_category_limit (limit_id, uid, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, 7, 1, $2, 2027, 1)", []any{1, 0}, false},
 		{"limit of 500.00", "INSERT INTO finance_category_limit (limit_id, uid, category_id, amount, valid_from_year, valid_from_month) VALUES ($1, 7, 1, $2, 2027, 1)", []any{2, 50000}, true},
+		{"audit event with request id and changes", "INSERT INTO finance_audit_event (event_id, uid, request_id, client_ip, entity_type, entity_id, action, changes, created_unix_time) VALUES ($1, 7, 'req-1', '203.0.113.9', 'transaction', '55', 'update', $2, 1)", []any{1, `{"amount":[100,200]}`}, true},
+		{"audit event without request id or changes", "INSERT INTO finance_audit_event (event_id, uid, entity_type, entity_id, action, created_unix_time) VALUES ($1, 7, 'goal', '9', 'create', 1)", []any{2}, true},
+		{"audit event without entity type", "INSERT INTO finance_audit_event (event_id, uid, entity_id, action, created_unix_time) VALUES ($1, 7, '9', 'create', 1)", []any{3}, false},
+		{"audit event without time", "INSERT INTO finance_audit_event (event_id, uid, entity_type, entity_id, action) VALUES ($1, 7, 'goal', '9', 'create')", []any{4}, false},
 	}
 
 	forEachDatabase(t, func(t *testing.T, db *sql.DB, databaseType string) {
@@ -287,7 +292,7 @@ func TestNewProviderRejectsMySQL(t *testing.T) {
 }
 
 var (
-	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|cards|installments|bills|limits|goals|savings|schedules|loginevents)_[a-z0-9_]+\.sql$`)
+	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|audit|cards|installments|bills|limits|goals|savings|schedules|loginevents)_[a-z0-9_]+\.sql$`)
 	destructiveUp   = regexp.MustCompile(`(?i)\b(DROP|RENAME|TRUNCATE|DELETE\s+FROM)\b|ALTER\s+TABLE\s+\S+\s+ALTER\b`)
 	allowMarker     = regexp.MustCompile(`-- finance:allow-destructive ADR-\d{4}`)
 	addColumn       = regexp.MustCompile(`(?is)^\s*ALTER\s+TABLE\s+\S+\s+ADD\b`)

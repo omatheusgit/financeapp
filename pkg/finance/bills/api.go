@@ -5,6 +5,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 )
 
 // MonthRequest is the query of occurrences.json.
@@ -76,7 +77,14 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return Default.AddBill(c, c.GetCurrentUid(), req.input())
+	uid := c.GetCurrentUid()
+	bill, e := Default.AddBill(c, uid, req.input())
+	if e != nil {
+		return nil, e
+	}
+
+	audit.RecordId(c, uid, audit.EntityBill, bill.BillId, audit.ActionCreate, audit.Snapshot(bill))
+	return bill, nil
 }
 
 // ModifyHandler edits one of the current user's bills.
@@ -89,7 +97,20 @@ func ModifyHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errBillNotFound)
 	}
 
-	return Default.UpdateBill(c, c.GetCurrentUid(), req.Id, req.input(), clientLocation(c))
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, err := Default.Store.GetBill(c, uid, req.Id); err == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	bill, e := Default.UpdateBill(c, uid, req.Id, req.input(), clientLocation(c))
+	if e != nil {
+		return nil, e
+	}
+
+	audit.RecordUpdate(c, uid, audit.EntityBill, audit.IdString(bill.BillId), before, audit.Snapshot(bill))
+	return bill, nil
 }
 
 // DeleteHandler deletes one of the current user's bills.
@@ -99,9 +120,18 @@ func DeleteHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if e := Default.DeleteBill(c, c.GetCurrentUid(), req.Id); e != nil {
+	uid := c.GetCurrentUid()
+
+	var before map[string]any
+	if old, err := Default.Store.GetBill(c, uid, req.Id); err == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	if e := Default.DeleteBill(c, uid, req.Id); e != nil {
 		return nil, e
 	}
+
+	audit.RecordId(c, uid, audit.EntityBill, req.Id, audit.ActionDelete, before)
 
 	return true, nil
 }
@@ -123,7 +153,7 @@ func MarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return Default.SetPaid(c, c.GetCurrentUid(), req.Id, true, req.PaidAmount, req.PaidUnixTime, time.Now(), clientLocation(c))
+	return setPaid(c, req.Id, true, req.PaidAmount, req.PaidUnixTime)
 }
 
 // UnmarkPaidHandler clears "Pago?" on an occurrence.
@@ -133,5 +163,38 @@ func UnmarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return Default.SetPaid(c, c.GetCurrentUid(), req.Id, false, 0, 0, time.Now(), clientLocation(c))
+	return setPaid(c, req.Id, false, 0, 0)
+}
+
+// setPaid marks or unmarks an occurrence and records the change in the audit trail.
+func setPaid(c *core.WebContext, occurrenceId int64, paid bool, amount, paidUnixTime int64) (any, *errs.Error) {
+	uid := c.GetCurrentUid()
+	before := occurrenceAuditFields(c, uid, occurrenceId)
+
+	view, e := Default.SetPaid(c, uid, occurrenceId, paid, amount, paidUnixTime, time.Now(), clientLocation(c))
+	if e != nil {
+		return nil, e
+	}
+
+	audit.RecordUpdate(c, uid, audit.EntityBillOccurrence, audit.IdString(occurrenceId), before, occurrenceAuditFields(c, uid, occurrenceId))
+	return view, nil
+}
+
+// occurrenceAuditFields returns the payment fields of an occurrence, or nil when unreadable.
+func occurrenceAuditFields(c *core.WebContext, uid, occurrenceId int64) map[string]any {
+	occ, err := Default.Store.GetOccurrence(c, uid, occurrenceId)
+	if err != nil || occ == nil {
+		return nil
+	}
+
+	return map[string]any{
+		"billId":         audit.IdString(occ.BillId),
+		"year":           occ.ReferenceYear,
+		"month":          occ.ReferenceMonth,
+		"expectedAmount": occ.ExpectedAmount,
+		"paid":           occ.Paid,
+		"paidAmount":     occ.PaidAmount,
+		"paidUnixTime":   occ.PaidUnixTime,
+		"transactionId":  audit.IdString(occ.TransactionId),
+	}
 }

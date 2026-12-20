@@ -6,6 +6,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -77,6 +78,9 @@ func AddOverrideHandler(c *core.WebContext) (any, *errs.Error) {
 	err := AddOverride(c, Default.Store, baseTemplates{}, o)
 	switch {
 	case err == nil:
+		audit.RecordId(c, o.Uid, audit.EntityScheduleOverride, o.OverrideId, audit.ActionCreate, map[string]any{
+			"templateId": audit.IdString(o.TemplateId), "year": o.ReferenceYear, "month": o.ReferenceMonth, "action": o.Action, "amount": o.Amount,
+		})
 		return o, nil
 	case errors.Is(err, ErrTemplateNotFound):
 		return nil, errs.ErrTransactionTemplateNotFound
@@ -95,7 +99,8 @@ func DeleteOverrideHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	deleted, err := Default.Store.DeleteOverride(c, c.GetCurrentUid(), req.Id)
+	uid := c.GetCurrentUid()
+	deleted, err := Default.Store.DeleteOverride(c, uid, req.Id)
 	if err != nil {
 		log.Errorf(c, "[schedules.DeleteOverrideHandler] failed to delete override, because %s", err.Error())
 		return nil, errs.ErrOperationFailed
@@ -105,5 +110,6 @@ func DeleteOverrideHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.ErrNothingWillBeUpdated
 	}
 
+	audit.RecordId(c, uid, audit.EntityScheduleOverride, req.Id, audit.ActionDelete, map[string]any{})
 	return true, nil
 }
