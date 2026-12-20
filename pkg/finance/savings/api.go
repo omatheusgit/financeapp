@@ -127,7 +127,13 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 	if before != nil {
 		audit.RecordUpdate(c, uid, audit.EntitySavingsBox, audit.IdString(box.AccountId), before, audit.Snapshot(box.Box))
 	} else {
-		audit.RecordId(c, uid, audit.EntitySavingsBox, box.AccountId, audit.ActionCreate, audit.Snapshot(box.Box))
+		after := audit.Snapshot(box.Box)
+		if req.InitialBalance > 0 && after != nil {
+			// The opening balance changed the ledger: keep what was added and when.
+			after["initialBalance"] = req.InitialBalance
+			after["initialUnixTime"] = req.InitialUnixTime
+		}
+		audit.RecordId(c, uid, audit.EntitySavingsBox, box.AccountId, audit.ActionCreate, after)
 	}
 
 	return box, nil

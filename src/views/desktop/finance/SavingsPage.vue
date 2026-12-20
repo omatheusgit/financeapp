@@ -571,7 +571,7 @@ function submitBox(): void {
     }).then(() => {
         showBoxDialog.value = false;
         desktopPageStore.addToast('Savings box saved');
-        return reload();
+        return Promise.all([reload(), accountsStore.loadAllAccounts({ force: true })]);
     }).catch(error => {
         handleError(error, 'Unable to save savings box');
     }).finally(() => {
