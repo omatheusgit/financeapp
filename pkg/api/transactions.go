@@ -1448,6 +1448,11 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 		notExistsPictureIds := utils.Int64SliceMinus(pictureIds, a.transactionPictures.GetTransactionPictureIds(pictureInfos))
 
 		if len(notExistsPictureIds) > 0 {
+			if storedId, found, lookupErr := idempotency.Lookup(c, uid, idempotency.ScopeTransaction, idempotencyKey); idempotencyKey != "" && lookupErr == nil && found {
+				// a concurrent request with the same key already attached these pictures
+				return a.getReplayedTransactionResponse(c, user, clientTimezone, storedId)
+			}
+
 			log.Errorf(c, "[transactions.TransactionCreateHandler] some pictures \"ids:%s\" does not exists for user \"uid:%d\"", strings.Join(utils.Int64ArrayToStringArray(notExistsPictureIds), ","), uid)
 			return nil, errs.ErrTransactionPictureNotFound
 		}
