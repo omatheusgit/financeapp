@@ -19,6 +19,7 @@ import AccountMoveAllTransactionsPage from '@/views/mobile/accounts/MoveAllTrans
 import StatisticsTransactionPage from '@/views/mobile/statistics/TransactionPage.vue';
 import StatisticsSettingsPage from '@/views/mobile/statistics/SettingsPage.vue';
 import FinanceReportsPage from '@/views/mobile/finance/ReportsPage.vue';
+import FinanceReviewPage from '@/views/mobile/finance/ReviewPage.vue';
 import FinancePlanningPage from '@/views/mobile/finance/PlanningPage.vue';
 import FinanceInstallmentsPage from '@/views/mobile/finance/InstallmentsPage.vue';
 import FinanceBillsPage from '@/views/mobile/finance/BillsPage.vue';
@@ -224,6 +225,11 @@ const routes: Router.RouteParameters[] = [
     {
         path: '/finance/reports',
         async: asyncResolve(FinanceReportsPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance/review',
+        async: asyncResolve(FinanceReviewPage),
         beforeEnter: [checkLogin]
     },
     {

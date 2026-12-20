@@ -5,6 +5,7 @@ package security
 
 import (
 	"fmt"
+	"net"
 	"strings"
 
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
@@ -65,7 +66,36 @@ func Check(config *settings.Config) []Finding {
 		warn("two-factor authentication is disabled (auth.enable_two_factor); it is required before any exposure beyond Tailscale")
 	}
 
+	if config.Protocol == settings.SCHEME_HTTP && isPublicListenAddr(config.HttpAddr) {
+		warn(fmt.Sprintf("the server listens in plain HTTP on %s (server.http_addr), which is not a loopback or private address; terminate TLS in front of it (docs/runbooks/remote-access-tls.md)", config.HttpAddr))
+	}
+
 	return append(blocking, warnings...)
+}
+
+// cgnat is 100.64.0.0/10, the range Tailscale uses; net.IP.IsPrivate does not cover it.
+var _, cgnat, _ = net.ParseCIDR("100.64.0.0/10")
+
+// isPublicListenAddr reports whether addr is a specific address that is neither loopback, private
+// nor link-local. An empty or unspecified address (0.0.0.0, ::) is not reported: inside a container
+// it is the normal setting and the host decides what is published (deploy/compose.yaml binds 127.0.0.1).
+func isPublicListenAddr(addr string) bool {
+	addr = strings.Trim(strings.TrimSpace(addr), "[]")
+	if addr == "" {
+		return false
+	}
+	if strings.EqualFold(addr, "localhost") {
+		return false
+	}
+
+	ip := net.ParseIP(addr)
+	if ip == nil {
+		return true // a host name cannot be proven private
+	}
+	if ip.IsUnspecified() || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || cgnat.Contains(ip) {
+		return false
+	}
+	return true
 }
 
 // Enforce returns an error listing the blocking findings when the server runs in production mode.

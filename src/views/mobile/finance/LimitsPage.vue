@@ -1,7 +1,7 @@
 <template>
     <f7-page ptr @ptr:refresh="reload">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
             <f7-nav-title :title="tt('Limits')"></f7-nav-title>
             <f7-nav-right>
                 <f7-link icon-f7="plus" :aria-label="tt('New limit')" @click="openForm()"></f7-link>
@@ -91,7 +91,7 @@ import type { CategoryLimitLevel, CategoryLimitStatusItem } from '@/models/finan
 import services from '@/lib/services.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getLimitProgressValue, sortLimitItemsByUrgency } from '@/lib/finance/limits.ts';
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 
 interface LimitForm {
     categoryId: string;

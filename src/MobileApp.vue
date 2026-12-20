@@ -1,11 +1,14 @@
 <template>
     <f7-app v-bind="f7params">
+        <offline-banner />
         <f7-view id="main-view" main url="/"></f7-view>
     </f7-app>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
+
+import OfflineBanner from '@/components/mobile/OfflineBanner.vue';
 
 import type { Framework7Parameters, Notification, Actions, Dialog, Popover, Popup, Sheet } from 'framework7/types';
 import { f7ready } from 'framework7-vue';
@@ -44,7 +47,7 @@ const tokensStore = useTokensStore();
 const exchangeRatesStore = useExchangeRatesStore();
 
 const f7params = ref<Framework7Parameters>({
-    name: 'ezBookkeeping',
+    name: 'Finance App',
     theme: 'ios',
     colors: {
         primary: '#6d4aff'
@@ -124,9 +127,9 @@ function setThemeColorMeta(darkMode: boolean | undefined): void {
 
     if (darkMode) {
         if (hasBackdrop.value) {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#05060d');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#000000');
         } else {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0d0f1a');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0b0b0d');
         }
     } else {
         if (hasBackdrop.value) {

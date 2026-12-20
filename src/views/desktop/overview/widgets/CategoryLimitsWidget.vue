@@ -14,19 +14,25 @@
                 <span class="text-medium-emphasis" v-else>{{ tt('All limits under control') }}</span>
             </div>
 
-            <router-link class="category-limits-widget__item link-no-color" :key="item.limitId"
-                         :to="editing ? '' : '/finance/limits'" v-for="item in visibleItems">
+            <div class="category-limits-widget__item link-no-color" role="button" :tabindex="editing ? -1 : 0" :key="item.limitId"
+                 :aria-label="tt('format.misc.drillOpenCategory', { category: getCategoryName(item.categoryId) })"
+                 @click="openCategory(item)" @keydown.enter.prevent="openCategory(item)" @keydown.space.prevent="openCategory(item)"
+                 v-for="item in visibleItems">
                 <ItemIcon size="28px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                           :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color" />
                 <div class="category-limits-widget__content">
                     <div class="category-limits-widget__label-row">
                         <span class="text-truncate" :title="getCategoryName(item.categoryId)">{{ getCategoryName(item.categoryId) }}</span>
-                        <span class="overview-widget__amount category-limits-widget__percent" :class="`text-${getLimitLevelColor(item.level)}`">
+                        <span class="category-limits-widget__badge" :class="`category-limits-widget__badge-${getLimitAlertLevel(item)}`"
+                              v-if="getLimitAlertLevel(item)">
+                            {{ getLimitAlertLevel(item) === 'exceeded' ? tt('Limit exceeded') : tt('Close to the limit') }}
+                        </span>
+                        <span class="overview-widget__amount category-limits-widget__percent" :class="`text-${getLimitAlertColor(getLimitAlertLevel(item))}`">
                             {{ formatPercent(item.percent) }}
                         </span>
                     </div>
-                    <v-progress-linear rounded :height="6" :bg-opacity="0.12" :aria-label="getCategoryName(item.categoryId)"
-                                       :color="getLimitLevelColor(item.level)"
+                    <v-progress-linear rounded :height="5" :bg-opacity="0.12" :aria-label="getCategoryName(item.categoryId)"
+                                       :color="getLimitAlertColor(getLimitAlertLevel(item))"
                                        :model-value="getLimitProgressValue(item.percent)" />
                     <div class="category-limits-widget__detail text-caption">
                         <span>{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</span>
@@ -34,7 +40,7 @@
                         <span v-else>{{ tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}</span>
                     </div>
                 </div>
-            </router-link>
+            </div>
 
             <div class="overview-widget__empty" v-if="!loading && loadFailed && !items.length">
                 <v-icon :icon="mdiSpeedometer" size="32" />
@@ -51,15 +57,19 @@
                 <v-btn size="small" variant="tonal" color="primary" class="text-none" to="/finance/limits" :disabled="editing">{{ tt('New limit') }}</v-btn>
             </div>
         </v-card-text>
+        <category-drill-dialog ref="drillDialog" />
     </v-card>
 </template>
 
 <script setup lang="ts">
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
+import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
 
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { useCategoryDrillBase } from '@/views/base/finance/CategoryDrillBase.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -74,10 +84,10 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import {
-    getLimitLevelColor,
     getLimitProgressValue,
     sortLimitItemsByUrgency
 } from '@/lib/finance/limits.ts';
+import { getLimitAlertColor, getLimitAlertLevel } from '@/lib/finance_limit_alerts.ts';
 
 import { mdiSpeedometer } from '@mdi/js';
 
@@ -95,6 +105,23 @@ const userStore = useUserStore();
 
 const settingsStore = useSettingsStore();
 const limitStatusStore = useFinanceLimitStatusStore();
+
+const router = useRouter();
+const { getLimitRequest } = useCategoryDrillBase();
+const drillDialog = useTemplateRef<InstanceType<typeof CategoryDrillDialog>>('drillDialog');
+
+// tapping a limit opens the breakdown of its category; the limits page is the fallback while editing the layout
+function openCategory(item: CategoryLimitStatusItem): void {
+    if (props.editing) {
+        return;
+    }
+
+    if (drillDialog.value) {
+        drillDialog.value.open(getLimitRequest(item, !settingsStore.appSettings.showAmountInHomePage));
+    } else {
+        router.push('/finance/limits');
+    }
+}
 
 const items = computed<CategoryLimitStatusItem[]>(() => limitStatusStore.currentMonthItems);
 const loaded = computed<boolean>(() => limitStatusStore.loaded);
@@ -129,6 +156,13 @@ function formatPercent(percent: number): string {
     gap: 12px;
     padding-block: 6px;
     text-decoration: none;
+    cursor: pointer;
+}
+
+.category-limits-widget__item:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+    border-radius: 6px;
 }
 
 .category-limits-widget__content {
@@ -149,6 +183,29 @@ function formatPercent(percent: number): string {
 
 .category-limits-widget__label-row {
     font-weight: 500;
+}
+
+.category-limits-widget__label-row > .text-truncate {
+    flex: 1 1 auto;
+}
+
+.category-limits-widget__badge {
+    flex: 0 0 auto;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.4rem;
+}
+
+.category-limits-widget__badge-warning {
+    background: #fbbf24;
+    color: #1f1b2e;
+}
+
+.category-limits-widget__badge-exceeded {
+    background: #c62a2f;
+    color: #fff;
 }
 
 .category-limits-widget__percent {

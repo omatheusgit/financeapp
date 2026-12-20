@@ -7,7 +7,7 @@
                 <v-list lines="two">
                     <template v-for="definition in DESKTOP_OVERVIEW_WIDGET_DEFINITIONS">
                         <v-list-item :key="definition.type" :title="tt(definition.name)"
-                                     :subtitle="`${definition.defaultWidth} × ${definition.defaultHeight}`"
+                                     :subtitle="tt(OVERVIEW_WIDGET_DESCRIPTION_KEYS[definition.type])"
                                      v-if="definition"
                                      @click="select(definition.type)">
                             <template #append>
@@ -28,6 +28,7 @@ import { useI18n } from '@/locales/helpers.ts';
 
 import { type OverviewWidgetType } from '@/core/overview_layout.ts';
 import { DESKTOP_OVERVIEW_WIDGET_DEFINITIONS } from '@/consts/overview_layout.ts';
+import { OVERVIEW_WIDGET_DESCRIPTION_KEYS } from '@/lib/overview_widget_help.ts';
 
 import {
     mdiPlus

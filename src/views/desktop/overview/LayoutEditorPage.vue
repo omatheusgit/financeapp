@@ -25,13 +25,21 @@
                         <v-list-item :prepend-icon="mdiApplicationImport" :title="tt('Import Layout')" @click="importLayout" />
                         <v-list-item :prepend-icon="mdiApplicationExport" :title="tt('Export Layout')" @click="exportLayout" />
                         <v-divider class="my-2" />
-                        <v-list-item :prepend-icon="mdiRestore" :title="tt('Reset to Default')" @click="resetLayout" />
+                        <v-list-item :prepend-icon="mdiRestore" :title="tt('Restore default')" @click="resetLayout" />
                     </v-list>
                 </v-menu>
             </v-btn>
         </template>
 
         <template #content>
+            <div class="layout-editor-intro d-flex flex-wrap align-center ga-3 mb-4">
+                <div class="text-body-2 text-medium-emphasis layout-editor-hint flex-grow-1" style="flex-basis: 320px">{{ tt('homeEditorHint') }}</div>
+                <div class="d-flex ga-2 flex-shrink-0">
+                    <v-btn color="primary" variant="tonal" :prepend-icon="mdiPlus" :disabled="loadingOverview" @click="addWidget">{{ tt('Add Widget') }}</v-btn>
+                    <v-btn variant="text" :prepend-icon="mdiRestore" :disabled="loadingOverview" @click="resetLayout">{{ tt('Restore default') }}</v-btn>
+                </div>
+            </div>
+            <v-alert class="mb-4" type="info" variant="tonal" density="compact" v-if="willScroll">{{ tt('homeWillScrollHint') }}</v-alert>
             <overview-dashboard editing :layout="draftLayout" :loading="loadingOverview"
                                 @update:layout="draftLayout = $event" @add="addWidget" @refresh="reload(true)"
                                 @configure="configureWidget" @duplicate="duplicateWidget" @remove="removeWidget" />
@@ -64,6 +72,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { type PartialRecord, itemAndIndex } from '@/core/base.ts';
@@ -97,6 +106,7 @@ import {
     serializeDesktopOverviewLayout,
     parseDesktopOverviewLayout
 } from '@/lib/overview_layout.ts';
+import { willDesktopOverviewScroll } from '@/lib/overview_widget_help.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import logger from '@/lib/logger.ts';
 
@@ -126,6 +136,7 @@ const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
+const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 const desktopPageStore = useDesktopPageStore();
 
 const layoutJsonPlaceholder: string = `{
@@ -153,6 +164,9 @@ const leavingAfterAction = ref<boolean>(false);
 const initialLayout = ref<DesktopOverviewLayout>(getInitialLayout());
 const draftLayout = ref<DesktopOverviewLayout>(cloneDesktopOverviewLayout(initialLayout.value));
 const initialJson = ref<string>(serializeDesktopOverviewLayout(initialLayout.value));
+
+const viewportHeight = ref<number>(window.innerHeight);
+const willScroll = computed<boolean>(() => willDesktopOverviewScroll(draftLayout.value, viewportHeight.value));
 
 const isModified = computed<boolean>(() => serializeDesktopOverviewLayout(draftLayout.value) !== initialJson.value);
 
@@ -223,6 +237,10 @@ function reload(force: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
         promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
+        promises.push(financeSafeToSpendStore.loadSafeToSpend());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
@@ -366,6 +384,10 @@ function onImportLayout(data: string): boolean {
     }
 }
 
+function onResize(): void {
+    viewportHeight.value = window.innerHeight;
+}
+
 function onBeforeUnload(event: BeforeUnloadEvent): void {
     if (isModified.value) {
         event.preventDefault();
@@ -374,10 +396,12 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 
 onMounted(() => {
     window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('resize', onResize);
 });
 
 onBeforeUnmount(() => {
-    window.removeEventListener('beforeunload', onBeforeUnload)
+    window.removeEventListener('beforeunload', onBeforeUnload);
+    window.removeEventListener('resize', onResize);
 });
 
 onBeforeRouteLeave(() => {

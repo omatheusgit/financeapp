@@ -13,7 +13,7 @@
         <f7-list-item :title="tt('No limits for this month')"
                       v-if="!loading && loaded && !loadFailed && !items.length"></f7-list-item>
 
-        <f7-list-item class="statistics-list-item item-no-divider" link="/finance/limits" :key="item.limitId" v-for="item in visibleItems">
+        <f7-list-item class="statistics-list-item item-no-divider" link="#" @click="openCategory(item)" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
                 <div class="display-flex no-padding-horizontal">
                     <div class="display-flex align-items-center statistics-icon">
@@ -27,31 +27,41 @@
 
             <template #title>
                 <div class="category-limits-widget-title">
-                    <span>{{ getCategoryName(item.categoryId) }}</span>
+                    <span>
+                        {{ getCategoryName(item.categoryId) }}
+                        <span class="category-limits-widget-badge" :class="`category-limits-widget-badge-${getLimitAlertLevel(item)}`"
+                              v-if="getLimitAlertLevel(item)">
+                            {{ getLimitAlertLevel(item) === 'exceeded' ? tt('Limit exceeded') : tt('Close to the limit') }}
+                        </span>
+                    </span>
                     <small class="category-limits-widget-amounts">{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</small>
                 </div>
             </template>
 
             <template #after>
-                <span :class="`category-limits-widget-level-${item.level}`">{{ formatPercent(item.percent) }}</span>
+                <span :class="`category-limits-widget-level-${getLimitAlertLevel(item) === 'exceeded' ? 'over' : item.level}`">{{ formatPercent(item.percent) }}</span>
             </template>
 
             <template #inner-end>
                 <div class="statistics-item-end">
                     <div class="statistics-percent-line">
                         <f7-progressbar :progress="getLimitProgressValue(item.percent)"
-                                        :class="`category-limits-widget-bar-${item.level}`"></f7-progressbar>
+                                        :class="`category-limits-widget-bar-${getLimitAlertLevel(item) === 'exceeded' ? 'over' : item.level}`"></f7-progressbar>
                     </div>
                 </div>
             </template>
         </f7-list-item>
     </f7-list>
+    <category-drill-sheet-mobile ref="drillSheet" />
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
+
+import { computed, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { useCategoryDrillBase } from '@/views/base/finance/CategoryDrillBase.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -69,6 +79,7 @@ import {
     getLimitProgressValue,
     sortLimitItemsByUrgency
 } from '@/lib/finance/limits.ts';
+import { getLimitAlertLevel } from '@/lib/finance_limit_alerts.ts';
 
 const props = defineProps<{
     loading: boolean;
@@ -84,6 +95,13 @@ const userStore = useUserStore();
 
 const settingsStore = useSettingsStore();
 const limitStatusStore = useFinanceLimitStatusStore();
+
+const { getLimitRequest } = useCategoryDrillBase();
+const drillSheet = useTemplateRef<InstanceType<typeof CategoryDrillSheetMobile>>('drillSheet');
+
+function openCategory(item: CategoryLimitStatusItem): void {
+    drillSheet.value?.open(getLimitRequest(item, !settingsStore.appSettings.showAmountInHomePage));
+}
 
 const items = computed<CategoryLimitStatusItem[]>(() => limitStatusStore.currentMonthItems);
 const loaded = computed<boolean>(() => limitStatusStore.loaded);
@@ -110,6 +128,32 @@ function formatPercent(percent: number): string {
 </script>
 
 <style>
+.category-limits-widget .category-limits-widget-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    vertical-align: middle;
+}
+
+.category-limits-widget .category-limits-widget-badge-warning {
+    background: #fbbf24;
+    color: #1f1b2e;
+}
+
+.category-limits-widget .category-limits-widget-badge-exceeded {
+    background: #c62a2f;
+    color: #fff;
+}
+
+.category-limits-widget .progressbar {
+    height: 5px;
+    border-radius: 3px;
+}
+
 .category-limits-widget .category-limits-widget-title {
     display: flex;
     flex-direction: column;

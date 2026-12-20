@@ -53,3 +53,14 @@
 .finance-empty-state {
     width: 100%;
 }
+
+.bills-card-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bills-toggle-row {
+    display: flex;
+    justify-content: center;
+}

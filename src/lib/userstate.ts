@@ -8,7 +8,8 @@ import type { TransactionDraft } from '@/models/transaction.ts';
 
 import { isString, isObject } from './common.ts';
 import { isEnableApplicationLock } from './settings.ts';
-import { clearAllUserCaches } from './cache.ts';
+import { clearAllUserCaches, clearApiCache } from './cache.ts';
+import { shouldClearApiCacheForUser } from './offline_cache.ts';
 import logger from './logger.ts';
 
 const appLockSecretBaseStringPrefix: string = 'EBK_LOCK_SECRET_';
@@ -16,6 +17,7 @@ const appLockSecretBaseStringPrefix: string = 'EBK_LOCK_SECRET_';
 const tokenLocalStorageKey: string = 'ebk_user_token';
 const webauthnConfigLocalStorageKey: string = 'ebk_user_webauthn_config';
 const userInfoLocalStorageKey: string = 'ebk_user_info';
+const apiCacheUserLocalStorageKey: string = 'financeapp_api_cache_user';
 const transactionDraftLocalStorageKey: string = 'ebk_user_draft_transaction';
 
 const tokenSessionStorageKey: string = 'ebk_user_session_token';
@@ -275,6 +277,15 @@ export function updateCurrentUserInfo(user: UserBasicInfo): void {
             }
         }
 
+        const previousApiCacheUser = localStorage.getItem(apiCacheUserLocalStorageKey);
+
+        if (shouldClearApiCacheForUser(previousApiCacheUser, user.username)) {
+            clearApiCache().catch(error => {
+                logger.warn('failed to clear api cache after user change', error);
+            });
+        }
+
+        localStorage.setItem(apiCacheUserLocalStorageKey, user.username);
         localStorage.setItem(userInfoLocalStorageKey, JSON.stringify(storedUser));
     }
 }
@@ -337,6 +348,8 @@ export function clearCurrentTokenAndUserInfo(clearAppLockState: boolean): void {
     clearAllUserCaches().catch(error => {
         logger.warn('failed to clear user caches', error);
     });
+
+    localStorage.removeItem(apiCacheUserLocalStorageKey);
 
     if (clearAppLockState) {
         sessionStorage.removeItem(appLockStateSessionStorageKey);

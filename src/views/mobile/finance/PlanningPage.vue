@@ -1,9 +1,16 @@
 <template>
     <f7-page>
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
             <f7-nav-title :title="tt('Planning')"></f7-nav-title>
         </f7-navbar>
+
+        <f7-block-title>{{ tt('Review') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="/finance/review" :title="tt('Review')">
+                <template #media><f7-icon f7="rectangle_stack"></f7-icon></template>
+            </f7-list-item>
+        </f7-list>
 
         <f7-block-title>{{ tt('Planning') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half">
@@ -21,6 +28,13 @@
             </f7-list-item>
             <f7-list-item link="/finance/savings" :title="tt('Savings boxes')">
                 <template #media><f7-icon f7="lock_shield"></f7-icon></template>
+            </f7-list-item>
+        </f7-list>
+
+        <f7-block-title>{{ tt('Accounts') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="/account/list" :title="tt('Accounts')">
+                <template #media><f7-icon f7="creditcard"></f7-icon></template>
             </f7-list-item>
         </f7-list>
 

@@ -16,6 +16,8 @@ import { useUserCustomIconsStore } from './userCustomIcon.ts';
 import { useImportPresetsStore } from './importPreset.ts';
 import { useExchangeRatesStore } from './exchangeRates.ts';
 import { useFinanceLimitStatusStore } from './financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from './financeSafeToSpend.ts';
+import { useLoginEventsStore } from './loginEvents.ts';
 
 import type { AuthResponse, RegisterResponse } from '@/models/auth_response.ts';
 import type {
@@ -32,7 +34,7 @@ import {
     isObject,
     isString
 } from '@/lib/common.ts';
-import { clearTransactionPictureCache, clearAllUserCaches } from '@/lib/cache.ts';
+import { clearTransactionPictureCache, clearApiCache, clearAllUserCaches } from '@/lib/cache.ts';
 import {
     hasUserAppLockState,
     getUserAppLockState,
@@ -60,6 +62,8 @@ export const useRootStore = defineStore('root', () => {
     const userCustomIconsStore = useUserCustomIconsStore();
     const importPresetsStore = useImportPresetsStore();
     const financeLimitStatusStore = useFinanceLimitStatusStore();
+    const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+    const loginEventsStore = useLoginEventsStore();
 
     const currentNotification = ref<string | null>(null);
 
@@ -76,6 +80,8 @@ export const useRootStore = defineStore('root', () => {
         statisticsStore.resetTransactionStatistics();
         overviewStore.resetTransactionOverview();
         financeLimitStatusStore.resetLimitStatus();
+        financeSafeToSpendStore.resetSafeToSpend();
+        loginEventsStore.resetLoginEvents();
         transactionsStore.resetTransactions();
         transactionTagsStore.resetTransactionTags();
         transactionCategoriesStore.resetTransactionCategories();
@@ -551,6 +557,11 @@ export const useRootStore = defineStore('root', () => {
                     logger.warn('failed to clear transaction picture cache', error);
                 });
 
+                // the service worker would otherwise keep serving the deleted transactions and old balances offline
+                clearApiCache().catch(error => {
+                    logger.warn('failed to clear api cache', error);
+                });
+
                 resolve(data.result);
             }).catch(error => {
                 logger.error('failed to clear user data', error);
@@ -592,6 +603,11 @@ export const useRootStore = defineStore('root', () => {
 
                 clearTransactionPictureCache().catch(error => {
                     logger.warn('failed to clear transaction picture cache', error);
+                });
+
+                // the service worker would otherwise keep serving the deleted transactions and old balances offline
+                clearApiCache().catch(error => {
+                    logger.warn('failed to clear api cache', error);
                 });
 
                 resolve(data.result);

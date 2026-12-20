@@ -43,7 +43,7 @@ type Ledger interface {
 // NewTransaction is a base transaction the module creates when a check is confirmed.
 type NewTransaction struct {
 	Uid               int64
-	Kind              string // CheckYield (income), CheckDeposit or CheckWithdrawal (transfers)
+	Kind              string // CheckYield (income), CheckDeposit or CheckWithdrawal (transfers), CheckOpening (balance modification)
 	BoxAccountId      int64
 	OtherAccountId    int64 // source of a deposit, destination of a withdrawal
 	CategoryId        int64
@@ -100,6 +100,11 @@ type BoxInput struct {
 	TaxKind       string
 	LiquidityDays int
 	GoalId        int64
+	// InitialBalance is money (centavos) the box already held before the app: it is added to the
+	// account as a balance modification transaction, dated InitialUnixTime (0 = now). Only allowed
+	// when the box is created.
+	InitialBalance  int64
+	InitialUnixTime int64
 }
 
 // BoxView is a box with its account and computed values.
@@ -258,8 +263,37 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
+	if in.InitialBalance < 0 || in.InitialBalance > MaxAmount {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialBalance is out of range"))
+	}
+	if in.InitialUnixTime < 0 || in.InitialUnixTime > now.Unix() {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialUnixTime is invalid"))
+	}
+
+	existing, err := s.Store.GetBox(ctx, uid, in.AccountId)
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil {
+		if in.InitialBalance > 0 {
+			return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialBalance only applies when the box is created"))
+		}
+		box.CreatedUnixTime = existing.CreatedUnixTime
+	}
+
 	if err := s.Store.SaveBox(ctx, box); err != nil {
 		return nil, err
+	}
+
+	if existing == nil && in.InitialBalance > 0 {
+		if err := s.createOpening(ctx, uid, account, in, now); err != nil {
+			// Do not leave a half-created box: the money was not added.
+			_ = s.Store.DeleteBox(ctx, uid, in.AccountId)
+			return nil, err
+		}
+		if fresh, err := s.Accounts.GetAccount(ctx, uid, in.AccountId); err == nil && fresh != nil {
+			account = fresh
+		}
 	}
 
 	view, _, err := s.view(ctx, uid, box, account, now)
@@ -268,6 +302,28 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 	}
 
 	return &view, nil
+}
+
+// createOpening adds the initial balance to the account as a balance modification transaction
+// (no source account, no category, not income). It becomes the first deposit lot of the box.
+func (s *Service) createOpening(ctx context.Context, uid int64, account *models.Account, in BoxInput, now time.Time) error {
+	when := in.InitialUnixTime
+	if when <= 0 {
+		when = now.Unix()
+	}
+	_, offset := time.Unix(when, 0).In(now.Location()).Zone()
+
+	_, err := s.Writer.Create(ctx, NewTransaction{
+		Uid:               uid,
+		Kind:              CheckOpening,
+		BoxAccountId:      account.AccountId,
+		Amount:            in.InitialBalance,
+		UnixTime:          when,
+		TimezoneUtcOffset: int16(offset / 60),
+		Comment:           CheckComment(CheckOpening, account.Name),
+	})
+
+	return err
 }
 
 // DeleteBox removes the box settings and checks. The account stays.
@@ -438,6 +494,8 @@ func CheckComment(kind, boxName string) string {
 		return fmt.Sprintf("Aporte na caixinha %s", boxName)
 	case CheckWithdrawal:
 		return fmt.Sprintf("Retirada da caixinha %s", boxName)
+	case CheckOpening:
+		return fmt.Sprintf("Saldo inicial da caixinha %s", boxName)
 	default:
 		return ""
 	}

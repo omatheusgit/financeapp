@@ -252,6 +252,7 @@ import type {
     SavingsConfirmRequest,
     SavingsSuggestionResponse
 } from '@/models/finance_savings.ts';
+import type { LoginEventResponse } from '@/models/finance_login_event.ts';
 import type {
     CardResponse,
     YearMonthRequest,
@@ -277,9 +278,11 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
+import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
+import { createOfflineWriteError, isCurrentlyOffline, trackApiResponseHeaders } from './offline.ts';
 
 interface ApiRequestConfig extends AxiosRequestConfig {
     readonly headers: AxiosRequestHeaders;
@@ -299,6 +302,11 @@ const cancelableRequests: Record<string, boolean> = {};
 axios.defaults.baseURL = getBasePath() + BASE_API_URL_PATH;
 axios.defaults.timeout = DEFAULT_API_TIMEOUT;
 axios.interceptors.request.use((config: ApiRequestConfig) => {
+    // Writes are never queued offline (no idempotency yet), fail fast with a clear message.
+    if (isCurrentlyOffline() && config.method && config.method.toLowerCase() !== 'get') {
+        return Promise.reject(createOfflineWriteError());
+    }
+
     const token = getCurrentToken();
 
     if (token && !config.noAuth) {
@@ -333,6 +341,10 @@ axios.interceptors.request.use((config: ApiRequestConfig) => {
 });
 
 axios.interceptors.response.use(response => {
+    if (response.config.method && response.config.method.toLowerCase() === 'get') {
+        trackApiResponseHeaders(response.headers as Record<string, unknown>);
+    }
+
     if ('cancelableUuid' in response.config && response.config.cancelableUuid && cancelableRequests[response.config.cancelableUuid as string]) {
         logger.debug('Response canceled by user request, url: ' + response.config.url + ', cancelableUuid: ' + response.config.cancelableUuid);
         delete cancelableRequests[response.config.cancelableUuid as string];
@@ -366,6 +378,15 @@ axios.interceptors.response.use(response => {
 
     return Promise.reject(error);
 });
+
+// Idempotency-Key header (issue #175): 8-64 characters of letters, digits, '_' or '-'; anything else is not sent
+function idempotencyHeaders(key?: string): { headers?: Record<string, string> } {
+    if (key && /^[A-Za-z0-9_-]{8,64}$/.test(key)) {
+        return { headers: { 'Idempotency-Key': key } };
+    }
+
+    return {};
+}
 
 export default {
     setLocale: (locale: string) => {
@@ -746,7 +767,8 @@ export default {
         return axios.get<ApiResponse<TransactionInfoResponse>>(`v1/transactions/get.json?id=${id}&with_pictures=${withPictures}&trim_account=true&trim_category=true&trim_tag=true`);
     },
     addTransaction: (req: TransactionCreateRequest): ApiResponsePromise<TransactionInfoResponse> => {
-        return axios.post<ApiResponse<TransactionInfoResponse>>('v1/transactions/add.json', req);
+        // financeapp: durable idempotency (issue #175); the server also falls back to clientSessionId
+        return axios.post<ApiResponse<TransactionInfoResponse>>('v1/transactions/add.json', req, idempotencyHeaders(req.clientSessionId));
     },
     modifyTransaction: (req: TransactionModifyRequest): ApiResponsePromise<TransactionInfoResponse> => {
         return axios.post<ApiResponse<TransactionInfoResponse>>('v1/transactions/modify.json', req);
@@ -914,14 +936,17 @@ export default {
     getAllInstallmentPlans: (): ApiResponsePromise<InstallmentPlanResponse[]> => {
         return axios.get<ApiResponse<InstallmentPlanResponse[]>>('v1/finance/installments/list.json');
     },
-    addInstallmentPlan: (req: InstallmentPlanCreateRequest): ApiResponsePromise<InstallmentPlanResponse> => {
-        return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/add.json', req);
+    addInstallmentPlan: (req: InstallmentPlanCreateRequest, idempotencyKey?: string): ApiResponsePromise<InstallmentPlanResponse> => {
+        return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/add.json', req, idempotencyHeaders(idempotencyKey));
     },
     generateDueInstallments: (): ApiResponsePromise<InstallmentGenerateResponse> => {
         return axios.post<ApiResponse<InstallmentGenerateResponse>>('v1/finance/installments/generate.json', {});
     },
     getAllCategoryLimits: (): ApiResponsePromise<CategoryLimitResponse[]> => {
         return axios.get<ApiResponse<CategoryLimitResponse[]>>('v1/finance/limits/list.json');
+    },
+    getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
+        return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');
     },
     getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
         return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);
@@ -994,6 +1019,12 @@ export default {
     },
     deleteGoalContribution: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/finance/goals/contributions/delete.json', { id });
+    },
+    getLoginEvents: (): ApiResponsePromise<LoginEventResponse[]> => {
+        return axios.get<ApiResponse<LoginEventResponse[]>>('v1/finance/security/login_events.json');
+    },
+    acknowledgeLoginEvents: (id?: string): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/security/login_events/acknowledge.json', { id: id ?? '' });
     },
     getAllSavingsBoxes: (): ApiResponsePromise<SavingsBoxResponse[]> => {
         return axios.get<ApiResponse<SavingsBoxResponse[]>>('v1/finance/savings/list.json');

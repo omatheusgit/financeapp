@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"math"
 	"math/big"
@@ -16,9 +17,11 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/converters/converter"
 	"github.com/mayswind/ezbookkeeping/pkg/converters/datatable"
 	"github.com/mayswind/ezbookkeeping/pkg/core"
+	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -1257,6 +1260,72 @@ func (a *TransactionsApi) TransactionGetHandler(c *core.WebContext) (any, *errs.
 	return transactionResp, nil
 }
 
+// getTransactionIdempotencyKey returns the Idempotency-Key header, falling back to the client session id when it is
+// a valid key. An invalid header is an error; an invalid client session id just disables the durable check
+func (a *TransactionsApi) getTransactionIdempotencyKey(c *core.WebContext, clientSessionId string) (string, error) {
+	if header := strings.TrimSpace(c.GetHeader(idempotency.Header)); header != "" {
+		return header, idempotency.ValidateKey(header)
+	}
+
+	if clientSessionId != "" && idempotency.ValidateKey(clientSessionId) == nil {
+		return clientSessionId, nil
+	}
+
+	return "", nil
+}
+
+// getReplayedTransactionResponse builds the response of the transaction created by the first request with an idempotency key
+func (a *TransactionsApi) getReplayedTransactionResponse(c *core.WebContext, user *models.User, clientTimezone *time.Location, storedId string) (any, *errs.Error) {
+	uid := user.Uid
+	transactionId, err := utils.StringToInt64(storedId)
+
+	if err != nil {
+		return nil, errs.ErrOperationFailed
+	}
+
+	transaction, err := a.transactions.GetTransactionByTransactionId(c, uid, transactionId)
+
+	if err != nil {
+		log.Errorf(c, "[transactions.TransactionCreateHandler] failed to get replayed transaction \"id:%d\" for user \"uid:%d\", because %s", transactionId, uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	log.Infof(c, "[transactions.TransactionCreateHandler] idempotent replay of transaction \"id:%d\" for user \"uid:%d\"", transactionId, uid)
+
+	allUsedAccounts, err := a.getTransactionUsedAccounts(c, uid, []*models.Transaction{transaction})
+
+	if err != nil {
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	allTagIds, err := a.transactionTags.GetAllTagIdsOfTransactions(c, uid, []int64{transaction.TransactionId})
+
+	if err != nil {
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	editable := user.CanEditTransactionByTransactionTime(transaction.TransactionTime, clientTimezone, allUsedAccounts[transaction.AccountId], allUsedAccounts[transaction.RelatedAccountId])
+	transactionResp := transaction.ToTransactionInfoResponse(allTagIds[transaction.TransactionId], editable)
+
+	pictureInfos, err := a.transactionPictures.GetPictureInfosByTransactionId(c, uid, transaction.TransactionId)
+
+	if err != nil {
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	if len(pictureInfos) > 0 {
+		pictureToken, err := a.GetTransactionPictureToken(c, uid)
+
+		if err != nil {
+			return nil, errs.Or(err, errs.ErrTokenGenerating)
+		}
+
+		transactionResp.Pictures = a.GetTransactionPictureInfoResponseList(pictureInfos, pictureToken)
+	}
+
+	return transactionResp, nil
+}
+
 // TransactionCreateHandler saves a new transaction by request parameters for current user
 func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *errs.Error) {
 	var transactionCreateReq models.TransactionCreateRequest
@@ -1265,6 +1334,13 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 	if err != nil {
 		log.Warnf(c, "[transactions.TransactionCreateHandler] parse request failed, because %s", err.Error())
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	idempotencyKey, keyErr := a.getTransactionIdempotencyKey(c, transactionCreateReq.ClientSessionId)
+
+	if keyErr != nil {
+		log.Warnf(c, "[transactions.TransactionCreateHandler] invalid idempotency key, because %s", keyErr.Error())
+		return nil, idempotency.ApiError(keyErr)
 	}
 
 	clientTimezone, err := c.GetClientTimezone()
@@ -1330,6 +1406,20 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 		return nil, errs.ErrUserNotFound
 	}
 
+	if idempotencyKey != "" {
+		// a replay is answered before any other check: the pictures of the first request are already attached
+		storedId, found, lookupErr := idempotency.Lookup(c, uid, idempotency.ScopeTransaction, idempotencyKey)
+
+		if lookupErr != nil {
+			log.Errorf(c, "[transactions.TransactionCreateHandler] failed to look up idempotency key for user \"uid:%d\", because %s", uid, lookupErr.Error())
+			return nil, errs.Or(lookupErr, errs.ErrOperationFailed)
+		}
+
+		if found {
+			return a.getReplayedTransactionResponse(c, user, clientTimezone, storedId)
+		}
+	}
+
 	transaction := a.createNewTransactionModel(uid, &transactionCreateReq, c.ClientIP())
 
 	allUsedAccounts, err := a.getTransactionUsedAccounts(c, uid, []*models.Transaction{transaction})
@@ -1358,6 +1448,11 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 		notExistsPictureIds := utils.Int64SliceMinus(pictureIds, a.transactionPictures.GetTransactionPictureIds(pictureInfos))
 
 		if len(notExistsPictureIds) > 0 {
+			if storedId, found, lookupErr := idempotency.Lookup(c, uid, idempotency.ScopeTransaction, idempotencyKey); idempotencyKey != "" && lookupErr == nil && found {
+				// a concurrent request with the same key already attached these pictures
+				return a.getReplayedTransactionResponse(c, user, clientTimezone, storedId)
+			}
+
 			log.Errorf(c, "[transactions.TransactionCreateHandler] some pictures \"ids:%s\" does not exists for user \"uid:%d\"", strings.Join(utils.Int64ArrayToStringArray(notExistsPictureIds), ","), uid)
 			return nil, errs.ErrTransactionPictureNotFound
 		}
@@ -1396,7 +1491,34 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 		}
 	}
 
-	err = a.transactions.CreateTransaction(c, transaction, tagIds, pictureIds)
+	var inTransaction func(sess datastore.DatabaseSession) error
+
+	if idempotencyKey != "" {
+		inTransaction = func(sess datastore.DatabaseSession) error {
+			return idempotency.Remember(sess, uid, idempotency.ScopeTransaction, idempotencyKey, utils.Int64ToString(transaction.TransactionId))
+		}
+	}
+
+	err = a.transactions.CreateTransactionWithHook(c, transaction, tagIds, pictureIds, inTransaction)
+
+	if errors.Is(err, idempotency.ErrAlreadyStored) {
+		// a concurrent request with the same key won the race and this one was rolled back
+		storedId, found, lookupErr := idempotency.Lookup(c, uid, idempotency.ScopeTransaction, idempotencyKey)
+
+		if lookupErr != nil || !found {
+			log.Errorf(c, "[transactions.TransactionCreateHandler] failed to resolve concurrent idempotency key for user \"uid:%d\"", uid)
+			return nil, errs.ErrOperationFailed
+		}
+
+		return a.getReplayedTransactionResponse(c, user, clientTimezone, storedId)
+	}
+
+	// a concurrent request with the same key may have committed between the first lookup and the
+	// validation (pictures already attached, opening balance already added): answer with its resource
+	if storedId, found, lookupErr := idempotency.ReplayAfterError(c, uid, idempotency.ScopeTransaction, idempotencyKey, err,
+		errs.ErrTransactionPictureIdInvalid, errs.ErrBalanceModificationTransactionCannotAddWhenNotEmpty); lookupErr == nil && found {
+		return a.getReplayedTransactionResponse(c, user, clientTimezone, storedId)
+	}
 
 	if err != nil {
 		log.Errorf(c, "[transactions.TransactionCreateHandler] failed to create transaction \"id:%d\" for user \"uid:%d\", because %s", transaction.TransactionId, uid, err.Error())

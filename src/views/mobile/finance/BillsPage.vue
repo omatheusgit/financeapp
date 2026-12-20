@@ -1,7 +1,7 @@
 <template>
     <f7-page ptr @ptr:refresh="reload">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
             <f7-nav-title :title="tt('Bills and statements')"></f7-nav-title>
         </f7-navbar>
 
@@ -11,37 +11,47 @@
             <f7-link icon-f7="chevron_right" :aria-label="tt('Next month')" @click="changeMonth(1)"></f7-link>
         </f7-block>
 
+        <f7-block class="margin-vertical-half">
+            <BillsSummary :summary="summary" />
+        </f7-block>
+
+        <f7-block class="bills-toggle-row margin-vertical-half">
+            <BillsViewToggle v-model="viewMode" />
+        </f7-block>
+
+        <template v-if="viewMode === 'calendar'">
+            <f7-block class="margin-vertical-half">
+                <BillsCalendar :year="year" :month="month" :first-day-of-week="firstDayOfWeek"
+                               :items-by-day="itemsByDay" :selected-day="selectedDay" :today-day="todayDay"
+                               @select="selectedDay = $event" />
+            </f7-block>
+            <f7-block strong inset class="margin-vertical-half">
+                <BillsDayItems :year="year" :month="month" :day="selectedDay" :items="selectedItems">
+                    <template #action="{ item }">
+                        <f7-toggle :key="`${item.key}-${toggleResetCount}`" :checked="item.paid" :disabled="submitting" :aria-label="tt('Paid?')"
+                                   v-if="item.kind === 'bill' || item.kind === 'statement'"
+                                   @toggle:change="toggleItemPaid(item, $event)"></f7-toggle>
+                    </template>
+                </BillsDayItems>
+            </f7-block>
+        </template>
+
         <f7-block-title>{{ tt('Credit card statements') }}</f7-block-title>
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !cards.length }">
-            <f7-list-item v-if="!loading && !cards.length">
-                <template #inner>
-                    <EmptyState class="finance-empty-state" illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')" />
-                </template>
-            </f7-list-item>
-            <f7-list-item :key="card.accountId" v-for="card in cards" :title="card.name">
-                <template #media>
-                    <ItemIcon :icon-type="getAccountIconType(getAccount(card.accountId)?.iconType)"
-                              :icon-id="getAccount(card.accountId)?.icon ?? ''" :color="getAccount(card.accountId)?.color" />
-                </template>
-                <template #after v-if="card.statement">
-                    <div class="text-align-right">
-                        <div>{{ formatCents(card.statement.amount, card.currency) }}</div>
-                        <small :class="statementClass(card.statement)">{{ statementText(card.statement) }}</small>
-                    </div>
-                </template>
-                <template #footer>
-                    <span v-if="card.statement">{{ tt('Due date') }} {{ formatDate(card.statement.dueUnixTime) }}</span>
-                    <span v-else>{{ tt('Set the closing and due day to see the statement') }}</span>
-                    <div class="margin-top-half" v-if="card.statement">
+        <f7-block class="margin-vertical-half" :class="{ 'skeleton-text': loading && !cards.length }">
+            <EmptyState class="finance-empty-state" illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')" v-if="!loading && !cards.length" />
+            <div class="bills-card-stack" v-if="cards.length">
+                <BillsCardBlock :key="card.accountId" v-for="card in cards" :card="card" :account="getAccount(card.accountId)">
+                    <template #actions v-if="card.statement">
                         <f7-button small round tonal :class="{ disabled: submitting }" v-if="card.statement.status !== 'paid'"
                                    @click="openPayment(card)">{{ tt('Pay statement') }}</f7-button>
                         <f7-button small round outline :class="{ disabled: submitting }" v-else
                                    @click="unmarkCardPaid(card)">{{ tt('Unmark as paid') }}</f7-button>
-                    </div>
-                </template>
-            </f7-list-item>
-        </f7-list>
+                    </template>
+                </BillsCardBlock>
+            </div>
+        </f7-block>
 
+        <template v-if="viewMode === 'list'">
         <f7-block-title>{{ tt('Fixed bills') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !occurrences.length }">
             <f7-list-item v-if="!loading && !occurrences.length">
@@ -67,6 +77,8 @@
             </f7-list-item>
             <f7-list-item :title="tt('To pay')" :after="formatCents(unpaidTotal)" v-if="occurrences.length"></f7-list-item>
         </f7-list>
+
+        </template>
 
         <f7-block class="margin-vertical-half text-color-gray">{{ tt('billsPageHint') }}</f7-block>
 
@@ -104,7 +116,12 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
-import { ref, computed } from 'vue';
+import BillsCalendar from '@/components/common/BillsCalendar.vue';
+import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
+import BillsDayItems from '@/components/common/BillsDayItems.vue';
+import BillsSummary from '@/components/common/BillsSummary.vue';
+import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
+import { ref, computed, watch } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
 
@@ -113,6 +130,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionsStore } from '@/stores/transaction.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useStatisticsStore } from '@/stores/statistics.ts';
+import { useUserStore } from '@/stores/user.ts';
 
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 
@@ -120,10 +138,21 @@ import type { Account } from '@/models/account.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { CardResponse, CardStatementResponse, RecurringBillOccurrenceResponse } from '@/models/finance_bills.ts';
 
+import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
+
 import services from '@/lib/services.ts';
-import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
-import { getCurrentUnixTime } from '@/lib/datetime.ts';
-import { parseAmountTextToCents } from '@/lib/finance/amountText.ts';
+import {
+    buildCalendarItems,
+    groupItemsByDay,
+    readBillsViewMode,
+    saveBillsViewMode,
+    summarizeBills,
+    type BillsCalendarItem,
+    type BillsViewMode
+} from '@/lib/bills_calendar.ts';
+import { getCategoryIconType } from '@/lib/icon.ts';
+import { getCurrentDateTime, getCurrentUnixTime } from '@/lib/datetime.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import {
     CARD_PAYMENT_LAST_SOURCE_KEY,
     getCardPaymentSourceAccounts,
@@ -152,11 +181,15 @@ const categoriesStore = useTransactionCategoriesStore();
 const transactionsStore = useTransactionsStore();
 const overviewStore = useOverviewStore();
 const statisticsStore = useStatisticsStore();
+const userStore = useUserStore();
 
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const cards = ref<CardResponse[]>([]);
 const occurrences = ref<RecurringBillOccurrenceResponse[]>([]);
+const plans = ref<InstallmentPlanResponse[]>([]);
+const viewMode = ref<BillsViewMode>(readBillsViewMode());
+const selectedDay = ref<number | null>(null);
 const toggleResetCount = ref<number>(0); // re-creates the toggles so a failed change shows the saved state
 
 const showPayment = ref<boolean>(false);
@@ -175,6 +208,49 @@ const canPay = computed<boolean>(() => {
     return !p.createTransfer || (amount > 0 && !!p.sourceAccountId);
 });
 
+const firstDayOfWeek = computed<number>(() => userStore.currentUserFirstDayOfWeek);
+const calendarItems = computed<BillsCalendarItem[]>(() => buildCalendarItems(occurrences.value, cards.value, plans.value, accountId => currencyOf(accountId)));
+const itemsByDay = computed(() => groupItemsByDay(calendarItems.value, year.value, month.value));
+const summary = computed(() => summarizeBills(calendarItems.value, year.value, month.value));
+const selectedItems = computed<BillsCalendarItem[]>(() => (selectedDay.value ? itemsByDay.value[selectedDay.value] : undefined) ?? []);
+const todayDay = computed<number | null>(() => {
+    const now = getCurrentDateTime();
+    return now.getGregorianCalendarYear() === year.value && now.getGregorianCalendarMonth() === month.value ? now.getGregorianCalendarDay() : null;
+});
+
+watch(viewMode, mode => saveBillsViewMode(mode));
+
+// Today when it is in the month, otherwise the first day that has something due.
+function pickDefaultDay(): void {
+    const days = Object.keys(itemsByDay.value).map(Number).sort((a, b) => a - b);
+    selectedDay.value = todayDay.value ?? days[0] ?? null;
+}
+
+function toggleItemPaid(item: BillsCalendarItem, paid: boolean): void {
+    if (item.kind === 'bill') {
+        const occ = occurrences.value.find(o => o.id === item.refId);
+
+        if (occ) {
+            toggleBillPaid(occ, paid);
+        }
+    } else if (item.kind === 'statement') {
+        const card = cards.value.find(c => c.accountId === item.refId);
+
+        if (!card?.statement || paid === (card.statement.status === 'paid')) {
+            return;
+        }
+
+        // Paying opens the payment form; the toggle is re-created so it shows the saved state.
+        toggleResetCount.value++;
+
+        if (paid) {
+            openPayment(card);
+        } else {
+            unmarkCardPaid(card);
+        }
+    }
+}
+
 const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.paid).reduce((sum, occ) => sum + occ.expectedAmount, 0));
 
 function getAccount(accountId: string): Account | undefined {
@@ -185,30 +261,6 @@ function getCategory(categoryId: string): TransactionCategory | undefined {
     return categoriesStore.allTransactionCategoriesMap[categoryId];
 }
 
-function statementText(statement: CardStatementResponse): string {
-    if (statement.status === 'paid') {
-        return tt('Statement paid');
-    } else if (statement.overdue) {
-        return tt('Overdue');
-    } else if (statement.status === 'closed') {
-        return tt('Statement closed');
-    }
-
-    return tt('Statement open');
-}
-
-function statementClass(statement: CardStatementResponse): string {
-    if (statement.status === 'paid') {
-        return 'finance-text-ok';
-    } else if (statement.overdue) {
-        return 'finance-text-over';
-    } else if (statement.status === 'closed') {
-        return 'finance-text-warning';
-    }
-
-    return 'text-color-gray';
-}
-
 function reload(done?: () => void): void {
     loading.value = true;
     const requested = { year: year.value, month: month.value };
@@ -217,14 +269,17 @@ function reload(done?: () => void): void {
         accountsStore.loadAllAccounts({ force: false }),
         categoriesStore.loadAllCategories({ force: false }),
         services.getFinanceCards(requested),
-        services.getRecurringBillOccurrences(requested)
-    ]).then(([, , cardsResponse, occurrencesResponse]) => {
+        services.getRecurringBillOccurrences(requested),
+        services.getAllInstallmentPlans().then(response => response.data?.result ?? []).catch(() => [] as InstallmentPlanResponse[])
+    ]).then(([, , cardsResponse, occurrencesResponse, plansResponse]) => {
         if (requested.year !== year.value || requested.month !== month.value) {
             return;
         }
 
         cards.value = cardsResponse.data?.result ?? [];
         occurrences.value = occurrencesResponse.data?.result ?? [];
+        plans.value = plansResponse;
+        pickDefaultDay();
     }).catch(error => {
         handleError(error, 'Unable to retrieve bills and statements');
     }).finally(() => {

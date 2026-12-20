@@ -14,10 +14,10 @@ import { AccountCategory, AccountType } from '@/core/account.ts';
 import { CategoryType } from '@/core/category.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { Account } from '@/models/account.ts';
-import { KnownDateTimeFormat } from '@/core/datetime.ts';
+import { KnownDateTimeFormat, DateRange } from '@/core/datetime.ts';
 import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 import { TimezoneTypeForStatistics } from '@/core/timezone.ts';
-import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
+import type { TransactionDailyAmountsResponseItem, TransactionCategoricalOverviewAnalysisDataItem } from '@/models/transaction.ts';
 import type { CardStatementListItemResponse } from '@/models/finance_bills.ts';
 
 import {
@@ -50,9 +50,23 @@ import {
     summarizeCardBills,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
+import {
+    type FlowCategoryLookup,
+    type FlowClickTarget,
+    type FlowEntry,
+    type MonthFlow,
+    FLOW_LEFT_OVER_ID,
+    FLOW_UNCOVERED_ID,
+    buildMonthFlow,
+    resolveFlowClick,
+    toFlowEntries,
+    toSankeyItems
+} from '@/lib/finance_flow.ts';
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import services from '@/lib/services.ts';
+import { shiftMonthWithin } from '@/lib/category_drill.ts';
+import type { CategoryDrillRequest } from '@/views/base/finance/CategoryDrillBase.ts';
 import logger from '@/lib/logger.ts';
 
 /** Months of history loaded once and shared by every report on the page. */
@@ -305,6 +319,164 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         });
     }
 
+    // ---- "Fluxo": income sources to expense categories of one month ----
+    const flowMonth = ref<string>(today.substring(0, 7));
+    const flowEntries = ref<FlowEntry[]>([]);
+    const flowLoading = ref<boolean>(false);
+    const flowFailed = ref<boolean>(false);
+    let flowRequestId = 0;
+
+    const flowMonthOptions = computed<{ value: string, title: string }[]>(() => {
+        const options: { value: string, title: string }[] = [];
+
+        for (let i = 0; i < REPORTS_HISTORY_MONTHS; i++) {
+            const month = addMonths(today.substring(0, 7), -i);
+            options.push({ value: month, title: formatMonth(month) });
+        }
+
+        return options;
+    });
+
+    const flow = computed<MonthFlow>(() => buildMonthFlow(flowEntries.value));
+
+    function getFlowName(nodeId: string): string {
+        if (nodeId === FLOW_UNCOVERED_ID) {
+            return tt('Not covered by income');
+        }
+
+        if (nodeId === FLOW_LEFT_OVER_ID) {
+            return tt('Left over');
+        }
+
+        return transactionCategoriesStore.allTransactionCategoriesMap[nodeId]?.name ?? '-';
+    }
+
+    const flowSankeyItems = computed<TransactionCategoricalOverviewAnalysisDataItem[]>(() => toSankeyItems(flow.value, getFlowName));
+
+    const flowLookup: FlowCategoryLookup = {
+        getPrimaryCategory: (categoryId: string) => {
+            const category = transactionCategoriesStore.allTransactionCategoriesMap[categoryId];
+
+            if (!category || (category.type !== CategoryType.Expense && category.type !== CategoryType.Income)) {
+                return null;
+            }
+
+            return { id: category.parentId && category.parentId !== '0' ? category.parentId : category.id, kind: category.type === CategoryType.Income ? 'income' : 'expense' };
+        },
+        getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null
+    };
+
+    function loadFlow(): Promise<void> {
+        const month = flowMonth.value;
+        const first = getDateUnixTimeRange(`${month}-01`);
+        const last = getDateUnixTimeRange(addDays(`${addMonths(month, 1)}-01`, -1));
+        const requestId = ++flowRequestId;
+
+        if (!first || !last) {
+            flowEntries.value = [];
+            return Promise.resolve();
+        }
+
+        flowLoading.value = true;
+
+        return Promise.all([
+            transactionCategoriesStore.loadAllCategories({ force: false }),
+            accountsStore.loadAllAccounts({ force: false }),
+            services.getTransactionStatistics({
+                startTime: first.minTime,
+                endTime: last.maxTime,
+                tagFilter: '',
+                keyword: '',
+                matchMode: 0,
+                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+            })
+        ]).then(([ , , response ]) => {
+            if (requestId !== flowRequestId) {
+                return;
+            }
+
+            const items = response.data && response.data.success && response.data.result ? response.data.result.items : [];
+            const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
+            flowEntries.value = toFlowEntries(items, flowLookup, defaultCurrency.value, convert);
+            flowFailed.value = false;
+        }).catch(error => {
+            logger.error('failed to load the month flow', error);
+
+            if (requestId === flowRequestId) {
+                flowEntries.value = [];
+                flowFailed.value = true;
+            }
+        }).finally(() => {
+            if (requestId === flowRequestId) {
+                flowLoading.value = false;
+            }
+        });
+    }
+
+    /** Route of the transaction list filtered by the clicked category and the selected month, or null when nothing opens. */
+    function getFlowListRoute(sourceId: string, targetId?: string): string | null {
+        const target: FlowClickTarget | null = resolveFlowClick(flow.value, sourceId, targetId);
+        const first = getDateUnixTimeRange(`${flowMonth.value}-01`);
+        const last = getDateUnixTimeRange(addDays(`${addMonths(flowMonth.value, 1)}-01`, -1));
+
+        if (!target || !first || !last) {
+            return null;
+        }
+
+        // a top-level category holds its entries in its sub-categories
+        const categoryIds = [ target.categoryId ];
+
+        for (const category of Object.values(transactionCategoriesStore.allTransactionCategoriesMap)) {
+            if (category.parentId === target.categoryId) {
+                categoryIds.push(category.id);
+            }
+        }
+
+        return `/transaction/list?type=${target.transactionType}&categoryIds=${categoryIds.join(',')}&dateType=${DateRange.Custom.type}&minTime=${first.minTime}&maxTime=${last.maxTime}`;
+    }
+
+    /** Request of the category breakdown for a click on the flow, or null when it is not an expense category. */
+    function getFlowDrillRequest(sourceId: string, targetId?: string): CategoryDrillRequest | null {
+        const target: FlowClickTarget | null = resolveFlowClick(flow.value, sourceId, targetId);
+        const first = getDateUnixTimeRange(`${flowMonth.value}-01`);
+        const last = getDateUnixTimeRange(addDays(`${addMonths(flowMonth.value, 1)}-01`, -1));
+        const node = target ? flow.value.targets.find(item => item.id === target.categoryId) : undefined;
+
+        if (!target || target.transactionType !== 3 || !node || !first || !last) {
+            return null;
+        }
+
+        return {
+            categoryId: target.categoryId,
+            categoryCents: node.cents,
+            baseCents: flow.value.expenseTotal,
+            shareOf: 'period',
+            minTime: first.minTime,
+            maxTime: last.maxTime
+        };
+    }
+
+    /** Moves the month of the flow by one, stopping at the ends of the history. Returns false when it did not move. */
+    function shiftFlowMonth(delta: -1 | 1): boolean {
+        const newest = flowMonthOptions.value[0]?.value;
+        const oldest = flowMonthOptions.value[flowMonthOptions.value.length - 1]?.value;
+        const shifted = newest && oldest ? shiftMonthWithin(flowMonth.value, delta, oldest, newest) : null;
+
+        if (!shifted || flowLoading.value) {
+            return false;
+        }
+
+        flowMonth.value = shifted;
+        return true;
+    }
+
+    const canShiftFlowBack = computed<boolean>(() => !!flowMonthOptions.value.length && flowMonth.value > (flowMonthOptions.value[flowMonthOptions.value.length - 1] as { value: string }).value);
+    const canShiftFlowForward = computed<boolean>(() => !!flowMonthOptions.value.length && flowMonth.value < (flowMonthOptions.value[0] as { value: string }).value);
+
+    watch(flowMonth, () => {
+        loadFlow();
+    });
+
     function formatAmount(value: BigDecimal, currency?: string): string {
         return formatAmountToLocalizedNumeralsWithCurrency(value, currency || defaultCurrency.value);
     }
@@ -393,6 +565,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
             dailyAmounts.value = data.result;
             loadCategoryComparison();
+            loadFlow();
             return Promise.all([ accountsPromise, statementsPromise ]);
         }).then(() => undefined).catch(error => {
             logger.error('failed to load reports data', error);
@@ -442,7 +615,19 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         cardStatementsFailed,
         categoryRows,
         categoryRowsLoading,
+        flowMonth,
+        flowMonthOptions,
+        flow,
+        flowSankeyItems,
+        flowLoading,
+        flowFailed,
         // functions
+        getFlowName,
+        getFlowListRoute,
+        getFlowDrillRequest,
+        shiftFlowMonth,
+        canShiftFlowBack,
+        canShiftFlowForward,
         getCategory,
         formatAmount,
         formatChange,

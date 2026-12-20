@@ -56,8 +56,20 @@ require_cmd() {
   done
 }
 
+# BACKUP_COMPOSE_PROJECT (optional, set by drill.sh) forces the compose project with -p, so a restore
+# can never reach the real stack's volumes.
 compose() {
-  docker compose -f "$BACKUP_COMPOSE_FILE" --env-file "$BACKUP_ENV_FILE" "$@"
+  local project=()
+  if [ -n "${BACKUP_COMPOSE_PROJECT:-}" ]; then project=(-p "$BACKUP_COMPOSE_PROJECT"); fi
+  docker compose "${project[@]}" -f "$BACKUP_COMPOSE_FILE" --env-file "$BACKUP_ENV_FILE" "$@"
+}
+
+# Send an alert through scripts/monitor/notify.sh. A no-op when that script is missing, and it never
+# changes the exit code of the caller or fails: alerting must not break the job it reports on.
+notify_failure() { # <title> <message>
+  local n="$BACKUP_REPO_DIR/scripts/monitor/notify.sh"
+  if [ -x "$n" ]; then "$n" "$1" "$2" || true; fi
+  return 0
 }
 
 check_mode() {

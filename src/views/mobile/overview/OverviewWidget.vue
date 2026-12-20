@@ -73,6 +73,10 @@
                             :show-title="widget.settings['showTitle'] as boolean"
                             :item-count="widget.settings['itemCount'] as number"
                             v-else-if="widget.type === OverviewWidgetType.CategoryLimits" />
+
+    <safe-to-spend-widget :loading="loading" :title="widgetTitle"
+                          :show-title="widget.settings['showTitle'] as boolean"
+                          v-else-if="widget.type === OverviewWidgetType.SafeToSpend" />
 </template>
 
 <script setup lang="ts">
@@ -89,6 +93,7 @@ import ExpenseCategoryRankingWidget from './widgets/ExpenseCategoryRankingWidget
 import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
+import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
 import AddTransactionButtonWidget from './widgets/AddTransactionButtonWidget.vue';
 
 import type { ColorValue } from '@/core/color.ts';

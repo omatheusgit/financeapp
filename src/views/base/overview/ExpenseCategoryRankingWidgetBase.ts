@@ -11,13 +11,17 @@ import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
 import { CategoryType } from '@/core/category.ts';
+import { DateRange } from '@/core/datetime.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import { DISPLAY_HIDDEN_AMOUNT, INCOMPLETE_AMOUNT_SUFFIX } from '@/consts/numeral.ts';
 
 import type { Account } from '@/models/account.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 
+import type { CategoryDrillRequest } from '@/views/base/finance/CategoryDrillBase.ts';
+
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
+import { hasHomePageExclusions } from '@/lib/category_drill.ts';
 
 export interface RankingItem {
     id: string;
@@ -144,12 +148,34 @@ export function useExpenseCategoryRankingWidgetBase(props: CommonExpenseCategory
         return `/transaction/list?${overviewStore.getTransactionListPageParams({ type: TransactionType.Expense, dateType: props.dateType, categoryIds: [categoryId] })}`;
     }
 
+    /** Request of the category breakdown, or null when the period is not one the breakdown can list. */
+    function getDrillRequest(item: RankingItem): CategoryDrillRequest | null {
+        const range = props.dateType === DateRange.ThisMonth.type ? overviewStore.transactionDataRange.thisMonth
+            : props.dateType === DateRange.ThisYear.type ? overviewStore.transactionDataRange.thisYear : null;
+
+        // the breakdown cannot apply the home page exclusions, so it would list entries the ranking left out
+        if (!range || rankingData.value.incomplete || hasHomePageExclusions(settingsStore.appSettings.overviewAccountFilterInHomePage, settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage)) {
+            return null;
+        }
+
+        return {
+            categoryId: item.id,
+            categoryCents: item.value.toSafeIntegerNumber(),
+            baseCents: rankingData.value.total.toSafeIntegerNumber(),
+            shareOf: 'period',
+            minTime: range.startTime,
+            maxTime: range.endTime,
+            hideAmounts: !showAmountInHomePage.value
+        };
+    }
+
     return {
         // computed states
         rankingData,
         rankingItems,
         // functions
         getDisplayAmount,
+        getDrillRequest,
         getTransactionItemLinkUrl
     };
 }

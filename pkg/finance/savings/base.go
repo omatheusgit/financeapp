@@ -55,6 +55,10 @@ func (BaseWriter) DefaultCategoryId(ctx context.Context, uid int64, kind string)
 func (BaseWriter) Create(ctx context.Context, t NewTransaction) (int64, error) {
 	c := coreContext(ctx)
 
+	if t.Kind == CheckOpening {
+		return createOpening(c, t)
+	}
+
 	tx := &models.Transaction{
 		Uid:               t.Uid,
 		CategoryId:        t.CategoryId,
@@ -90,6 +94,35 @@ func (BaseWriter) Create(ctx context.Context, t NewTransaction) (int64, error) {
 	if t.Kind == CheckDeposit {
 		// The box side of a deposit is the transfer-in row.
 		return tx.RelatedId, nil
+	}
+
+	return tx.TransactionId, nil
+}
+
+// createOpening creates a balance modification transaction. In the base, Amount of such a row is
+// the new balance of the account and RelatedAccountAmount the change (new balance - old balance),
+// which is what the account balance, the ledger and Movements read. So the new balance is the
+// current balance plus the initial value ("amount to add"). The base only accepts it on an account
+// without transactions, has no category and ignores it in income and expense statistics.
+func createOpening(c core.Context, t NewTransaction) (int64, error) {
+	account, err := services.Accounts.GetAccountByAccountId(c, t.Uid, t.BoxAccountId)
+	if err != nil {
+		return 0, err
+	}
+
+	tx := &models.Transaction{
+		Uid:               t.Uid,
+		Type:              models.TRANSACTION_DB_TYPE_MODIFY_BALANCE,
+		AccountId:         t.BoxAccountId,
+		TransactionTime:   utils.GetMinTransactionTimeFromUnixTime(t.UnixTime),
+		TimezoneUtcOffset: t.TimezoneUtcOffset,
+		Amount:            account.Balance + t.Amount,
+		Comment:           t.Comment,
+		CreatedIp:         c.ClientIP(),
+	}
+
+	if err := services.Transactions.CreateTransaction(c, tx, nil, nil); err != nil {
+		return 0, err
 	}
 
 	return tx.TransactionId, nil

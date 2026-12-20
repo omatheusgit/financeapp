@@ -11,6 +11,14 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <f7-block class="layout-editor-intro">
+            <p class="layout-editor-hint">{{ tt('homeEditorHint') }}</p>
+            <div class="layout-editor-actions" :class="{ 'disabled': loadingOverview }">
+                <f7-button small tonal round icon-f7="plus" :text="tt('Add Widget')" @click="showAddWidgetPopup = true"></f7-button>
+                <f7-button small tonal round icon-f7="arrow_counterclockwise" :text="tt('Restore default')" @click="resetLayout"></f7-button>
+            </div>
+        </f7-block>
+
         <f7-list sortable sortable-enabled sortable-tap-hold class="overview-layout-editor no-margin margin-bottom"
                  :class="{ 'disabled': loadingOverview }"
                  :sortable-move-elements="false" @sortable:sort="onSort" v-if="draftLayout.widgets.length">
@@ -40,7 +48,7 @@
         <f7-actions close-by-outside-click close-on-escape :opened="showMoreActionSheet" @actions:closed="showMoreActionSheet = false">
             <f7-actions-group>
                 <f7-actions-button @click="showAddWidgetPopup = true">{{ tt('Add Widget') }}</f7-actions-button>
-                <f7-actions-button @click="resetLayout">{{ tt('Reset to Default') }}</f7-actions-button>
+                <f7-actions-button @click="resetLayout">{{ tt('Restore default') }}</f7-actions-button>
                 <f7-actions-button :class="{ disabled: !draftLayout.widgets.length }" @click="clearLayout">{{ tt('Clear Layout') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group>
@@ -62,6 +70,7 @@
                     <f7-list strong inset dividers class="margin-vertical">
                         <f7-list-item link="#" no-chevron :key="definition.type"
                                       :title="tt(definition.name)"
+                                      :footer="tt(OVERVIEW_WIDGET_DESCRIPTION_KEYS[definition.type])"
                                       v-for="definition in mobileWidgetDefinitions"
                                       @click="addWidget(definition.type)">
                             <template #after>
@@ -131,6 +140,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 
 import { type PartialRecord, itemAndIndex } from '@/core/base.ts';
 import {
@@ -156,6 +166,7 @@ import {
     parseMobileOverviewLayout,
     serializeMobileOverviewLayout
 } from '@/lib/overview_layout.ts';
+import { OVERVIEW_WIDGET_DESCRIPTION_KEYS } from '@/lib/overview_widget_help.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import logger from '@/lib/logger.ts';
@@ -172,6 +183,7 @@ const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
+const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 
 const layoutJsonPlaceholder: string = `{
     "widgets": [
@@ -275,6 +287,10 @@ function reload(force: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
         promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
+        promises.push(financeSafeToSpendStore.loadSafeToSpend());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
@@ -434,6 +450,24 @@ reload(false);
 </script>
 
 <style>
+.layout-editor-hint {
+    margin-block: 8px 12px;
+    opacity: 0.7;
+}
+
+.layout-editor-actions {
+    margin-bottom: 4px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.layout-editor-actions .button {
+    width: auto;
+    padding-inline: 14px;
+    text-transform: none;
+}
+
 .overview-layout-editor {
     --f7-list-bg-color: transparent;
     --f7-sortable-sorting-item-bg-color: transparent;

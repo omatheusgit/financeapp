@@ -9,12 +9,14 @@
                 <template :key="item.id" v-for="item in rankingItems">
                     <v-list-item class="px-0 py-1 mb-1 no-min-height" density="compact">
                         <template #prepend>
-                            <router-link class="overview-widget__item-icon" :to="getTransactionItemLinkUrl(item.id)">
+                            <div class="overview-widget__item-icon">
                                 <ItemIcon size="28px" :icon-type="getCategoryIconType(item.iconType)"
                                           :icon-id="item.icon" :color="item.color" />
-                            </router-link>
+                            </div>
                         </template>
-                        <router-link class="ranking-list-item link-no-color" :to="getTransactionItemLinkUrl(item.id)">
+                        <div class="ranking-list-item link-no-color" role="button" tabindex="0"
+                             :aria-label="tt('format.misc.drillOpenCategory', { category: item.name })"
+                             @click="openCategory(item)" @keydown.enter.prevent="openCategory(item)" @keydown.space.prevent="openCategory(item)">
                             <div class="d-flex flex-column">
                                 <div class="expense-ranking-widget__label-row">
                                     <span class="text-truncate" :title="item.name">{{ item.name }}</span>
@@ -27,7 +29,7 @@
                                     <small class="ranking-percent">{{ formatPercentToLocalizedNumerals(item.percent, 2, '<0.01') }}</small>
                                 </div>
                             </div>
-                        </router-link>
+                        </div>
                     </v-list-item>
                 </template>
             </v-list>
@@ -39,15 +41,21 @@
                 <span>{{ tt('No data') }}</span>
             </div>
         </v-card-text>
+        <category-drill-dialog ref="drillDialog" />
     </v-card>
 </template>
 
 <script setup lang="ts">
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
+import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
+
+import { useTemplateRef } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useI18n } from '@/locales/helpers.ts';
 import {
     type CommonExpenseCategoryRankingWidgetProps,
+    type RankingItem,
     useExpenseCategoryRankingWidgetBase
 } from '@/views/base/overview/ExpenseCategoryRankingWidgetBase.ts';
 
@@ -66,16 +74,38 @@ const {
     rankingData,
     rankingItems,
     getDisplayAmount,
+    getDrillRequest,
     getTransactionItemLinkUrl
 } = useExpenseCategoryRankingWidgetBase(props);
+
+const router = useRouter();
+const drillDialog = useTemplateRef<InstanceType<typeof CategoryDrillDialog>>('drillDialog');
+
+// tapping a category opens its breakdown; the transaction list is the fallback when the period has no breakdown
+function openCategory(item: RankingItem): void {
+    const request = getDrillRequest(item);
+
+    if (request && drillDialog.value) {
+        drillDialog.value.open(request);
+    } else {
+        router.push(getTransactionItemLinkUrl(item.id));
+    }
+}
 </script>
 
 <style scoped>
 .ranking-list-item {
+    cursor: pointer;
     display: block;
     width: 100%;
     overflow: hidden;
     text-decoration: none;
+}
+
+.ranking-list-item:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+    border-radius: 6px;
 }
 
 .ranking-percent {

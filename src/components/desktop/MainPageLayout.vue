@@ -35,6 +35,13 @@
                     </v-btn>
                 </router-link>
                 <v-btn class="ms-2" color="primary" variant="text" density="comfortable"
+                       :aria-label="showAmountInHomePage ? tt('Hide Values') : tt('Show Values')"
+                       :aria-pressed="!showAmountInHomePage" :icon="true"
+                       @click="showAmountInHomePage = !showAmountInHomePage">
+                    <v-icon :icon="showAmountInHomePage ? mdiEyeOutline : mdiEyeOffOutline" size="24" />
+                    <v-tooltip activator="parent">{{ showAmountInHomePage ? tt('Hide Values') : tt('Show Values') }}</v-tooltip>
+                </v-btn>
+                <v-btn class="ms-2" color="primary" variant="text" density="comfortable"
                        :aria-label="tt('Use on Mobile Device')" :icon="true"
                        @click="showMobileQrCode = true">
                     <v-icon :icon="mdiCellphone" size="24" />
@@ -185,10 +192,14 @@ import {
     mdiMenu,
     mdiMenuOpen,
     mdiTune,
+    mdiEyeOutline,
+    mdiEyeOffOutline,
     mdiHomeVariant,
     mdiHomeVariantOutline,
     mdiSwapHorizontal,
     mdiSwapHorizontalBold,
+    mdiCards,
+    mdiCardsOutline,
     mdiWallet,
     mdiWalletOutline,
     mdiCalendarCheck,
@@ -294,6 +305,11 @@ const currentUserAvatarStyle = computed<Record<string, string> | undefined>(() =
     backgroundImage: `url("${currentUserAvatar.value}")`
 } : undefined);
 
+const showAmountInHomePage = computed<boolean>({
+    get: () => settingsStore.appSettings.showAmountInHomePage,
+    set: (value) => settingsStore.setShowAmountInHomePage(value)
+});
+
 const currentTheme = computed<string>({
     get: () => {
         return settingsStore.appSettings.theme;
@@ -331,6 +347,7 @@ const mainMenuGroups = computed<MainMenuGroup[]>(() => [
         items: [
             buildMainMenuItem('home', 'Home', '/', mdiHomeVariantOutline, mdiHomeVariant, route.path === '/'),
             buildMainMenuItem('transactions', 'Transactions', '/transaction/list?pageType=0&dateType=7', mdiSwapHorizontal, mdiSwapHorizontalBold, route.path === '/transaction/list'),
+            buildMainMenuItem('review', 'Review', '/finance/review', mdiCardsOutline, mdiCards, route.path === '/finance/review'),
             buildMainMenuItem('accounts', 'Accounts', '/account/list', mdiWalletOutline, mdiWallet, route.path === '/account/list')
         ]
     },
@@ -456,20 +473,37 @@ function showAddDialogInTransactionListPage(): void {
 .app-main-menu-subheader.v-list-subheader {
     min-height: 2rem;
     padding-inline: var(--ebk-space-3) !important;
+    margin-block-start: 0.5rem;
     color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
 }
 
 .app-main-menu-item.v-list-item {
-    min-height: 2.75rem;
+    min-height: 40px;
+    height: 40px;
     margin-block-end: 0.125rem;
+    border-radius: 999px !important;
 }
 
 .app-main-menu-item.v-list-item .v-list-item-title {
     font-size: 0.9375rem;
     font-weight: 500;
+}
+
+.app-main-menu-item.v-list-item--active {
+    background: rgba(var(--v-theme-primary), 0.12);
+    color: rgb(var(--v-theme-primary)) !important;
+}
+
+.app-main-menu-item.v-list-item--active .v-list-item__overlay {
+    opacity: 0;
+}
+
+.app-main-menu-item.v-list-item--active .v-icon,
+.app-main-menu-item.v-list-item--active .v-list-item-title {
+    color: rgb(var(--v-theme-primary));
 }
 
 .app-main-menu-item.v-list-item--active .v-list-item-title {

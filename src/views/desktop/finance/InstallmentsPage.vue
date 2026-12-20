@@ -95,8 +95,19 @@
                                               :items="availableAccounts" v-model="form.accountId" />
                                 </v-col>
                                 <v-col cols="12">
-                                    <v-select :label="tt('Category')" item-title="title" item-value="id"
-                                              :items="availableCategories" v-model="form.categoryId" />
+                                    <two-column-select primary-key-field="id" primary-value-field="id" primary-title-field="name"
+                                                 primary-icon-field="icon" primary-icon-type-field="iconType" primary-icon-type="category" primary-color-field="color"
+                                                 primary-hidden-field="hidden" primary-sub-items-field="subCategories"
+                                                 secondary-key-field="id" secondary-value-field="id" secondary-title-field="name"
+                                                 secondary-icon-field="icon" secondary-icon-type-field="iconType" secondary-icon-type="category" secondary-color-field="color"
+                                                 secondary-hidden-field="hidden"
+                                                 :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
+                                                 :show-selection-primary-text="true"
+                                                 :custom-selection-primary-text="getTransactionPrimaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                                 :custom-selection-secondary-text="getTransactionSecondaryCategoryName(form.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                                 :label="tt('Category')" :placeholder="tt('Category')"
+                                                 :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
+                                                 v-model="form.categoryId" />
                                 </v-col>
                                 <v-col cols="6">
                                     <v-text-field :label="tt('Next due date')" type="month" v-model="form.nextDueMonth" />
@@ -133,20 +144,17 @@ import { useExplorersStore } from '@/stores/explorer.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { CategoryType } from '@/core/category.ts';
+import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
+import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh } from '@mdi/js';
-
-interface CategoryOption {
-    id: string;
-    title: string;
-}
 
 interface InstallmentForm {
     description: string;
@@ -178,25 +186,6 @@ const showAddDialog = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
-
-const availableCategories = computed<CategoryOption[]>(() => {
-    const result: CategoryOption[] = [];
-    const primaries = categoriesStore.allTransactionCategories[CategoryType.Expense] ?? [];
-
-    for (const primary of primaries) {
-        if (primary.hidden) {
-            continue;
-        }
-
-        for (const sub of primary.subCategories ?? []) {
-            if (!sub.hidden) {
-                result.push({ id: sub.id, title: `${primary.name} › ${sub.name}` });
-            }
-        }
-    }
-
-    return result;
-});
 
 const selectedCurrency = computed<string>(() => accountsStore.allAccountsMap[form.value.accountId]?.currency ?? '');
 
@@ -323,7 +312,11 @@ function reload(): Promise<void> {
     });
 }
 
+// one key per form session: a retried or double submit creates the plan once (issue #175)
+let idempotencyKey = generateRandomUUID();
+
 function openAddDialog(): void {
+    idempotencyKey = generateRandomUUID();
     form.value = emptyForm();
     showAddDialog.value = true;
 }
@@ -356,7 +349,7 @@ function submit(): void {
 
     submitting.value = true;
 
-    services.addInstallmentPlan(req).then(() => {
+    services.addInstallmentPlan(req, idempotencyKey).then(() => {
         showAddDialog.value = false;
         desktopPageStore.addToast('Installment purchase saved');
         return reload();

@@ -118,8 +118,21 @@
                             </v-col>
                             <v-col cols="12" sm="6">
                                 <v-text-field :label="tt('Days until you can withdraw')" type="number" min="0" max="3650"
+                                              :hint="tt('savingsLiquidityHint')" :persistent-hint="true"
                                               v-model.number="boxForm.liquidityDays" />
                             </v-col>
+                            <template v-if="!boxForm.editing">
+                                <v-col cols="12" sm="6">
+                                    <amount-input :label="tt('Initial balance (money you already had)')" :currency="initialBalanceCurrency" :show-currency="true"
+                                                  :persistent-placeholder="true"
+                                                  v-model="boxForm.initialBalance" />
+                                    <div class="text-caption text-medium-emphasis mt-1">{{ tt('savingsInitialBalanceHint') }}</div>
+                                </v-col>
+                                <v-col cols="12" sm="6" v-if="boxForm.initialBalance > 0">
+                                    <v-text-field :label="tt('Initial balance date')" type="date" :max="todayDate()"
+                                                  v-model="boxForm.initialDate" />
+                                </v-col>
+                            </template>
                         </v-row>
                     </v-card-text>
                     <v-card-actions class="justify-end">
@@ -135,6 +148,7 @@
                     <template #subtitle>{{ checkBox?.name }}</template>
                     <v-card-text>
                         <div class="text-medium-emphasis mb-4">{{ tt('savingsCheckHint') }}</div>
+                        <div class="text-medium-emphasis mb-4">{{ tt('savingsCheckSourceHint') }}</div>
                         <v-row>
                             <v-col cols="12">
                                 <amount-input :label="tt('Value the bank shows')" :currency="checkBox?.currency || defaultCurrency" :show-currency="true"
@@ -290,6 +304,8 @@ interface BoxForm {
     taxKind: SavingsTaxKind;
     liquidityDays: number;
     goalId: string;
+    initialBalance: number;
+    initialDate: string;
 }
 
 interface CheckForm {
@@ -323,6 +339,11 @@ const loadingDetail = ref<boolean>(false);
 const detail = ref<SavingsBoxDetailResponse | null>(null);
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+
+const initialBalanceCurrency = computed<string>(() => {
+    const account = accountsStore.allVisiblePlainAccounts.find(a => a.id === boxForm.value.accountId);
+    return account?.currency || defaultCurrency.value;
+});
 
 // A box can sit on a hidden account, so the edit dialog lists every account (#148).
 const allAccountOptions = computed(() => accountsStore.allPlainAccounts.map(account => ({ id: account.id, name: account.name })));
@@ -381,6 +402,21 @@ const canConfirm = computed<boolean>(() => {
     return true;
 });
 
+function todayDate(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// 0 means "now" (today or no date); a past day is sent as noon local time of that day.
+function initialUnixTime(f: BoxForm): number {
+    if (f.initialBalance <= 0 || !f.initialDate || f.initialDate >= todayDate()) {
+        return 0;
+    }
+
+    const ms = new Date(`${f.initialDate}T12:00:00`).getTime();
+    return Number.isNaN(ms) ? 0 : Math.floor(ms / 1000);
+}
+
 function emptyBoxForm(): BoxForm {
     return {
         editing: false,
@@ -389,7 +425,9 @@ function emptyBoxForm(): BoxForm {
         rate: '100',
         taxKind: 'ir_regressive',
         liquidityDays: 0,
-        goalId: '0'
+        goalId: '0',
+        initialBalance: 0,
+        initialDate: todayDate()
     };
 }
 
@@ -501,7 +539,9 @@ function openBoxDialog(box?: SavingsBoxResponse): void {
             rate: box.yieldKind === 'none' ? '' : basisPointsToPercent(box.yieldRateBp),
             taxKind: box.taxKind,
             liquidityDays: box.liquidityDays,
-            goalId: box.goalId || '0'
+            goalId: box.goalId || '0',
+            initialBalance: 0,
+            initialDate: todayDate()
         };
     } else {
         boxForm.value = emptyBoxForm();
@@ -524,11 +564,13 @@ function submitBox(): void {
         yieldRateBp: rateBp.value,
         taxKind: f.taxKind,
         liquidityDays: f.liquidityDays,
-        goalId: f.goalId
+        goalId: f.goalId,
+        initialBalance: f.editing ? 0 : Math.max(0, Math.round(f.initialBalance || 0)),
+        initialUnixTime: f.editing ? 0 : initialUnixTime(f)
     }).then(() => {
         showBoxDialog.value = false;
         desktopPageStore.addToast('Savings box saved');
-        return reload();
+        return Promise.all([reload(), accountsStore.loadAllAccounts({ force: true })]);
     }).catch(error => {
         handleError(error, 'Unable to save savings box');
     }).finally(() => {
