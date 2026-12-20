@@ -1,0 +1,11 @@
+# Runs financeapp-monitor.service every 30 minutes. Persistent=true catches up after the notebook was off.
+[Unit]
+Description=financeapp health checks every 30 minutes
+
+[Timer]
+OnCalendar=*:0/30
+Persistent=true
+RandomizedDelaySec=1min
+
+[Install]
+WantedBy=timers.target

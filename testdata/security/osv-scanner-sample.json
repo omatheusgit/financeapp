@@ -1,0 +1,57 @@
+{
+  "results": [
+    {
+      "source": { "path": "go.mod", "type": "lockfile" },
+      "packages": [
+        {
+          "package": { "name": "example.com/fake/httplib", "version": "1.2.0", "ecosystem": "Go" },
+          "vulnerabilities": [
+            {
+              "id": "GHSA-aaaa-bbbb-cccc",
+              "aliases": ["CVE-2099-0001"],
+              "summary": "Fictitious request smuggling in fake httplib",
+              "database_specific": { "severity": "HIGH" },
+              "affected": [
+                {
+                  "package": { "name": "example.com/fake/httplib", "ecosystem": "Go" },
+                  "ranges": [{ "type": "SEMVER", "events": [{ "introduced": "0" }, { "fixed": "1.2.5" }] }]
+                }
+              ]
+            }
+          ],
+          "groups": [{ "ids": ["GHSA-aaaa-bbbb-cccc"], "max_severity": "7.5" }]
+        }
+      ]
+    },
+    {
+      "source": { "path": "package-lock.json", "type": "lockfile" },
+      "packages": [
+        {
+          "package": { "name": "fake-parser", "version": "3.1.0", "ecosystem": "npm" },
+          "vulnerabilities": [
+            {
+              "id": "GHSA-dddd-eeee-ffff",
+              "summary": "Fictitious prototype pollution in fake-parser",
+              "affected": [
+                {
+                  "package": { "name": "fake-parser", "ecosystem": "npm" },
+                  "ranges": [{ "type": "SEMVER", "events": [{ "introduced": "0" }, { "fixed": "3.1.4" }] }]
+                }
+              ]
+            },
+            {
+              "id": "GHSA-gggg-hhhh-iiii",
+              "summary": "Fictitious ReDoS in fake-parser",
+              "database_specific": { "severity": "MODERATE" },
+              "affected": [{ "package": { "name": "fake-parser", "ecosystem": "npm" }, "ranges": [{ "type": "SEMVER", "events": [{ "introduced": "0" }] }] }]
+            }
+          ],
+          "groups": [
+            { "ids": ["GHSA-dddd-eeee-ffff"], "max_severity": "9.8" },
+            { "ids": ["GHSA-gggg-hhhh-iiii"], "max_severity": "5.3" }
+          ]
+        }
+      ]
+    }
+  ]
+}
