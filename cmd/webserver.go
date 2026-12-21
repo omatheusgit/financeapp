@@ -30,6 +30,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/security"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/statementcheck"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
@@ -504,6 +505,7 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/cards/settings/delete.json", bindApi(cards.DeleteSettingsHandler, config))
 			apiV1Route.POST("/finance/cards/statement/mark_paid.json", bindApi(cards.MarkPaidHandler, config))
 			apiV1Route.POST("/finance/cards/statement/unmark_paid.json", bindApi(cards.UnmarkPaidHandler, config))
+			apiV1Route.POST("/finance/cards/statement-check.json", bindApi(statementcheck.CheckHandler, config))
 
 			// Finance: recurring bills (issue #69)
 			apiV1Route.GET("/finance/bills/list.json", bindApi(bills.ListHandler, config))
