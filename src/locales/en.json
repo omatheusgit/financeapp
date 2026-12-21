@@ -3222,7 +3222,7 @@
     "limitsReferenceBelow": "{share} of your spending, {points} below the reference ({reference})",
     "limitsReferenceAligned": "{share} of your spending, in line with the reference ({reference})",
     "limitsReferenceLimitShare": "Your limit is {limitShare} of all your limits.",
-    "limitsReferenceSource": "Reference: {source}, as of {date}. Only categories whose name matches a reference group are compared.",
+    "limitsReferenceSource": "Reference: {source}, as of {date}. The reference covers household consumption only (not taxes, debts or investments), so the comparison is approximate. Only categories whose name matches a reference group are compared.",
     "limitsOtherCurrencyExcluded": "Expenses in accounts with a currency other than your default currency are not counted.",
     "No limits for this month": "No limits for this month",
     "Over the limit": "Over the limit",

@@ -10,8 +10,12 @@ import (
 )
 
 // ReferenceSource says where the reference shares come from. Shown to the user next to the numbers.
+// The survey percentages are over household consumption expenses (about 81% of total spending:
+// taxes, debts and investments are outside that base), while the app's share is over every
+// expense of the month, so the comparison is approximate. Numbers confirmed from a press report
+// on the POF (canalrural.com.br, 2020), not from the IBGE tables themselves.
 const (
-	ReferenceSource = "IBGE, POF 2017-2018 (despesa média mensal familiar)"
+	ReferenceSource = "IBGE, POF 2017-2018 (despesas de consumo das famílias)"
 	ReferenceDate   = "2020-10-21"
 )
 

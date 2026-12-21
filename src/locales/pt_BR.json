@@ -3222,7 +3222,7 @@
     "limitsReferenceBelow": "{share} dos seus gastos, {points} abaixo da referência ({reference})",
     "limitsReferenceAligned": "{share} dos seus gastos, em linha com a referência ({reference})",
     "limitsReferenceLimitShare": "Seu limite é {limitShare} da soma dos seus limites.",
-    "limitsReferenceSource": "Referência: {source}, de {date}. Só entram categorias cujo nome combina com um grupo de referência.",
+    "limitsReferenceSource": "Referência: {source}, de {date}. A referência cobre só despesas de consumo (sem impostos, dívidas e investimentos), então a comparação é aproximada. Só entram categorias cujo nome combina com um grupo de referência.",
     "limitsOtherCurrencyExcluded": "Saídas em contas com moeda diferente da sua moeda padrão não entram na conta.",
     "No limits for this month": "Nenhum limite neste mês",
     "Over the limit": "Passou do limite",
