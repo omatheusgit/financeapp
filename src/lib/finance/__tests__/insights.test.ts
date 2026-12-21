@@ -37,8 +37,13 @@ describe('getInsightText', () => {
         expect(getInsightText(insight, format)).toEqual({ key: 'insights.goalOffTrack', values: { goalName: 'Trip', monthlyNeeded: 'R$ 500' } });
     });
 
+    test('formats the amount of a savings tip too', () => {
+        const insight: DailyInsight = { id: 'savings_iof_soon:5', kind: 'savings_iof_soon', severity: 'info', params: { boxName: 'Reserva', days: 3, amount: 120000 } };
+        expect(getInsightText(insight, format)).toEqual({ key: 'insights.savingsIofSoon', values: { boxName: 'Reserva', days: 3, amount: 'R$ 1200' } });
+    });
+
     test('maps every kind to its own key', () => {
-        const kinds = ['goal_no_deposits', 'goal_off_track', 'goal_overdue', 'goal_reached', 'goals_stale', 'limit_near', 'limit_over', 'no_entries_days'] as const;
+        const kinds = ['goal_no_deposits', 'goal_off_track', 'goal_overdue', 'goal_reached', 'goals_stale', 'limit_near', 'limit_over', 'no_entries_days', 'savings_check_stale', 'savings_iof_soon'] as const;
         const keys = kinds.map(kind => getInsightText({ id: kind, kind, severity: 'info', params: {} }, format).key);
         expect(new Set(keys).size).toBe(kinds.length);
     });

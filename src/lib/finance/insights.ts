@@ -48,16 +48,22 @@ const INSIGHT_TEXT_KEYS: Record<InsightKind, string> = {
     goals_stale: 'insights.goalsStale',
     limit_near: 'insights.limitNear',
     limit_over: 'insights.limitOver',
-    no_entries_days: 'insights.noEntriesDays'
+    no_entries_days: 'insights.noEntriesDays',
+    savings_check_stale: 'insights.savingsCheckStale',
+    savings_iof_soon: 'insights.savingsIofSoon'
 };
 
-// Returns the locale key and the values for the text of a tip. `monthlyNeeded` comes in centavos
+// Returns the locale key and the values for the text of a tip. `monthlyNeeded` and `amount` come in centavos
 // and is formatted by the caller (it knows the currency).
 export function getInsightText(insight: DailyInsight, formatCents: (cents: number) => string): { key: string, values: Record<string, string | number> } {
     const values: Record<string, string | number> = { ...insight.params };
 
-    if (typeof insight.params['monthlyNeeded'] === 'number') {
-        values['monthlyNeeded'] = formatCents(insight.params['monthlyNeeded']);
+    for (const name of ['monthlyNeeded', 'amount']) {
+        const value = insight.params[name];
+
+        if (typeof value === 'number') {
+            values[name] = formatCents(value);
+        }
     }
 
     return { key: INSIGHT_TEXT_KEYS[insight.kind] ?? 'insights.allGood', values };

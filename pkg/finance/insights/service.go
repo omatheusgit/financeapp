@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 )
 
 // Goals reads the user's goals through the goals module.
@@ -18,6 +19,11 @@ type Limits interface {
 	MonthItems(ctx context.Context, uid int64, year, month int, loc *time.Location) ([]LimitItem, error)
 }
 
+// Savings reads the user's savings boxes (optional: without it the savings tips are skipped).
+type Savings interface {
+	ListBoxes(ctx context.Context, uid int64, now time.Time) ([]savings.BoxView, error)
+}
+
 // Transactions counts the user's transactions.
 type Transactions interface {
 	// Count returns the transactions between min and max (unix seconds, inclusive); 0 means unbounded.
@@ -29,6 +35,7 @@ type Service struct {
 	Goals        Goals
 	Limits       Limits
 	Transactions Transactions
+	Savings      Savings // optional
 }
 
 // Daily returns the insights and the mood for now (in the client's time zone).
@@ -46,6 +53,24 @@ func (s *Service) Daily(ctx context.Context, uid int64, now time.Time) (*Daily, 
 
 	if in.Limits, err = s.Limits.MonthItems(ctx, uid, now.Year(), int(now.Month()), now.Location()); err != nil {
 		return nil, err
+	}
+
+	if s.Savings != nil {
+		boxes, err := s.Savings.ListBoxes(ctx, uid, now)
+		if err != nil {
+			return nil, err
+		}
+		for _, b := range boxes {
+			item := SavingsItem{
+				AccountId: b.AccountId, Name: b.Name,
+				Yields: b.YieldKind != savings.YieldNone, HasMoney: b.Balance > 0 || b.Principal > 0,
+				CreatedUnix: b.CreatedUnixTime, UnderIof: b.UnderIof, IofFreeDate: b.IofFreeDate,
+			}
+			if b.LastCheck != nil {
+				item.LastCheckUnix = b.LastCheck.CheckedUnixTime
+			}
+			in.Savings = append(in.Savings, item)
+		}
 	}
 
 	since := now.Add(-NoEntriesDays * day).Unix()
