@@ -5,6 +5,7 @@ import type { LoginEventResponse } from '@/models/finance_login_event.ts';
 
 import services from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
+import { isUserLogined } from '@/lib/userstate.ts';
 
 // Recent logins of the current user, used by the home banner for an unacknowledged
 // new-device login (issue #178).
@@ -17,6 +18,13 @@ export const useLoginEventsStore = defineStore('loginEvents', () => {
     });
 
     function loadLoginEvents(): Promise<LoginEventResponse[]> {
+        // Without a token the request fails with "token is empty", and that error reloads the page,
+        // which mounts the home page again: an endless loop on the login screen.
+        if (!isUserLogined()) {
+            events.value = [];
+            return Promise.resolve(events.value);
+        }
+
         return services.getLoginEvents().then(response => {
             events.value = response.data?.result ?? [];
             return events.value;

@@ -1,6 +1,6 @@
 # ADR-0004: CI só depois da revisão do Gemini
 
-- **Status:** aceita
+- **Status:** substituída por ADR-0010 (ci-sempre-roda)
 - **Data:** 2026-12-17T18:45-03:00
 - **Decidido por:** Matheus
 - **Substitui:** nenhuma

@@ -36,6 +36,7 @@ type Service struct {
 
 	mu          sync.Mutex
 	lastAttempt time.Time
+	lastIpca    time.Time
 }
 
 // brt is the time zone of the Central Bank calendar (UTC-3, no daylight saving).
@@ -81,6 +82,66 @@ func (s *Service) Update(ctx context.Context, now time.Time) (int, error) {
 	return s.Store.Save(ctx, rates)
 }
 
+// UpdateIpca fetches the monthly IPCA values the database does not have yet. The IBGE publishes a
+// month around the 10th of the next one, so a month is expected from the 11th of the following month
+// on; before that the previous one is the newest expected. It calls the API at most once per
+// RetryAfter, and not at all when the expected month is stored. Running it twice stores nothing new.
+func (s *Service) UpdateIpca(ctx context.Context, now time.Time) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	today := dateOf(now.In(brt))
+	thisMonth := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)
+	expected := thisMonth.AddDate(0, -1, 0)
+	if today.Day() < ipcaPublishDay {
+		expected = thisMonth.AddDate(0, -2, 0)
+	}
+
+	from := thisMonth.AddDate(-s.HistoryYears, 0, 0)
+	latest, err := s.Store.Latest(ctx, SeriesIpcaMonthly)
+	if err != nil {
+		return 0, err
+	}
+	if latest != nil {
+		if !latest.Date().Before(expected) {
+			return 0, nil
+		}
+		from = latest.Date().AddDate(0, 1, 0)
+	}
+
+	if !s.lastIpca.IsZero() && now.Sub(s.lastIpca) < s.RetryAfter {
+		return 0, nil
+	}
+	s.lastIpca = now
+
+	// The SGS period filter works by date, and a month is dated its first day: ask until today.
+	values, err := s.Fetcher.Fetch(ctx, SeriesIpcaMonthly, from, today)
+	if err != nil {
+		return 0, err
+	}
+
+	fetched := now.Unix()
+	for i := range values {
+		values[i].FetchedUnixTime = fetched
+	}
+
+	return s.Store.Save(ctx, values)
+}
+
+// ipcaPublishDay is the day of the month from which the IPCA of the previous month is expected.
+const ipcaPublishDay = 11
+
+// MonthlyIpca returns the IPCA values (percent * 10^8, one per month, dated the 1st) between two
+// dates, oldest first.
+func (s *Service) MonthlyIpca(ctx context.Context, from, to time.Time) ([]Rate, error) {
+	return s.Store.Between(ctx, SeriesIpcaMonthly, from.Format(DateLayout), to.Format(DateLayout))
+}
+
+// LatestIpca returns the most recent stored IPCA month, or nil when there is none yet.
+func (s *Service) LatestIpca(ctx context.Context) (*Rate, error) {
+	return s.Store.Latest(ctx, SeriesIpcaMonthly)
+}
+
 // DailyCdi returns the CDI values between two dates (inclusive), oldest first.
 func (s *Service) DailyCdi(ctx context.Context, from, to time.Time) ([]Rate, error) {
 	return s.Store.Between(ctx, SeriesCdiDaily, from.Format(DateLayout), to.Format(DateLayout))
@@ -111,6 +172,12 @@ var Default = &Service{
 
 // RunJob updates the CDI values. It is safe to call often: see Update.
 func RunJob(c core.Context) error {
-	_, err := Default.Update(c, time.Now())
-	return err
+	now := time.Now()
+	_, cdiErr := Default.Update(c, now)
+	// The IPCA does not depend on the CDI: a failure of one never blocks the other.
+	_, ipcaErr := Default.UpdateIpca(c, now)
+	if cdiErr != nil {
+		return cdiErr
+	}
+	return ipcaErr
 }

@@ -46,12 +46,17 @@
             </div>
             <li class="nav-link" :key="dataType.type"
                 v-for="dataType in ChartDataType.values(undefined, true)"
-                v-show="dataType.isAvailableAnalysisType(queryAnalysisType)">
+                v-show="dataType.isAvailableAnalysisType(queryAnalysisType) && (showAdvancedDataTypes || !isAdvancedDataType(dataType))">
                 <a class="d-flex align-center cursor-pointer my-1"
                    :class="{ 'router-link-active router-link-exact-active': queryChartDataType === dataType.type, 'disabled': loading }"
                    @click="queryChartDataType = dataType.type">
                     <span class="nav-item-title text-truncate">{{ tt(dataType.name) }}</span>
                     <v-tooltip activator="parent" location="right">{{ tt(dataType.name) }}</v-tooltip>
+                </a>
+            </li>
+            <li class="nav-link" v-if="hasAdvancedDataTypes">
+                <a class="d-flex align-center cursor-pointer my-1" @click="showAdvancedDataTypes = !showAdvancedDataTypes">
+                    <span class="nav-item-title text-truncate">{{ showAdvancedDataTypes ? tt('Fewer options') : tt('More options') }}</span>
                 </a>
             </li>
         </template>
@@ -696,6 +701,28 @@ const queryChartType = computed<number | undefined>({
     }
 });
 
+// Rarely used views stay behind "More options" so the default list is short.
+const advancedDataTypes: ChartDataType[] = [
+    ChartDataType.OutflowsByAccount,
+    ChartDataType.InflowsByAccount,
+    ChartDataType.ExpenseBySecondaryCategory,
+    ChartDataType.IncomeBySecondaryCategory,
+    ChartDataType.AccountTotalAssets,
+    ChartDataType.AccountTotalLiabilities,
+    ChartDataType.TotalAssetsByCurrency,
+    ChartDataType.TotalLiabilitiesByCurrency,
+    ChartDataType.TotalOutflows,
+    ChartDataType.TotalInflows,
+    ChartDataType.NetIncome
+];
+
+function isAdvancedDataType(dataType: ChartDataType): boolean {
+    return advancedDataTypes.includes(dataType);
+}
+
+const showAdvancedDataTypes = ref<boolean>(false);
+const hasAdvancedDataTypes = computed<boolean>(() => advancedDataTypes.some(dataType => dataType.isAvailableAnalysisType(queryAnalysisType.value)));
+
 const queryChartDataType = computed<number>({
     get: () => query.value.chartDataType,
     set: (value: number) => {
@@ -739,6 +766,7 @@ function getTransactionItemLinkUrl(itemId: string, dateRange?: TimeRangeAndDateT
 }
 
 function init(initProps: TransactionStatisticsProps): void {
+    showAdvancedDataTypes.value = advancedDataTypes.some(dataType => String(dataType.type) === initProps.initChartDataType);
     let needReload = !isDefined(initProps.initAnalysisType);
 
     const filter: TransactionStatisticsPartialFilter = {

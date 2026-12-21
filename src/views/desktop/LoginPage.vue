@@ -9,13 +9,18 @@
         <v-row no-gutters class="auth-wrapper">
             <v-col cols="12" md="8" class="auth-image-background d-none d-md-flex align-center justify-center position-relative">
                 <auth-illustration variant="login" />
+                <ul class="auth-benefits">
+                    <li><v-icon :icon="mdiWalletOutline" size="20" />{{ tt('See where your money goes') }}</li>
+                    <li><v-icon :icon="mdiPiggyBankOutline" size="20" />{{ tt('Save toward goals and savings boxes') }}</li>
+                    <li><v-icon :icon="mdiChartLine" size="20" />{{ tt('Know what you can still spend') }}</li>
+                </ul>
             </v-col>
             <v-col cols="12" md="4" class="auth-card d-flex flex-column">
                 <div class="d-flex align-center justify-center h-100">
                     <v-card variant="flat" class="w-100 mt-0 px-4 pt-12" max-width="500">
                         <v-card-text class="py-0">
-                            <div class="text-headline-small mb-2">{{ tt('Welcome to ezBookkeeping') }}</div>
-                            <div class="auth-message text-body-large mb-0" v-if="isInternalAuthEnabled()">{{ tt('Please log in with your ezBookkeeping account') }}</div>
+                            <div class="text-headline-small mb-2">{{ tt('Welcome back') }}</div>
+                            <div class="auth-message text-body-large mb-0" v-if="isInternalAuthEnabled()">{{ tt('Log in to see how your money is doing') }}</div>
                             <div class="auth-message text-body-large mt-1 mb-0" v-if="tips">{{ tips }}</div>
                         </v-card-text>
 
@@ -44,7 +49,10 @@
                                         <v-text-field
                                             autocomplete="current-password"
                                             ref="passwordInput"
-                                            type="password"
+                                            :type="showPassword ? 'text' : 'password'"
+                                            :append-inner-icon="showPassword ? mdiEyeOffOutline : mdiEyeOutline"
+                                            :aria-label="tt('Password')"
+                                            @click:append-inner="showPassword = !showPassword"
                                             :disabled="show2faInput || loggingInByPassword || loggingInByOAuth2 || verifying"
                                             :label="tt('Password')"
                                             :placeholder="tt('Your password')"
@@ -158,11 +166,11 @@
 
                                     <v-col cols="12" class="auth-links text-center text-body-large mt-2" v-if="isInternalAuthEnabled()">
                                         <template v-if="isUserRegistrationEnabled()">
-                                            <span class="me-1">{{ tt('Don\'t have an account?') }}</span>
-                                            <router-link class="text-primary" to="/signup"
-                                                         :class="{ 'disabled': loggingInByPassword || loggingInByOAuth2 || verifying }">
+                                            <div class="mb-2">{{ tt('Don\'t have an account?') }}</div>
+                                            <v-btn block variant="outlined" to="/signup"
+                                                   :disabled="loggingInByPassword || loggingInByOAuth2 || verifying">
                                                 {{ tt('Create an account') }}
-                                            </router-link>
+                                            </v-btn>
                                         </template>
                                         <span class="text-medium-emphasis" v-else>{{ tt('Sign-ups are closed on this server') }}</span>
                                     </v-col>
@@ -221,7 +229,12 @@ import {
 
 import {
     mdiOnepassword,
-    mdiHelpCircleOutline
+    mdiHelpCircleOutline,
+    mdiEyeOutline,
+    mdiEyeOffOutline,
+    mdiWalletOutline,
+    mdiPiggyBankOutline,
+    mdiChartLine
 } from '@mdi/js';
 
 const router = useRouter();
@@ -256,6 +269,7 @@ const passcodeInput = useTemplateRef<VTextField>('passcodeInput');
 
 const show2faInput = ref<boolean>(false);
 const showMobileQrCode = ref<boolean>(false);
+const showPassword = ref<boolean>(false);
 
 function login(): void {
     if (!username.value) {

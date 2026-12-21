@@ -20,6 +20,9 @@
             <f7-list-item link="/finance/bills" :title="tt('Bills and statements')">
                 <template #media><f7-icon f7="doc_text"></f7-icon></template>
             </f7-list-item>
+            <f7-list-item link="/finance/subscriptions" :title="tt('Subscriptions')">
+                <template #media><f7-icon f7="arrow_2_circlepath"></f7-icon></template>
+            </f7-list-item>
             <f7-list-item link="/finance/limits" :title="tt('Limits')">
                 <template #media><f7-icon f7="gauge"></f7-icon></template>
             </f7-list-item>
@@ -40,6 +43,12 @@
 
         <f7-block-title>{{ tt('Analysis') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-item link="/finance/projection" :title="tt('Projection')">
+                <template #media><f7-icon f7="chart_line_uptrend_xyaxis"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item link="/finance/net-worth" :title="tt('Net worth')">
+                <template #media><f7-icon f7="scalemass"></f7-icon></template>
+            </f7-list-item>
             <f7-list-item link="/finance/reports" :title="tt('Reports')">
                 <template #media><f7-icon f7="chart_bar_alt_fill"></f7-icon></template>
             </f7-list-item>

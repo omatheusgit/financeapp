@@ -90,6 +90,7 @@ func (c *CronJobSchedulerContainer) registerAllJobs(ctx core.Context, config *se
 
 	// financeapp: savings box yield estimates need the official CDI (issue #90).
 	Container.registerIntervalJob(ctx, UpdateInterestRatesJob)
+	Container.registerIntervalJob(ctx, CloseSavingsMonthsJob)
 }
 
 func (c *CronJobSchedulerContainer) registerIntervalJob(ctx core.Context, job *CronJob) {

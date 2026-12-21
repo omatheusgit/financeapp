@@ -28,6 +28,8 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/loginevents"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/networth"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/recurring"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/security"
@@ -490,6 +492,7 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/installments/list.json", bindApi(installments.ListHandler, config))
 			apiV1Route.POST("/finance/installments/add.json", bindApi(installments.AddHandler, config))
 			apiV1Route.POST("/finance/installments/generate.json", bindApi(installments.GenerateHandler, config))
+			apiV1Route.GET("/finance/installments/outlook.json", bindApi(installments.OutlookHandler, config))
 
 			// Finance: monthly spending limits per category (issue #67)
 			apiV1Route.GET("/finance/limits/list.json", bindApi(limits.ListHandler, config))
@@ -518,6 +521,14 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: month forecast, safe to spend (issue #180)
 			apiV1Route.GET("/finance/forecast/safe-to-spend.json", bindApi(forecast.SafeToSpendHandler, config))
+			apiV1Route.GET("/finance/forecast/projection.json", bindApi(forecast.ProjectionHandler, config))
+
+			// Finance: net worth, today and by month (issue #169)
+			apiV1Route.GET("/finance/networth/summary.json", bindApi(networth.SummaryHandler, config))
+
+			// Finance: recurring expenses detected from the ledger (issue #166)
+			apiV1Route.GET("/finance/recurring/detect.json", bindApi(recurring.DetectHandler, config))
+
 			// Finance: daily tip and mood, simple rules over goals, limits and entries
 			apiV1Route.GET("/finance/insights/daily.json", bindApi(insights.DailyHandler, config))
 
@@ -538,6 +549,7 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: savings boxes (issue #89)
 			apiV1Route.GET("/finance/savings/list.json", bindApi(savings.ListHandler, config))
 			apiV1Route.GET("/finance/savings/get.json", bindApi(savings.GetHandler, config))
+			apiV1Route.GET("/finance/savings/months.json", bindApi(savings.MonthsHandler, config))
 			apiV1Route.POST("/finance/savings/save.json", bindApi(savings.SaveHandler, config))
 			apiV1Route.POST("/finance/savings/delete.json", bindApi(savings.DeleteHandler, config))
 			apiV1Route.POST("/finance/savings/check.json", bindApi(savings.CheckHandler, config))

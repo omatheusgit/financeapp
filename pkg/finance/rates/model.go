@@ -13,6 +13,9 @@ const (
 	// SeriesCdiDaily is the CDI rate of each business day, in percent per day (series 12). It has
 	// business days only, so it is also the business day calendar.
 	SeriesCdiDaily = 12
+	// SeriesIpcaMonthly is the IPCA (consumer inflation, IBGE) of each month, in percent for the
+	// month (series 433). It is dated the first day of its month and can be negative.
+	SeriesIpcaMonthly = 433
 )
 
 // Scale is the fixed-point scale of stored values: ValueE8 = percent * 10^8. CDI daily values
@@ -67,4 +70,16 @@ func ParseDate(s string) (string, bool) {
 	}
 
 	return t.Format(DateLayout), true
+}
+
+// ParseSignedValue is ParseValue for series that can be negative (the IPCA of a month with
+// deflation is "-0.29"): an optional leading minus, then the same plain decimal.
+func ParseSignedValue(s string) (int64, bool) {
+	s = strings.TrimSpace(s)
+	if neg := strings.HasPrefix(s, "-"); neg {
+		v, ok := ParseValue(strings.TrimPrefix(s, "-"))
+		return -v, ok
+	}
+
+	return ParseValue(s)
 }

@@ -230,6 +230,7 @@ import {
 } from './datetime.ts';
 import type {
     InstallmentPlanResponse,
+    InstallmentOutlookResponse,
     InstallmentPlanCreateRequest,
     InstallmentGenerateResponse
 } from '@/models/finance_installment.ts';
@@ -245,6 +246,7 @@ import type {
 } from '@/models/finance_goal.ts';
 import type {
     SavingsBoxResponse,
+    SavingsMonthResponse,
     SavingsBoxDetailResponse,
     SavingsBoxSaveRequest,
     SavingsCheckRequest,
@@ -280,7 +282,9 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
-import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
+import type { NetWorthResponse } from '@/models/finance_networth.ts';
+import type { ProjectionResponse, SafeToSpendResponse } from '@/models/finance_forecast.ts';
+import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
 import type { DailyInsightsResponse } from '@/models/finance_insights.ts';
 
 import { getBasePath } from './web.ts';
@@ -939,6 +943,9 @@ export default {
     getAllInstallmentPlans: (): ApiResponsePromise<InstallmentPlanResponse[]> => {
         return axios.get<ApiResponse<InstallmentPlanResponse[]>>('v1/finance/installments/list.json');
     },
+    getInstallmentOutlook: (months: number = 12): ApiResponsePromise<InstallmentOutlookResponse> => {
+        return axios.get<ApiResponse<InstallmentOutlookResponse>>(`v1/finance/installments/outlook.json?months=${months}`);
+    },
     addInstallmentPlan: (req: InstallmentPlanCreateRequest, idempotencyKey?: string): ApiResponsePromise<InstallmentPlanResponse> => {
         return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/add.json', req, idempotencyHeaders(idempotencyKey));
     },
@@ -947,6 +954,15 @@ export default {
     },
     getAllCategoryLimits: (): ApiResponsePromise<CategoryLimitResponse[]> => {
         return axios.get<ApiResponse<CategoryLimitResponse[]>>('v1/finance/limits/list.json');
+    },
+    getRecurringExpenses: (): ApiResponsePromise<RecurringExpensesResponse> => {
+        return axios.get<ApiResponse<RecurringExpensesResponse>>('v1/finance/recurring/detect.json');
+    },
+    getProjection: (months: number): ApiResponsePromise<ProjectionResponse> => {
+        return axios.get<ApiResponse<ProjectionResponse>>(`v1/finance/forecast/projection.json?months=${months}`);
+    },
+    getNetWorth: (months: number): ApiResponsePromise<NetWorthResponse> => {
+        return axios.get<ApiResponse<NetWorthResponse>>(`v1/finance/networth/summary.json?months=${months}`);
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');
@@ -1044,6 +1060,9 @@ export default {
     },
     getAllSavingsBoxes: (): ApiResponsePromise<SavingsBoxResponse[]> => {
         return axios.get<ApiResponse<SavingsBoxResponse[]>>('v1/finance/savings/list.json');
+    },
+    getSavingsMonths: (): ApiResponsePromise<SavingsMonthResponse[]> => {
+        return axios.get<ApiResponse<SavingsMonthResponse[]>>('v1/finance/savings/months.json');
     },
     getSavingsBox: ({ accountId }: { accountId: string }): ApiResponsePromise<SavingsBoxDetailResponse> => {
         return axios.get<ApiResponse<SavingsBoxDetailResponse>>(`v1/finance/savings/get.json?accountId=${encodeURIComponent(accountId)}`);

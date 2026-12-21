@@ -17,6 +17,18 @@ export interface SavingsCheckResponse {
     readonly createdUnixTime: number;
 }
 
+export interface SavingsInflationResponse {
+    // Newest IPCA month published, "YYYY-MM-01"; percentages are rates, not money.
+    readonly month: string;
+    readonly monthYield: number;
+    readonly monthIpca: number;
+    readonly aboveMonth: boolean;
+    readonly has12: boolean;
+    readonly yield12: number;
+    readonly ipca12: number;
+    readonly above12: boolean;
+}
+
 export interface SavingsBoxResponse {
     readonly accountId: string;
     readonly yieldKind: SavingsYieldKind;
@@ -34,11 +46,14 @@ export interface SavingsBoxResponse {
     readonly pendingYield: number;
     readonly expected: number;
     readonly dailyYield: number;
+    readonly monthYield: number;
+    readonly monthYieldEstimated: number;
     readonly rateDate: string;
     readonly openLots: number;
     readonly underIof: number;
     readonly iofFreeDate: string;
     readonly lastCheck?: SavingsCheckResponse;
+    readonly inflation?: SavingsInflationResponse;
 }
 
 export interface SavingsLotResponse {
@@ -117,4 +132,14 @@ export interface SavingsConfirmRequest {
     readonly categoryId: string;
     readonly otherAccountId: string;
     readonly unixTime: number;
+}
+
+// One closed month of one box (GET v1/finance/savings/months.json). "month" is "YYYY-MM".
+export interface SavingsMonthResponse {
+    readonly accountId: string;
+    readonly month: string;
+    readonly confirmed: number;
+    readonly estimated: number;
+    readonly zone: string;
+    readonly closedUnixTime: number;
 }

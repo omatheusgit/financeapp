@@ -27,6 +27,14 @@
                             <EmptyState illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('emptyStateSavingsHint')"
                                         v-if="!loading && boxes.length < 1" />
 
+                            <v-card variant="tonal" class="mb-4" v-if="yieldMonths.length">
+                                <v-card-item :title="tt('Yield by month')" :subtitle="tt('savingsYieldChartHint')" />
+                                <v-card-text>
+                                    <v-chart autoresize class="savings-yield-chart" :option="yieldChartOptions"
+                                             :update-options="{ notMerge: true }" />
+                                </v-card-text>
+                            </v-card>
+
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="box.accountId" v-for="box in boxes">
                                     <v-card variant="tonal" class="h-100 d-flex flex-column">
@@ -62,6 +70,20 @@
                                             <div class="d-flex justify-space-between" v-if="box.pendingYield">
                                                 <span class="text-medium-emphasis">{{ tt('Expected today') }}</span>
                                                 <span>{{ formatCents(box.expected, box.currency) }}</span>
+                                            </div>
+                                            <div class="d-flex justify-space-between" v-if="box.monthYield">
+                                                <span class="text-medium-emphasis">{{ tt('Earned this month') }}</span>
+                                                <span>{{ formatCents(box.monthYield, box.currency) }}<span class="text-medium-emphasis" v-if="box.monthYieldEstimated"> · {{ tt('estimate') }}</span></span>
+                                            </div>
+                                            <div class="mt-2" v-if="box.inflation">
+                                                <div>
+                                                    {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
+                                                    <span :class="box.inflation.aboveMonth ? 'text-success' : 'text-warning'">{{ box.inflation.aboveMonth ? tt('Above inflation') : tt('Below inflation') }}</span>
+                                                </div>
+                                                <div v-if="box.inflation.has12">
+                                                    {{ tt('format.misc.savingsVsIpca12', { yield: formatRatePercent(box.inflation.yield12), ipca: formatRatePercent(box.inflation.ipca12) }) }}
+                                                    <span :class="box.inflation.above12 ? 'text-success' : 'text-warning'">{{ box.inflation.above12 ? tt('Above inflation') : tt('Below inflation') }}</span>
+                                                </div>
                                             </div>
                                             <div class="mt-2" v-if="box.dailyYield">
                                                 {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
@@ -279,6 +301,7 @@ import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type {
     SavingsBoxResponse,
+    SavingsMonthResponse,
     SavingsBoxDetailResponse,
     SavingsCheckKind,
     SavingsLotViewResponse,
@@ -290,7 +313,7 @@ import type {
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
-import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByMonth, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
 
@@ -325,6 +348,7 @@ const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const boxes = ref<SavingsBoxResponse[]>([]);
+const closedMonths = ref<SavingsMonthResponse[]>([]);
 
 const showBoxDialog = ref<boolean>(false);
 const boxForm = ref<BoxForm>(emptyBoxForm());
@@ -478,6 +502,12 @@ function formatRateDate(date: string): string {
     return parsed ? formatDateTimeToShortDate(parsed) : date;
 }
 
+// "2026-11-01" -> "11/2026": the IPCA is monthly, the day means nothing.
+function formatIpcaMonth(date: string): string {
+    const [year, month] = date.split('-');
+    return `${month}/${year}`;
+}
+
 function formatBasisPoints(bp: number): string {
     return `${basisPointsToPercent(bp)}%`;
 }
@@ -516,14 +546,44 @@ function handleError(error: unknown, fallback: string): void {
     }
 }
 
+const yieldMonths = computed(() => {
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    return buildYieldByMonth(closedMonths.value, boxes.value, currentMonth);
+});
+
+const yieldChartOptions = computed<object>(() => {
+    const months = yieldMonths.value;
+    const currency = defaultCurrency.value;
+
+    return {
+        grid: { left: 16, right: 16, top: 32, bottom: 8, containLabel: true },
+        legend: { top: 0 },
+        tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' },
+            valueFormatter: (value: number) => formatCents(value, currency)
+        },
+        xAxis: { type: 'category', data: months.map(item => `${item.month.slice(5)}/${item.month.slice(0, 4)}`) },
+        yAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatCents(value, currency) } },
+        series: [
+            { name: tt('Confirmed'), type: 'bar', stack: 'yield', data: months.map(item => item.confirmed) },
+            { name: tt('estimate'), type: 'bar', stack: 'yield', data: months.map(item => item.estimated) }
+        ]
+    };
+});
+
 function reload(): Promise<void> {
     loading.value = true;
 
     return Promise.all([
         accountsStore.loadAllAccounts({ force: false }),
-        services.getAllSavingsBoxes()
-    ]).then(([, response]) => {
+        services.getAllSavingsBoxes(),
+        services.getSavingsMonths()
+    ]).then(([, response, monthsResponse]) => {
         boxes.value = response.data?.result ?? [];
+        closedMonths.value = monthsResponse.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve savings boxes');
     }).finally(() => {
@@ -673,6 +733,11 @@ onMounted(() => {
 </script>
 
 <style>
+.savings-yield-chart {
+    width: 100%;
+    height: 260px;
+}
+
 .savings-lot-tax {
     white-space: normal;
     -webkit-line-clamp: unset;

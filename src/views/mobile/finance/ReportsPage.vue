@@ -79,6 +79,9 @@
         </f7-list>
 
         <f7-block-title>{{ tt('Month by month') }}</f7-block-title>
+        <f7-block class="margin-vertical-half">
+            <f7-button small outline :disabled="loading || !monthlyTotals.length" :text="tt('Export CSV')" @click="exportMonthlyCsv"></f7-button>
+        </f7-block>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
             <f7-list-item class="list-item-with-header-and-title" :key="month.month" v-for="month in reversedMonthlyTotals"
                           :header="formatMonth(month.month)">
@@ -242,6 +245,7 @@ const {
     formatUnixDate,
     formatCentavos,
     getBillStatusName,
+    exportMonthlyCsv,
     loadData
 } = useReportsPageBase(() => environmentsStore.framework7DarkMode || false);
 

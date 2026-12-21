@@ -127,3 +127,35 @@ func TestDailyRate(t *testing.T) {
 		t.Fatal("rate for a box that does not yield")
 	}
 }
+
+func TestEstimateMonthPending(t *testing.T) {
+	box := &Box{YieldKind: YieldCdiPercent, YieldRateBp: 10000}
+	dep := []Movement{{TransactionId: 1, UnixTime: at3(2026, 12, 29, 9).Unix(), Kind: MovementDeposit, Amount: 100000}}
+	cdi := fakeRates{days: businessDays(time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC), 5, 5_000_000)}
+
+	// Dec 29, 30, 31, Jan 1, Jan 4 at 0.05% a day; "now" is Jan 5. Only Jan 1 and Jan 4 are in
+	// the month: 100000 * (1.0005^5 - 1.0005^3) = 100.175.
+	got, err := RateEstimator{Rates: cdi}.Estimate(context.Background(), box, dep, time.Time{}, at3(2027, 1, 5, 10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Pending != 250 || got.MonthPending != 100 {
+		t.Fatalf("got pending %d month %d, want 250 and 100", got.Pending, got.MonthPending)
+	}
+
+	// Before the first rate day of the month nothing is earned in it.
+	got, err = RateEstimator{Rates: cdi}.Estimate(context.Background(), box, dep, time.Time{}, at3(2026, 12, 29, 20))
+	if err != nil || got.MonthPending != 0 {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+
+	// Confirmed yields count only inside the month.
+	ms := []Movement{
+		{Kind: MovementYield, UnixTime: at3(2026, 12, 31, 20).Unix(), Amount: 70},
+		{Kind: MovementYield, UnixTime: at3(2027, 1, 3, 20).Unix(), Amount: 30},
+		{Kind: MovementDeposit, UnixTime: at3(2027, 1, 3, 20).Unix(), Amount: 999},
+	}
+	if sum := ConfirmedYieldInMonth(ms, at3(2027, 1, 5, 10)); sum != 30 {
+		t.Fatalf("confirmed %d", sum)
+	}
+}

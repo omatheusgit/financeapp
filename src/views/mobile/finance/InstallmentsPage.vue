@@ -37,6 +37,20 @@
             </f7-list-item>
         </f7-list>
 
+        <f7-block-title v-if="outlook && outlook.peak">{{ tt('installmentsOutlookTitle') }}</f7-block-title>
+        <f7-block class="margin-vertical-half" v-if="outlook && outlook.peak">
+            {{ tt('installmentsOutlookSummary', { total: formatCents(outlook.totalPending), month: getOutlookMonthLabel(outlook.peak), amount: formatCents(outlook.peak.total) }) }}
+        </f7-block>
+        <f7-list strong inset dividers class="margin-vertical-half" v-if="outlook && outlook.peak">
+            <f7-list-item :key="`${m.year}-${m.month}`" :title="getOutlookMonthLabel(m)" :after="formatCents(m.total)"
+                          :footer="m.items.length ? tt('installmentsOutlookItems', { count: m.items.length }) : ''"
+                          :class="{ 'finance-text-over': isOutlookPeak(m) }" v-for="m in outlook.months.filter(x => x.total > 0)">
+                <template #text v-if="isOutlookPeak(m)">{{ tt('installmentsOutlookPeakTag') }}</template>
+            </f7-list-item>
+            <f7-list-item :key="e.planId" :title="tt('installmentsOutlookEnds', { name: e.description, month: getOutlookMonthLabel({ year: e.lastYear, month: e.lastMonth }) })" v-for="e in outlook.endings"></f7-list-item>
+        </f7-list>
+        <f7-block class="margin-vertical-half text-color-gray" v-if="outlook && outlook.peak">{{ tt('installmentsOutlookHint') }}</f7-block>
+
         <f7-block class="margin-vertical-half">
             <f7-button large round tonal :class="{ disabled: loading || submitting }" @click="generateNow">{{ tt('Post due installments now') }}</f7-button>
         </f7-block>
@@ -121,14 +135,15 @@ import { useStatisticsStore } from '@/stores/statistics.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import { CategoryType } from '@/core/category.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
-import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
+import type { InstallmentPlanResponse, InstallmentOutlookResponse, InstallmentOutlookMonth } from '@/models/finance_installment.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
-import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime } from '@/lib/datetime.ts';
+import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
+import { useI18n } from '@/locales/helpers.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 
@@ -154,7 +169,9 @@ const statisticsStore = useStatisticsStore();
 
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
+const { formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
 const plans = ref<InstallmentPlanResponse[]>([]);
+const outlook = ref<InstallmentOutlookResponse | null>(null);
 const goals = ref<GoalResponse[]>([]);
 const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'));
 const showForm = ref<boolean>(false);
@@ -290,9 +307,11 @@ function reload(done?: () => void): Promise<void> {
         accountsStore.loadAllAccounts({ force: false }),
         categoriesStore.loadAllCategories({ force: false }),
         services.getAllInstallmentPlans(),
-        services.getAllGoals()
-    ]).then(([, , response, goalsResponse]) => {
+        services.getAllGoals(),
+        services.getInstallmentOutlook(12)
+    ]).then(([, , response, goalsResponse, outlookResponse]) => {
         plans.value = response.data?.result ?? [];
+        outlook.value = outlookResponse.data?.result ?? null;
         goals.value = goalsResponse.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve installment purchases');
@@ -300,6 +319,14 @@ function reload(done?: () => void): Promise<void> {
         loading.value = false;
         done?.();
     });
+}
+
+function getOutlookMonthLabel(m: { year: number, month: number }): string {
+    return formatDateTimeToGregorianLikeLongYearMonth(parseDateTimeFromUnixTimeWithBrowserTimezone(Math.floor(new Date(m.year, m.month - 1, 15).getTime() / 1000)));
+}
+
+function isOutlookPeak(m: InstallmentOutlookMonth): boolean {
+    return !!outlook.value?.peak && outlook.value.peak.year === m.year && outlook.value.peak.month === m.month;
 }
 
 function generateNow(): void {

@@ -29,8 +29,20 @@ const EVENT = { id: '1', tokenId: '1', clientIp: '203.0.113.10', userAgent: 'x',
 describe('login events store', () => {
     beforeEach(() => {
         localStorage.clear();
+        localStorage.setItem('ebk_user_token', 'token');
         setActivePinia(createPinia());
         vi.restoreAllMocks();
+    });
+
+    it('does not call the API without a token (it would reload the login page forever)', async () => {
+        localStorage.removeItem('ebk_user_token');
+        const store = useLoginEventsStore();
+        const spy = vi.spyOn(services, 'getLoginEvents');
+
+        await store.loadLoginEvents();
+
+        expect(spy).not.toHaveBeenCalled();
+        expect(store.events).toEqual([]);
     });
 
     it('exposes the newest unacknowledged new-device login', async () => {

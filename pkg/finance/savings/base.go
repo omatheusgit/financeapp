@@ -145,4 +145,4 @@ func (BaseWriter) Delete(ctx context.Context, uid, transactionId int64) error {
 }
 
 // Default wires the service to the base database and services.
-var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Writer: BaseWriter{}, Estimator: RateEstimator{Rates: rates.Default}}
+var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Writer: BaseWriter{}, Estimator: RateEstimator{Rates: rates.Default}, Months: XormStore{}, Rates: rates.Default, Ipca: rates.Default}

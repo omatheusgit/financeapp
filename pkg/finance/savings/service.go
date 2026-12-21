@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -69,6 +70,9 @@ type Estimate struct {
 	Pending int64
 	// Daily is the yield of one business day at the latest rate, on the expected value.
 	Daily int64
+	// MonthPending is the part of Pending earned from the first day of the current month (an
+	// estimate: the owner has not confirmed it).
+	MonthPending int64
 	// RateDate is the date of the latest rate used (DateLayout of pkg/finance/rates), "" when
 	// there is no rate yet.
 	RateDate string
@@ -90,6 +94,14 @@ type Service struct {
 	Ledger    Ledger
 	Writer    Writer
 	Estimator Estimator // optional
+	// Months and Rates are optional: with both (and an estimator that can estimate a month),
+	// CloseMonths records the closed months.
+	Months MonthStore
+	Rates  Rates
+	Ipca   Ipca // optional: the comparison with the inflation
+
+	monthJobMu   sync.Mutex
+	monthJobLast time.Time
 }
 
 // BoxInput is the editable part of a box.
@@ -124,12 +136,19 @@ type BoxView struct {
 	// DailyYield is the estimated yield of one business day; RateDate is the date of the CDI used.
 	DailyYield int64  `json:"dailyYield"`
 	RateDate   string `json:"rateDate"`
-	OpenLots   int    `json:"openLots"`
+	// MonthYield is the yield of the current month: confirmed yields dated in the month plus the
+	// estimate for the days not confirmed yet. MonthYieldEstimated is the estimated part. Both are
+	// information only: nothing is recorded until the owner confirms a value check (ADR-0006).
+	MonthYield          int64 `json:"monthYield"`
+	MonthYieldEstimated int64 `json:"monthYieldEstimated"`
+	OpenLots            int   `json:"openLots"`
 	// UnderIof is the money deposited less than 30 days ago in a box that pays IOF; IofFreeDate is
 	// when the next part of it stops paying IOF.
 	UnderIof    int64  `json:"underIof"`
 	IofFreeDate string `json:"iofFreeDate"`
 	LastCheck   *Check `json:"lastCheck,omitempty"`
+	// Inflation compares the box with the IPCA (nil when there is no yield or no data yet).
+	Inflation *Inflation `json:"inflation,omitempty"`
 }
 
 // LotView is an open deposit with its estimated yield and the tax on redeeming it today.
@@ -559,22 +578,30 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 	}
 
 	underIof, iofFreeDate := UnderIof(box, lots, now)
+	inflation, err := s.InflationFor(ctx, box)
+	if err != nil {
+		return BoxView{}, nil, err
+	}
+	monthConfirmed := ConfirmedYieldInMonth(movements, now)
 
 	return BoxView{
-		Box:          box,
-		Name:         account.Name,
-		Currency:     account.Currency,
-		Icon:         account.Icon,
-		Color:        account.Color,
-		Balance:      account.Balance,
-		Principal:    principal,
-		PendingYield: estimate.Pending,
-		Expected:     account.Balance + estimate.Pending,
-		DailyYield:   estimate.Daily,
-		RateDate:     estimate.RateDate,
-		OpenLots:     len(OpenLots(lots)),
-		UnderIof:     underIof,
-		IofFreeDate:  iofFreeDate,
-		LastCheck:    last,
+		Box:                 box,
+		Name:                account.Name,
+		Currency:            account.Currency,
+		Icon:                account.Icon,
+		Color:               account.Color,
+		Balance:             account.Balance,
+		Principal:           principal,
+		PendingYield:        estimate.Pending,
+		Expected:            account.Balance + estimate.Pending,
+		DailyYield:          estimate.Daily,
+		RateDate:            estimate.RateDate,
+		MonthYield:          monthConfirmed + estimate.MonthPending,
+		MonthYieldEstimated: estimate.MonthPending,
+		OpenLots:            len(OpenLots(lots)),
+		UnderIof:            underIof,
+		IofFreeDate:         iofFreeDate,
+		LastCheck:           last,
+		Inflation:           inflation,
 	}, lots, nil
 }

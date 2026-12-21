@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByMonth, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 describe('percentToBasisPoints', () => {
     it.each([
@@ -30,5 +30,38 @@ describe('basisPointsToPercent', () => {
     ])('formats %d as %s', (bp, text) => {
         expect(basisPointsToPercent(bp)).toBe(text);
         expect(percentToBasisPoints(text)).toBe(bp);
+    });
+});
+
+describe('formatRatePercent', () => {
+    it('uses two decimals and a comma', () => {
+        expect(formatRatePercent(0.5234)).toBe('0,52');
+        expect(formatRatePercent(14)).toBe('14,00');
+        expect(formatRatePercent(-0.29)).toBe('-0,29');
+    });
+});
+
+describe('buildYieldByMonth', () => {
+    it('sums boxes by month, oldest first, and adds the running month', () => {
+        const result = buildYieldByMonth([
+            { month: '2027-02', confirmed: 1000, estimated: 0 },
+            { month: '2027-01', confirmed: 500, estimated: 100 },
+            { month: '2027-01', confirmed: 300, estimated: 0 }
+        ], [
+            { monthYield: 700, monthYieldEstimated: 200 },
+            { monthYield: 100, monthYieldEstimated: 0 }
+        ], '2027-03');
+
+        expect(result).toEqual([
+            { month: '2027-01', confirmed: 800, estimated: 100 },
+            { month: '2027-02', confirmed: 1000, estimated: 0 },
+            { month: '2027-03', confirmed: 600, estimated: 200 }
+        ]);
+    });
+
+    it('does not duplicate a month that is already closed and skips an empty running month', () => {
+        expect(buildYieldByMonth([{ month: '2027-03', confirmed: 50, estimated: 0 }], [{ monthYield: 999, monthYieldEstimated: 0 }], '2027-03'))
+            .toEqual([{ month: '2027-03', confirmed: 50, estimated: 0 }]);
+        expect(buildYieldByMonth([], [{ monthYield: 0, monthYieldEstimated: 0 }], '2027-03')).toEqual([]);
     });
 });

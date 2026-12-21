@@ -30,6 +30,30 @@
                             <EmptyState illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')"
                                         v-if="!loading && plans.length < 1" />
 
+                            <v-card variant="tonal" class="mb-4" v-if="outlook && outlook.peak">
+                                <v-card-item>
+                                    <v-card-title>{{ tt('installmentsOutlookTitle') }}</v-card-title>
+                                    <v-card-subtitle class="text-wrap">
+                                        {{ tt('installmentsOutlookSummary', { total: formatDefault(outlook.totalPending), month: getOutlookMonthLabel(outlook.peak), amount: formatDefault(outlook.peak.total) }) }}
+                                    </v-card-subtitle>
+                                </v-card-item>
+                                <v-card-text>
+                                    <div class="d-flex flex-wrap ga-2">
+                                        <v-chip :key="`${m.year}-${m.month}`" :color="isOutlookPeak(m) ? 'warning' : undefined"
+                                                :variant="m.total > 0 ? 'flat' : 'outlined'" v-for="m in outlook.months">
+                                            {{ getOutlookMonthLabel(m) }}: {{ formatDefault(m.total) }}
+                                            <v-tooltip activator="parent" v-if="m.items.length">
+                                                <div :key="`${item.planId}-${item.number}`" v-for="item in m.items">{{ item.description }} {{ item.number }}/{{ item.count }}: {{ formatDefault(item.amount) }}</div>
+                                            </v-tooltip>
+                                        </v-chip>
+                                    </div>
+                                    <div class="text-body-2 mt-3" :key="e.planId" v-for="e in outlook.endings">
+                                        {{ tt('installmentsOutlookEnds', { name: e.description, month: getOutlookMonthLabel({ year: e.lastYear, month: e.lastMonth }) }) }}
+                                    </div>
+                                    <div class="text-caption text-medium-emphasis mt-3">{{ tt('installmentsOutlookHint') }}</div>
+                                </v-card-text>
+                            </v-card>
+
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
                                     <v-card variant="tonal" class="h-100">
@@ -141,6 +165,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
+import { useUserStore } from '@/stores/user.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionsStore } from '@/stores/transaction.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
@@ -151,13 +176,13 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 import { CategoryType } from '@/core/category.ts';
 import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
-import type { InstallmentPlanResponse, InstallmentPlanCreateRequest } from '@/models/finance_installment.ts';
+import type { InstallmentPlanResponse, InstallmentPlanCreateRequest, InstallmentOutlookResponse, InstallmentOutlookMonth } from '@/models/finance_installment.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
+import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh, mdiTarget } from '@mdi/js';
@@ -174,9 +199,10 @@ interface InstallmentForm {
     dueDay: number;
 }
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals, formatDateTimeToShortDate } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals, formatDateTimeToShortDate, formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
 
 const accountsStore = useAccountsStore();
+const userStore = useUserStore();
 const categoriesStore = useTransactionCategoriesStore();
 const transactionsStore = useTransactionsStore();
 const overviewStore = useOverviewStore();
@@ -189,6 +215,7 @@ const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const plans = ref<InstallmentPlanResponse[]>([]);
+const outlook = ref<InstallmentOutlookResponse | null>(null);
 const goals = ref<GoalResponse[]>([]);
 const showAddDialog = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
@@ -296,6 +323,18 @@ function formatCents(cents: number, accountId: string): string {
     return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), accountsStore.allAccountsMap[accountId]?.currency ?? '');
 }
 
+function formatDefault(cents: number): string {
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), userStore.currentUserDefaultCurrency);
+}
+
+function getOutlookMonthLabel(m: { year: number, month: number }): string {
+    return formatDateTimeToGregorianLikeLongYearMonth(parseDateTimeFromUnixTimeWithBrowserTimezone(Math.floor(new Date(m.year, m.month - 1, 15).getTime() / 1000)));
+}
+
+function isOutlookPeak(m: InstallmentOutlookMonth): boolean {
+    return !!outlook.value?.peak && outlook.value.peak.year === m.year && outlook.value.peak.month === m.month;
+}
+
 function formatPercent(percent: number): string {
     return formatPercentToLocalizedNumerals(percent, 1, '<0.1');
 }
@@ -326,9 +365,11 @@ function reload(): Promise<void> {
         accountsStore.loadAllAccounts({ force: false }),
         categoriesStore.loadAllCategories({ force: false }),
         services.getAllInstallmentPlans(),
-        services.getAllGoals()
-    ]).then(([, , response, goalsResponse]) => {
+        services.getAllGoals(),
+        services.getInstallmentOutlook(12)
+    ]).then(([, , response, goalsResponse, outlookResponse]) => {
         plans.value = response.data?.result ?? [];
+        outlook.value = outlookResponse.data?.result ?? null;
         goals.value = goalsResponse.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve installment purchases');

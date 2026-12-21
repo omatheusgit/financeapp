@@ -37,6 +37,7 @@
                 </template>
                 <f7-swipeout-actions right>
                     <f7-swipeout-button color="blue" :text="tt('Save money')" @click="openContribution(goal)"></f7-swipeout-button>
+                    <f7-swipeout-button color="orange" :text="tt('Linked transactions')" @click="openContributionList(goal)"></f7-swipeout-button>
                     <f7-swipeout-button color="red" :text="tt('Delete')" @click="remove(goal)"></f7-swipeout-button>
                 </f7-swipeout-actions>
             </f7-list-item>
@@ -74,6 +75,34 @@
                         <option value="archived">{{ tt('Goal status archived') }}</option>
                     </f7-list-input>
                 </f7-list>
+            </f7-page>
+        </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showContributionList" @popup:closed="showContributionList = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Close')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="tt('Linked transactions')"></f7-nav-title>
+                </f7-navbar>
+                <f7-block class="text-color-gray">{{ contributionGoal?.name }}</f7-block>
+                <f7-block class="text-align-center" v-if="loadingContributions">{{ tt('Loading...') }}</f7-block>
+                <f7-block class="text-color-gray" v-else-if="contributions.length < 1">{{ tt('No linked transactions yet') }}</f7-block>
+                <template v-else>
+                    <f7-block-title>{{ tt('Contributions by month') }}</f7-block-title>
+                    <f7-list strong inset dividers>
+                        <f7-list-item :key="row.month" :title="formatMonthKey(row.month)" v-for="row in contributionMonths">
+                            <template #after><span :class="row.total < 0 ? 'finance-text-over' : ''">{{ formatCents(row.total, currencyOf(contributionGoal?.accountId)) }}</span></template>
+                        </f7-list-item>
+                    </f7-list>
+                    <f7-list strong inset dividers>
+                        <f7-list-item swipeout :key="item.id" :title="getContributionTitle(item)" :footer="getContributionSubtitle(item)" v-for="item in contributions">
+                            <template #after><span :class="item.amount < 0 ? 'finance-text-over' : ''">{{ formatCents(item.amount, currencyOf(contributionGoal?.accountId)) }}</span></template>
+                            <f7-swipeout-actions right>
+                                <f7-swipeout-button color="red" :text="tt('Remove')" @click="removeContribution(item)"></f7-swipeout-button>
+                            </f7-swipeout-actions>
+                        </f7-list-item>
+                    </f7-list>
+                </template>
             </f7-page>
         </f7-popup>
 
@@ -133,11 +162,11 @@ import type { TransactionInfoResponse } from '@/models/transaction.ts';
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { DEFAULT_ACCOUNT_ICON_ID } from '@/consts/icon.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
-import type { GoalResponse, GoalStatus } from '@/models/finance_goal.ts';
+import type { GoalResponse, GoalStatus, GoalContributionResponse } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
-import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
+import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 interface GoalForm {
     id: string;
@@ -390,6 +419,72 @@ function remove(goal: GoalResponse): void {
         }).catch(error => {
             handleError(error, 'Unable to delete goal');
         });
+    });
+}
+
+const showContributionList = ref<boolean>(false);
+const loadingContributions = ref<boolean>(false);
+const contributions = ref<GoalContributionResponse[]>([]);
+const contributionMonths = computed(() => groupContributionsByMonth(contributions.value));
+
+function formatMonthKey(month: string): string {
+    const [year, monthNumber] = month.split('-');
+    return `${monthNumber}/${year}`;
+}
+
+function getContributionTitle(item: GoalContributionResponse): string {
+    if (item.transactionFound) {
+        return item.comment || formatDate(item.transactionTime);
+    }
+
+    if (item.accountId && item.accountId !== '0') {
+        return accountsStore.allAccountsMap[item.accountId]?.name ?? '';
+    }
+
+    return tt('Transaction not found');
+}
+
+function getContributionSubtitle(item: GoalContributionResponse): string {
+    const parts: string[] = [formatDate(item.transactionFound ? item.transactionTime : item.createdUnixTime)];
+
+    if (item.transactionFound && item.accountId && item.accountId !== '0') {
+        parts.push(accountsStore.allAccountsMap[item.accountId]?.name ?? '');
+    }
+
+    return parts.filter(Boolean).join(' · ');
+}
+
+function loadContributions(goal: GoalResponse): Promise<void> {
+    loadingContributions.value = true;
+
+    return services.getGoalContributions({ goalId: goal.id }).then(response => {
+        contributions.value = response.data?.result ?? [];
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve linked transactions');
+    }).finally(() => {
+        loadingContributions.value = false;
+    });
+}
+
+function openContributionList(goal: GoalResponse): void {
+    contributionGoal.value = goal;
+    contributions.value = [];
+    showContributionList.value = true;
+    loadContributions(goal);
+}
+
+function removeContribution(item: GoalContributionResponse): void {
+    const goal = contributionGoal.value;
+
+    if (!goal) {
+        return;
+    }
+
+    services.deleteGoalContribution({ id: item.id }).then(() => {
+        reload();
+        return loadContributions(goal);
+    }).catch(error => {
+        handleError(error, 'Unable to remove linked transaction');
     });
 }
 

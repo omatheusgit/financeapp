@@ -301,7 +301,7 @@ init(props.length, props.modelValue);
 <style>
 .pin-codes-input {
     --ebk-pin-code-border-color: #bbb;
-    --ebk-pin-code-focued-color: #6d4aff;
+    --ebk-pin-code-focued-color: #0b7a8f;
     --ebk-pin-code-border-radius: 8px;
     --ebk-pin-code-input-height: 46px;
     --ebk-pin-code-input-gap: 8px;

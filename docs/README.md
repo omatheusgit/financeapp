@@ -16,16 +16,22 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 
 ## Como o contexto funciona
 
-1. **`AGENTS.md` em camadas.** O da raiz tem as regras gerais. Cada área importante (`pkg/finance/`, `src/`, `deploy/`) tem o seu. As primeiras linhas de cada um dizem a data da última atualização, as ADRs em vigor e um resumo de duas linhas, para o agente não precisar ler tudo.
-2. **ADRs com data e hora.** Toda decisão que muda o rumo vira uma ADR. Ela diz quem decidiu, quando, o que substitui e quais pastas afeta.
-3. **A `main` vence.** Um agente numa branch antiga lê primeiro a documentação da própria branch. Se estiver em dúvida, compara com a `main` mais recente. Se a `main` tiver uma ADR ou um `AGENTS.md` mais novo, vale a `main`, e a branch é atualizada antes de seguir.
-4. **Mudou a decisão, muda a documentação no mesmo PR.** Nova ADR e cabeçalhos dos `AGENTS.md` afetados atualizados juntos.
+1. **`AGENTS.md` em camadas.** Raiz com regras gerais; `pkg/finance/`, `src/` e `deploy/` têm o seu. O cabeçalho (data, ADRs em vigor, resumo) dispensa ler o resto quando não há dúvida. Só regras: o detalhe por funcionalidade fica em `docs/domain/` ou em runbooks.
+2. **ADRs com data e hora.** Nunca apagadas nem reescritas; uma nova substitui a antiga e a antiga ganha "substituída por ADR-NNNN". Leia só a do assunto.
+3. **A `main` vence** sobre branches antigas. Mudou a decisão, muda a documentação no mesmo PR.
+4. **Como escrever .md novo:** ver "Writing .md files" no `AGENTS.md` da raiz.
 
-## Decisões
+## Decisões (índice)
 
-| ADR | Data | Status | Resumo |
-|---|---|---|---|
-| [0001](adr/0001-comecar-pelo-ezbookkeeping.md) | 2026-12-17T00:28-03:00 | aceita | Começar pelo ezBookkeeping e testar antes de decidir |
-| [0002](adr/0002-caminho-apos-teste.md) | 2026-12-17T16:58-03:00 | aceita | Caminho B: manter o core, trocar nome, textos e visual em etapas |
-| [0003](adr/0003-esquema-e-migracoes-do-mvp.md) | 2026-12-17T18:05-03:00 | proposta | Esquema do MVP e migrações numeradas com goose, só adições |
-| [0009](adr/0009-conferencia-de-fatura-pdf.md) | 2026-12-21T12:00-03:00 | aceita | Conferência de fatura em PDF por leitura determinística de texto, sem API externa |
+| ADR | Status | Assunto |
+|---|---|---|
+| [0001](adr/0001-comecar-pelo-ezbookkeeping.md) | aceita | Começar pelo ezBookkeeping |
+| [0002](adr/0002-caminho-apos-teste.md) | aceita | Caminho B: manter o core, trocar nome e visual |
+| [0003](adr/0003-esquema-e-migracoes-do-mvp.md) | proposta | Esquema do MVP e migrações goose, só adições |
+| [0004](adr/0004-custo-do-ci.md) | substituída por 0010 | Gate do Gemini antes do CI |
+| [0005](adr/0005-imagem-e-atualizacao-automatica.md) | proposta | Imagem no GHCR e atualização com rollback |
+| [0006](adr/0006-caixinhas.md) | proposta | Caixinhas: conferência, aportes, CDI e impostos |
+| [0007](adr/0007-aportes-de-metas-por-conta.md) | proposta | Aportes de metas por conta e parcelas ligadas |
+| [0008](adr/0008-ia-via-mcp.md) | aceita | IA pelo servidor MCP, só leitura |
+| [0009](adr/0009-conferencia-de-fatura-pdf.md) | aceita | Conferência de fatura em PDF |
+| [0010](adr/0010-ci-sempre-roda.md) | aceita | CI sempre roda, Gemini consultivo, tags (era 0009, renumerada; próxima é 0011) |

@@ -69,6 +69,26 @@ func dateIn(unixTime int64, loc *time.Location) time.Time {
 // which the bank credits the next business day. Movements after the check change the balance on
 // their own dates.
 func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movement, anchor, now time.Time) (Estimate, error) {
+	today := dateIn(now.Unix(), now.Location())
+	return e.estimate(ctx, box, movements, anchor, now, time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC))
+}
+
+// EstimateMonth estimates the yield of a past month, as the app would have shown it on the first
+// instant of the next month: movements after the month are
+// ignored (anchor must already be the last check before the month ends). Estimate.MonthPending is the unconfirmed yield of the month; Estimate.Pending also
+// holds earlier unconfirmed days.
+func (e RateEstimator) EstimateMonth(ctx context.Context, box *Box, movements []Movement, anchor time.Time, loc *time.Location, year int, month time.Month) (Estimate, error) {
+	next := time.Date(year, month+1, 1, 0, 0, 0, 0, loc)
+	within := make([]Movement, 0, len(movements))
+	for _, m := range movements {
+		if m.UnixTime < next.Unix() {
+			within = append(within, m)
+		}
+	}
+	return e.estimate(ctx, box, within, anchor, next, time.Date(year, month, 1, 0, 0, 0, 0, time.UTC))
+}
+
+func (e RateEstimator) estimate(ctx context.Context, box *Box, movements []Movement, anchor, now, monthStart time.Time) (Estimate, error) {
 	if box.YieldKind == YieldNone || len(movements) == 0 {
 		return Estimate{}, nil
 	}
@@ -113,7 +133,11 @@ func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movem
 
 	addUntil(start, false)
 	earned := new(big.Float).SetPrec(precision)
+	var earnedBeforeMonth *big.Float
 	for _, day := range days {
+		if earnedBeforeMonth == nil && !day.Date().Before(monthStart) {
+			earnedBeforeMonth = new(big.Float).SetPrec(precision).Copy(earned)
+		}
 		addUntil(day.Date(), true)
 		rate := DailyRate(box, day)
 		if rate == nil {
@@ -128,6 +152,11 @@ func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movem
 	addUntil(today, true)
 
 	pending := roundCents(earned)
+	var monthPending int64
+	if earnedBeforeMonth == nil {
+		earnedBeforeMonth = earned // no rate day this month yet
+	}
+	monthPending = roundCents(new(big.Float).SetPrec(precision).Sub(earned, earnedBeforeMonth))
 
 	// One business day at the latest rate, on what the box should hold now.
 	expected := new(big.Float).SetPrec(precision).Add(balance, new(big.Float).SetInt64(pending))
@@ -136,7 +165,7 @@ func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movem
 		daily = roundCents(expected.Mul(expected, rate))
 	}
 
-	return Estimate{Pending: pending, Daily: daily, RateDate: latest.RateDate}, nil
+	return Estimate{Pending: pending, MonthPending: monthPending, Daily: daily, RateDate: latest.RateDate}, nil
 }
 
 // LotGains implements Estimator: the yield each open lot earned from its deposit date to
@@ -183,4 +212,21 @@ func (e RateEstimator) LotGains(ctx context.Context, box *Box, lots []Lot, now t
 	}
 
 	return gains, nil
+}
+
+// ConfirmedYieldInMonth sums the yields the owner confirmed (value checks) dated in the month of
+// now, in the zone of now.
+func ConfirmedYieldInMonth(movements []Movement, now time.Time) int64 {
+	loc := now.Location()
+	var sum int64
+	for _, m := range movements {
+		if m.Kind != MovementYield {
+			continue
+		}
+		t := time.Unix(m.UnixTime, 0).In(loc)
+		if t.Year() == now.Year() && t.Month() == now.Month() {
+			sum += m.Amount
+		}
+	}
+	return sum
 }
