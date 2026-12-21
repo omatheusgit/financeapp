@@ -2,6 +2,7 @@
 
 export type SavingsYieldKind = 'none' | 'cdi_percent' | 'fixed_rate';
 export type SavingsTaxKind = 'ir_regressive' | 'exempt' | 'lci' | 'lca';
+export type SavingsAssetClass = 'reserve' | 'fixed_income' | 'variable_income';
 export type SavingsCheckKind = 'none' | 'yield' | 'deposit' | 'withdrawal';
 
 export interface SavingsCheckResponse {
@@ -34,6 +35,7 @@ export interface SavingsBoxResponse {
     readonly yieldKind: SavingsYieldKind;
     readonly yieldRateBp: number;
     readonly taxKind: SavingsTaxKind;
+    readonly assetClass: SavingsAssetClass;
     readonly liquidityDays: number;
     readonly goalId: string;
     readonly createdUnixTime: number;
@@ -100,6 +102,8 @@ export interface SavingsBoxSaveRequest {
     readonly yieldKind: SavingsYieldKind;
     readonly yieldRateBp: number;
     readonly taxKind: SavingsTaxKind;
+    /** Optional: left out, an existing box keeps its class and a new one is a reserve. */
+    readonly assetClass?: SavingsAssetClass;
     readonly liquidityDays: number;
     readonly goalId: string;
     /** Centavos the box already held before the app; only used when the box is created. */

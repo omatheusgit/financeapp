@@ -26,7 +26,7 @@ func userDB(uid int64) datastore.Database {
 }
 
 // boxColumns are the columns written when the settings of an existing box change.
-var boxColumns = []string{"yield_kind", "yield_rate_bp", "tax_kind", "liquidity_days", "goal_id", "updated_unix_time"}
+var boxColumns = []string{"yield_kind", "yield_rate_bp", "tax_kind", "asset_class", "liquidity_days", "goal_id", "updated_unix_time"}
 
 // ListBoxes implements Store.
 func (XormStore) ListBoxes(ctx context.Context, uid int64) ([]*Box, error) {

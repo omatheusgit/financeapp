@@ -23,6 +23,13 @@ const (
 	TaxLca = "lca"
 )
 
+// Asset classes group boxes the way the spreadsheet "Investimento" tab does. The default is reserve.
+const (
+	ClassReserve        = "reserve"
+	ClassFixedIncome    = "fixed_income"
+	ClassVariableIncome = "variable_income"
+)
+
 // Check kinds: what the owner said the difference between the typed and the recorded value was.
 const (
 	CheckNone       = "none"
@@ -49,6 +56,7 @@ type Box struct {
 	YieldKind       string `xorm:"VARCHAR(16) NOT NULL" json:"yieldKind"`
 	YieldRateBp     int    `xorm:"NOT NULL" json:"yieldRateBp"`
 	TaxKind         string `xorm:"VARCHAR(16) NOT NULL" json:"taxKind"`
+	AssetClass      string `xorm:"VARCHAR(16) NOT NULL" json:"assetClass"`
 	LiquidityDays   int    `xorm:"NOT NULL" json:"liquidityDays"`
 	GoalId          int64  `xorm:"NOT NULL" json:"goalId,string"`
 	CreatedUnixTime int64  `json:"createdUnixTime"`
@@ -88,6 +96,11 @@ func IsValidTaxKind(s string) bool {
 	return s == TaxIrRegressive || s == TaxExempt || s == TaxLci || s == TaxLca
 }
 
+// IsValidAssetClass reports whether s is a known asset class.
+func IsValidAssetClass(s string) bool {
+	return s == ClassReserve || s == ClassFixedIncome || s == ClassVariableIncome
+}
+
 // Validate checks the settings that do not depend on the database.
 func (b *Box) Validate() error {
 	if !IsValidYieldKind(b.YieldKind) {
@@ -104,6 +117,9 @@ func (b *Box) Validate() error {
 	}
 	if !IsValidTaxKind(b.TaxKind) {
 		return errInvalid("taxKind must be ir_regressive, exempt, lci or lca")
+	}
+	if !IsValidAssetClass(b.AssetClass) {
+		return errInvalid("assetClass must be reserve, fixed_income or variable_income")
 	}
 	if b.LiquidityDays < 0 || b.LiquidityDays > MaxLiquidityDays {
 		return errInvalid("liquidityDays is out of range")

@@ -151,7 +151,7 @@ func TestBuildLotsFirstInFirstOut(t *testing.T) {
 }
 
 func TestBoxValidate(t *testing.T) {
-	ok := Box{YieldKind: YieldCdiPercent, YieldRateBp: 10000, TaxKind: TaxIrRegressive}
+	ok := Box{YieldKind: YieldCdiPercent, YieldRateBp: 10000, TaxKind: TaxIrRegressive, AssetClass: ClassReserve}
 	if err := ok.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -692,5 +692,34 @@ func TestSaveBoxInitialBalanceAddsToExistingBalance(t *testing.T) {
 	}
 	if view.Balance != 1500 {
 		t.Fatalf("balance: %d", view.Balance)
+	}
+}
+
+func TestSaveBoxAssetClass(t *testing.T) {
+	s, _, _ := newService()
+	ctx := context.Background()
+	now := at(2027, 3, 10)
+
+	view, err := s.SaveBox(ctx, alice, BoxInput{AccountId: boxId}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.AssetClass != ClassReserve {
+		t.Fatalf("default class %q", view.AssetClass)
+	}
+
+	view, err = s.SaveBox(ctx, alice, BoxInput{AccountId: boxId, AssetClass: ClassFixedIncome}, now)
+	if err != nil || view.AssetClass != ClassFixedIncome {
+		t.Fatalf("class not changed: %+v %v", view, err)
+	}
+
+	// An edit that does not send a class keeps the one the box has.
+	view, err = s.SaveBox(ctx, alice, BoxInput{AccountId: boxId, LiquidityDays: 1}, now)
+	if err != nil || view.AssetClass != ClassFixedIncome {
+		t.Fatalf("class not kept: %+v %v", view, err)
+	}
+
+	if _, err := s.SaveBox(ctx, alice, BoxInput{AccountId: boxId, AssetClass: "crypto"}, now); err == nil {
+		t.Fatal("unknown class accepted")
 	}
 }

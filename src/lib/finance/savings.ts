@@ -37,48 +37,62 @@ export function basisPointsToPercent(bp: number): string {
     return decimals ? `${whole},${decimals}` : String(whole);
 }
 
-export interface YieldMonth {
-    // "YYYY-MM".
-    readonly month: string;
-    // Centavos earned that the bank confirmed.
-    readonly confirmed: number;
-    // Centavos earned that are only the app's estimate.
-    readonly estimated: number;
+export const SAVINGS_ASSET_CLASSES = ['reserve', 'fixed_income', 'variable_income'] as const;
+
+export interface YieldByClass {
+    // "YYYY-MM", oldest first.
+    readonly months: string[];
+    // Centavos per month (confirmed plus estimated), one list per asset class, same order as months.
+    readonly series: Record<typeof SAVINGS_ASSET_CLASSES[number], number[]>;
 }
 
 /**
- * Sums the closed months of every box into one series, oldest month first, and adds the current
- * month from the boxes' running yield, unless that month is already closed or has no yield yet.
+ * Sums the yield of the savings boxes by month and asset class, like the spreadsheet "Investimento"
+ * tab: the closed months of every box plus the current month from the boxes' running yield, unless
+ * that month is already closed. A month with no yield at all is left out. Boxes with an unknown
+ * class count as reserve.
  */
-export function buildYieldByMonth(
-    closed: readonly { month: string, confirmed: number, estimated: number }[],
-    boxes: readonly { monthYield: number, monthYieldEstimated: number }[],
+export function buildYieldByClass(
+    closed: readonly { accountId: string, month: string, confirmed: number, estimated: number }[],
+    boxes: readonly { accountId: string, assetClass: string, monthYield: number }[],
     currentMonth: string
-): YieldMonth[] {
-    const totals = new Map<string, { confirmed: number, estimated: number }>();
+): YieldByClass {
+    const classOf = new Map<string, typeof SAVINGS_ASSET_CLASSES[number]>();
+
+    for (const box of boxes) {
+        classOf.set(box.accountId, (SAVINGS_ASSET_CLASSES as readonly string[]).includes(box.assetClass) ? box.assetClass as typeof SAVINGS_ASSET_CLASSES[number] : 'reserve');
+    }
+
+    const totals = new Map<string, Record<typeof SAVINGS_ASSET_CLASSES[number], number>>();
+    const add = (month: string, assetClass: typeof SAVINGS_ASSET_CLASSES[number], amount: number): void => {
+        const item = totals.get(month) ?? { reserve: 0, fixed_income: 0, variable_income: 0 };
+        item[assetClass] += amount;
+        totals.set(month, item);
+    };
+
+    const closedMonths = new Set<string>();
 
     for (const row of closed) {
-        const item = totals.get(row.month) ?? { confirmed: 0, estimated: 0 };
-        item.confirmed += row.confirmed;
-        item.estimated += row.estimated;
-        totals.set(row.month, item);
+        closedMonths.add(row.month);
+        add(row.month, classOf.get(row.accountId) ?? 'reserve', row.confirmed + row.estimated);
     }
 
-    if (!totals.has(currentMonth)) {
-        let total = 0;
-        let estimated = 0;
-
+    if (!closedMonths.has(currentMonth)) {
         for (const box of boxes) {
-            total += box.monthYield;
-            estimated += box.monthYieldEstimated;
-        }
-
-        if (total !== 0) {
-            totals.set(currentMonth, { confirmed: total - estimated, estimated });
+            add(currentMonth, classOf.get(box.accountId) ?? 'reserve', box.monthYield);
         }
     }
 
-    return [...totals.entries()]
-        .map(([month, item]) => ({ month, confirmed: item.confirmed, estimated: item.estimated }))
-        .sort((a, b) => a.month.localeCompare(b.month));
+    const months = [...totals.keys()]
+        .filter(month => totals.get(month) && SAVINGS_ASSET_CLASSES.some(key => totals.get(month)![key] !== 0))
+        .sort();
+
+    return {
+        months,
+        series: {
+            reserve: months.map(month => totals.get(month)!.reserve),
+            fixed_income: months.map(month => totals.get(month)!.fixed_income),
+            variable_income: months.map(month => totals.get(month)!.variable_income)
+        }
+    };
 }

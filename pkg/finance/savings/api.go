@@ -16,6 +16,7 @@ type BoxRequest struct {
 	YieldKind     string `json:"yieldKind" binding:"omitempty,oneof=none cdi_percent fixed_rate"`
 	YieldRateBp   int    `json:"yieldRateBp" binding:"min=0"`
 	TaxKind       string `json:"taxKind" binding:"omitempty,oneof=ir_regressive exempt lci lca"`
+	AssetClass    string `json:"assetClass" binding:"omitempty,oneof=reserve fixed_income variable_income"`
 	LiquidityDays int    `json:"liquidityDays" binding:"min=0"`
 	GoalId        int64  `json:"goalId,string" binding:"min=0"`
 	// InitialBalance (centavos) and InitialUnixTime (0 = now) only apply when the box is created.
@@ -114,6 +115,7 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 		YieldKind:     req.YieldKind,
 		YieldRateBp:   req.YieldRateBp,
 		TaxKind:       req.TaxKind,
+		AssetClass:    req.AssetClass,
 		LiquidityDays: req.LiquidityDays,
 		GoalId:        req.GoalId,
 

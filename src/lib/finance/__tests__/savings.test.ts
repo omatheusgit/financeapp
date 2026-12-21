@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { basisPointsToPercent, buildYieldByMonth, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 describe('percentToBasisPoints', () => {
     it.each([
@@ -41,27 +41,29 @@ describe('formatRatePercent', () => {
     });
 });
 
-describe('buildYieldByMonth', () => {
-    it('sums boxes by month, oldest first, and adds the running month', () => {
-        const result = buildYieldByMonth([
-            { month: '2027-02', confirmed: 1000, estimated: 0 },
-            { month: '2027-01', confirmed: 500, estimated: 100 },
-            { month: '2027-01', confirmed: 300, estimated: 0 }
-        ], [
-            { monthYield: 700, monthYieldEstimated: 200 },
-            { monthYield: 100, monthYieldEstimated: 0 }
-        ], '2027-03');
+describe('buildYieldByClass', () => {
+    const boxes = [
+        { accountId: '1', assetClass: 'reserve', monthYield: 700 },
+        { accountId: '2', assetClass: 'fixed_income', monthYield: 100 }
+    ];
 
-        expect(result).toEqual([
-            { month: '2027-01', confirmed: 800, estimated: 100 },
-            { month: '2027-02', confirmed: 1000, estimated: 0 },
-            { month: '2027-03', confirmed: 600, estimated: 200 }
-        ]);
+    it('groups closed months by the class of each box and adds the running month', () => {
+        const result = buildYieldByClass([
+            { accountId: '1', month: '2027-02', confirmed: 1000, estimated: 0 },
+            { accountId: '1', month: '2027-01', confirmed: 500, estimated: 100 },
+            { accountId: '2', month: '2027-01', confirmed: 300, estimated: 0 }
+        ], boxes, '2027-03');
+
+        expect(result.months).toEqual(['2027-01', '2027-02', '2027-03']);
+        expect(result.series.reserve).toEqual([600, 1000, 700]);
+        expect(result.series.fixed_income).toEqual([300, 0, 100]);
+        expect(result.series.variable_income).toEqual([0, 0, 0]);
     });
 
-    it('does not duplicate a month that is already closed and skips an empty running month', () => {
-        expect(buildYieldByMonth([{ month: '2027-03', confirmed: 50, estimated: 0 }], [{ monthYield: 999, monthYieldEstimated: 0 }], '2027-03'))
-            .toEqual([{ month: '2027-03', confirmed: 50, estimated: 0 }]);
-        expect(buildYieldByMonth([], [{ monthYield: 0, monthYieldEstimated: 0 }], '2027-03')).toEqual([]);
+    it('does not duplicate a closed month, skips empty months and treats an unknown class as reserve', () => {
+        const closed = [{ accountId: '1', month: '2027-03', confirmed: 50, estimated: 0 }];
+        expect(buildYieldByClass(closed, boxes, '2027-03').series.reserve).toEqual([50]);
+        expect(buildYieldByClass([], [{ accountId: '1', assetClass: 'weird', monthYield: 0 }], '2027-03').months).toEqual([]);
+        expect(buildYieldByClass([], [{ accountId: '1', assetClass: 'weird', monthYield: 9 }], '2027-03').series.reserve).toEqual([9]);
     });
 });

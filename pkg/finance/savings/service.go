@@ -106,10 +106,12 @@ type Service struct {
 
 // BoxInput is the editable part of a box.
 type BoxInput struct {
-	AccountId     int64
-	YieldKind     string
-	YieldRateBp   int
-	TaxKind       string
+	AccountId   int64
+	YieldKind   string
+	YieldRateBp int
+	TaxKind     string
+	// AssetClass is optional: empty keeps the class of an existing box, or reserve for a new one.
+	AssetClass    string
 	LiquidityDays int
 	GoalId        int64
 	// InitialBalance is money (centavos) the box already held before the app: it is added to the
@@ -269,6 +271,7 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		YieldKind:     in.YieldKind,
 		YieldRateBp:   in.YieldRateBp,
 		TaxKind:       in.TaxKind,
+		AssetClass:    in.AssetClass,
 		LiquidityDays: in.LiquidityDays,
 		GoalId:        in.GoalId,
 	}
@@ -277,6 +280,9 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 	}
 	if box.TaxKind == "" {
 		box.TaxKind = TaxIrRegressive
+	}
+	if box.AssetClass == "" {
+		box.AssetClass = ClassReserve
 	}
 	if err := box.Validate(); err != nil {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
@@ -298,6 +304,9 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 			return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialBalance only applies when the box is created"))
 		}
 		box.CreatedUnixTime = existing.CreatedUnixTime
+		if in.AssetClass == "" && IsValidAssetClass(existing.AssetClass) {
+			box.AssetClass = existing.AssetClass
+		}
 	}
 
 	// The opening is created before the box: the base only accepts it on an account without
