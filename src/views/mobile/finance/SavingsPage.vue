@@ -49,6 +49,16 @@
             </f7-list-item>
         </f7-list>
 
+        <f7-block-title v-if="yieldRows.length">{{ tt('Yield by month') }}</f7-block-title>
+        <f7-list strong inset dividers class="margin-vertical-half" v-if="yieldRows.length">
+            <f7-list-item :key="row.month" :title="row.month" v-for="row in yieldRows">
+                <template #after><span>{{ formatCents(row.total) }}</span></template>
+                <template #footer>
+                    <div :key="part.title" v-for="part in row.parts">{{ part.title }}: {{ formatCents(part.amount) }}</div>
+                </template>
+            </f7-list-item>
+        </f7-list>
+
         <f7-block class="margin-vertical-half text-color-gray">{{ tt('savingsPageHint') }}</f7-block>
 
         <f7-actions :opened="showActions" @actions:closed="showActions = false">
@@ -92,6 +102,10 @@
                     <f7-list-input type="select" :label="tt('Investment type')"
                                    :value="form.taxKind" @change="form.taxKind = $event.target.value">
                         <option :key="option.value" :value="option.value" v-for="option in taxKindOptions">{{ option.title }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="select" :label="tt('Asset class')"
+                                   :value="form.assetClass" @change="form.assetClass = $event.target.value">
+                        <option :key="option.value" :value="option.value" v-for="option in assetClassOptions">{{ option.title }}</option>
                     </f7-list-input>
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Days until you can withdraw')"
                                    :value="form.liquidityDays" @input="form.liquidityDays = Number($event.target.value)" />
@@ -214,12 +228,14 @@ import type {
     SavingsLotViewResponse,
     SavingsSuggestionResponse,
     SavingsTaxKind,
+    SavingsAssetClass,
+    SavingsMonthResponse,
     SavingsYieldKind
 } from '@/models/finance_savings.ts';
 
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
-import { basisPointsToPercent, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 interface BoxForm {
     editing: boolean;
@@ -227,6 +243,7 @@ interface BoxForm {
     yieldKind: SavingsYieldKind;
     rate: string;
     taxKind: SavingsTaxKind;
+    assetClass: SavingsAssetClass;
     liquidityDays: number;
     goalId: string;
     initialText: string;
@@ -256,6 +273,28 @@ const suggestion = ref<SavingsSuggestionResponse | null>(null);
 const showDetail = ref<boolean>(false);
 const loadingDetail = ref<boolean>(false);
 const detail = ref<SavingsBoxDetailResponse | null>(null);
+
+const assetClassOptions = computed(() => [
+    { value: 'reserve', title: tt('savingsClassReserve') },
+    { value: 'fixed_income', title: tt('savingsClassFixedIncome') },
+    { value: 'variable_income', title: tt('savingsClassVariableIncome') }
+]);
+
+const closedMonths = ref<SavingsMonthResponse[]>([]);
+
+const yieldRows = computed(() => {
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const { months, series } = buildYieldByClass(closedMonths.value, boxes.value, currentMonth);
+
+    return months.map((month, index) => ({
+        month: `${month.slice(5)}/${month.slice(0, 4)}`,
+        parts: assetClassOptions.value
+            .map(option => ({ title: option.title, amount: series[option.value as keyof typeof series][index] ?? 0 }))
+            .filter(part => part.amount !== 0),
+        total: (series.reserve[index] ?? 0) + (series.fixed_income[index] ?? 0) + (series.variable_income[index] ?? 0)
+    })).reverse();
+});
 
 const taxKindOptions = computed(() => [
     { value: 'ir_regressive', title: tt('savingsTaxIrRegressive') },
@@ -331,7 +370,7 @@ function initialUnixTime(f: BoxForm): number {
 }
 
 function emptyForm(): BoxForm {
-    return { editing: false, accountId: '', yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', liquidityDays: 0, goalId: '0', initialText: '', initialDate: todayDate() };
+    return { editing: false, accountId: '', yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', assetClass: 'reserve', liquidityDays: 0, goalId: '0', initialText: '', initialDate: todayDate() };
 }
 
 function centsToText(cents: number): string {
@@ -418,6 +457,7 @@ function openForm(box?: SavingsBoxResponse | null): void {
         yieldKind: box.yieldKind,
         rate: box.yieldKind === 'none' ? '' : basisPointsToPercent(box.yieldRateBp),
         taxKind: box.taxKind,
+        assetClass: box.assetClass || 'reserve',
         liquidityDays: box.liquidityDays,
         goalId: box.goalId || '0',
         initialText: '',
@@ -440,6 +480,7 @@ function submitForm(): void {
         yieldKind: f.yieldKind,
         yieldRateBp: rateBp.value,
         taxKind: f.taxKind,
+        assetClass: f.assetClass,
         liquidityDays: f.liquidityDays,
         goalId: f.goalId,
         initialBalance: f.editing ? 0 : initialCents.value,
@@ -558,9 +599,11 @@ function reload(done?: () => void): Promise<void> {
 
     return Promise.all([
         accountsStore.loadAllAccounts({ force: false }),
-        services.getAllSavingsBoxes()
-    ]).then(([, response]) => {
+        services.getAllSavingsBoxes(),
+        services.getSavingsMonths()
+    ]).then(([, response, monthsResponse]) => {
         boxes.value = response.data?.result ?? [];
+        closedMonths.value = monthsResponse.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve savings boxes');
     }).finally(() => {
