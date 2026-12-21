@@ -17,6 +17,7 @@
                     <v-window class="mt-5 mt-md-6 disable-tab-transition" style="max-width: 700px" v-model="currentStep">
                         <v-form>
                             <v-window-item value="basicSetting">
+                                <v-btn class="ms-n3 mb-2" variant="text" density="comfortable" :prepend-icon="mdiArrowLeft" to="/login">{{ tt('Back to login page') }}</v-btn>
                                 <div class="text-headline-small mb-1">{{ tt('Basic Information') }}</div>
                                 <div class="auth-message text-body-medium my-3">
                                     <span>{{ tt('Already have an account?') }}</span>
@@ -84,65 +85,72 @@
                                     </v-col>
                                 </v-row>
 
-                                <v-row>
-                                    <v-col cols="12" md="12">
-                                        <language-select :disabled="submitting || settingLanguage || navigateToHomePage"
-                                                         :label="languageTitle"
-                                                         :placeholder="languageTitle"
-                                                         :loading="settingLanguage"
-                                                         :use-model-value="true"
-                                                         :model-value="user.language"
-                                                         @update:model-value="changeLanguage" />
-                                    </v-col>
-                                </v-row>
+                                <v-expansion-panels class="compacted-expansion-panels mt-4" variant="accordion">
+                                    <v-expansion-panel>
+                                        <v-expansion-panel-title class="py-0 px-4">{{ tt('Preferences') }}</v-expansion-panel-title>
+                                        <v-expansion-panel-text>
+                                    <v-row>
+                                        <v-col cols="12" md="12">
+                                            <language-select :disabled="submitting || settingLanguage || navigateToHomePage"
+                                                             :label="languageTitle"
+                                                             :placeholder="languageTitle"
+                                                             :loading="settingLanguage"
+                                                             :use-model-value="true"
+                                                             :model-value="user.language"
+                                                             @update:model-value="changeLanguage" />
+                                        </v-col>
+                                    </v-row>
 
-                                <v-row>
-                                    <v-col cols="12" md="6">
-                                        <currency-select :menu-props="{ contentClass: 'select-menu-large' }"
-                                                         :disabled="submitting || navigateToHomePage"
-                                                         :label="tt('Default Currency')"
-                                                         :placeholder="tt('Default Currency')"
-                                                         v-model="user.defaultCurrency" />
-                                    </v-col>
+                                    <v-row>
+                                        <v-col cols="12" md="6">
+                                            <currency-select :menu-props="{ contentClass: 'select-menu-large' }"
+                                                             :disabled="submitting || navigateToHomePage"
+                                                             :label="tt('Default Currency')"
+                                                             :placeholder="tt('Default Currency')"
+                                                             v-model="user.defaultCurrency" />
+                                        </v-col>
 
-                                    <v-col cols="12" md="6">
-                                        <v-select
-                                            item-title="displayName"
-                                            item-value="type"
-                                            :disabled="submitting || navigateToHomePage"
-                                            :label="tt('First Day of Week')"
-                                            :placeholder="tt('First Day of Week')"
-                                            :items="allWeekDays"
-                                            v-model="user.firstDayOfWeek"
-                                        />
-                                    </v-col>
-                                </v-row>
+                                        <v-col cols="12" md="6">
+                                            <v-select
+                                                item-title="displayName"
+                                                item-value="type"
+                                                :disabled="submitting || navigateToHomePage"
+                                                :label="tt('First Day of Week')"
+                                                :placeholder="tt('First Day of Week')"
+                                                :items="allWeekDays"
+                                                v-model="user.firstDayOfWeek"
+                                            />
+                                        </v-col>
+                                    </v-row>
 
-                                <v-row>
-                                    <v-col cols="12" md="6">
-                                        <v-select
-                                            item-title="displayName"
-                                            item-value="type"
-                                            :disabled="submitting || navigateToHomePage"
-                                            :label="tt('Expense Amount Color')"
-                                            :placeholder="tt('Expense Amount Color')"
-                                            :items="allExpenseAmountColorTypes"
-                                            v-model="user.expenseAmountColor"
-                                        />
-                                    </v-col>
+                                    <v-row>
+                                        <v-col cols="12" md="6">
+                                            <v-select
+                                                item-title="displayName"
+                                                item-value="type"
+                                                :disabled="submitting || navigateToHomePage"
+                                                :label="tt('Expense Amount Color')"
+                                                :placeholder="tt('Expense Amount Color')"
+                                                :items="allExpenseAmountColorTypes"
+                                                v-model="user.expenseAmountColor"
+                                            />
+                                        </v-col>
 
-                                    <v-col cols="12" md="6">
-                                        <v-select
-                                            item-title="displayName"
-                                            item-value="type"
-                                            :disabled="submitting || navigateToHomePage"
-                                            :label="tt('Income Amount Color')"
-                                            :placeholder="tt('Income Amount Color')"
-                                            :items="allIncomeAmountColorTypes"
-                                            v-model="user.incomeAmountColor"
-                                        />
-                                    </v-col>
-                                </v-row>
+                                        <v-col cols="12" md="6">
+                                            <v-select
+                                                item-title="displayName"
+                                                item-value="type"
+                                                :disabled="submitting || navigateToHomePage"
+                                                :label="tt('Income Amount Color')"
+                                                :placeholder="tt('Income Amount Color')"
+                                                :items="allIncomeAmountColorTypes"
+                                                v-model="user.incomeAmountColor"
+                                            />
+                                        </v-col>
+                                    </v-row>
+                                        </v-expansion-panel-text>
+                                    </v-expansion-panel>
+                                </v-expansion-panels>
                             </v-window-item>
 
                             <v-window-item value="presetCategories">
