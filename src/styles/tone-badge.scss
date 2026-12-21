@@ -1,0 +1,34 @@
+// Solid badges for category icons: three tones from the palette (50/30/20), see src/lib/tone.ts.
+.ebk-tone-badge {
+    --tone-bg: #0b7a8f;
+    --tone-fg: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--tone-bg);
+
+    .item-icon,
+    .icon {
+        color: var(--tone-fg) !important;
+    }
+
+    &:has(.item-img-icon-container, .ebk-brand-icon) {
+        background: transparent;
+    }
+
+    &.ebk-tone--slate { --tone-bg: #3d5a6c; --tone-fg: #fff; }
+    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #3a2a00; }
+}
+
+.v-theme--dark .ebk-tone-badge,
+:root.dark .ebk-tone-badge {
+    --tone-bg: #4cc3d9;
+    --tone-fg: #06323b;
+
+    &.ebk-tone--slate { --tone-bg: #4a6578; --tone-fg: #fff; }
+    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #3a2a00; }
+}

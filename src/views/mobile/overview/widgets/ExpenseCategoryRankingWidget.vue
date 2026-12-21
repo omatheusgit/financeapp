@@ -43,7 +43,7 @@
             >
                 <template #media>
                     <div class="display-flex no-padding-horizontal">
-                        <div class="display-flex align-items-center statistics-icon">
+                        <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(item.id)}`">
                             <ItemIcon :icon-type="getCategoryIconType(item.iconType)" :icon-id="item.icon" :color="item.color" v-if="item.icon" />
                             <f7-icon f7="pencil_ellipsis_rectangle" v-else-if="!item.icon"></f7-icon>
                         </div>
@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import { getCategoryTone } from '@/lib/tone.ts';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
 
 import { useTemplateRef } from 'vue';

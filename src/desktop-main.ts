@@ -148,6 +148,7 @@ import TextFieldAutoWidth from '@/directives/desktop/textfieldAutoWidth.ts';
 import '@/styles/desktop/index.scss';
 import '@/styles/desktop/amount-color.scss';
 import '@/styles/brand-icons.scss';
+import '@/styles/tone-badge.scss';
 
 import App from './DesktopApp.vue';
 
