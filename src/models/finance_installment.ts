@@ -50,3 +50,33 @@ export interface InstallmentGenerateResponse {
     readonly skipped: number;
     readonly failed: number;
 }
+
+// Pending installments per month (issue #95), in centavos of the default currency.
+export interface InstallmentOutlookItem {
+    readonly planId: string;
+    readonly description: string;
+    readonly number: number;
+    readonly count: number;
+    readonly amount: number;
+}
+
+export interface InstallmentOutlookMonth {
+    readonly year: number;
+    readonly month: number;
+    readonly total: number;
+    readonly items: InstallmentOutlookItem[];
+}
+
+export interface InstallmentOutlookEnding {
+    readonly planId: string;
+    readonly description: string;
+    readonly lastYear: number;
+    readonly lastMonth: number;
+}
+
+export interface InstallmentOutlookResponse {
+    readonly months: InstallmentOutlookMonth[];
+    readonly peak?: InstallmentOutlookMonth;
+    readonly totalPending: number;
+    readonly endings: InstallmentOutlookEnding[];
+}
