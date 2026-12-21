@@ -3310,6 +3310,7 @@
     "To an account": "Para uma conta",
     "To a transaction already posted": "Para uma movimentação já lançada",
     "withdrawTransactionHint": "Escolha uma das suas últimas 50 movimentações. A retirada fica ligada a ela.",
+    "The transaction was saved, but it was not linked to the goal": "A movimentação foi salva, mas não foi ligada à meta",
     "Is it for a goal?": "É de uma meta?",
     "Goal": "Meta",
     "Goal (installment)": "Meta: {name}",

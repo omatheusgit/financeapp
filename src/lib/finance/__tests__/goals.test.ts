@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { buildContributionRequest, canSubmitContribution, targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
+import { buildContributionRequest, buildTransactionGoalContribution, canSubmitContribution, targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
 
 describe('goal target date', () => {
     test.each([
@@ -65,5 +65,23 @@ describe('goal contribution request', () => {
         [{ amount: 501, transactionId: '7', maxAmount: 1000, transactionMaxAmount: 500 }, false]
     ])('can submit %j -> %s', (input, expected) => {
         expect(canSubmitContribution(input)).toBe(expected);
+    });
+});
+
+describe('transaction goal contribution', () => {
+    test('links the new transaction with a positive amount in centavos', () => {
+        expect(buildTransactionGoalContribution('5', '99', 12345)).toEqual({ goalId: '5', amount: 12345, transactionId: '99' });
+        expect(buildTransactionGoalContribution('5', '99', -12345)).toEqual({ goalId: '5', amount: 12345, transactionId: '99' });
+    });
+
+    test.each([
+        ['', '99', 100],
+        ['0', '99', 100],
+        ['5', '', 100],
+        ['5', '0', 100],
+        ['5', '99', 0],
+        ['5', '99', 10.5]
+    ])('returns null for goal %j transaction %j amount %j', (goalId, transactionId, amount) => {
+        expect(buildTransactionGoalContribution(goalId, transactionId, amount)).toBeNull();
     });
 });
