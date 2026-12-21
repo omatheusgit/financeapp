@@ -7,6 +7,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -62,9 +63,14 @@ func (BaseSource) Expenses(ctx context.Context, uid int64, from, to time.Time) (
 		inDefault[a.AccountId] = a.Currency == user.DefaultCurrency
 	}
 
+	exclude, err := thirdparty.ExcludeFilter(ctx, uid)
+	if err != nil {
+		return nil, "", err
+	}
+
 	transactions, err := services.Transactions.GetAllSpecifiedTransactions(c, uid,
 		utils.GetMaxTransactionTimeFromUnixTime(to.Unix()), utils.GetMinTransactionTimeFromUnixTime(from.Unix()),
-		models.TRANSACTION_TYPE_EXPENSE, nil, nil, nil, false, "", "", core.MATCH_MODE_DEFAULT, false, pageCount, false)
+		models.TRANSACTION_TYPE_EXPENSE, nil, nil, exclude, false, "", "", core.MATCH_MODE_DEFAULT, false, pageCount, false)
 	if err != nil {
 		return nil, "", err
 	}

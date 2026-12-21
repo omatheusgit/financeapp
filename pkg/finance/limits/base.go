@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 )
@@ -35,7 +36,12 @@ func (BaseSpending) ExpenseByCategory(ctx context.Context, uid int64, year, mont
 	c := coreContext(ctx)
 	start, end := MonthRange(year, month, loc)
 
-	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, start, end, nil, false, "", core.MATCH_MODE_DEFAULT, loc, false)
+	exclude, err := thirdparty.ExcludeFilter(ctx, uid)
+	if err != nil {
+		return nil, false, err
+	}
+
+	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, start, end, exclude, false, "", core.MATCH_MODE_DEFAULT, loc, false)
 	if err != nil {
 		return nil, false, err
 	}

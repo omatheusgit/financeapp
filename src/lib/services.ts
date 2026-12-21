@@ -282,6 +282,7 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
+import type { ThirdPartyPendingResponse } from '@/models/finance_thirdparty.ts';
 import type { NetWorthResponse } from '@/models/finance_networth.ts';
 import type { ProjectionResponse, SafeToSpendResponse } from '@/models/finance_forecast.ts';
 import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
@@ -963,6 +964,9 @@ export default {
     },
     getNetWorth: (months: number): ApiResponsePromise<NetWorthResponse> => {
         return axios.get<ApiResponse<NetWorthResponse>>(`v1/finance/networth/summary.json?months=${months}`);
+    },
+    getThirdPartyPending: (): ApiResponsePromise<ThirdPartyPendingResponse> => {
+        return axios.get<ApiResponse<ThirdPartyPendingResponse>>('v1/finance/thirdparty/pending.json');
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');

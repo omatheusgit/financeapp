@@ -1,0 +1,58 @@
+<template>
+    <f7-page ptr @ptr:refresh="reload">
+        <f7-navbar>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
+            <f7-nav-title :title="tt('To receive back')"></f7-nav-title>
+        </f7-navbar>
+
+        <f7-block class="margin-vertical-half" v-if="data?.tagFound">
+            <div class="text-color-gray">{{ tt('thirdPartyTotal') }}</div>
+            <div class="text-h5">{{ formatCents(data.total) }}</div>
+        </f7-block>
+
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !data }">
+            <f7-list-item v-if="!loading && data && !data.entries.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="receipt"
+                                :title="data.tagFound ? tt('thirdPartyEmpty') : tt('thirdPartyNoTag', { tag: data.tagName })"
+                                :hint="tt('thirdPartyEmptyHint', { tag: data.tagName })" />
+                </template>
+            </f7-list-item>
+            <f7-list-item :key="index" :title="e.comment || formatDate(e.time)" :after="formatCents(e.amount)"
+                          :footer="e.comment ? formatDate(e.time) : ''" v-for="(e, index) in data?.entries ?? []"></f7-list-item>
+        </f7-list>
+
+        <f7-block class="margin-vertical-half text-color-gray">{{ tt('thirdPartyPageHint', { tag: data?.tagName ?? '' }) }}</f7-block>
+    </f7-page>
+</template>
+
+<script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
+import { ref } from 'vue';
+
+import { useMobileFinancePage } from './financePageHelpers.ts';
+
+import type { ThirdPartyPendingResponse } from '@/models/finance_thirdparty.ts';
+
+import services from '@/lib/services.ts';
+
+const { tt, formatCents, formatDate, handleError } = useMobileFinancePage();
+
+const loading = ref<boolean>(true);
+const data = ref<ThirdPartyPendingResponse | null>(null);
+
+function reload(done?: () => void): void {
+    loading.value = true;
+
+    services.getThirdPartyPending().then(response => {
+        data.value = response.data?.result ?? null;
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve third-party spending');
+    }).finally(() => {
+        loading.value = false;
+        done?.();
+    });
+}
+
+reload();
+</script>
