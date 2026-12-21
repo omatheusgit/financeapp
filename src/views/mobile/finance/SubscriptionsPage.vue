@@ -1,0 +1,80 @@
+<template>
+    <f7-page ptr @ptr:refresh="reload">
+        <f7-navbar>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
+            <f7-nav-title :title="tt('Subscriptions')"></f7-nav-title>
+        </f7-navbar>
+
+        <f7-block class="margin-vertical-half" v-if="activeItems.length">
+            <div class="text-color-gray">{{ tt('subscriptionsMonthlyTotal') }}</div>
+            <div class="text-h5">{{ formatCents(data?.monthlyTotal ?? 0) }}</div>
+            <div class="text-color-gray margin-top-half">{{ tt('subscriptionsAnnualTotal') }}: {{ formatCents(data?.annualTotal ?? 0) }}</div>
+        </f7-block>
+
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !items.length }">
+            <f7-list-item v-if="!loading && !items.length">
+                <template #inner>
+                    <EmptyState class="finance-empty-state" illustration="receipt" :title="tt('subscriptionsEmpty')" :hint="tt('subscriptionsEmptyHint')" />
+                </template>
+            </f7-list-item>
+            <f7-list-item :key="item.name + item.categoryId" :title="item.name" :after="formatCents(item.amount)"
+                          v-for="item in activeItems">
+                <template #footer>
+                    <div>{{ tt('subscriptionsNextCharge', { date: formatDate(item.nextTime) }) }}</div>
+                    <div v-if="item.priceChanged" class="finance-text-over">
+                        {{ tt('subscriptionsPriceChanged', { from: formatCents(item.previousAmount), to: formatCents(item.amount) }) }}
+                    </div>
+                    <div class="text-color-gray">{{ tt('subscriptionsCharges', { count: item.count }) }} · {{ item.fixed ? tt('subscriptionsFixedBadge') : tt('subscriptionsVariableBadge') }}</div>
+                </template>
+            </f7-list-item>
+        </f7-list>
+
+        <template v-if="endedItems.length">
+            <f7-block-title>{{ tt('subscriptionsEndedTitle') }}</f7-block-title>
+            <f7-list strong inset dividers class="margin-vertical-half">
+                <f7-list-item :key="item.name + item.categoryId" :title="item.name" :after="formatCents(item.amount)"
+                              :footer="tt('subscriptionsLastCharge', { date: formatDate(item.lastTime) })"
+                              v-for="item in endedItems">
+                </f7-list-item>
+            </f7-list>
+            <f7-block class="margin-vertical-half text-color-gray">{{ tt('subscriptionsEndedHint') }}</f7-block>
+        </template>
+
+        <f7-block class="margin-vertical-half text-color-gray">{{ tt('subscriptionsPageHint') }}</f7-block>
+    </f7-page>
+</template>
+
+<script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
+import { ref, computed } from 'vue';
+
+import { useMobileFinancePage } from './financePageHelpers.ts';
+
+import type { RecurringExpenseItem, RecurringExpensesResponse } from '@/models/finance_recurring.ts';
+
+import services from '@/lib/services.ts';
+
+const { tt, formatCents, formatDate, handleError } = useMobileFinancePage();
+
+const loading = ref<boolean>(true);
+const data = ref<RecurringExpensesResponse | null>(null);
+
+const items = computed<RecurringExpenseItem[]>(() => data.value?.items ?? []);
+const activeItems = computed<RecurringExpenseItem[]>(() => items.value.filter(i => i.status === 'active'));
+const endedItems = computed<RecurringExpenseItem[]>(() => items.value.filter(i => i.status === 'ended'));
+
+function reload(done?: () => void): void {
+    loading.value = true;
+
+    services.getRecurringExpenses().then(response => {
+        data.value = response.data?.result ?? null;
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve subscriptions');
+    }).finally(() => {
+        loading.value = false;
+        done?.();
+    });
+}
+
+reload();
+</script>

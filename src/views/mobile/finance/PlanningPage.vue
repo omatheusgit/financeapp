@@ -20,6 +20,9 @@
             <f7-list-item link="/finance/bills" :title="tt('Bills and statements')">
                 <template #media><f7-icon f7="doc_text"></f7-icon></template>
             </f7-list-item>
+            <f7-list-item link="/finance/subscriptions" :title="tt('Subscriptions')">
+                <template #media><f7-icon f7="arrow_2_circlepath"></f7-icon></template>
+            </f7-list-item>
             <f7-list-item link="/finance/limits" :title="tt('Limits')">
                 <template #media><f7-icon f7="gauge"></f7-icon></template>
             </f7-list-item>
