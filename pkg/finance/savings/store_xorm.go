@@ -77,6 +77,9 @@ func (XormStore) DeleteBox(ctx context.Context, uid, accountId int64) error {
 		if _, err := sess.Where("uid=? AND account_id=?", uid, accountId).Delete(&Check{}); err != nil {
 			return err
 		}
+		if _, err := sess.Where("uid=? AND account_id=?", uid, accountId).Delete(&MonthYield{}); err != nil {
+			return err
+		}
 
 		_, err := sess.Where("uid=? AND account_id=?", uid, accountId).Delete(&Box{})
 		return err
@@ -130,4 +133,50 @@ func newId() (int64, error) {
 	}
 
 	return id, nil
+}
+
+// ListMonths implements MonthStore.
+func (XormStore) ListMonths(ctx context.Context, uid, accountId int64) ([]*MonthYield, error) {
+	var rows []*MonthYield
+	sess := userDB(uid).NewSession(coreContext(ctx)).Where("uid=?", uid)
+	if accountId > 0 {
+		sess = sess.And("account_id=?", accountId)
+	}
+	err := sess.OrderBy("month, account_id").Find(&rows)
+	return rows, err
+}
+
+// AddMonth implements MonthStore. The primary key is box + month, so a month closed twice (two
+// runs at once, or a re-run) keeps the first row.
+func (XormStore) AddMonth(ctx context.Context, m *MonthYield) (bool, error) {
+	added := false
+	err := userDB(m.Uid).DoTransaction(coreContext(ctx), func(sess datastore.DatabaseSession) error {
+		exists, err := sess.Where("account_id=? AND month=?", m.AccountId, m.Month).Exist(&MonthYield{})
+		if err != nil || exists {
+			return err
+		}
+		_, err = sess.Insert(m)
+		added = err == nil
+		return err
+	})
+	return added, err
+}
+
+// BoxOwners implements MonthStore: the users that have a box, across every user database.
+func (XormStore) BoxOwners(ctx context.Context) ([]int64, error) {
+	seen := map[int64]bool{}
+	var uids []int64
+	for i := 0; i < datastore.Container.UserDataStore.Count(); i++ {
+		var boxes []*Box
+		if err := datastore.Container.UserDataStore.Get(i).NewSession(coreContext(ctx)).Cols("uid").Find(&boxes); err != nil {
+			return nil, err
+		}
+		for _, b := range boxes {
+			if !seen[b.Uid] {
+				seen[b.Uid] = true
+				uids = append(uids, b.Uid)
+			}
+		}
+	}
+	return uids, nil
 }

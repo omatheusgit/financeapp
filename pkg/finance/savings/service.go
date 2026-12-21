@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -93,6 +94,13 @@ type Service struct {
 	Ledger    Ledger
 	Writer    Writer
 	Estimator Estimator // optional
+	// Months and Rates are optional: with both (and an estimator that can estimate a month),
+	// CloseMonths records the closed months.
+	Months MonthStore
+	Rates  Rates
+
+	monthJobMu   sync.Mutex
+	monthJobLast time.Time
 }
 
 // BoxInput is the editable part of a box.

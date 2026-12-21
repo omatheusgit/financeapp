@@ -535,6 +535,7 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: savings boxes (issue #89)
 			apiV1Route.GET("/finance/savings/list.json", bindApi(savings.ListHandler, config))
 			apiV1Route.GET("/finance/savings/get.json", bindApi(savings.GetHandler, config))
+			apiV1Route.GET("/finance/savings/months.json", bindApi(savings.MonthsHandler, config))
 			apiV1Route.POST("/finance/savings/save.json", bindApi(savings.SaveHandler, config))
 			apiV1Route.POST("/finance/savings/delete.json", bindApi(savings.DeleteHandler, config))
 			apiV1Route.POST("/finance/savings/check.json", bindApi(savings.CheckHandler, config))
