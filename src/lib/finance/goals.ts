@@ -1,6 +1,6 @@
 // Helpers for savings goals (pkg/finance/goals).
 
-import type { GoalContributionCreateRequest } from '@/models/finance_goal.ts';
+import type { GoalContributionCreateRequest, GoalContributionResponse } from '@/models/finance_goal.ts';
 
 /**
  * Converts a "YYYY-MM-DD" date to the unix time of noon on that day in the browser's time zone,
@@ -99,4 +99,31 @@ export function buildTransactionGoalContribution(goalId: string | null | undefin
     }
 
     return buildContributionRequest({ goalId, amount: value, withdraw: false, transactionId });
+}
+
+export interface ContributionMonthTotal {
+    // "YYYY-MM" in the browser's time zone.
+    readonly month: string;
+    // Sum in centavos; withdrawals subtract.
+    readonly total: number;
+}
+
+/**
+ * Sums the contributions of a goal by month, newest month first, like the month columns of the
+ * spreadsheet goals tab. A contribution counts in the month of its transaction when there is one,
+ * otherwise in the month it was created.
+ */
+export function groupContributionsByMonth(items: readonly Pick<GoalContributionResponse, 'amount' | 'createdUnixTime' | 'transactionTime' | 'transactionFound'>[]): ContributionMonthTotal[] {
+    const totals = new Map<string, number>();
+
+    for (const item of items) {
+        const unixTime = item.transactionFound ? item.transactionTime : item.createdUnixTime;
+        const value = new Date(unixTime * 1000);
+        const month = `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}`;
+        totals.set(month, (totals.get(month) ?? 0) + item.amount);
+    }
+
+    return [...totals.entries()]
+        .map(([month, total]) => ({ month, total }))
+        .sort((a, b) => b.month.localeCompare(a.month));
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { buildContributionRequest, buildTransactionGoalContribution, canSubmitContribution, targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
+import { buildContributionRequest, buildTransactionGoalContribution, canSubmitContribution, groupContributionsByMonth, targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
 
 describe('goal target date', () => {
     test.each([
@@ -83,5 +83,27 @@ describe('transaction goal contribution', () => {
         ['5', '99', 10.5]
     ])('returns null for goal %j transaction %j amount %j', (goalId, transactionId, amount) => {
         expect(buildTransactionGoalContribution(goalId, transactionId, amount)).toBeNull();
+    });
+});
+
+describe('groupContributionsByMonth', () => {
+    const at = (date: string) => targetDateToUnixTime(date);
+
+    test('sums by month, newest first, withdrawals subtract', () => {
+        const result = groupContributionsByMonth([
+            { amount: 17486, createdUnixTime: at('2027-03-01'), transactionTime: at('2027-02-10'), transactionFound: true },
+            { amount: 17486, createdUnixTime: at('2027-03-01'), transactionTime: at('2027-02-20'), transactionFound: true },
+            { amount: 50000, createdUnixTime: at('2027-04-05'), transactionTime: 0, transactionFound: false },
+            { amount: -10000, createdUnixTime: at('2027-04-20'), transactionTime: 0, transactionFound: false }
+        ]);
+
+        expect(result).toEqual([
+            { month: '2027-04', total: 40000 },
+            { month: '2027-02', total: 34972 }
+        ]);
+    });
+
+    test('no contributions', () => {
+        expect(groupContributionsByMonth([])).toEqual([]);
     });
 });

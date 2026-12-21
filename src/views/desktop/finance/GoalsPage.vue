@@ -199,7 +199,18 @@
                         <div class="text-center text-medium-emphasis py-4" v-else-if="contributions.length < 1">
                             {{ tt('No linked transactions yet') }}
                         </div>
-                        <v-list density="compact" v-else>
+                        <template v-else>
+                        <div class="text-title-small mb-1">{{ tt('Contributions by month') }}</div>
+                        <v-list density="compact" class="mb-2">
+                            <v-list-item :key="row.month" v-for="row in contributionMonths">
+                                <v-list-item-title>{{ formatMonthKey(row.month) }}</v-list-item-title>
+                                <template #append>
+                                    <span :class="row.total < 0 ? 'text-error' : ''">{{ formatCents(row.total) }}</span>
+                                </template>
+                            </v-list-item>
+                        </v-list>
+                        <v-divider class="mb-2" />
+                        <v-list density="compact">
                             <v-list-item :key="item.id" v-for="item in contributions">
                                 <v-list-item-title>{{ getContributionTitle(item) }}</v-list-item-title>
                                 <v-list-item-subtitle>{{ getContributionSubtitle(item) }}</v-list-item-subtitle>
@@ -213,6 +224,7 @@
                                 </template>
                             </v-list-item>
                         </v-list>
+                        </template>
                     </v-card-text>
                     <v-card-actions class="justify-end">
                         <v-btn variant="text" @click="showContributionList = false">{{ tt('Close') }}</v-btn>
@@ -249,7 +261,7 @@ import type { TransactionInfoResponse } from '@/models/transaction.ts';
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
-import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
+import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose } from '@mdi/js';
 
@@ -307,6 +319,7 @@ const recentTransactions = ref<TransactionInfoResponse[]>([]);
 const showContributionList = ref<boolean>(false);
 const loadingContributions = ref<boolean>(false);
 const contributions = ref<GoalContributionResponse[]>([]);
+const contributionMonths = computed(() => groupContributionsByMonth(contributions.value));
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 
@@ -368,6 +381,11 @@ function emptyGoalForm(): GoalForm {
         status: 'active',
         displayOrder: 0
     };
+}
+
+function formatMonthKey(month: string): string {
+    const [year, monthNumber] = month.split('-');
+    return `${monthNumber}/${year}`;
 }
 
 function getAccountName(accountId: string): string {
