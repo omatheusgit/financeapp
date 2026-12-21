@@ -133,11 +133,11 @@ function formatCents(cents: number): string {
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__bg-safe {
-    background: #6d4aff;
+    background: #0b7a8f;
 }
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__bg-safe {
-    background: #9b85ff;
+    background: #4cc3d9;
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__bg-bills {

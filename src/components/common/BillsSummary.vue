@@ -66,7 +66,7 @@ function formatCents(cents: number, currency: string): string {
 .bills-summary__tile {
     border-radius: 16px;
     padding: 14px 16px;
-    background: color-mix(in srgb, var(--f7-theme-color, rgb(var(--v-theme-primary, 109, 74, 255))) 9%, transparent);
+    background: color-mix(in srgb, var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143))) 9%, transparent);
     min-width: 0;
 }
 
