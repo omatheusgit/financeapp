@@ -561,7 +561,7 @@ init();
     border-radius: 50%;
     background-color: var(--f7-theme-color);
     color: #fff;
-    box-shadow: 0 6px 16px rgba(109, 74, 255, 0.35);
+    box-shadow: 0 6px 16px rgba(11, 122, 143, 0.35);
 }
 
 .main-tabbar-add-circle i {
