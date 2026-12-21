@@ -163,6 +163,9 @@ import {
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
     isDefaultMobileOverviewLayout,
+    isDailyInsightsOptedOut,
+    setDailyInsightsOptOut,
+    withDailyInsightsWidgetMobile,
     cloneMobileOverviewLayout,
     parseMobileOverviewLayout,
     serializeMobileOverviewLayout
@@ -218,7 +221,7 @@ function getInitialLayout(): MobileOverviewLayout {
     let initialLayout: MobileOverviewLayout;
 
     try {
-        initialLayout = parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout);
+        initialLayout = withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut());
     } catch (error) {
         logger.warn('failed to parse mobile overview page layout in editor', error);
         initialLayout = cloneMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
@@ -422,6 +425,7 @@ function save(): void {
         return;
     }
 
+    setDailyInsightsOptOut(draftLayout.value);
     settingsStore.setMobileOverviewPageLayout(isDefaultMobileOverviewLayout(draftLayout.value) ? '' : serializeMobileOverviewLayout(draftLayout.value));
     initialJson.value = serializeMobileOverviewLayout(draftLayout.value);
     props.f7router.back();

@@ -102,6 +102,9 @@ import {
     findDesktopOverviewWidgetDuplicatePosition,
     resolveDesktopOverviewWidgetCollisions,
     isDefaultDesktopOverviewLayout,
+    isDailyInsightsOptedOut,
+    setDailyInsightsOptOut,
+    withDailyInsightsWidgetDesktop,
     normalizeDesktopOverviewLayout,
     cloneDesktopOverviewLayout,
     serializeDesktopOverviewLayout,
@@ -176,7 +179,7 @@ function getInitialLayout(): DesktopOverviewLayout {
     let initialLayout: DesktopOverviewLayout;
 
     try {
-        initialLayout = parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout);
+        initialLayout = withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut());
     } catch (error) {
         logger.warn('failed to parse desktop overview page layout in editor', error);
         initialLayout = cloneDesktopOverviewLayout(DEFAULT_DESKTOP_OVERVIEW_LAYOUT);
@@ -358,6 +361,7 @@ function exportLayout(): void {
 
 function save(): void {
     const normalized = normalizeDesktopOverviewLayout(draftLayout.value);
+    setDailyInsightsOptOut(normalized);
     settingsStore.setDesktopOverviewPageLayout(isDefaultDesktopOverviewLayout(normalized) ? '' : serializeDesktopOverviewLayout(normalized));
 
     leavingAfterAction.value = true;

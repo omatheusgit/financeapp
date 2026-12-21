@@ -58,7 +58,9 @@ import {
     getOverviewAssetTrendMonths,
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
-    parseDesktopOverviewLayout
+    parseDesktopOverviewLayout,
+    isDailyInsightsOptedOut,
+    withDailyInsightsWidgetDesktop
 } from '@/lib/overview_layout.ts';
 import logger from '@/lib/logger.ts';
 
@@ -87,7 +89,7 @@ const loadingOverview = ref<boolean>(true);
 
 const layout = computed<DesktopOverviewLayout>(() => {
     try {
-        return parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout);
+        return withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut());
     } catch (error) {
         logger.warn('failed to parse desktop overview page layout, fallback to default layout', error);
         return DEFAULT_DESKTOP_OVERVIEW_LAYOUT;
