@@ -28,7 +28,7 @@
                     v-model="queryType"
                 />
             </div>
-            <div class="my-2" v-if="pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type">
+            <div class="my-2" v-if="showMoreFilters && (pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type)">
                 <span class="mx-3 text-body-medium">{{ tt('Transactions Per Page') }}</span>
                 <v-select class="mt-1" density="compact"
                           item-title="name"
@@ -38,11 +38,17 @@
                           v-model="countPerPage"
                 />
             </div>
-            <li class="nav-link" :key="idx" v-for="(recentDateRange, idx) in recentMonthDateRanges">
+            <li class="nav-link" :key="idx" v-for="(recentDateRange, idx) in recentMonthDateRanges"
+                v-show="showMoreFilters || idx < 8 || idx === recentMonthDateRanges.length - 1 || recentDateRangeIndex === idx">
                 <a class="d-flex align-center cursor-pointer my-1"
                    :class="{ 'router-link-active router-link-exact-active': recentDateRangeIndex === idx, 'disabled': loading }"
                    @click="changeDateFilter(recentDateRange)">
                     <span class="nav-item-title text-truncate">{{ recentDateRange.displayName }}</span>
+                </a>
+            </li>
+            <li class="nav-link">
+                <a class="d-flex align-center cursor-pointer my-1" @click="showMoreFilters = !showMoreFilters">
+                    <span class="nav-item-title text-truncate">{{ showMoreFilters ? tt('Fewer options') : tt('More options') }}</span>
                 </a>
             </li>
         </template>
@@ -964,6 +970,7 @@ const showFilterTagDialog = ref<boolean>(false);
 const isDarkMode = computed<boolean>(() => theme.global.name.value === ThemeType.Dark);
 const allNormalTransactionTemplates = computed<TransactionTemplate[]>(() => transactionTemplatesStore.allVisibleNormalTemplates);
 const allPageCounts = computed<NameNumeralValue[]>(() => getTablePageOptions(DEFAULT_PAGE_COUNTS, undefined, false, true));
+const showMoreFilters = ref<boolean>(false);
 const recentMonthDateRanges = computed<LocalizedRecentMonthDateRange[]>(() => getAllRecentMonthDateRanges(pageType.value === TransactionListPageType.List.type || pageType.value === TransactionListPageType.Gallery.type, true));
 
 const allowCategoryTypes = computed<string>(() => {
