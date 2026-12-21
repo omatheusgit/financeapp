@@ -1,6 +1,6 @@
 name: Gemini review
 
-# Adversarial review of every PR by Gemini, on GitHub Actions (docs/adr/0008-ci-sempre-roda.md).
+# Adversarial review of every PR by Gemini, on GitHub Actions (docs/adr/0009-ci-sempre-roda.md).
 # Advisory: posts one comment and sets the label gemini:ok or gemini:contested. It never blocks the
 # merge and it never fails the PR. Needs the repository secret GEMINI_API_KEY; without it the job
 # skips itself. Fork PRs and Dependabot get no secrets, so they are skipped too.

@@ -1,6 +1,6 @@
 name: CI
 
-# Policy (docs/adr/0008-ci-sempre-roda.md, replaces the gate of ADR-0004):
+# Policy (docs/adr/0009-ci-sempre-roda.md, replaces the gate of ADR-0004):
 # the repository is public, so Actions minutes are free. Every PR push runs the full CI.
 # The Gemini review (gemini-review.yml and the laptop reviewer) is advisory and never blocks.
 # "CI result" is the single required check and is green only when the needed jobs passed.
