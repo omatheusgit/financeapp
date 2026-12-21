@@ -34,6 +34,8 @@ export interface SavingsBoxResponse {
     readonly pendingYield: number;
     readonly expected: number;
     readonly dailyYield: number;
+    readonly monthYield: number;
+    readonly monthYieldEstimated: number;
     readonly rateDate: string;
     readonly openLots: number;
     readonly underIof: number;

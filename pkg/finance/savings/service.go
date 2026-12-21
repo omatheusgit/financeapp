@@ -69,6 +69,9 @@ type Estimate struct {
 	Pending int64
 	// Daily is the yield of one business day at the latest rate, on the expected value.
 	Daily int64
+	// MonthPending is the part of Pending earned from the first day of the current month (an
+	// estimate: the owner has not confirmed it).
+	MonthPending int64
 	// RateDate is the date of the latest rate used (DateLayout of pkg/finance/rates), "" when
 	// there is no rate yet.
 	RateDate string
@@ -124,7 +127,12 @@ type BoxView struct {
 	// DailyYield is the estimated yield of one business day; RateDate is the date of the CDI used.
 	DailyYield int64  `json:"dailyYield"`
 	RateDate   string `json:"rateDate"`
-	OpenLots   int    `json:"openLots"`
+	// MonthYield is the yield of the current month: confirmed yields dated in the month plus the
+	// estimate for the days not confirmed yet. MonthYieldEstimated is the estimated part. Both are
+	// information only: nothing is recorded until the owner confirms a value check (ADR-0006).
+	MonthYield          int64 `json:"monthYield"`
+	MonthYieldEstimated int64 `json:"monthYieldEstimated"`
+	OpenLots            int   `json:"openLots"`
 	// UnderIof is the money deposited less than 30 days ago in a box that pays IOF; IofFreeDate is
 	// when the next part of it stops paying IOF.
 	UnderIof    int64  `json:"underIof"`
@@ -559,22 +567,25 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 	}
 
 	underIof, iofFreeDate := UnderIof(box, lots, now)
+	monthConfirmed := ConfirmedYieldInMonth(movements, now)
 
 	return BoxView{
-		Box:          box,
-		Name:         account.Name,
-		Currency:     account.Currency,
-		Icon:         account.Icon,
-		Color:        account.Color,
-		Balance:      account.Balance,
-		Principal:    principal,
-		PendingYield: estimate.Pending,
-		Expected:     account.Balance + estimate.Pending,
-		DailyYield:   estimate.Daily,
-		RateDate:     estimate.RateDate,
-		OpenLots:     len(OpenLots(lots)),
-		UnderIof:     underIof,
-		IofFreeDate:  iofFreeDate,
-		LastCheck:    last,
+		Box:                 box,
+		Name:                account.Name,
+		Currency:            account.Currency,
+		Icon:                account.Icon,
+		Color:               account.Color,
+		Balance:             account.Balance,
+		Principal:           principal,
+		PendingYield:        estimate.Pending,
+		Expected:            account.Balance + estimate.Pending,
+		DailyYield:          estimate.Daily,
+		RateDate:            estimate.RateDate,
+		MonthYield:          monthConfirmed + estimate.MonthPending,
+		MonthYieldEstimated: estimate.MonthPending,
+		OpenLots:            len(OpenLots(lots)),
+		UnderIof:            underIof,
+		IofFreeDate:         iofFreeDate,
+		LastCheck:           last,
 	}, lots, nil
 }
