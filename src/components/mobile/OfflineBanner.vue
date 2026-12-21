@@ -38,7 +38,7 @@ const message = computed<string>(() => {
     font-size: 12px;
     text-align: center;
     color: #fff;
-    background-color: #6d4aff;
+    background-color: #0b7a8f;
     pointer-events: none;
 }
 </style>

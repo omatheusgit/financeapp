@@ -132,6 +132,9 @@
                     <div class="title-and-toolbar d-flex align-center">
                         <v-icon :icon="mdiCalendarMonth" class="me-2" />
                         <span>{{ tt('Month by month') }}</span>
+                        <v-spacer/>
+                        <v-btn density="comfortable" variant="text" :prepend-icon="mdiDownload" :disabled="loading || !monthlyTotals.length"
+                               @click="exportMonthlyCsv">{{ tt('Export CSV') }}</v-btn>
                     </div>
                 </template>
 
@@ -317,6 +320,7 @@ import {
     mdiRefresh,
     mdiCalendarWeek,
     mdiCalendarMonth,
+    mdiDownload,
     mdiChartSankey,
     mdiCreditCardOutline,
     mdiChevronLeft,
@@ -372,6 +376,7 @@ const {
     formatCentavos,
     formatBillMonth,
     getBillStatusName,
+    exportMonthlyCsv,
     loadData
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
 

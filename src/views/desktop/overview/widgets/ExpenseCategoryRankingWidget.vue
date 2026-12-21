@@ -9,8 +9,8 @@
                 <template :key="item.id" v-for="item in rankingItems">
                     <v-list-item class="px-0 py-1 mb-1 no-min-height" density="compact">
                         <template #prepend>
-                            <div class="overview-widget__item-icon">
-                                <ItemIcon size="28px" :icon-type="getCategoryIconType(item.iconType)"
+                            <div class="overview-widget__item-icon" :class="`ebk-tone--${getCategoryTone(item.id)}`">
+                                <ItemIcon size="26px" :icon-type="getCategoryIconType(item.iconType)"
                                           :icon-id="item.icon" :color="item.color" />
                             </div>
                         </template>
@@ -23,7 +23,7 @@
                                     <span class="overview-widget__amount ranking-amount">{{ getDisplayAmount(item.value, rankingData.incomplete) }}</span>
                                 </div>
                                 <div class="expense-ranking-widget__progress">
-                                    <v-progress-linear rounded :color="item.color ? getCategoryDisplayColor(item.color) : 'primary'"
+                                    <v-progress-linear rounded :color="toneColors[getCategoryTone(item.id)]"
                                                        :bg-opacity="0.1" :aria-label="item.name"
                                                        :model-value="item.percent" :height="5" />
                                     <small class="ranking-percent">{{ formatPercentToLocalizedNumerals(item.percent, 2, '<0.01') }}</small>
@@ -60,7 +60,9 @@ import {
 } from '@/views/base/overview/ExpenseCategoryRankingWidgetBase.ts';
 
 import { getCategoryIconType } from '@/lib/icon.ts';
-import { getCategoryDisplayColor } from '@/lib/color.ts';
+import { type CategoryTone, getCategoryTone } from '@/lib/tone.ts';
+
+const toneColors: Record<CategoryTone, string> = { primary: 'primary', slate: 'secondary', accent: 'warning' };
 
 import {
     mdiSortVariant,

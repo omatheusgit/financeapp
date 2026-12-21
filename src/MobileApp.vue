@@ -50,7 +50,7 @@ const f7params = ref<Framework7Parameters>({
     name: 'Finance App',
     theme: 'ios',
     colors: {
-        primary: '#6d4aff'
+        primary: '#0b7a8f'
     },
     routes: routes,
     darkMode: (() => {
@@ -135,7 +135,7 @@ function setThemeColorMeta(darkMode: boolean | undefined): void {
         if (hasBackdrop.value) {
             document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#949495');
         } else {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#f6f5fb');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#f3f7f8');
         }
     }
 }

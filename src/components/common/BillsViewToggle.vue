@@ -45,7 +45,7 @@ const modes: BillsViewMode[] = ['list', 'calendar'];
 }
 
 .bills-toggle__btn--on {
-    background: var(--f7-theme-color, rgb(var(--v-theme-primary, 109, 74, 255)));
+    background: var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143)));
     color: #fff;
 }
 
@@ -55,7 +55,7 @@ const modes: BillsViewMode[] = ['list', 'calendar'];
 }
 
 .bills-toggle__btn:focus-visible {
-    outline: 2px solid var(--f7-theme-color, rgb(var(--v-theme-primary, 109, 74, 255)));
+    outline: 2px solid var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143)));
     outline-offset: 2px;
 }
 

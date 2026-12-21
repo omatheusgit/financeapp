@@ -246,6 +246,7 @@ import type {
 } from '@/models/finance_goal.ts';
 import type {
     SavingsBoxResponse,
+    SavingsMonthResponse,
     SavingsBoxDetailResponse,
     SavingsBoxSaveRequest,
     SavingsCheckRequest,
@@ -1055,6 +1056,9 @@ export default {
     },
     getAllSavingsBoxes: (): ApiResponsePromise<SavingsBoxResponse[]> => {
         return axios.get<ApiResponse<SavingsBoxResponse[]>>('v1/finance/savings/list.json');
+    },
+    getSavingsMonths: (): ApiResponsePromise<SavingsMonthResponse[]> => {
+        return axios.get<ApiResponse<SavingsMonthResponse[]>>('v1/finance/savings/months.json');
     },
     getSavingsBox: ({ accountId }: { accountId: string }): ApiResponsePromise<SavingsBoxDetailResponse> => {
         return axios.get<ApiResponse<SavingsBoxDetailResponse>>(`v1/finance/savings/get.json?accountId=${encodeURIComponent(accountId)}`);
