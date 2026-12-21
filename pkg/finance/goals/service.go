@@ -23,6 +23,9 @@ type Store interface {
 	DeleteGoal(ctx context.Context, uid int64, goalId int64, now int64) error
 
 	ContributionSums(ctx context.Context, uid int64) (map[int64]int64, error)
+	// LastContributionTimes returns, per goal id, the latest created_unix_time of its contributions.
+	// Goals without contributions are absent.
+	LastContributionTimes(ctx context.Context, uid int64) (map[int64]int64, error)
 	ListContributions(ctx context.Context, uid int64, goalId int64) ([]*Contribution, error)
 	GetContribution(ctx context.Context, uid int64, contributionId int64) (*Contribution, error)
 	// AddContribution returns ErrTransactionAlreadyInGoal when the transaction already counts toward a goal.
@@ -107,6 +110,11 @@ func (s *Service) ListGoals(ctx context.Context, uid int64, now time.Time) ([]Go
 	}
 
 	return result, nil
+}
+
+// LastContributionTimes returns, per goal id, when the latest contribution was recorded (unix seconds).
+func (s *Service) LastContributionTimes(ctx context.Context, uid int64) (map[int64]int64, error) {
+	return s.Store.LastContributionTimes(ctx, uid)
 }
 
 // GetGoal returns one of the user's goals with progress.

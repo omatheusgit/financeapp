@@ -24,6 +24,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/insights"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/loginevents"
@@ -515,6 +516,8 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: month forecast, safe to spend (issue #180)
 			apiV1Route.GET("/finance/forecast/safe-to-spend.json", bindApi(forecast.SafeToSpendHandler, config))
+			// Finance: daily tip and mood, simple rules over goals, limits and entries
+			apiV1Route.GET("/finance/insights/daily.json", bindApi(insights.DailyHandler, config))
 
 			// Finance: new-device login notices (issue #178)
 			apiV1Route.GET("/finance/security/login_events.json", bindApi(loginevents.ListHandler, config))
