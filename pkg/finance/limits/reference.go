@@ -24,23 +24,23 @@ const (
 type ReferenceGroup struct {
 	Key           string
 	PercentTenths int
-	// Keywords are matched against the normalized name of a primary category.
+	// Keywords are matched as whole words of the normalized name of a primary category.
 	Keywords []string
 }
 
 // ReferenceGroups lists the groups we can compare. A change here is a change in what the
 // owner sees: keep source and date above in step with the numbers.
 var ReferenceGroups = []ReferenceGroup{
-	{Key: "housing", PercentTenths: 366, Keywords: []string{"moradia", "habitacao", "casa", "aluguel", "lar"}},
-	{Key: "transport", PercentTenths: 181, Keywords: []string{"transporte", "carro", "veiculo", "mobilidade"}},
-	{Key: "food", PercentTenths: 175, Keywords: []string{"alimentacao", "mercado", "supermercado", "comida", "restaurante"}},
-	{Key: "health", PercentTenths: 80, Keywords: []string{"saude", "farmacia", "medic"}},
+	{Key: "housing", PercentTenths: 366, Keywords: []string{"moradia", "habitacao", "aluguel", "condominio"}},
+	{Key: "transport", PercentTenths: 181, Keywords: []string{"transporte", "transportes", "carro", "veiculo", "mobilidade"}},
+	{Key: "food", PercentTenths: 175, Keywords: []string{"alimentacao", "mercado", "supermercado", "comida", "restaurante", "restaurantes"}},
+	{Key: "health", PercentTenths: 80, Keywords: []string{"saude", "farmacia", "medico", "medicos", "medicamentos"}},
 }
 
-var accentStripper = transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
-
 func normalizeName(name string) string {
-	out, _, err := transform.String(accentStripper, strings.ToLower(strings.TrimSpace(name)))
+	// A transformer keeps state between calls, so each call builds its own (requests run concurrently).
+	stripper := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
+	out, _, err := transform.String(stripper, strings.ToLower(strings.TrimSpace(name)))
 	if err != nil {
 		return strings.ToLower(name)
 	}
@@ -48,16 +48,17 @@ func normalizeName(name string) string {
 }
 
 // MatchReference returns the reference group of a category name, or nil when none fits.
-// The first group with a keyword contained in the name wins.
+// The first group with a keyword equal to a whole word of the name wins.
 func MatchReference(categoryName string) *ReferenceGroup {
-	n := normalizeName(categoryName)
-	if n == "" {
-		return nil
-	}
+	words := strings.FieldsFunc(normalizeName(categoryName), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
 	for i := range ReferenceGroups {
 		for _, k := range ReferenceGroups[i].Keywords {
-			if strings.Contains(n, k) {
-				return &ReferenceGroups[i]
+			for _, w := range words {
+				if w == k {
+					return &ReferenceGroups[i]
+				}
 			}
 		}
 	}

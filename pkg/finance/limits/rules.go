@@ -94,9 +94,9 @@ type LimitStatus struct {
 	Level            Level   `json:"level"`
 	// Reference fields (issue #94), set only for primary categories that match a reference group.
 	ReferenceGroup    string     `json:"referenceGroup,omitempty"`
-	ReferencePercent  float64    `json:"referencePercent,omitempty"`
-	SharePercent      float64    `json:"sharePercent,omitempty"`
-	LimitSharePercent float64    `json:"limitSharePercent,omitempty"`
+	ReferencePercent  float64    `json:"referencePercent"`
+	SharePercent      float64    `json:"sharePercent"`
+	LimitSharePercent float64    `json:"limitSharePercent"`
 	Comparison        Comparison `json:"comparison,omitempty"`
 }
 
@@ -171,7 +171,7 @@ func BuildStatus(limits []*Limit, categories []*models.TransactionCategory, spen
 
 // AddReferences fills the reference fields of the primary-category items: the category's share of
 // the month's total expense, the reference share of its group, and the limit as a share of all
-// primary limits. Items that match no group are left as they were.
+// primary limits. Items that match no group, or any item when nothing was spent in the month, are left as they were.
 func AddReferences(items []LimitStatus, categories []*models.TransactionCategory, totalSpent int64) {
 	names := make(map[int64]string, len(categories))
 	for _, c := range categories {
@@ -193,6 +193,9 @@ func AddReferences(items []LimitStatus, categories []*models.TransactionCategory
 		group := MatchReference(names[it.CategoryId])
 		if group == nil {
 			continue
+		}
+		if totalSpent <= 0 {
+			continue // no spending in the month: there is no share to compare
 		}
 		share := ComputeShareTenths(it.Spent, totalSpent)
 		it.ReferenceGroup = group.Key

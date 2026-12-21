@@ -2,8 +2,11 @@ package limits
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -509,6 +512,7 @@ func TestMatchReference(t *testing.T) {
 		"Moradia": "housing", "  HABITAÇÃO ": "housing", "Aluguel": "housing",
 		"Transporte": "transport", "Alimentação": "food", "Mercado": "food",
 		"Saúde": "health", "Farmácia": "health", "Lazer": "", "": "",
+		"Contas da casa": "", "Celular": "", "Escolar": "", "Dólar": "", "Casa e aluguel": "housing",
 	}
 	for name, want := range cases {
 		g := MatchReference(name)
@@ -561,4 +565,38 @@ func TestAddReferences(t *testing.T) {
 	if items[1].ReferenceGroup != "" || items[2].ReferenceGroup != "" {
 		t.Errorf("unmatched or sub category must stay untouched: %+v %+v", items[1], items[2])
 	}
+}
+
+func TestAddReferencesNothingSpent(t *testing.T) {
+	cats := []*models.TransactionCategory{{CategoryId: 1, Name: "Moradia", ParentCategoryId: models.LevelOneTransactionCategoryParentId}}
+	items := []LimitStatus{{CategoryId: 1, ParentCategoryId: models.LevelOneTransactionCategoryParentId, Limit: 40000}}
+	AddReferences(items, cats, 0)
+	if items[0].Comparison != "" || items[0].ReferenceGroup != "" {
+		t.Errorf("no spending must give no comparison: %+v", items[0])
+	}
+
+	// Zero spent in a month with other expenses: a 0% share is still serialized.
+	items = []LimitStatus{{CategoryId: 1, ParentCategoryId: models.LevelOneTransactionCategoryParentId, Limit: 40000}}
+	AddReferences(items, cats, 5000)
+	raw, err := json.Marshal(items[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"sharePercent":0`) || !strings.Contains(string(raw), `"comparison":"below"`) {
+		t.Errorf("json = %s", raw)
+	}
+}
+
+func TestMatchReferenceConcurrent(t *testing.T) {
+	var wg sync.WaitGroup
+	for i := 0; i < 50; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if g := MatchReference("Habitação"); g == nil || g.Key != "housing" {
+				t.Error("wrong match")
+			}
+		}()
+	}
+	wg.Wait()
 }
