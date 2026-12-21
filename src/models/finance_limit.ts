@@ -40,6 +40,12 @@ export interface CategoryLimitStatusItem {
     readonly remaining: number;
     readonly percent: number;
     readonly level: CategoryLimitLevel;
+    // Reference comparison (issue #94), only for primary categories that match a reference group.
+    readonly referenceGroup?: string;
+    readonly referencePercent?: number;
+    readonly sharePercent?: number;
+    readonly limitSharePercent?: number;
+    readonly comparison?: 'above' | 'below' | 'aligned';
 }
 
 export interface CategoryLimitMonthStatusResponse {
@@ -47,4 +53,7 @@ export interface CategoryLimitMonthStatusResponse {
     readonly month: number;
     readonly items: CategoryLimitStatusItem[];
     readonly otherCurrencyExcluded: boolean;
+    readonly totalSpent?: number;
+    readonly referenceSource?: string;
+    readonly referenceDate?: string;
 }

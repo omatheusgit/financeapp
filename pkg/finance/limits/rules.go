@@ -92,6 +92,12 @@ type LimitStatus struct {
 	Remaining        int64   `json:"remaining"`
 	Percent          float64 `json:"percent"`
 	Level            Level   `json:"level"`
+	// Reference fields (issue #94), set only for primary categories that match a reference group.
+	ReferenceGroup    string     `json:"referenceGroup,omitempty"`
+	ReferencePercent  float64    `json:"referencePercent,omitempty"`
+	SharePercent      float64    `json:"sharePercent,omitempty"`
+	LimitSharePercent float64    `json:"limitSharePercent,omitempty"`
+	Comparison        Comparison `json:"comparison,omitempty"`
 }
 
 // MonthStatus is the response of status.json.
@@ -102,6 +108,10 @@ type MonthStatus struct {
 	// OtherCurrencyExcluded is true when expenses in accounts whose currency differs
 	// from the user's default currency were left out of Spent.
 	OtherCurrencyExcluded bool `json:"otherCurrencyExcluded"`
+	// TotalSpent is the month's expense over every category, in centavos (base of the shares).
+	TotalSpent      int64  `json:"totalSpent"`
+	ReferenceSource string `json:"referenceSource"`
+	ReferenceDate   string `json:"referenceDate"`
 }
 
 // BuildStatus builds the status of every limit in force in year/month. Limits whose category
@@ -157,4 +167,40 @@ func BuildStatus(limits []*Limit, categories []*models.TransactionCategory, spen
 	})
 
 	return items
+}
+
+// AddReferences fills the reference fields of the primary-category items: the category's share of
+// the month's total expense, the reference share of its group, and the limit as a share of all
+// primary limits. Items that match no group are left as they were.
+func AddReferences(items []LimitStatus, categories []*models.TransactionCategory, totalSpent int64) {
+	names := make(map[int64]string, len(categories))
+	for _, c := range categories {
+		names[c.CategoryId] = c.Name
+	}
+
+	var limitsTotal int64
+	for _, it := range items {
+		if it.ParentCategoryId == models.LevelOneTransactionCategoryParentId {
+			limitsTotal += it.Limit
+		}
+	}
+
+	for i := range items {
+		it := &items[i]
+		if it.ParentCategoryId != models.LevelOneTransactionCategoryParentId {
+			continue
+		}
+		group := MatchReference(names[it.CategoryId])
+		if group == nil {
+			continue
+		}
+		share := ComputeShareTenths(it.Spent, totalSpent)
+		it.ReferenceGroup = group.Key
+		it.ReferencePercent = float64(group.PercentTenths) / 10
+		it.SharePercent = float64(share) / 10
+		it.Comparison = Compare(share, group.PercentTenths)
+		if limitsTotal > 0 {
+			it.LimitSharePercent = float64(ComputeShareTenths(it.Limit, limitsTotal)) / 10
+		}
+	}
 }

@@ -225,9 +225,11 @@ func TestStatus(t *testing.T) {
 	}
 
 	want := []LimitStatus{
-		{LimitId: 1, CategoryId: 10, Limit: 50000, Spent: 40000, Remaining: 10000, Percent: 80, Level: LevelWarning},
+		{LimitId: 1, CategoryId: 10, Limit: 50000, Spent: 40000, Remaining: 10000, Percent: 80, Level: LevelWarning,
+			ReferenceGroup: "food", ReferencePercent: 17.5, SharePercent: 72.7, LimitSharePercent: 71.4, Comparison: ComparisonAbove},
 		{LimitId: 2, CategoryId: 11, ParentCategoryId: 10, Limit: 10000, Spent: 12000, Remaining: -2000, Percent: 120, Level: LevelOver},
-		{LimitId: 3, CategoryId: 20, Limit: 20000, Spent: 15000, Remaining: 5000, Percent: 75, Level: LevelOk},
+		{LimitId: 3, CategoryId: 20, Limit: 20000, Spent: 15000, Remaining: 5000, Percent: 75, Level: LevelOk,
+			ReferenceGroup: "transport", ReferencePercent: 18.1, SharePercent: 27.2, LimitSharePercent: 28.5, Comparison: ComparisonAbove},
 	}
 
 	if len(status.Items) != len(want) {
@@ -499,5 +501,64 @@ func assertErr(t *testing.T, err error, want *errs.Error) {
 	var got *errs.Error
 	if !errors.As(err, &got) || got.Code() != want.Code() {
 		t.Fatalf("err = %v, want %v", err, want)
+	}
+}
+
+func TestMatchReference(t *testing.T) {
+	cases := map[string]string{
+		"Moradia": "housing", "  HABITAÇÃO ": "housing", "Aluguel": "housing",
+		"Transporte": "transport", "Alimentação": "food", "Mercado": "food",
+		"Saúde": "health", "Farmácia": "health", "Lazer": "", "": "",
+	}
+	for name, want := range cases {
+		g := MatchReference(name)
+		got := ""
+		if g != nil {
+			got = g.Key
+		}
+		if got != want {
+			t.Errorf("MatchReference(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestShareAndCompare(t *testing.T) {
+	if got := ComputeShareTenths(38000, 100000); got != 380 {
+		t.Errorf("share = %d, want 380", got)
+	}
+	if got := ComputeShareTenths(1, 0); got != 0 {
+		t.Errorf("share with zero total = %d, want 0", got)
+	}
+	// Moradia 38% against reference 36.6%: 1.4 points above.
+	if got := Compare(380, 366); got != ComparisonAbove {
+		t.Errorf("Compare(380,366) = %s", got)
+	}
+	if got := Compare(370, 366); got != ComparisonAligned {
+		t.Errorf("Compare(370,366) = %s", got)
+	}
+	if got := Compare(300, 366); got != ComparisonBelow {
+		t.Errorf("Compare(300,366) = %s", got)
+	}
+}
+
+func TestAddReferences(t *testing.T) {
+	cats := []*models.TransactionCategory{
+		{CategoryId: 1, Name: "Moradia", ParentCategoryId: models.LevelOneTransactionCategoryParentId},
+		{CategoryId: 2, Name: "Lazer", ParentCategoryId: models.LevelOneTransactionCategoryParentId},
+		{CategoryId: 3, Name: "Aluguel", ParentCategoryId: 1},
+	}
+	items := []LimitStatus{
+		{CategoryId: 1, ParentCategoryId: models.LevelOneTransactionCategoryParentId, Limit: 40000, Spent: 38000},
+		{CategoryId: 2, ParentCategoryId: models.LevelOneTransactionCategoryParentId, Limit: 10000, Spent: 12000},
+		{CategoryId: 3, ParentCategoryId: 1, Limit: 5000, Spent: 1000},
+	}
+	AddReferences(items, cats, 100000)
+
+	if items[0].ReferenceGroup != "housing" || items[0].SharePercent != 38 || items[0].ReferencePercent != 36.6 ||
+		items[0].Comparison != ComparisonAbove || items[0].LimitSharePercent != 80 {
+		t.Errorf("housing item wrong: %+v", items[0])
+	}
+	if items[1].ReferenceGroup != "" || items[2].ReferenceGroup != "" {
+		t.Errorf("unmatched or sub category must stay untouched: %+v %+v", items[1], items[2])
 	}
 }
