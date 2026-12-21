@@ -281,6 +281,7 @@ import type {
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
 import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
+import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
@@ -946,6 +947,9 @@ export default {
     },
     getAllCategoryLimits: (): ApiResponsePromise<CategoryLimitResponse[]> => {
         return axios.get<ApiResponse<CategoryLimitResponse[]>>('v1/finance/limits/list.json');
+    },
+    getRecurringExpenses: (): ApiResponsePromise<RecurringExpensesResponse> => {
+        return axios.get<ApiResponse<RecurringExpensesResponse>>('v1/finance/recurring/detect.json');
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');

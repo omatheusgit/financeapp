@@ -25,6 +25,7 @@ import InstallmentsPage from '@/views/desktop/finance/InstallmentsPage.vue';
 import GoalsPage from '@/views/desktop/finance/GoalsPage.vue';
 import SavingsPage from '@/views/desktop/finance/SavingsPage.vue';
 import BillsPage from '@/views/desktop/finance/BillsPage.vue';
+import SubscriptionsPage from '@/views/desktop/finance/SubscriptionsPage.vue';
 import CategoryLimitsPage from '@/views/desktop/finance/CategoryLimitsPage.vue';
 
 import TransactionCategoryListPage from '@/views/desktop/categories/ListPage.vue';
@@ -190,6 +191,11 @@ const router = createRouter({
         {
             path: '/finance/limits',
             component: CategoryLimitsPage,
+            beforeEnter: checkLogin
+        },
+        {
+            path: '/finance/subscriptions',
+            component: SubscriptionsPage,
             beforeEnter: checkLogin
         },
         {

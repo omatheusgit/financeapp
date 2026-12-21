@@ -211,6 +211,7 @@ import {
     mdiReceiptText,
     mdiReceiptTextOutline,
     mdiSpeedometer,
+    mdiAutorenew,
     mdiSpeedometerMedium,
     mdiChartPie,
     mdiChartPieOutline,
@@ -357,6 +358,7 @@ const mainMenuGroups = computed<MainMenuGroup[]>(() => [
         items: [
             buildMainMenuItem('installments', 'Installments', '/finance/installments', mdiCalendarCheckOutline, mdiCalendarCheck, route.path === '/finance/installments'),
             buildMainMenuItem('bills', 'Bills and statements', '/finance/bills', mdiReceiptTextOutline, mdiReceiptText, route.path === '/finance/bills'),
+            buildMainMenuItem('subscriptions', 'Subscriptions', '/finance/subscriptions', mdiAutorenew, mdiAutorenew, route.path === '/finance/subscriptions'),
             buildMainMenuItem('limits', 'Limits', '/finance/limits', mdiSpeedometerMedium, mdiSpeedometer, route.path === '/finance/limits'),
             buildMainMenuItem('goals', 'Goals', '/finance/goals', mdiPiggyBankOutline, mdiPiggyBank, route.path === '/finance/goals'),
             buildMainMenuItem('savings', 'Savings boxes', '/finance/savings', mdiSafeSquareOutline, mdiSafeSquare, route.path === '/finance/savings')

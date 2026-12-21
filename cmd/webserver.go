@@ -27,6 +27,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/loginevents"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/recurring"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/security"
@@ -517,6 +518,9 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: month forecast, safe to spend (issue #180)
 			apiV1Route.GET("/finance/forecast/safe-to-spend.json", bindApi(forecast.SafeToSpendHandler, config))
+
+			// Finance: recurring expenses detected from the ledger (issue #166)
+			apiV1Route.GET("/finance/recurring/detect.json", bindApi(recurring.DetectHandler, config))
 
 			// Finance: new-device login notices (issue #178)
 			apiV1Route.GET("/finance/security/login_events.json", bindApi(loginevents.ListHandler, config))
