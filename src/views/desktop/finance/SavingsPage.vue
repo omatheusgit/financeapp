@@ -27,7 +27,7 @@
                             <EmptyState illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('emptyStateSavingsHint')"
                                         v-if="!loading && boxes.length < 1" />
 
-                            <v-card variant="tonal" class="mb-4" v-if="yieldMonths.length">
+                            <v-card variant="tonal" class="mb-4" v-if="yieldByClass.months.length">
                                 <v-card-item :title="tt('Yield by month')" :subtitle="tt('savingsYieldChartHint')" />
                                 <v-card-text>
                                     <v-chart autoresize class="savings-yield-chart" :option="yieldChartOptions"
@@ -43,7 +43,7 @@
                                                 <ItemIcon size="32px" icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
                                             </template>
                                             <v-card-title class="text-wrap">{{ box.name }}</v-card-title>
-                                            <v-card-subtitle class="text-wrap">{{ yieldLabel(box) }} · {{ taxLabel(box.taxKind) }}</v-card-subtitle>
+                                            <v-card-subtitle class="text-wrap">{{ yieldLabel(box) }} · {{ taxLabel(box.taxKind) }} · {{ assetClassLabel(box.assetClass) }}</v-card-subtitle>
                                             <template #append>
                                                 <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Edit')"
                                                        :disabled="submitting" @click="openBoxDialog(box)">
@@ -127,6 +127,8 @@
                             <v-col cols="12" sm="6">
                                 <v-select :label="tt('Investment type')" item-title="title" item-value="value"
                                           :items="taxKindOptions" v-model="boxForm.taxKind" />
+                                <v-select :label="tt('Asset class')" item-title="title" item-value="value"
+                                          :items="assetClassOptions" v-model="boxForm.assetClass" />
                             </v-col>
                             <v-col cols="12" sm="6">
                                 <v-text-field :label="tt('Days until you can withdraw')" type="number" min="0" max="3650"
@@ -297,13 +299,14 @@ import type {
     SavingsLotViewResponse,
     SavingsSuggestionResponse,
     SavingsTaxKind,
+    SavingsAssetClass,
     SavingsYieldKind
 } from '@/models/finance_savings.ts';
 
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
-import { basisPointsToPercent, buildYieldByMonth, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
 
@@ -315,6 +318,7 @@ interface BoxForm {
     yieldKind: SavingsYieldKind;
     rate: string;
     taxKind: SavingsTaxKind;
+    assetClass: SavingsAssetClass;
     liquidityDays: number;
     goalId: string;
     initialBalance: number;
@@ -389,6 +393,12 @@ const taxKindOptions = computed(() => [
     { value: 'lca', title: tt('savingsTaxLca') }
 ]);
 
+const assetClassOptions = computed(() => [
+    { value: 'reserve', title: tt('savingsClassReserve') },
+    { value: 'fixed_income', title: tt('savingsClassFixedIncome') },
+    { value: 'variable_income', title: tt('savingsClassVariableIncome') }
+]);
+
 const rateBp = computed<number>(() => boxForm.value.yieldKind === 'none' ? 0 : percentToBasisPoints(boxForm.value.rate));
 const rateError = computed<boolean>(() => boxForm.value.yieldKind !== 'none' && boxForm.value.rate.trim() !== '' && rateBp.value < 0);
 
@@ -438,6 +448,7 @@ function emptyBoxForm(): BoxForm {
         yieldKind: 'cdi_percent',
         rate: '100',
         taxKind: 'ir_regressive',
+        assetClass: 'reserve',
         liquidityDays: 0,
         goalId: '0',
         initialBalance: 0,
@@ -454,6 +465,10 @@ function yieldLabel(box: SavingsBoxResponse): string {
         default:
             return tt('Does not yield');
     }
+}
+
+function assetClassLabel(assetClass: SavingsAssetClass): string {
+    return assetClassOptions.value.find(option => option.value === (assetClass || 'reserve'))?.title ?? assetClass;
 }
 
 function taxLabel(kind: SavingsTaxKind): string {
@@ -530,15 +545,15 @@ function handleError(error: unknown, fallback: string): void {
     }
 }
 
-const yieldMonths = computed(() => {
+const yieldByClass = computed(() => {
     const now = new Date();
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
-    return buildYieldByMonth(closedMonths.value, boxes.value, currentMonth);
+    return buildYieldByClass(closedMonths.value, boxes.value, currentMonth);
 });
 
 const yieldChartOptions = computed<object>(() => {
-    const months = yieldMonths.value;
+    const { months, series } = yieldByClass.value;
     const currency = defaultCurrency.value;
 
     return {
@@ -549,12 +564,14 @@ const yieldChartOptions = computed<object>(() => {
             axisPointer: { type: 'shadow' },
             valueFormatter: (value: number) => formatCents(value, currency)
         },
-        xAxis: { type: 'category', data: months.map(item => `${item.month.slice(5)}/${item.month.slice(0, 4)}`) },
+        xAxis: { type: 'category', data: months.map(month => `${month.slice(5)}/${month.slice(0, 4)}`) },
         yAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatCents(value, currency) } },
-        series: [
-            { name: tt('Confirmed'), type: 'bar', stack: 'yield', data: months.map(item => item.confirmed) },
-            { name: tt('estimate'), type: 'bar', stack: 'yield', data: months.map(item => item.estimated) }
-        ]
+        series: assetClassOptions.value.map(option => ({
+            name: option.title,
+            type: 'bar',
+            stack: 'yield',
+            data: series[option.value as keyof typeof series]
+        }))
     };
 });
 
@@ -583,6 +600,7 @@ function openBoxDialog(box?: SavingsBoxResponse): void {
             yieldKind: box.yieldKind,
             rate: box.yieldKind === 'none' ? '' : basisPointsToPercent(box.yieldRateBp),
             taxKind: box.taxKind,
+            assetClass: box.assetClass || 'reserve',
             liquidityDays: box.liquidityDays,
             goalId: box.goalId || '0',
             initialBalance: 0,
@@ -608,6 +626,7 @@ function submitBox(): void {
         yieldKind: f.yieldKind,
         yieldRateBp: rateBp.value,
         taxKind: f.taxKind,
+        assetClass: f.assetClass,
         liquidityDays: f.liquidityDays,
         goalId: f.goalId,
         initialBalance: f.editing ? 0 : Math.max(0, Math.round(f.initialBalance || 0)),
