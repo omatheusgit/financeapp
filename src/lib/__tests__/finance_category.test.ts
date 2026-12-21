@@ -5,7 +5,7 @@ import { ALL_CATEGORY_ICONS } from '@/consts/icon.ts';
 import { ALL_CATEGORY_COLORS } from '@/consts/color.ts';
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '@/consts/category.ts';
 import { FINANCEAPP_EXPENSE_CATEGORIES, FINANCEAPP_INCOME_CATEGORIES } from '@/consts/finance_category.ts';
-import { getFinanceAppPresetCategories } from '@/lib/finance_category.ts';
+import { findCategoryByName, getFinanceAppPresetCategories } from '@/lib/finance_category.ts';
 
 // Greens and green-like tones from ALL_CATEGORY_COLORS (green, teal, lime).
 const GREEN_COLORS = ['4cd964', '009688', 'cddc39'];
@@ -110,5 +110,24 @@ describe('getFinanceAppPresetCategories', () => {
     it('leaves the upstream presets untouched', () => {
         expect(DEFAULT_EXPENSE_CATEGORIES[0]?.name).toBe('Food & Drink');
         expect(DEFAULT_INCOME_CATEGORIES.length).toBeGreaterThan(0);
+    });
+});
+
+describe('quick category creation', () => {
+    const tree = [
+        { id: '1', name: 'Alimentação', subCategories: [{ id: '11', name: 'Mercado' }] },
+        { id: '2', name: 'Transporte', subCategories: [] }
+    ];
+
+    it('finds primaries ignoring case and accents', () => {
+        expect(findCategoryByName(tree, 'alimentacao')?.id).toBe('1');
+        expect(findCategoryByName(tree, '  TRANSPORTE ')?.id).toBe('2');
+        expect(findCategoryByName(tree, 'Pets')).toBeUndefined();
+        expect(findCategoryByName(tree, '   ')).toBeUndefined();
+    });
+
+    it('finds subcategories only inside the given parent', () => {
+        expect(findCategoryByName(tree, 'mercado', tree[0])?.id).toBe('11');
+        expect(findCategoryByName(tree, 'mercado', tree[1])).toBeUndefined();
     });
 });

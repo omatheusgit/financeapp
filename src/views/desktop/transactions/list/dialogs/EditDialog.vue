@@ -162,6 +162,8 @@
                                                                    :custom-selection-secondary-text="getTransactionSecondaryCategoryName(transaction.expenseCategoryId, allCategories[CategoryType.Expense])"
                                                                    :label="tt('Category')" :placeholder="tt('Category')"
                                                                    :items="allCategories[CategoryType.Expense] || []"
+                                                                   :allow-create="mode !== TransactionEditPageMode.View"
+                                                                   @create="onQuickCreateCategory(CategoryType.Expense, 'expenseCategoryId', $event)"
                                                                    v-model="transaction.expenseCategoryId">
                                                 </two-column-select>
                                             </div>
@@ -186,6 +188,8 @@
                                                                    :custom-selection-secondary-text="getTransactionSecondaryCategoryName(transaction.incomeCategoryId, allCategories[CategoryType.Income])"
                                                                    :label="tt('Category')" :placeholder="tt('Category')"
                                                                    :items="allCategories[CategoryType.Income] || []"
+                                                                   :allow-create="mode !== TransactionEditPageMode.View"
+                                                                   @create="onQuickCreateCategory(CategoryType.Income, 'incomeCategoryId', $event)"
                                                                    v-model="transaction.incomeCategoryId">
                                                 </two-column-select>
                                             </div>
@@ -509,12 +513,14 @@
     </v-dialog>
 
     <confirm-dialog ref="confirmDialog"/>
+    <snack-bar ref="snackbar" />
     <input ref="pictureInput" type="file" style="display: none" :accept="SUPPORTED_IMAGE_EXTENSIONS" @change="onUploadPicture($event)" />
 </template>
 
 <script setup lang="ts">
 import MapView from '@/components/common/MapView.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import SnackBar from '@/components/desktop/SnackBar.vue';
 
 import { ref, computed, useTemplateRef, watch, nextTick } from 'vue';
 
@@ -556,6 +562,7 @@ import {
     getCurrentUnixTime
 } from '@/lib/datetime.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
+import { quickCreatePrimaryCategory, quickCreateSubCategory } from '@/lib/quick_category.ts';
 import services from '@/lib/services.ts';
 import { buildTransactionGoalContribution } from '@/lib/finance/goals.ts';
 import {
@@ -606,6 +613,7 @@ interface TransactionEditResponse {
 
 type MapViewType = InstanceType<typeof MapView>;
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
+type SnackBarType = InstanceType<typeof SnackBar>;
 
 const props = defineProps<{
     type: TransactionEditPageType;
@@ -711,6 +719,27 @@ function linkTransactionToGoal(savedTransaction: Transaction): void {
 
 const map = useTemplateRef<MapViewType>('map');
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
+const snackbar = useTemplateRef<SnackBarType>('snackbar');
+
+// Creates a category typed in the picker and selects it (financeapp quick create).
+async function onQuickCreateCategory(type: CategoryType.Expense | CategoryType.Income, field: 'expenseCategoryId' | 'incomeCategoryId', event: { name: string, parentValue: unknown }): Promise<void> {
+    const all = allCategories.value[type] || [];
+    const save = transactionCategoriesStore.saveCategory;
+
+    try {
+        if (event.parentValue) {
+            const parent = all.find(item => item.id === event.parentValue);
+
+            if (parent) {
+                transaction.value[field] = await quickCreateSubCategory(save, type, parent, event.name);
+            }
+        } else {
+            transaction.value[field] = await quickCreatePrimaryCategory(save, type, all, event.name);
+        }
+    } catch (error) {
+        snackbar.value?.showError(error as Parameters<NonNullable<SnackBarType['showError']>>[0]);
+    }
+}
 const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
 
 let resolveFunc: ((response?: TransactionEditResponse) => void) | null = null;

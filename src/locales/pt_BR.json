@@ -2848,6 +2848,8 @@
     "No secondary income categories are available": "Nenhuma categoria secundária de entrada disponível",
     "No secondary transfer categories are available": "Nenhuma categoria secundária de transferência disponível",
     "Find category": "Encontrar categoria",
+    "Create category {name}": "Criar categoria {name}",
+    "Create subcategory {name} in {parent}": "Criar subcategoria {name} em {parent}",
     "Add Default Categories": "Adicionar Categorias Padrão",
     "Default Categories": "Categorias Padrão",
     "Unable to retrieve category list": "Não foi possível recuperar a lista de categorias",
