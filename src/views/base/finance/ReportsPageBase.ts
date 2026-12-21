@@ -63,7 +63,8 @@ import {
     toSankeyItems
 } from '@/lib/finance_flow.ts';
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
-import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
+import { getExpenseAndIncomeAmountColor, startDownloadFile } from '@/lib/ui/common.ts';
+import { buildMonthlyCsv } from '@/lib/finance/reportCsv.ts';
 import services from '@/lib/services.ts';
 import { shiftMonthWithin } from '@/lib/category_drill.ts';
 import type { CategoryDrillRequest } from '@/views/base/finance/CategoryDrillBase.ts';
@@ -525,6 +526,25 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         return dateTime ? formatDateTimeToGregorianLikeLongYearMonth(dateTime) : month;
     }
 
+    // Downloads the "Month by month" table as a CSV for spreadsheets (issue #170).
+    function exportMonthlyCsv(): void {
+        const csv = buildMonthlyCsv(monthlyTotals.value.map(m => ({
+            month: m.month,
+            income: m.income.toString(),
+            expense: m.expense.toString(),
+            net: m.net.toString(),
+            expenseChangePercent: m.expenseChangePercent
+        })), {
+            month: tt('Month'),
+            income: tt('Inflows'),
+            expense: tt('Outflows'),
+            net: tt('Left over'),
+            change: tt('Outflows vs previous month') + ' (%)'
+        });
+
+        startDownloadFile(`finance-month-by-month-${today}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    }
+
     function loadData(): Promise<void> {
         const startRange = getDateUnixTimeRange(minDate);
 
@@ -638,6 +658,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         formatCentavos,
         formatBillMonth,
         getBillStatusName,
+        exportMonthlyCsv,
         loadData
     };
 }
