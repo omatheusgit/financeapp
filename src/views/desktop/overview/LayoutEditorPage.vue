@@ -96,10 +96,8 @@ import {
     getOverviewAssetTrendMonths,
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
-    compactDesktopOverviewWidgets,
+    packDesktopOverviewWidgets,
     findDesktopOverviewWidgetPosition,
-    findDesktopOverviewWidgetDuplicatePosition,
-    resolveDesktopOverviewWidgetCollisions,
     isDefaultDesktopOverviewLayout,
     normalizeDesktopOverviewLayout,
     cloneDesktopOverviewLayout,
@@ -289,23 +287,27 @@ function addWidget(): void {
 }
 
 function duplicateWidget(widget: DesktopOverviewWidgetLayout): void {
-    const position = findDesktopOverviewWidgetDuplicatePosition(draftLayout.value.widgets, widget);
     const duplicatedWidget: DesktopOverviewWidgetLayout = {
         ...cloneWidget(widget),
-        id: generateRandomUUID(),
-        ...position
+        id: generateRandomUUID()
     };
 
-    const widgets = resolveDesktopOverviewWidgetCollisions([...draftLayout.value.widgets, duplicatedWidget], duplicatedWidget.id);
-    draftLayout.value.widgets = compactDesktopOverviewWidgets(widgets, duplicatedWidget.id);
+    // The copy goes right after the original, in reading order.
+    const ordered = sortedByPosition(draftLayout.value.widgets);
+    ordered.splice(ordered.findIndex(item => item.id === widget.id) + 1, 0, duplicatedWidget);
+    draftLayout.value.widgets = packDesktopOverviewWidgets(ordered);
     reload(false);
+}
+
+function sortedByPosition(widgets: DesktopOverviewWidgetLayout[]): DesktopOverviewWidgetLayout[] {
+    return [...widgets].sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id));
 }
 
 function removeWidget(id: string): void {
     for (const [widget, index] of itemAndIndex(draftLayout.value.widgets)) {
         if (widget.id === id) {
             draftLayout.value.widgets.splice(index, 1);
-            draftLayout.value.widgets = compactDesktopOverviewWidgets(draftLayout.value.widgets);
+            draftLayout.value.widgets = packDesktopOverviewWidgets(sortedByPosition(draftLayout.value.widgets));
             return;
         }
     }
