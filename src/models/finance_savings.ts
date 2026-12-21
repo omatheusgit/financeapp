@@ -18,6 +18,18 @@ export interface SavingsCheckResponse {
     readonly createdUnixTime: number;
 }
 
+export interface SavingsInflationResponse {
+    // Newest IPCA month published, "YYYY-MM-01"; percentages are rates, not money.
+    readonly month: string;
+    readonly monthYield: number;
+    readonly monthIpca: number;
+    readonly aboveMonth: boolean;
+    readonly has12: boolean;
+    readonly yield12: number;
+    readonly ipca12: number;
+    readonly above12: boolean;
+}
+
 export interface SavingsBoxResponse {
     readonly accountId: string;
     readonly yieldKind: SavingsYieldKind;
@@ -43,6 +55,7 @@ export interface SavingsBoxResponse {
     readonly underIof: number;
     readonly iofFreeDate: string;
     readonly lastCheck?: SavingsCheckResponse;
+    readonly inflation?: SavingsInflationResponse;
 }
 
 export interface SavingsLotResponse {

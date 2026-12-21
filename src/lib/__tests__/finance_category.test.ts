@@ -130,4 +130,10 @@ describe('quick category creation', () => {
         expect(findCategoryByName(tree, 'mercado', tree[0])?.id).toBe('11');
         expect(findCategoryByName(tree, 'mercado', tree[1])).toBeUndefined();
     });
+
+    it('ignores hidden categories so a visible one can be created', () => {
+        const withHidden = [{ id: '3', name: 'Pets', hidden: true, subCategories: [{ id: '31', name: 'Padaria', hidden: true }] }];
+        expect(findCategoryByName(withHidden, 'pets')).toBeUndefined();
+        expect(findCategoryByName(withHidden, 'padaria', withHidden[0])).toBeUndefined();
+    });
 });

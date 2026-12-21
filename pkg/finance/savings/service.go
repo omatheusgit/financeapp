@@ -98,6 +98,7 @@ type Service struct {
 	// CloseMonths records the closed months.
 	Months MonthStore
 	Rates  Rates
+	Ipca   Ipca // optional: the comparison with the inflation
 
 	monthJobMu   sync.Mutex
 	monthJobLast time.Time
@@ -148,6 +149,8 @@ type BoxView struct {
 	UnderIof    int64  `json:"underIof"`
 	IofFreeDate string `json:"iofFreeDate"`
 	LastCheck   *Check `json:"lastCheck,omitempty"`
+	// Inflation compares the box with the IPCA (nil when there is no yield or no data yet).
+	Inflation *Inflation `json:"inflation,omitempty"`
 }
 
 // LotView is an open deposit with its estimated yield and the tax on redeeming it today.
@@ -584,6 +587,10 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 	}
 
 	underIof, iofFreeDate := UnderIof(box, lots, now)
+	inflation, err := s.InflationFor(ctx, box)
+	if err != nil {
+		return BoxView{}, nil, err
+	}
 	monthConfirmed := ConfirmedYieldInMonth(movements, now)
 
 	return BoxView{
@@ -604,5 +611,6 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 		UnderIof:            underIof,
 		IofFreeDate:         iofFreeDate,
 		LastCheck:           last,
+		Inflation:           inflation,
 	}, lots, nil
 }
