@@ -3320,6 +3320,7 @@
     "Goal": "Goal",
     "Goal (installment)": "Goal: {name}",
     "Withdraw from goal": "Withdraw from goal",
+    "Contributions by month": "Contributions by month",
     "No linked transactions yet": "No contributions yet",
     "Transaction not found": "Transaction not found",
     "Goal status active": "Active",
