@@ -171,6 +171,7 @@ var Default = &Service{
 	Bills:        BillsModule{},
 	Cards:        CardsModule{},
 	Installments: InstallmentsModule{Store: installments.XormStore{}, Accounts: BaseAccounts{}},
+	History:      BaseHistory{},
 }
 
 // SafeToSpendHandler returns the safe-to-spend numbers of the current month for the current user.
