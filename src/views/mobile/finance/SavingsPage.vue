@@ -26,6 +26,7 @@
                     <div>{{ yieldLabel(box) }}</div>
                     <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.balance - box.principal, box.currency) }}</div>
                     <div v-if="box.pendingYield">{{ tt('Expected today') }} {{ formatCents(box.expected, box.currency) }}</div>
+                    <div v-if="box.monthYield">{{ tt('Earned this month') }} {{ formatCents(box.monthYield, box.currency) }}<template v-if="box.monthYieldEstimated"> ({{ tt('estimate') }})</template></div>
                     <div v-if="box.dailyYield">{{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}</div>
                     <div class="finance-text-warning" v-if="box.underIof">
                         {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatIsoDate(box.iofFreeDate) }) }}
