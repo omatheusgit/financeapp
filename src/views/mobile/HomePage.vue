@@ -12,6 +12,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <new-login-banner mobile @error="showToast" />
+
         <install-prompt-card />
 
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
@@ -22,8 +24,6 @@
         </f7-block>
 
         <onboarding-popup @done="reloadOverviewData(true)" />
-
-        <new-login-banner mobile @error="showToast" />
 
         <f7-toolbar tabbar icons bottom class="main-tabbar">
             <f7-link class="link tab-link-active" href="/" :aria-label="tt('Home')" aria-current="page">
