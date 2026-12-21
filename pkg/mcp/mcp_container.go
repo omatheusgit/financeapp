@@ -81,6 +81,10 @@ func InitializeMCPHandlers(config *settings.Config) error {
 	registerMCPTextContentToolHandler(container, MCPQueryTransactionsToolHandler)
 	registerMCPTextContentToolHandler(container, MCPAddTransactionToolHandler)
 	registerMCPTextContentToolHandler(container, MCPDeleteTransactionToolHandler)
+	registerMCPTextContentToolHandler(container, MCPQueryFinanceSafeToSpendToolHandler)
+	registerMCPTextContentToolHandler(container, MCPQueryFinanceCategoryLimitsToolHandler)
+	registerMCPTextContentToolHandler(container, MCPQueryFinanceCardStatementsToolHandler)
+	registerMCPTextContentToolHandler(container, MCPQueryFinanceGoalsToolHandler)
 
 	Container = container
 	return nil

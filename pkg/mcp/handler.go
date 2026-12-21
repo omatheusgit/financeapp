@@ -26,6 +26,7 @@ type MCPAvailableServices interface {
 	GetTransactionTagService() *services.TransactionTagService
 	GetAccountService() *services.AccountService
 	GetUserService() *services.UserService
+	GetFinanceServices() *FinanceServices
 }
 
 // MCPToolHandler defines the MCP tool handler
