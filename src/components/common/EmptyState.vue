@@ -93,18 +93,18 @@ defineProps<{
 
 .ebk-empty-state__art {
     margin-bottom: 8px;
-    --es-main: rgb(109, 74, 255);
-    --es-mid: rgba(109, 74, 255, 0.45);
-    --es-soft: rgba(109, 74, 255, 0.16);
+    --es-main: rgb(11, 122, 143);
+    --es-mid: rgba(11, 122, 143, 0.45);
+    --es-soft: rgba(11, 122, 143, 0.16);
     --es-light: #fff;
-    --es-dark: #3a2a99;
+    --es-dark: #0a4d5c;
 }
 
 .v-theme--dark .ebk-empty-state__art,
 :root.dark .ebk-empty-state__art {
-    --es-main: rgb(155, 133, 255);
-    --es-mid: rgba(155, 133, 255, 0.5);
-    --es-soft: rgba(155, 133, 255, 0.18);
+    --es-main: rgb(76, 195, 217);
+    --es-mid: rgba(76, 195, 217, 0.5);
+    --es-soft: rgba(76, 195, 217, 0.18);
     --es-light: #202024;
     --es-dark: #0b0b0d;
 }

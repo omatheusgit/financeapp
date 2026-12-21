@@ -36,3 +36,49 @@ export function basisPointsToPercent(bp: number): string {
 
     return decimals ? `${whole},${decimals}` : String(whole);
 }
+
+export interface YieldMonth {
+    // "YYYY-MM".
+    readonly month: string;
+    // Centavos earned that the bank confirmed.
+    readonly confirmed: number;
+    // Centavos earned that are only the app's estimate.
+    readonly estimated: number;
+}
+
+/**
+ * Sums the closed months of every box into one series, oldest month first, and adds the current
+ * month from the boxes' running yield, unless that month is already closed or has no yield yet.
+ */
+export function buildYieldByMonth(
+    closed: readonly { month: string, confirmed: number, estimated: number }[],
+    boxes: readonly { monthYield: number, monthYieldEstimated: number }[],
+    currentMonth: string
+): YieldMonth[] {
+    const totals = new Map<string, { confirmed: number, estimated: number }>();
+
+    for (const row of closed) {
+        const item = totals.get(row.month) ?? { confirmed: 0, estimated: 0 };
+        item.confirmed += row.confirmed;
+        item.estimated += row.estimated;
+        totals.set(row.month, item);
+    }
+
+    if (!totals.has(currentMonth)) {
+        let total = 0;
+        let estimated = 0;
+
+        for (const box of boxes) {
+            total += box.monthYield;
+            estimated += box.monthYieldEstimated;
+        }
+
+        if (total !== 0) {
+            totals.set(currentMonth, { confirmed: total - estimated, estimated });
+        }
+    }
+
+    return [...totals.entries()]
+        .map(([month, item]) => ({ month, confirmed: item.confirmed, estimated: item.estimated }))
+        .sort((a, b) => a.month.localeCompare(b.month));
+}

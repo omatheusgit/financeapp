@@ -194,7 +194,7 @@ const shareText = computed<string>(() => {
     min-height: 44px;
     border: 0;
     border-radius: 8px;
-    background: #6d4aff;
+    background: #0b7a8f;
     color: #fff;
     font: inherit;
     font-weight: 600;
@@ -204,7 +204,7 @@ const shareText = computed<string>(() => {
 .dark .drill-sheet__all,
 .theme-dark .drill-sheet__all,
 .v-theme--dark .drill-sheet__all {
-    background: #9b85ff;
+    background: #4cc3d9;
     color: #161618;
 }
 

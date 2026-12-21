@@ -1,10 +1,10 @@
 :root {
     --ebk-font-family: 'Plus Jakarta Sans Variable', Inter, system-ui, -apple-system, 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
     --f7-font-family: var(--ebk-font-family);
-    --f7-page-bg-color: #f6f5fb;
+    --f7-page-bg-color: #f3f7f8;
     --f7-list-bg-color: #ffffff;
     --f7-block-strong-bg-color: #ffffff;
-    --ebk-card-shadow: 0 1px 2px rgba(31, 27, 46, 0.04), 0 4px 16px rgba(31, 27, 46, 0.06);
+    --ebk-card-shadow: 0 1px 2px rgba(22, 34, 42, 0.04), 0 4px 16px rgba(22, 34, 42, 0.06);
     --f7-navbar-height: 60px;
     --f7-list-item-media-margin: 12px;
     --f7-toolbar-inner-padding-left: 8px;
@@ -25,7 +25,7 @@
     --f7-notification-title-text-transform: unset;
 
     --ebk-icon-default-color: #000;
-    --ebk-primary-color: 109, 74, 255;
+    --ebk-primary-color: 11, 122, 143;
     --ebk-chevron-icon-color: rgba(0, 0, 0, 0.2);
     --ebk-transaction-tag-chip-bg-color: rgba(0, 0, 0, 0.04);
 }
@@ -41,8 +41,8 @@
     --f7-toolbar-bg-color: #0b0b0d;
     --f7-navbar-bg-color: #0b0b0d;
     --f7-card-bg-color: #161618;
-    --f7-theme-color: #9b85ff;
-    --f7-theme-color-rgb: 155, 133, 255;
+    --f7-theme-color: #4cc3d9;
+    --f7-theme-color-rgb: 76, 195, 217;
     --ebk-card-shadow: none;
     --f7-fab-bg-color: var(--f7-glass-bg-color);
     --f7-fab-pressed-bg-color: var(--f7-glass-bg-color);

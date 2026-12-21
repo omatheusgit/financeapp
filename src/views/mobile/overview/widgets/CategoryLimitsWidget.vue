@@ -141,7 +141,7 @@ function formatPercent(percent: number): string {
 
 .category-limits-widget .category-limits-widget-badge-warning {
     background: #fbbf24;
-    color: #1f1b2e;
+    color: #16222a;
 }
 
 .category-limits-widget .category-limits-widget-badge-exceeded {
