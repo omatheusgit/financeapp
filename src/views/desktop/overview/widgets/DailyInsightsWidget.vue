@@ -40,12 +40,12 @@ import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 
-import type { DailyInsight, DailyInsightsResponse } from '@/models/finance_insights.ts';
+import type { DailyInsight, DailyInsightsResponse, InsightMood, InsightSeverity } from '@/models/finance_insights.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { getGreetingKey, getInsightColor, getInsightIcon, getInsightText, getMoodColor, getMoodIcon } from '@/lib/finance/insights.ts';
+import { getGreetingKey, getInsightColor, getInsightText, getMoodColor } from '@/lib/finance/insights.ts';
+import { mdiAlertOutline, mdiCheckCircleOutline, mdiEmoticonExcitedOutline, mdiEmoticonHappyOutline, mdiEmoticonNeutralOutline, mdiEmoticonSadOutline, mdiInformationOutline } from '@mdi/js';
 
-import { mdiEmoticonNeutralOutline } from '@mdi/js';
 
 defineProps<{
     loading: boolean;
@@ -71,6 +71,31 @@ function formatCents(cents: number): string {
 function insightText(insight: DailyInsight): string {
     const text = getInsightText(insight, formatCents);
     return tt(text.key, text.values);
+}
+
+// Icons live here (not in src/lib or a shared file): a shared module that imports @mdi/js creates a chunk cycle that blanks the production build.
+function getMoodIcon(mood: InsightMood | undefined): string {
+    switch (mood) {
+        case 'great':
+            return mdiEmoticonExcitedOutline;
+        case 'good':
+            return mdiEmoticonHappyOutline;
+        case 'worried':
+            return mdiEmoticonSadOutline;
+        default:
+            return mdiEmoticonNeutralOutline;
+    }
+}
+
+function getInsightIcon(severity: InsightSeverity): string {
+    switch (severity) {
+        case 'warning':
+            return mdiAlertOutline;
+        case 'positive':
+            return mdiCheckCircleOutline;
+        default:
+            return mdiInformationOutline;
+    }
 }
 </script>
 

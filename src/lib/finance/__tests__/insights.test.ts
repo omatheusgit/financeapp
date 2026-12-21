@@ -2,9 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { DailyInsight } from '@/models/finance_insights.ts';
 
-import { getGreetingKey, getInsightColor, getInsightText, getMoodColor, getMoodIcon } from '@/lib/finance/insights.ts';
-
-import { mdiEmoticonExcitedOutline, mdiEmoticonHappyOutline, mdiEmoticonNeutralOutline, mdiEmoticonSadOutline } from '@mdi/js';
+import { getGreetingKey, getInsightColor, getInsightText, getMoodColor } from '@/lib/finance/insights.ts';
 
 describe('getGreetingKey', () => {
     test.each([
@@ -22,14 +20,6 @@ describe('getGreetingKey', () => {
 });
 
 describe('mood and severity', () => {
-    test('icons follow the mood', () => {
-        expect(getMoodIcon('great')).toBe(mdiEmoticonExcitedOutline);
-        expect(getMoodIcon('good')).toBe(mdiEmoticonHappyOutline);
-        expect(getMoodIcon('neutral')).toBe(mdiEmoticonNeutralOutline);
-        expect(getMoodIcon('worried')).toBe(mdiEmoticonSadOutline);
-        expect(getMoodIcon(undefined)).toBe(mdiEmoticonNeutralOutline);
-    });
-
     test('colors are theme color names', () => {
         expect(getMoodColor('worried')).toBe('error');
         expect(getMoodColor('good')).toBe('success');

@@ -583,6 +583,8 @@ export function withDailyInsightsWidgetMobile(layout: MobileOverviewLayout, opte
     }
 
     return { widgets: [cloneWidget(template), ...layout.widgets] };
+}
+
 // Places the widgets in the given order, each one in the first free spot (scanning rows, then columns).
 // Sizes never change and there are no gaps that a later widget could fill, so the result is stable.
 export function packDesktopOverviewWidgets(ordered: DesktopOverviewWidgetLayout[]): DesktopOverviewWidgetLayout[] {

@@ -3,16 +3,6 @@
 
 import type { DailyInsight, InsightKind, InsightMood, InsightSeverity } from '@/models/finance_insights.ts';
 
-import {
-    mdiAlertOutline,
-    mdiCheckCircleOutline,
-    mdiEmoticonExcitedOutline,
-    mdiEmoticonHappyOutline,
-    mdiEmoticonNeutralOutline,
-    mdiEmoticonSadOutline,
-    mdiInformationOutline
-} from '@mdi/js';
-
 // Morning from 05:00, afternoon from 12:00, evening from 18:00 until 04:59.
 export function getGreetingKey(hour: number): string {
     if (hour >= 5 && hour < 12) {
@@ -26,19 +16,6 @@ export function getGreetingKey(hour: number): string {
     return 'insights.greetingEvening';
 }
 
-export function getMoodIcon(mood: InsightMood | undefined): string {
-    switch (mood) {
-        case 'great':
-            return mdiEmoticonExcitedOutline;
-        case 'good':
-            return mdiEmoticonHappyOutline;
-        case 'worried':
-            return mdiEmoticonSadOutline;
-        default:
-            return mdiEmoticonNeutralOutline;
-    }
-}
-
 // Vuetify theme color names only, never fixed hex values, so the palette can change.
 export function getMoodColor(mood: InsightMood | undefined): string {
     switch (mood) {
@@ -49,17 +26,6 @@ export function getMoodColor(mood: InsightMood | undefined): string {
             return 'error';
         default:
             return 'primary';
-    }
-}
-
-export function getInsightIcon(severity: InsightSeverity): string {
-    switch (severity) {
-        case 'warning':
-            return mdiAlertOutline;
-        case 'positive':
-            return mdiCheckCircleOutline;
-        default:
-            return mdiInformationOutline;
     }
 }
 
