@@ -21,6 +21,7 @@ import {
     findDesktopOverviewWidgetDuplicatePosition,
     normalizeDesktopOverviewLayout,
     compactDesktopOverviewWidgets,
+    packDesktopOverviewWidgets,
     isDefaultDesktopOverviewLayout,
     serializeDesktopOverviewLayout,
     parseDesktopOverviewLayout,
@@ -82,6 +83,12 @@ describe('desktop overview layout', () => {
         });
 
         expect(getOverviewTransactionCategoryStatisticDateTypes(layout)).toEqual([DateRange.ThisMonth.type, DateRange.ThisYear.type]);
+    });
+
+    test('packs widgets in order without overlaps or gaps at the top', () => {
+        const make = (id: string, w: number, h: number) => ({ id, type: OverviewWidgetType.AssetSummary, x: 9, y: 9, w, h, settings: {} });
+        const packed = packDesktopOverviewWidgets([make('a', 6, 3), make('b', 6, 3), make('c', 4, 2), make('d', 12, 2)]);
+        expect(packed.map(widget => [widget.id, widget.x, widget.y])).toEqual([['a', 0, 0], ['b', 6, 0], ['c', 0, 3], ['d', 0, 5]]);
     });
 
     test('pushes colliding widget down and compacts it back up', () => {

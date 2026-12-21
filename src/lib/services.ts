@@ -264,6 +264,8 @@ import type {
     CardStatementsRequest,
     CardStatementMarkPaidRequest,
     CardStatementUnmarkPaidRequest,
+    StatementCheckRequest,
+    StatementCheckResponse,
     RecurringBillResponse,
     RecurringBillSaveRequest,
     RecurringBillDeleteRequest,
@@ -981,6 +983,16 @@ export default {
     },
     unmarkFinanceCardStatementPaid: (req: CardStatementUnmarkPaidRequest): ApiResponsePromise<CardStatementResponse> => {
         return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/unmark_paid.json', req);
+    },
+    checkFinanceCardStatementPdf: (req: StatementCheckRequest): ApiResponsePromise<StatementCheckResponse> => {
+        return axios.postForm<ApiResponse<StatementCheckResponse>>('v1/finance/cards/statement-check.json', {
+            accountId: req.accountId,
+            year: req.year,
+            month: req.month,
+            statement: req.file
+        }, {
+            timeout: DEFAULT_UPLOAD_API_TIMEOUT
+        } as ApiRequestConfig);
     },
     getAllRecurringBills: (): ApiResponsePromise<RecurringBillResponse[]> => {
         return axios.get<ApiResponse<RecurringBillResponse[]>>('v1/finance/bills/list.json');

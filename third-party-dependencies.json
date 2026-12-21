@@ -416,6 +416,13 @@
         "licenseUrl": "https://github.com/jalaali/jalaali-js/blob/v2.0.1/LICENSE"
     },
     {
+        "name": "ledongthuc/pdf",
+        "copyright": "Copyright (c) 2009 The Go Authors",
+        "url": "https://github.com/ledongthuc/pdf",
+        "license": "BSD 3-Clause \"New\" or \"Revised\" License",
+        "licenseUrl": "https://github.com/ledongthuc/pdf/blob/5d80f2d4399e/LICENSE"
+    },
+    {
         "name": "Icons8 Line Awesome",
         "url": "https://icons8.com/line-awesome",
         "license": "Good Boy License",

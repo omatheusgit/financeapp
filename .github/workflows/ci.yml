@@ -1,16 +1,13 @@
 name: CI
 
-# Cost policy (docs/adr/0004-custo-do-ci.md):
-# 1. Every PR push runs only the cheap "Changes and quick checks" job (secret scan, changed files, gofmt).
-# 2. The Gemini reviewer (runs on the owner's laptop, no Actions minutes) labels the PR
-#    `gemini:ok` or `gemini:contested` after each review and removes its old label on new commits.
-# 3. Heavy jobs run when `gemini:ok` is added, when `ci:run` is present (manual override,
-#    e.g. laptop offline) or for Dependabot PRs. Docs-only PRs never run heavy jobs.
-# 4. "CI result" is the single required check: it fails while a code PR waits for the gate.
+# Policy (docs/adr/0009-ci-sempre-roda.md, replaces the gate of ADR-0004):
+# the repository is public, so Actions minutes are free. Every PR push runs the full CI.
+# The Gemini review (the laptop reviewer) is advisory and never blocks.
+# "CI result" is the single required check and is green only when the needed jobs passed.
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: "23 7 * * 1"
   workflow_dispatch:
@@ -19,23 +16,12 @@ permissions:
   contents: read
 
 concurrency:
-  # Labels that do not open the gate get their own group so they never cancel a running build.
-  group: >-
-    ci-${{ github.ref }}-${{
-      (github.event.action == 'labeled'
-        && github.event.label.name != 'gemini:ok'
-        && github.event.label.name != 'ci:run')
-      && github.run_id || 'main' }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   changes:
     name: Changes and quick checks
-    if: >-
-      github.event_name != 'pull_request'
-      || github.event.action != 'labeled'
-      || github.event.label.name == 'gemini:ok'
-      || github.event.label.name == 'ci:run'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -98,24 +84,9 @@ jobs:
           [ ${#go_files[@]} -eq 0 ] && exit 0
           bad=$(gofmt -l "${go_files[@]}")
           if [ -n "$bad" ]; then echo "::error::Run gofmt on: $bad"; exit 1; fi
-      - name: Gate (Gemini review or manual override)
+      - name: Gate
         id: gate
-        env:
-          EVENT: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
-          LABEL: ${{ github.event.label.name }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          DRAFT: ${{ github.event.pull_request.draft }}
-          HAS_CI_RUN: ${{ contains(github.event.pull_request.labels.*.name, 'ci:run') }}
-        run: |
-          heavy=false
-          if [ "$EVENT" != "pull_request" ]; then heavy=true
-          elif [ "$DRAFT" = "true" ]; then heavy=false
-          elif [ "$ACTION" = "labeled" ]; then heavy=true   # job only runs for gemini:ok / ci:run
-          elif [ "$HAS_CI_RUN" = "true" ] || [ "$AUTHOR" = "dependabot[bot]" ]; then heavy=true
-          fi
-          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
-          echo "heavy=$heavy"
+        run: echo "heavy=true" >> "$GITHUB_OUTPUT"
 
   backend:
     name: Backend (build, vet, test)
@@ -187,10 +158,6 @@ jobs:
           [ "$CHANGES" = "success" ] || { echo "::error::Quick checks failed"; exit 1; }
           if [ "$NEED_BACKEND" != "true" ] && [ "$NEED_FRONTEND" != "true" ]; then
             echo "Docs-only change: nothing to build."; exit 0
-          fi
-          if [ "$HEAVY" != "true" ]; then
-            echo "::error::Waiting for the Gemini review (label gemini:ok). Add ci:run to build without it."
-            exit 1
           fi
           for pair in "$NEED_BACKEND:$BACKEND" "$NEED_FRONTEND:$FRONTEND"; do
             case "$pair" in

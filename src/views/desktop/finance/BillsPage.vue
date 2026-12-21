@@ -82,6 +82,9 @@
                                                             @update:model-value="toggleCardPaid(card, !!$event)" />
                                         </template>
                                         <v-spacer/>
+                                        <v-btn size="small" variant="text" :prepend-icon="mdiFilePdfBox"
+                                               :disabled="submitting" v-if="card.configured"
+                                               @click="openStatementCheck(card)">{{ tt('Check statement PDF') }}</v-btn>
                                         <v-btn size="small" variant="text" :prepend-icon="mdiCalendarEdit"
                                                :disabled="submitting" @click="openCardDialog(card)">
                                             {{ card.configured ? tt('format.misc.cardDays', { closing: card.closingDay, due: card.dueDay }) : tt('Set days') }}
@@ -271,6 +274,21 @@
                 </v-card>
             </v-dialog>
 
+            <v-dialog width="640" scrollable v-model="showStatementCheck">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Check statement PDF') }}</template>
+                    <template #subtitle>{{ statementCheckCard?.name }} · {{ String(month).padStart(2, '0') }}/{{ year }}</template>
+                    <v-card-text>
+                        <StatementCheckPanel v-if="statementCheckCard" :account-id="statementCheckCard.accountId"
+                                             :currency="statementCheckCard.currency" :year="year" :month="month"
+                                             @error="handleError($event, 'Unable to check the statement')" />
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" @click="showStatementCheck = false">{{ tt('Close') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
             <v-dialog width="420" v-model="showCardDialog">
                 <v-card class="pa-2">
                     <template #title>{{ cardForm.name }}</template>
@@ -299,6 +317,7 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
+import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';
 import BillsCalendar from '@/components/common/BillsCalendar.vue';
 import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
@@ -357,7 +376,8 @@ import {
     mdiChevronRight,
     mdiPencilOutline,
     mdiDeleteOutline,
-    mdiCalendarEdit
+    mdiCalendarEdit,
+    mdiFilePdfBox
 } from '@mdi/js';
 
 interface BillForm {
@@ -421,6 +441,8 @@ const showCardDialog = ref<boolean>(false);
 const billForm = ref<BillForm>(emptyBillForm());
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
 const showPaymentDialog = ref<boolean>(false);
+const showStatementCheck = ref<boolean>(false);
+const statementCheckCard = ref<CardResponse | null>(null);
 const paymentForm = ref<PaymentForm>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', amount: 0, date: '', sourceAccountId: '', createTransfer: true });
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
@@ -672,6 +694,11 @@ function rememberPaymentSource(accountId: string): void {
     } catch {
         // storage unavailable: the choice is just not remembered
     }
+}
+
+function openStatementCheck(card: CardResponse): void {
+    statementCheckCard.value = card;
+    showStatementCheck.value = true;
 }
 
 function openPaymentDialog(card: CardResponse, statement: CardStatementResponse): void {

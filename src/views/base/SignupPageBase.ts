@@ -69,8 +69,6 @@ export function useSignupPageBase() {
             return 'Password confirmation cannot be blank';
         } else if (!user.value.email) {
             return 'Email address cannot be blank';
-        } else if (!user.value.nickname) {
-            return 'Nickname cannot be blank';
         } else if (!user.value.defaultCurrency) {
             return 'Default currency cannot be blank';
         } else {

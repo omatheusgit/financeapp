@@ -69,7 +69,7 @@
                                             <div class="text-caption text-medium-emphasis" v-if="box.rateDate">
                                                 {{ tt('format.misc.savingsRateDate', { date: formatRateDate(box.rateDate) }) }}
                                             </div>
-                                            <div class="text-caption text-medium-emphasis" v-else-if="box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
+                                            <div class="text-caption text-medium-emphasis" v-else-if="box.openLots > 0 && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
                                             <div class="mt-2 text-warning" v-if="box.underIof">
                                                 {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatRateDate(box.iofFreeDate) }) }}
                                             </div>
@@ -289,7 +289,7 @@ import type {
 
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
@@ -473,8 +473,9 @@ function formatDate(unixTime?: number): string {
 }
 
 function formatRateDate(date: string): string {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-    return match ? formatDate(Math.floor(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12).getTime() / 1000)) : date;
+    // The date has no time of day: read it as a calendar date, independent of the browser time zone (#213).
+    const parsed = parseDateTimeFromString(date, 'YYYY-MM-DD');
+    return parsed ? formatDateTimeToShortDate(parsed) : date;
 }
 
 function formatBasisPoints(bp: number): string {

@@ -583,4 +583,30 @@ export function withDailyInsightsWidgetMobile(layout: MobileOverviewLayout, opte
     }
 
     return { widgets: [cloneWidget(template), ...layout.widgets] };
+// Places the widgets in the given order, each one in the first free spot (scanning rows, then columns).
+// Sizes never change and there are no gaps that a later widget could fill, so the result is stable.
+export function packDesktopOverviewWidgets(ordered: DesktopOverviewWidgetLayout[]): DesktopOverviewWidgetLayout[] {
+    const placed: DesktopOverviewWidgetLayout[] = [];
+
+    for (const source of ordered) {
+        const widget = cloneWidget(source);
+        const maxX: number = Math.max(0, DESKTOP_OVERVIEW_LAYOUT_COLUMNS - widget.w);
+        let found = false;
+
+        for (let y = 0; !found; y++) {
+            for (let x = 0; x <= maxX; x++) {
+                widget.x = x;
+                widget.y = y;
+
+                if (!placed.some(other => isDesktopWidgetsOverlap(widget, other))) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        placed.push(widget);
+    }
+
+    return placed;
 }

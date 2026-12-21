@@ -1120,6 +1120,8 @@ function duplicate(withTime?: boolean, withGeoLocation?: boolean): void {
     }
 
     transaction.value.clearPictures();
+    goalId.value = '';
+    loadGoals();
     mode.value = TransactionEditPageMode.Add;
 }
 

@@ -84,7 +84,7 @@ export class User {
         return {
             username: this.username,
             email: this.email,
-            nickname: this.nickname,
+            nickname: this.nickname.trim() || this.username,
             password: this.password,
             language: this.language,
             defaultCurrency: this.defaultCurrency,
