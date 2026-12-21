@@ -81,8 +81,11 @@
 
             <f7-list-item class="block-footer margin-bottom-half" v-if="isInternalAuthEnabled()">
                 <div class="width-100 align-content-center">
-                    <span style="margin-inline-end: 0.3rem;">{{ tt('Don\'t have an account?') }}</span>
-                    <f7-link :class="{ 'disabled': !isUserRegistrationEnabled() || loggingInByPassword || loggingInByOAuth2 }" href="/signup" :text="tt('Create an account')"></f7-link>
+                    <template v-if="isUserRegistrationEnabled()">
+                        <span style="margin-inline-end: 0.3rem;">{{ tt('Don\'t have an account?') }}</span>
+                        <f7-link :class="{ 'disabled': loggingInByPassword || loggingInByOAuth2 }" href="/signup" :text="tt('Create an account')"></f7-link>
+                    </template>
+                    <span v-else>{{ tt('Sign-ups are closed on this server') }}</span>
                 </div>
             </f7-list-item>
 

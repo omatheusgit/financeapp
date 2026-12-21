@@ -82,10 +82,16 @@
                                                 <span>{{ tt('Over the limit') }}</span>
                                                 <span>{{ formatCents(-item.remaining) }}</span>
                                             </div>
+                                            <div class="text-body-2 text-medium-emphasis mt-3" v-if="getReferenceText(item, tt, formatPercent)">
+                                                {{ getReferenceText(item, tt, formatPercent) }}
+                                            </div>
                                         </v-card-text>
                                     </v-card>
                                 </v-col>
                             </v-row>
+                            <div class="text-caption text-medium-emphasis mt-4" v-if="referenceSource">
+                                {{ tt('limitsReferenceSource', { source: referenceSource, date: referenceDate }) }}
+                            </div>
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -125,6 +131,7 @@
 </template>
 
 <script setup lang="ts">
+import { getReferenceText } from '@/lib/finance_reference.ts';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
@@ -186,6 +193,8 @@ const submitting = ref<boolean>(false);
 const viewedMonth = ref<LimitYearMonth>(getCurrentLimitYearMonth());
 const items = ref<CategoryLimitStatusItem[]>([]);
 const otherCurrencyExcluded = ref<boolean>(false);
+const referenceSource = ref<string>('');
+const referenceDate = ref<string>('');
 const showDialog = ref<boolean>(false);
 const editing = ref<boolean>(false);
 const form = ref<LimitForm>(emptyForm());
@@ -308,6 +317,8 @@ function reload(): Promise<void> {
 
         items.value = response.data?.result?.items ?? [];
         otherCurrencyExcluded.value = !!response.data?.result?.otherCurrencyExcluded;
+        referenceSource.value = items.value.some(i => i.comparison) ? (response.data?.result?.referenceSource ?? '') : '';
+        referenceDate.value = response.data?.result?.referenceDate ?? '';
     }).catch(error => {
         handleError(error, 'Unable to retrieve limits');
     }).finally(() => {

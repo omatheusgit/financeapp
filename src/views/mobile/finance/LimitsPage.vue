@@ -38,6 +38,9 @@
                     <div class="margin-top-half" :class="{ 'finance-text-over': item.remaining < 0 }">
                         {{ item.remaining < 0 ? tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) : tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}
                     </div>
+                    <div class="margin-top-half text-color-gray" v-if="getReferenceText(item, tt, formatPercentOne)">
+                        {{ getReferenceText(item, tt, formatPercentOne) }}
+                    </div>
                 </template>
                 <f7-swipeout-actions right>
                     <f7-swipeout-button color="red" :text="tt('Delete')" @click="remove(item)"></f7-swipeout-button>
@@ -45,6 +48,7 @@
             </f7-list-item>
         </f7-list>
 
+        <f7-block class="margin-vertical-half text-color-gray" v-if="referenceSource">{{ tt('limitsReferenceSource', { source: referenceSource, date: referenceDate }) }}</f7-block>
         <f7-block class="margin-vertical-half text-color-gray">{{ tt('limitsPageHint') }}</f7-block>
 
         <f7-popup push swipe-to-close :opened="showForm" @popup:closed="showForm = false">
@@ -75,6 +79,7 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
+import { getReferenceText } from '@/lib/finance_reference.ts';
 import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -100,6 +105,7 @@ interface LimitForm {
 }
 
 const { formatPercentToLocalizedNumerals } = useI18n();
+const formatPercentOne = (v: number): string => formatPercentToLocalizedNumerals(v, 1, '<0.1');
 const { showConfirm } = useI18nUIComponents();
 const { tt, showToast, year, month, monthLabel, shiftMonth, formatCents, handleError } = useMobileFinancePage();
 
@@ -109,6 +115,8 @@ const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const items = ref<CategoryLimitStatusItem[]>([]);
 const otherCurrencyExcluded = ref<boolean>(false);
+const referenceSource = ref<string>('');
+const referenceDate = ref<string>('');
 const showForm = ref<boolean>(false);
 const editing = ref<boolean>(false);
 const form = ref<LimitForm>({ categoryId: '', amountText: '', validFrom: '' });
@@ -181,6 +189,8 @@ function reload(done?: () => void): void {
 
         items.value = response.data?.result?.items ?? [];
         otherCurrencyExcluded.value = !!response.data?.result?.otherCurrencyExcluded;
+        referenceSource.value = items.value.some(i => i.comparison) ? (response.data?.result?.referenceSource ?? '') : '';
+        referenceDate.value = response.data?.result?.referenceDate ?? '';
     }).catch(error => {
         handleError(error, 'Unable to retrieve limits');
     }).finally(() => {
