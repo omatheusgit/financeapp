@@ -32,6 +32,22 @@ export const ALL_MCP_TOOLS: NameAndDisplayName[] = [
     {
         name: 'delete_transaction',
         displayName:'Delete Transaction'
+    },
+    {
+        name: 'query_finance_safe_to_spend',
+        displayName:'Query Safe to Spend'
+    },
+    {
+        name: 'query_finance_category_limits',
+        displayName:'Query Category Limits'
+    },
+    {
+        name: 'query_finance_card_statements',
+        displayName:'Query Card Statements'
+    },
+    {
+        name: 'query_finance_goals',
+        displayName:'Query Goals'
     }
 ];
 
@@ -44,5 +60,9 @@ export const DEFAULT_ENABLED_MCP_TOOL_NAMES: string[] = [
     'query_all_transaction_tags',
     'query_latest_exchange_rates',
     'query_transactions',
-    'add_transaction'
+    'add_transaction',
+    'query_finance_safe_to_spend',
+    'query_finance_category_limits',
+    'query_finance_card_statements',
+    'query_finance_goals'
 ]

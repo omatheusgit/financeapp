@@ -281,16 +281,26 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		box.CreatedUnixTime = existing.CreatedUnixTime
 	}
 
+	// The opening is created before the box: the base only accepts it on an account without
+	// transactions, so of two racing creations only one gets past here and a loser can never delete
+	// the box the winner committed.
+	var openingId int64
+	if existing == nil && in.InitialBalance > 0 {
+		openingId, err = s.createOpening(ctx, uid, account, in, now)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	if err := s.Store.SaveBox(ctx, box); err != nil {
+		if openingId != 0 {
+			// Do not leave money in the account without a box.
+			_ = s.Writer.Delete(ctx, uid, openingId)
+		}
 		return nil, err
 	}
 
-	if existing == nil && in.InitialBalance > 0 {
-		if err := s.createOpening(ctx, uid, account, in, now); err != nil {
-			// Do not leave a half-created box: the money was not added.
-			_ = s.Store.DeleteBox(ctx, uid, in.AccountId)
-			return nil, err
-		}
+	if openingId != 0 {
 		if fresh, err := s.Accounts.GetAccount(ctx, uid, in.AccountId); err == nil && fresh != nil {
 			account = fresh
 		}
@@ -306,14 +316,14 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 
 // createOpening adds the initial balance to the account as a balance modification transaction
 // (no source account, no category, not income). It becomes the first deposit lot of the box.
-func (s *Service) createOpening(ctx context.Context, uid int64, account *models.Account, in BoxInput, now time.Time) error {
+func (s *Service) createOpening(ctx context.Context, uid int64, account *models.Account, in BoxInput, now time.Time) (int64, error) {
 	when := in.InitialUnixTime
 	if when <= 0 {
 		when = now.Unix()
 	}
 	_, offset := time.Unix(when, 0).In(now.Location()).Zone()
 
-	_, err := s.Writer.Create(ctx, NewTransaction{
+	return s.Writer.Create(ctx, NewTransaction{
 		Uid:               uid,
 		Kind:              CheckOpening,
 		BoxAccountId:      account.AccountId,
@@ -322,8 +332,6 @@ func (s *Service) createOpening(ctx context.Context, uid int64, account *models.
 		TimezoneUtcOffset: int16(offset / 60),
 		Comment:           CheckComment(CheckOpening, account.Name),
 	})
-
-	return err
 }
 
 // DeleteBox removes the box settings and checks. The account stays.

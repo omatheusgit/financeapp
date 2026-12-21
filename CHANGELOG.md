@@ -5,6 +5,7 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Added
+- AI: four read-only finance MCP tools (`query_finance_safe_to_spend`, `query_finance_category_limits`, `query_finance_card_statements`, `query_finance_goals`) so an AI client on the phone can consult the app. MCP stays off by default; no write tools yet. Existing MCP tokens must be regenerated to enable them (ADR-0008, `docs/runbooks/ia-mcp.md`, #92) (2026-12-21).
 - Transactions: the new-transaction dialog (desktop and mobile) has an optional "É de uma meta?" select. After a successful save the transaction is linked to the goal with the transaction amount (2026-12-20). A failed link keeps the transaction and shows a toast.
 - Goals: money is stored in a goal by account (no transaction needed); withdrawals go to an account or a posted transaction. An installment purchase can belong to a goal and each posted installment adds to it (ADR-0007).
 - Repository bootstrapped from ezBookkeeping v2.2.0.
