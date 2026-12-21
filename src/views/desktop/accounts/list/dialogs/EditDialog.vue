@@ -4,7 +4,10 @@
                                   :title="tt(title)" :cancel-button-title="tt('Cancel')"
                                   @cancel="cancel">
             <template #content-left-column>
-                <div class="px-4">
+                <div class="px-4" v-if="!editAccountId && !showAccountTypeChoice && account.type === AccountType.SingleAccount.type">
+                    <v-btn variant="text" color="primary" size="small" @click="showAccountTypeChoice = true">{{ tt('Advanced options') }}</v-btn>
+                </div>
+                <div class="px-4" v-else>
                     <v-tabs class="v-tabs-pill" direction="vertical" :class="{ 'readonly': !!editAccountId }"
                             :disabled="loading || submitting" v-model="account.type">
                         <v-tab :key="accountType.type" :value="accountType.type" :disabled="!!editAccountId && accountType.type !== account.type"
@@ -289,6 +292,7 @@ const showState = ref<boolean>(false);
 const activeTab = ref<string>('account');
 const initAccountCategory = ref<AccountCategory>(defaultAccountCategory);
 const initAccount = ref<Account | null>(null);
+const showAccountTypeChoice = ref<boolean>(false);
 const currentAccountIndex = ref<number>(-1);
 
 const canShowBalanceTime = computed<boolean>(() => (!editAccountId.value || isNewAccount(selectedAccount.value)) && (account.value.type === AccountType.SingleAccount.type || currentAccountIndex.value >= 0));
@@ -322,6 +326,7 @@ function open(options?: { id?: string, currentAccount?: Account, category?: numb
     showState.value = true;
     loading.value = true;
     submitting.value = false;
+    showAccountTypeChoice.value = false;
 
     if (isNumber(options?.category) && AccountCategory.valueOf(options.category)) {
         initAccountCategory.value = AccountCategory.valueOf(options.category)!;
