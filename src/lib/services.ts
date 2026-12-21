@@ -230,6 +230,7 @@ import {
 } from './datetime.ts';
 import type {
     InstallmentPlanResponse,
+    InstallmentOutlookResponse,
     InstallmentPlanCreateRequest,
     InstallmentGenerateResponse
 } from '@/models/finance_installment.ts';
@@ -935,6 +936,9 @@ export default {
     },
     getAllInstallmentPlans: (): ApiResponsePromise<InstallmentPlanResponse[]> => {
         return axios.get<ApiResponse<InstallmentPlanResponse[]>>('v1/finance/installments/list.json');
+    },
+    getInstallmentOutlook: (months: number = 12): ApiResponsePromise<InstallmentOutlookResponse> => {
+        return axios.get<ApiResponse<InstallmentOutlookResponse>>(`v1/finance/installments/outlook.json?months=${months}`);
     },
     addInstallmentPlan: (req: InstallmentPlanCreateRequest, idempotencyKey?: string): ApiResponsePromise<InstallmentPlanResponse> => {
         return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/add.json', req, idempotencyHeaders(idempotencyKey));

@@ -488,6 +488,7 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/installments/list.json", bindApi(installments.ListHandler, config))
 			apiV1Route.POST("/finance/installments/add.json", bindApi(installments.AddHandler, config))
 			apiV1Route.POST("/finance/installments/generate.json", bindApi(installments.GenerateHandler, config))
+			apiV1Route.GET("/finance/installments/outlook.json", bindApi(installments.OutlookHandler, config))
 
 			// Finance: monthly spending limits per category (issue #67)
 			apiV1Route.GET("/finance/limits/list.json", bindApi(limits.ListHandler, config))
