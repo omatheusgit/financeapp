@@ -72,7 +72,11 @@ func (c *Client) Fetch(ctx context.Context, series int, from, to time.Time) ([]R
 	rates := make([]Rate, 0, len(items))
 	for _, item := range items {
 		date, okDate := ParseDate(item.Data)
-		value, okValue := ParseValue(item.Valor)
+		parse := ParseValue
+		if series == SeriesIpcaMonthly {
+			parse = ParseSignedValue
+		}
+		value, okValue := parse(item.Valor)
 		if !okDate || !okValue {
 			return nil, fmt.Errorf("rates: SGS series %d: bad item %q=%q", series, item.Data, item.Valor)
 		}
