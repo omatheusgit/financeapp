@@ -86,6 +86,18 @@
                     </v-list>
                 </div>
             </div>
+            <div class="quick-create-list" v-if="quickCreateName">
+                <v-list density="compact">
+                    <v-list-item :prepend-icon="mdiPlus" class="quick-create-primary"
+                                 :title="tt('Create category {name}', { name: quickCreateName })"
+                                 v-if="!hasExactPrimary"
+                                 @click="onQuickCreate(null)"></v-list-item>
+                    <v-list-item :prepend-icon="mdiPlus" class="quick-create-secondary"
+                                 :title="tt('Create subcategory {name} in {parent}', { name: quickCreateName, parent: activePrimaryTitle })"
+                                 v-if="activePrimaryItem && !hasExactSecondary"
+                                 @click="onQuickCreate((activePrimaryItem as Record<string, unknown>)[primaryValueField as string])"></v-list-item>
+                </v-list>
+            </div>
         </template>
     </v-select>
 </template>
@@ -117,7 +129,8 @@ import {
 
 import {
     mdiChevronRight,
-    mdiMagnify
+    mdiMagnify,
+    mdiPlus
 } from '@mdi/js';
 
 interface DesktopTwoColumnListItemSelectionProps extends CommonTwoColumnListItemSelectionProps {
@@ -133,12 +146,16 @@ interface DesktopTwoColumnListItemSelectionProps extends CommonTwoColumnListItem
     noItemText?: string;
     autoUpdateMenuPosition?: boolean;
     disableAutoSelectFirstSecondaryItem?: boolean;
+    // financeapp: lets the user create an item from the typed filter text.
+    // Emits `create` with the name and the primary value (null for a new primary).
+    allowCreate?: boolean;
 }
 
 const props = defineProps<DesktopTwoColumnListItemSelectionProps>();
 
 const emit = defineEmits<{
     (e: 'update:modelValue', value: unknown): void;
+    (e: 'create', value: { name: string, parentValue: unknown }): void;
 }>();
 
 const { tt, ti } = useI18n();
@@ -231,6 +248,28 @@ const selectionSecondaryItemText = computed<string>(() => {
         return currentSecondaryValue.value as string;
     }
 });
+
+const quickCreateName = computed<string>(() => props.allowCreate && props.enableFilter ? (filterContent.value ?? '').trim() : '');
+
+function sameName(a: unknown, b: string): boolean {
+    const norm = (v: string): string => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    return norm(String(a ?? '')) === norm(b);
+}
+
+const hasExactPrimary = computed<boolean>(() => !!props.primaryTitleField && (props.items as Record<string, unknown>[]).some(item => sameName(item[props.primaryTitleField as string], quickCreateName.value)));
+
+const hasExactSecondary = computed<boolean>(() => {
+    const subs = activePrimaryItem.value && props.primarySubItemsField ? (activePrimaryItem.value as Record<string, unknown>)[props.primarySubItemsField] as Record<string, unknown>[] | undefined : undefined;
+    return !!props.secondaryTitleField && !!subs && subs.some(sub => sameName(sub[props.secondaryTitleField as string], quickCreateName.value));
+});
+
+const activePrimaryTitle = computed<string>(() => activePrimaryItem.value && props.primaryTitleField ? String((activePrimaryItem.value as Record<string, unknown>)[props.primaryTitleField]) : '');
+
+function onQuickCreate(parentValue: unknown): void {
+    emit('create', { name: quickCreateName.value, parentValue });
+    filterContent.value = '';
+    menuState.value = false;
+}
 
 function isSecondarySelected(subItem: unknown): boolean {
     return isSecondaryValueSelected(currentSecondaryValue.value, subItem);

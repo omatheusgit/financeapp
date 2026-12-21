@@ -2855,6 +2855,8 @@
     "No secondary income categories are available": "No secondary income categories are available",
     "No secondary transfer categories are available": "No secondary transfer categories are available",
     "Find category": "Find category",
+    "Create category {name}": "Create category {name}",
+    "Create subcategory {name} in {parent}": "Create subcategory {name} in {parent}",
     "Add Default Categories": "Add Default Categories",
     "Default Categories": "Default Categories",
     "Unable to retrieve category list": "Unable to retrieve category list",

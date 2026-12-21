@@ -126,6 +126,8 @@
                                            secondary-hidden-field="hidden"
                                            :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
                                            :items="allCategories[CategoryType.Expense]"
+                                           :allow-create="mode !== TransactionEditPageMode.View" primary-value-field="id"
+                                           @create="onQuickCreateCategory(CategoryType.Expense, 'expenseCategoryId', $event)"
                                            v-model:show="showCategorySheet"
                                            v-model="transaction.expenseCategoryId">
                 </tree-view-selection-sheet>
@@ -158,6 +160,8 @@
                                            secondary-hidden-field="hidden"
                                            :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
                                            :items="allCategories[CategoryType.Income]"
+                                           :allow-create="mode !== TransactionEditPageMode.View" primary-value-field="id"
+                                           @create="onQuickCreateCategory(CategoryType.Income, 'incomeCategoryId', $event)"
                                            v-model:show="showCategorySheet"
                                            v-model="transaction.incomeCategoryId">
                 </tree-view-selection-sheet>
@@ -575,6 +579,7 @@ import {
     parseDateTimeFromUnixTimeWithTimezoneOffset
 } from '@/lib/datetime.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
+import { quickCreatePrimaryCategory, quickCreateSubCategory } from '@/lib/quick_category.ts';
 import services from '@/lib/services.ts';
 import { buildTransactionGoalContribution } from '@/lib/finance/goals.ts';
 import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
@@ -719,6 +724,26 @@ const showMoreActionSheet = ref<boolean>(false);
 const showSourceAmountSheet = ref<boolean>(false);
 const showDestinationAmountSheet = ref<boolean>(false);
 const showCategorySheet = ref<boolean>(false);
+
+// Creates a category typed in the picker and selects it (financeapp quick create).
+async function onQuickCreateCategory(type: CategoryType.Expense | CategoryType.Income, field: 'expenseCategoryId' | 'incomeCategoryId', event: { name: string, parentValue: unknown }): Promise<void> {
+    const all = allCategories.value[type] || [];
+    const save = transactionCategoriesStore.saveCategory;
+
+    try {
+        if (event.parentValue) {
+            const parent = all.find(item => item.id === event.parentValue);
+
+            if (parent) {
+                transaction.value[field] = await quickCreateSubCategory(save, type, parent, event.name);
+            }
+        } else {
+            transaction.value[field] = await quickCreatePrimaryCategory(save, type, all, event.name);
+        }
+    } catch (error) {
+        showToast((error as { message?: string }).message ?? 'Unable to add category');
+    }
+}
 const showSourceAccountSheet = ref<boolean>(false);
 const showDestinationAccountSheet = ref<boolean>(false);
 const showTransactionDateTimeSheet = ref<boolean>(false);

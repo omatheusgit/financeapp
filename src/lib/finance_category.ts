@@ -21,3 +21,31 @@ export function getFinanceAppPresetCategories(categoryType: CategoryType, locale
 
     return null;
 }
+
+// Quick category creation while picking a category (financeapp). The user types a
+// name in the category picker and creates it right there; nothing existing is changed.
+
+export const QUICK_DEFAULT_SUBCATEGORY_NAME = 'Geral';
+
+export interface QuickCategoryNode {
+    readonly id: string;
+    readonly name: string;
+    readonly subCategories?: readonly QuickCategoryNode[];
+}
+
+function normalizeCategoryName(name: string): string {
+    return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+}
+
+// Finds an existing category by name, ignoring case and accents, so that quick
+// creation never makes a duplicate. Pass `parent` to search its subcategories.
+export function findCategoryByName<T extends QuickCategoryNode>(categories: readonly T[] | undefined, name: string, parent?: QuickCategoryNode): QuickCategoryNode | undefined {
+    const wanted = normalizeCategoryName(name);
+
+    if (!wanted) {
+        return undefined;
+    }
+
+    const list: readonly QuickCategoryNode[] = (parent ? parent.subCategories : categories) ?? [];
+    return list.find(item => normalizeCategoryName(item.name) === wanted);
+}

@@ -43,8 +43,27 @@
                                       :color="secondaryColorField ? (subItem as Record<string, unknown>)[secondaryColorField] : undefined" v-if="secondaryIconField"></ItemIcon>
                         </template>
                     </f7-treeview-item>
+
                 </f7-treeview-item>
             </f7-treeview>
+            <f7-list class="no-margin-top no-margin-bottom quick-create-primary" v-if="quickCreateName">
+                <f7-list-item link="#" no-chevron v-if="!hasExactPrimary"
+                              :title="tt('Create category {name}', { name: quickCreateName })"
+                              @click="onQuickCreate(null)">
+                    <template #media>
+                        <f7-icon f7="plus"></f7-icon>
+                    </template>
+                </f7-list-item>
+                <f7-list-item link="#" no-chevron class="quick-create-secondary"
+                              :title="tt('Create subcategory {name} in {parent}', { name: quickCreateName, parent: ti((primaryTitleField ? item[primaryTitleField] : item) as string, !!primaryTitleI18n) })"
+                              :key="'create-sub-' + (primaryKeyField ? item[primaryKeyField] : item)"
+                              v-for="item in createSubTargets"
+                              @click="onQuickCreate(primaryValueOf(item))">
+                    <template #media>
+                        <f7-icon f7="plus"></f7-icon>
+                    </template>
+                </f7-list-item>
+            </f7-list>
         </f7-page-content>
     </f7-sheet>
 </template>
@@ -64,6 +83,9 @@ import { type Framework7Dom, scrollSheetToTop } from '@/lib/ui/mobile.ts';
 
 interface MobileTwoLevelItemSelectionBaseProps extends TwoLevelItemSelectionBaseProps {
     show: boolean;
+    // financeapp: lets the user create an item from the typed filter text.
+    allowCreate?: boolean;
+    primaryValueField?: string;
 }
 
 const props = defineProps<MobileTwoLevelItemSelectionBaseProps>();
@@ -71,6 +93,7 @@ const props = defineProps<MobileTwoLevelItemSelectionBaseProps>();
 const emit = defineEmits<{
     (e: 'update:modelValue', value: unknown): void;
     (e: 'update:show', value: boolean): void;
+    (e: 'create', value: { name: string, parentValue: unknown }): void;
 }>();
 
 const { tt, ti } = useI18n();
@@ -129,6 +152,36 @@ function isPrimaryItemHasSecondaryValue(primaryItem: Record<string, unknown>): b
     }
 
     return false;
+}
+
+const quickCreateName = computed<string>(() => props.allowCreate && props.enableFilter ? (filterContent.value ?? '').trim() : '');
+
+function sameName(a: unknown, b: string): boolean {
+    const norm = (v: string): string => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    return norm(String(a ?? '')) === norm(b);
+}
+
+const hasExactPrimary = computed<boolean>(() => !!props.primaryTitleField && props.items.some(item => sameName(item[props.primaryTitleField as string], quickCreateName.value)));
+
+// Subcategory quick-create targets: every visible primary, independent of the text filter,
+// so a new subcategory name can always be created (filteredItems drops primaries whose
+// names don't contain the typed text).
+const createSubTargets = computed<Record<string, unknown>[]>(() => quickCreateName.value
+    ? props.items.filter(item => !(props.primaryHiddenField && item[props.primaryHiddenField]) && !hasExactSecondary(item))
+    : []);
+
+function hasExactSecondary(primaryItem: Record<string, unknown>): boolean {
+    const subs = primaryItem[props.primarySubItemsField] as Record<string, unknown>[] | undefined;
+    return !!props.secondaryTitleField && !!subs && subs.some(sub => sameName(sub[props.secondaryTitleField as string], quickCreateName.value));
+}
+
+function primaryValueOf(item: Record<string, unknown>): unknown {
+    return props.primaryValueField ? item[props.primaryValueField] : item[props.primaryKeyField as string];
+}
+
+function onQuickCreate(parentValue: unknown): void {
+    emit('create', { name: quickCreateName.value, parentValue });
+    emit('update:show', false);
 }
 
 function onSecondaryItemClicked(subItem: unknown): void {
