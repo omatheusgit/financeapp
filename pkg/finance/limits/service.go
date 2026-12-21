@@ -241,5 +241,12 @@ func (s *Service) Status(ctx context.Context, uid int64, year, month int, loc *t
 	result.Items = BuildStatus(limits, categories, spent, year, month)
 	result.OtherCurrencyExcluded = excluded
 
+	for _, v := range spent {
+		result.TotalSpent += v
+	}
+	AddReferences(result.Items, categories, result.TotalSpent)
+	result.ReferenceSource = ReferenceSource
+	result.ReferenceDate = ReferenceDate
+
 	return result, nil
 }
