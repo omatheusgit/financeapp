@@ -23,6 +23,8 @@ const (
 type MonthTotals struct {
 	Income  int64
 	Expense int64
+	// Adjustment is the signed sum of balance modifications (opening balances and corrections).
+	Adjustment int64
 }
 
 // History reads the income and expense totals of past months. Transfers are not counted.
@@ -158,6 +160,8 @@ func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, 
 			result.Income += t.Amount.Int64()
 		case models.TRANSACTION_DB_TYPE_EXPENSE:
 			result.Expense += t.Amount.Int64()
+		case models.TRANSACTION_DB_TYPE_MODIFY_BALANCE:
+			result.Adjustment += t.Amount.Int64()
 		}
 	}
 

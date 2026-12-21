@@ -282,6 +282,7 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
+import type { NetWorthResponse } from '@/models/finance_networth.ts';
 import type { ProjectionResponse, SafeToSpendResponse } from '@/models/finance_forecast.ts';
 import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
 
@@ -958,6 +959,9 @@ export default {
     },
     getProjection: (months: number): ApiResponsePromise<ProjectionResponse> => {
         return axios.get<ApiResponse<ProjectionResponse>>(`v1/finance/forecast/projection.json?months=${months}`);
+    },
+    getNetWorth: (months: number): ApiResponsePromise<NetWorthResponse> => {
+        return axios.get<ApiResponse<NetWorthResponse>>(`v1/finance/networth/summary.json?months=${months}`);
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');
