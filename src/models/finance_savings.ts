@@ -120,3 +120,13 @@ export interface SavingsConfirmRequest {
     readonly otherAccountId: string;
     readonly unixTime: number;
 }
+
+// One closed month of one box (GET v1/finance/savings/months.json). "month" is "YYYY-MM".
+export interface SavingsMonthResponse {
+    readonly accountId: string;
+    readonly month: string;
+    readonly confirmed: number;
+    readonly estimated: number;
+    readonly zone: string;
+    readonly closedUnixTime: number;
+}
