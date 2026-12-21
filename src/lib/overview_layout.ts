@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+
 import { type PartialRecord, entries } from '@/core/base.ts';
 import {
     type OverviewWidgetSettingValue,
@@ -530,12 +532,19 @@ export function serializeMobileOverviewLayout(layout: MobileOverviewLayout, pret
 export const DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY = 'financeapp.insights.optOut';
 const DAILY_INSIGHTS_WIDGET_ROWS = 2;
 
-export function isDailyInsightsOptedOut(): boolean {
+function readDailyInsightsOptOut(): boolean {
     try {
         return typeof localStorage !== 'undefined' && !!localStorage.getItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY);
     } catch {
         return false;
     }
+}
+
+// Reactive copy of the flag, so a home page that stays mounted recomputes its layout after the editor saves.
+const dailyInsightsOptedOut = ref<boolean>(readDailyInsightsOptOut());
+
+export function isDailyInsightsOptedOut(): boolean {
+    return dailyInsightsOptedOut.value;
 }
 
 // remember whether the user saved a layout without the daily insights widget on purpose
@@ -547,8 +556,10 @@ export function setDailyInsightsOptOut(layout: OverviewLayoutBase): void {
 
         if (layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
             localStorage.removeItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY);
+            dailyInsightsOptedOut.value = false;
         } else {
             localStorage.setItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY, '1');
+            dailyInsightsOptedOut.value = true;
         }
     } catch {
         // ignore storage errors
