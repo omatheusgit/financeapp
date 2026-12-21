@@ -14,7 +14,7 @@ describe('getContrastTextColor', () => {
 
 describe('getContrastIconColor', () => {
     it('uses the original icon color for the default light background', () => {
-        expect(getContrastIconColor('e9e4ff')).toBe('096677');
+        expect(getContrastIconColor('dcf0f4')).toBe('096677');
     });
 
     it('lightens a dark background with the original default opacity', () => {

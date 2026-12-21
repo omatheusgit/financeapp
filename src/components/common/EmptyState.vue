@@ -97,7 +97,7 @@ defineProps<{
     --es-mid: rgba(11, 122, 143, 0.45);
     --es-soft: rgba(11, 122, 143, 0.16);
     --es-light: #fff;
-    --es-dark: #3a2a99;
+    --es-dark: #0a4d5c;
 }
 
 .v-theme--dark .ebk-empty-state__art,
