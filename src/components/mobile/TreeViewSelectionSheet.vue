@@ -44,20 +44,21 @@
                         </template>
                     </f7-treeview-item>
 
-                    <f7-treeview-item class="quick-create-secondary"
-                                      :label="tt('Create subcategory {name} in {parent}', { name: quickCreateName, parent: ti((primaryTitleField ? item[primaryTitleField] : item) as string, !!primaryTitleI18n) })"
-                                      v-if="quickCreateName && !hasExactSecondary(item)"
-                                      @click="onQuickCreate(primaryValueOf(item))">
-                        <template #media>
-                            <f7-icon f7="plus"></f7-icon>
-                        </template>
-                    </f7-treeview-item>
                 </f7-treeview-item>
             </f7-treeview>
-            <f7-list class="no-margin-top no-margin-bottom quick-create-primary" v-if="quickCreateName && !hasExactPrimary">
-                <f7-list-item link="#" no-chevron
+            <f7-list class="no-margin-top no-margin-bottom quick-create-primary" v-if="quickCreateName">
+                <f7-list-item link="#" no-chevron v-if="!hasExactPrimary"
                               :title="tt('Create category {name}', { name: quickCreateName })"
                               @click="onQuickCreate(null)">
+                    <template #media>
+                        <f7-icon f7="plus"></f7-icon>
+                    </template>
+                </f7-list-item>
+                <f7-list-item link="#" no-chevron class="quick-create-secondary"
+                              :title="tt('Create subcategory {name} in {parent}', { name: quickCreateName, parent: ti((primaryTitleField ? item[primaryTitleField] : item) as string, !!primaryTitleI18n) })"
+                              :key="'create-sub-' + (primaryKeyField ? item[primaryKeyField] : item)"
+                              v-for="item in createSubTargets"
+                              @click="onQuickCreate(primaryValueOf(item))">
                     <template #media>
                         <f7-icon f7="plus"></f7-icon>
                     </template>
@@ -161,6 +162,13 @@ function sameName(a: unknown, b: string): boolean {
 }
 
 const hasExactPrimary = computed<boolean>(() => !!props.primaryTitleField && props.items.some(item => sameName(item[props.primaryTitleField as string], quickCreateName.value)));
+
+// Subcategory quick-create targets: every visible primary, independent of the text filter,
+// so a new subcategory name can always be created (filteredItems drops primaries whose
+// names don't contain the typed text).
+const createSubTargets = computed<Record<string, unknown>[]>(() => quickCreateName.value
+    ? props.items.filter(item => !(props.primaryHiddenField && item[props.primaryHiddenField]) && !hasExactSecondary(item))
+    : []);
 
 function hasExactSecondary(primaryItem: Record<string, unknown>): boolean {
     const subs = primaryItem[props.primarySubItemsField] as Record<string, unknown>[] | undefined;
