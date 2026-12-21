@@ -39,6 +39,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
+import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
@@ -57,7 +58,9 @@ import {
     getOverviewAssetTrendMonths,
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
-    parseDesktopOverviewLayout
+    parseDesktopOverviewLayout,
+    isDailyInsightsOptedOut,
+    withDailyInsightsWidgetDesktop
 } from '@/lib/overview_layout.ts';
 import logger from '@/lib/logger.ts';
 
@@ -77,6 +80,7 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+const financeInsightsStore = useFinanceInsightsStore();
 const desktopPageStore = useDesktopPageStore();
 
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
@@ -85,7 +89,7 @@ const loadingOverview = ref<boolean>(true);
 
 const layout = computed<DesktopOverviewLayout>(() => {
     try {
-        return parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout);
+        return withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut());
     } catch (error) {
         logger.warn('failed to parse desktop overview page layout, fallback to default layout', error);
         return DEFAULT_DESKTOP_OVERVIEW_LAYOUT;
@@ -170,6 +174,10 @@ function reload(force: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
+        promises.push(financeInsightsStore.loadDailyInsights());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

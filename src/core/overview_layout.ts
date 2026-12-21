@@ -16,7 +16,8 @@ export enum OverviewWidgetType {
     TransactionCalendarHeatmap = 'transaction-calendar-heatmap',
     AddTransactionButton = 'add-transaction-button',
     CategoryLimits = 'category-limits',
-    SafeToSpend = 'safe-to-spend'
+    SafeToSpend = 'safe-to-spend',
+    DailyInsights = 'daily-insights'
 }
 
 export enum OverviewWidgetDataRequirement {
@@ -32,7 +33,8 @@ export enum OverviewWidgetDataRequirement {
     CurrentMonthTransactions = 'currentMonthTransactions',
     DailyTransactionAmounts = 'dailyTransactionAmounts',
     CategoryLimitStatus = 'categoryLimitStatus',
-    SafeToSpend = 'safeToSpend'
+    SafeToSpend = 'safeToSpend',
+    DailyInsights = 'dailyInsights'
 }
 
 export type OverviewWidgetSettingValue = string | number | boolean | (string | number)[];

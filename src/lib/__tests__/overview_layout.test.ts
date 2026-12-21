@@ -28,7 +28,9 @@ import {
     isDefaultMobileOverviewLayout,
     normalizeMobileOverviewLayout,
     parseMobileOverviewLayout,
-    serializeMobileOverviewLayout
+    serializeMobileOverviewLayout,
+    withDailyInsightsWidgetDesktop,
+    withDailyInsightsWidgetMobile
 } from '../overview_layout.ts';
 
 describe('desktop overview layout', () => {
@@ -262,7 +264,8 @@ describe('mobile overview layout', () => {
             [OverviewWidgetDataRequirement.TransactionOverview]: true,
             [OverviewWidgetDataRequirement.TransactionCategories]: true,
             [OverviewWidgetDataRequirement.CategoryLimitStatus]: true,
-            [OverviewWidgetDataRequirement.SafeToSpend]: true
+            [OverviewWidgetDataRequirement.SafeToSpend]: true,
+            [OverviewWidgetDataRequirement.DailyInsights]: true
         });
     });
 
@@ -272,5 +275,45 @@ describe('mobile overview layout', () => {
         expect(isDefaultMobileOverviewLayout(layout)).toBe(true);
         expect(layout).not.toBe(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
         expect(layout.widgets).not.toBe(DEFAULT_MOBILE_OVERVIEW_LAYOUT.widgets);
+    });
+});
+
+describe('withDailyInsightsWidget', () => {
+    const customDesktop = {
+        widgets: [
+            { id: 'a', type: OverviewWidgetType.SafeToSpend, x: 0, y: 0, w: 6, h: 3, settings: {} },
+            { id: 'b', type: OverviewWidgetType.CategoryLimits, x: 6, y: 1, w: 6, h: 3, settings: {} }
+        ]
+    };
+
+    test('desktop injects the widget on top and shifts the others down', () => {
+        const result = withDailyInsightsWidgetDesktop(customDesktop as never, false);
+        expect(result.widgets[0]).toMatchObject({ type: OverviewWidgetType.DailyInsights, x: 0, y: 0, w: 12, h: 2 });
+        expect(result.widgets.slice(1).map(w => w.y)).toEqual([2, 3]);
+        expect(customDesktop.widgets[0]!.y).toBe(0);
+    });
+
+    test('desktop leaves default, opted out and already containing layouts alone', () => {
+        expect(withDailyInsightsWidgetDesktop(DEFAULT_DESKTOP_OVERVIEW_LAYOUT, false)).toBe(DEFAULT_DESKTOP_OVERVIEW_LAYOUT);
+        expect(withDailyInsightsWidgetDesktop(customDesktop as never, true)).toBe(customDesktop);
+        const injected = withDailyInsightsWidgetDesktop(customDesktop as never, false);
+        expect(withDailyInsightsWidgetDesktop(injected, false)).toBe(injected);
+    });
+
+    const customMobile = {
+        widgets: [{ id: 'a', type: OverviewWidgetType.SafeToSpend, settings: {} }]
+    };
+
+    test('mobile injects the widget at the start', () => {
+        const result = withDailyInsightsWidgetMobile(customMobile as never, false);
+        expect(result.widgets.map(w => w.type)).toEqual([OverviewWidgetType.DailyInsights, OverviewWidgetType.SafeToSpend]);
+        expect(customMobile.widgets).toHaveLength(1);
+    });
+
+    test('mobile leaves default, opted out and already containing layouts alone', () => {
+        expect(withDailyInsightsWidgetMobile(DEFAULT_MOBILE_OVERVIEW_LAYOUT, false)).toBe(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
+        expect(withDailyInsightsWidgetMobile(customMobile as never, true)).toBe(customMobile);
+        const injected = withDailyInsightsWidgetMobile(customMobile as never, false);
+        expect(withDailyInsightsWidgetMobile(injected, false)).toBe(injected);
     });
 });

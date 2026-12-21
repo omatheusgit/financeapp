@@ -110,6 +110,7 @@ import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
+import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
 import {
@@ -130,7 +131,9 @@ import {
     getOverviewAssetTrendMonths,
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
-    parseMobileOverviewLayout
+    parseMobileOverviewLayout,
+    isDailyInsightsOptedOut,
+    withDailyInsightsWidgetMobile
 } from '@/lib/overview_layout.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { getShareCacheImageBlob } from '@/lib/cache.ts';
@@ -157,6 +160,7 @@ const transactionTemplatesStore = useTransactionTemplatesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+const financeInsightsStore = useFinanceInsightsStore();
 
 const aiImageRecognitionSheet = useTemplateRef<AIImageRecognitionSheetType>('aiImageRecognitionSheet');
 
@@ -180,7 +184,7 @@ const allNormalTransactionTemplates = computed<TransactionTemplate[]>(() => tran
 
 const layout = computed<MobileOverviewLayout>(() => {
     try {
-        return parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout);
+        return withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut());
     } catch (error) {
         logger.warn('failed to parse mobile overview page layout, fallback to default layout', error);
         return DEFAULT_MOBILE_OVERVIEW_LAYOUT;
@@ -321,6 +325,10 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
 
     if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
+        promises.push(financeInsightsStore.loadDailyInsights());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

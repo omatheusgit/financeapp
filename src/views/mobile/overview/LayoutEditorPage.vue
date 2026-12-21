@@ -141,6 +141,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
+import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { type PartialRecord, itemAndIndex } from '@/core/base.ts';
 import {
@@ -162,6 +163,9 @@ import {
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
     isDefaultMobileOverviewLayout,
+    isDailyInsightsOptedOut,
+    setDailyInsightsOptOut,
+    withDailyInsightsWidgetMobile,
     cloneMobileOverviewLayout,
     parseMobileOverviewLayout,
     serializeMobileOverviewLayout
@@ -184,6 +188,7 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+const financeInsightsStore = useFinanceInsightsStore();
 
 const layoutJsonPlaceholder: string = `{
     "widgets": [
@@ -216,7 +221,7 @@ function getInitialLayout(): MobileOverviewLayout {
     let initialLayout: MobileOverviewLayout;
 
     try {
-        initialLayout = parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout);
+        initialLayout = withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut());
     } catch (error) {
         logger.warn('failed to parse mobile overview page layout in editor', error);
         initialLayout = cloneMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
@@ -291,6 +296,10 @@ function reload(force: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
+        promises.push(financeInsightsStore.loadDailyInsights());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
@@ -416,6 +425,7 @@ function save(): void {
         return;
     }
 
+    setDailyInsightsOptOut(draftLayout.value);
     settingsStore.setMobileOverviewPageLayout(isDefaultMobileOverviewLayout(draftLayout.value) ? '' : serializeMobileOverviewLayout(draftLayout.value));
     initialJson.value = serializeMobileOverviewLayout(draftLayout.value);
     props.f7router.back();

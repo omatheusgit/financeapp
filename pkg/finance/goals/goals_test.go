@@ -255,6 +255,17 @@ func (s *fakeStore) DeleteGoal(_ context.Context, uid int64, goalId int64, now i
 	return nil
 }
 
+func (s *fakeStore) LastContributionTimes(_ context.Context, uid int64) (map[int64]int64, error) {
+	result := make(map[int64]int64)
+	for _, c := range s.contributions {
+		if c.Uid == uid && c.CreatedUnixTime > result[c.GoalId] {
+			result[c.GoalId] = c.CreatedUnixTime
+		}
+	}
+
+	return result, nil
+}
+
 func (s *fakeStore) ContributionSums(_ context.Context, uid int64) (map[int64]int64, error) {
 	var mine []*Contribution
 	for _, c := range s.contributions {

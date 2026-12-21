@@ -77,6 +77,10 @@
     <safe-to-spend-widget :loading="loading" :title="widgetTitle"
                           :show-title="widget.settings['showTitle'] as boolean"
                           v-else-if="widget.type === OverviewWidgetType.SafeToSpend" />
+
+    <daily-insights-widget :loading="loading" :title="widgetTitle"
+                           :show-title="widget.settings['showTitle'] as boolean"
+                           v-else-if="widget.type === OverviewWidgetType.DailyInsights" />
 </template>
 
 <script setup lang="ts">
@@ -94,6 +98,7 @@ import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
 import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
+import DailyInsightsWidget from './widgets/DailyInsightsWidget.vue';
 import AddTransactionButtonWidget from './widgets/AddTransactionButtonWidget.vue';
 
 import type { ColorValue } from '@/core/color.ts';

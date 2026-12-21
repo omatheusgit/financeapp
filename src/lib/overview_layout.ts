@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+
 import { type PartialRecord, entries } from '@/core/base.ts';
 import {
     type OverviewWidgetSettingValue,
@@ -525,6 +527,73 @@ export function parseMobileOverviewLayout(value: string): MobileOverviewLayout {
 export function serializeMobileOverviewLayout(layout: MobileOverviewLayout, pretty?: boolean): string {
     const normalized = normalizeMobileOverviewLayout(layout);
     return JSON.stringify(normalized, null, pretty ? 2 : undefined);
+}
+
+export const DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY = 'financeapp.insights.optOut';
+const DAILY_INSIGHTS_WIDGET_ROWS = 2;
+
+function readDailyInsightsOptOut(): boolean {
+    try {
+        return typeof localStorage !== 'undefined' && !!localStorage.getItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY);
+    } catch {
+        return false;
+    }
+}
+
+// Reactive copy of the flag, so a home page that stays mounted recomputes its layout after the editor saves.
+const dailyInsightsOptedOut = ref<boolean>(readDailyInsightsOptOut());
+
+export function isDailyInsightsOptedOut(): boolean {
+    return dailyInsightsOptedOut.value;
+}
+
+// remember whether the user saved a layout without the daily insights widget on purpose
+export function setDailyInsightsOptOut(layout: OverviewLayoutBase): void {
+    try {
+        if (typeof localStorage === 'undefined') {
+            return;
+        }
+
+        if (layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
+            localStorage.removeItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY);
+            dailyInsightsOptedOut.value = false;
+        } else {
+            localStorage.setItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY, '1');
+            dailyInsightsOptedOut.value = true;
+        }
+    } catch {
+        // ignore storage errors
+    }
+}
+
+export function withDailyInsightsWidgetDesktop(layout: DesktopOverviewLayout, optedOut: boolean): DesktopOverviewLayout {
+    if (optedOut || isDefaultDesktopOverviewLayout(layout) || layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
+        return layout;
+    }
+
+    const template = DEFAULT_DESKTOP_OVERVIEW_LAYOUT.widgets.find(widget => widget.type === OverviewWidgetType.DailyInsights);
+
+    if (!template) {
+        return layout;
+    }
+
+    const widgets = layout.widgets.map(widget => ({ ...cloneWidget(widget), y: widget.y + DAILY_INSIGHTS_WIDGET_ROWS }));
+    widgets.unshift({ ...cloneWidget(template), x: 0, y: 0, w: DESKTOP_OVERVIEW_LAYOUT_COLUMNS, h: DAILY_INSIGHTS_WIDGET_ROWS });
+    return { widgets };
+}
+
+export function withDailyInsightsWidgetMobile(layout: MobileOverviewLayout, optedOut: boolean): MobileOverviewLayout {
+    if (optedOut || isDefaultMobileOverviewLayout(layout) || layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
+        return layout;
+    }
+
+    const template = DEFAULT_MOBILE_OVERVIEW_LAYOUT.widgets.find(widget => widget.type === OverviewWidgetType.DailyInsights);
+
+    if (!template) {
+        return layout;
+    }
+
+    return { widgets: [cloneWidget(template), ...layout.widgets] };
 }
 
 // Places the widgets in the given order, each one in the first free spot (scanning rows, then columns).

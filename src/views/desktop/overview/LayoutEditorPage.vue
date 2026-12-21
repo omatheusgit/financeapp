@@ -73,6 +73,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
+import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { type PartialRecord, itemAndIndex } from '@/core/base.ts';
@@ -99,6 +100,9 @@ import {
     packDesktopOverviewWidgets,
     findDesktopOverviewWidgetPosition,
     isDefaultDesktopOverviewLayout,
+    isDailyInsightsOptedOut,
+    setDailyInsightsOptOut,
+    withDailyInsightsWidgetDesktop,
     normalizeDesktopOverviewLayout,
     cloneDesktopOverviewLayout,
     serializeDesktopOverviewLayout,
@@ -135,6 +139,7 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+const financeInsightsStore = useFinanceInsightsStore();
 const desktopPageStore = useDesktopPageStore();
 
 const layoutJsonPlaceholder: string = `{
@@ -172,7 +177,7 @@ function getInitialLayout(): DesktopOverviewLayout {
     let initialLayout: DesktopOverviewLayout;
 
     try {
-        initialLayout = parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout);
+        initialLayout = withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut());
     } catch (error) {
         logger.warn('failed to parse desktop overview page layout in editor', error);
         initialLayout = cloneDesktopOverviewLayout(DEFAULT_DESKTOP_OVERVIEW_LAYOUT);
@@ -239,6 +244,10 @@ function reload(force: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
+        promises.push(financeInsightsStore.loadDailyInsights());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
@@ -354,6 +363,7 @@ function exportLayout(): void {
 
 function save(): void {
     const normalized = normalizeDesktopOverviewLayout(draftLayout.value);
+    setDailyInsightsOptOut(normalized);
     settingsStore.setDesktopOverviewPageLayout(isDefaultDesktopOverviewLayout(normalized) ? '' : serializeDesktopOverviewLayout(normalized));
 
     leavingAfterAction.value = true;

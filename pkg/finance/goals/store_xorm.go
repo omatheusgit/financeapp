@@ -93,6 +93,23 @@ func (XormStore) ContributionSums(ctx context.Context, uid int64) (map[int64]int
 	return SumByGoal(contributions), nil
 }
 
+// LastContributionTimes implements Store.
+func (XormStore) LastContributionTimes(ctx context.Context, uid int64) (map[int64]int64, error) {
+	var contributions []*Contribution
+	if err := userDB(uid).NewSession(coreContext(ctx)).Cols("goal_id", "created_unix_time").Where("uid=?", uid).Find(&contributions); err != nil {
+		return nil, err
+	}
+
+	result := make(map[int64]int64)
+	for _, c := range contributions {
+		if c.CreatedUnixTime > result[c.GoalId] {
+			result[c.GoalId] = c.CreatedUnixTime
+		}
+	}
+
+	return result, nil
+}
+
 // ListContributions implements Store.
 func (XormStore) ListContributions(ctx context.Context, uid int64, goalId int64) ([]*Contribution, error) {
 	var contributions []*Contribution
