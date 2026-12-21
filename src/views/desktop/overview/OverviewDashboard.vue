@@ -124,9 +124,9 @@ const { tt } = useI18n();
 
 const ROW_HEIGHT: number = 60;
 const GAP: number = 16;
-const FIT_MIN_ROW_HEIGHT: number = 44;
-const FIT_MAX_ROW_HEIGHT: number = 76;
-const FIT_MIN_VIEWPORT_WIDTH: number = 960; // below this the widgets stack in one column
+const FIT_MIN_ROW_HEIGHT: number = 56; // below this the widgets clip their content: the page scrolls instead
+const FIT_MAX_ROW_HEIGHT: number = 100;
+const FIT_MIN_VIEWPORT_WIDTH: number = 1280; // below this the widgets stack in one column
 
 const grid = ref<HTMLElement | null>(null);
 const pointerAction = ref<PointerActionState | null>(null);
