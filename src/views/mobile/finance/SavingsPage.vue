@@ -86,7 +86,16 @@
                     </f7-list-input>
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Days until you can withdraw')"
                                    :value="form.liquidityDays" @input="form.liquidityDays = Number($event.target.value)" />
+                    <f7-list-input type="text" inputmode="decimal" v-if="!form.editing"
+                                   :label="tt('Initial balance (money you already had)')" placeholder="0,00"
+                                   :error-message="tt('Type a valid amount')" :error-message-force="initialError"
+                                   :value="form.initialText" @input="form.initialText = $event.target.value" />
+                    <f7-list-input type="date" v-if="!form.editing && initialCents > 0"
+                                   :label="tt('Initial balance date')" :max="todayDate()"
+                                   :value="form.initialDate" @input="form.initialDate = $event.target.value" />
                 </f7-list>
+                <f7-block class="text-color-gray" v-if="!form.editing">{{ tt('savingsInitialBalanceHint') }}</f7-block>
+                <f7-block class="text-color-gray">{{ tt('savingsLiquidityHint') }}</f7-block>
             </f7-page>
         </f7-popup>
 
@@ -211,6 +220,8 @@ interface BoxForm {
     taxKind: SavingsTaxKind;
     liquidityDays: number;
     goalId: string;
+    initialText: string;
+    initialDate: string;
 }
 
 const { showConfirm } = useI18nUIComponents();
@@ -266,8 +277,16 @@ const otherAccountOptions = computed(() => {
 const rateBp = computed<number>(() => form.value.yieldKind === 'none' ? 0 : percentToBasisPoints(form.value.rate));
 const rateError = computed<boolean>(() => form.value.yieldKind !== 'none' && form.value.rate.trim() !== '' && rateBp.value < 0);
 
+const initialParsed = computed<number | null>(() => form.value.initialText.trim() ? parseAmountTextToCents(form.value.initialText) : 0);
+const initialCents = computed<number>(() => initialParsed.value ?? 0);
+const initialError = computed<boolean>(() => !form.value.editing && initialParsed.value === null);
+
 const canSubmitForm = computed<boolean>(() => {
     const f = form.value;
+    if (initialError.value || initialCents.value > TRANSACTION_MAX_AMOUNT) {
+        return false;
+    }
+
     const days = f.liquidityDays;
     return !!f.accountId
         && (f.yieldKind === 'none' || (rateBp.value > 0 && rateBp.value <= 100000))
@@ -287,8 +306,23 @@ const canConfirm = computed<boolean>(() => {
     return k === 'deposit' || k === 'withdrawal' ? !!check.value.otherAccountId : true;
 });
 
+function todayDate(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// 0 means "now" (today or no date); a past day is sent as noon local time of that day.
+function initialUnixTime(f: BoxForm): number {
+    if (initialCents.value <= 0 || !f.initialDate || f.initialDate >= todayDate()) {
+        return 0;
+    }
+
+    const ms = new Date(`${f.initialDate}T12:00:00`).getTime();
+    return Number.isNaN(ms) ? 0 : Math.floor(ms / 1000);
+}
+
 function emptyForm(): BoxForm {
-    return { editing: false, accountId: '', yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', liquidityDays: 0, goalId: '0' };
+    return { editing: false, accountId: '', yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', liquidityDays: 0, goalId: '0', initialText: '', initialDate: todayDate() };
 }
 
 function centsToText(cents: number): string {
@@ -371,7 +405,9 @@ function openForm(box?: SavingsBoxResponse | null): void {
         rate: box.yieldKind === 'none' ? '' : basisPointsToPercent(box.yieldRateBp),
         taxKind: box.taxKind,
         liquidityDays: box.liquidityDays,
-        goalId: box.goalId || '0'
+        goalId: box.goalId || '0',
+        initialText: '',
+        initialDate: todayDate()
     } : emptyForm();
     showForm.value = true;
 }
@@ -391,10 +427,13 @@ function submitForm(): void {
         yieldRateBp: rateBp.value,
         taxKind: f.taxKind,
         liquidityDays: f.liquidityDays,
-        goalId: f.goalId
+        goalId: f.goalId,
+        initialBalance: f.editing ? 0 : initialCents.value,
+        initialUnixTime: f.editing ? 0 : initialUnixTime(f)
     }).then(() => {
         showForm.value = false;
         showToast('Savings box saved');
+        accountsStore.updateAccountListInvalidState(true);
         reload();
     }).catch(error => {
         handleError(error, 'Unable to save savings box');

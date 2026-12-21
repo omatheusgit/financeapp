@@ -3392,6 +3392,7 @@
     "savingsTaxLca": "LCA, CRA ou CRI",
     "Initial balance (money you already had)": "Saldo inicial (valor que você já tinha)",
     "savingsInitialBalanceHint": "Dinheiro que já estava nesta caixinha antes de você usar o app. Não sai de nenhuma conta e não entra como receita.",
+    "Type a valid amount": "Digite um valor válido",
     "Initial balance date": "Data do saldo inicial",
     "savingsLiquidityHint": "Prazo de liquidez: quantos dias o banco leva para liberar o dinheiro depois que você pede o resgate. Use 0 se cai na hora (ex.: CDB com liquidez diária).",
     "savingsCheckSourceHint": "A pergunta de onde o dinheiro saiu vale só para dinheiro colocado depois que a caixinha foi criada. O valor que você já tinha entra como saldo inicial ao criar a caixinha.",
