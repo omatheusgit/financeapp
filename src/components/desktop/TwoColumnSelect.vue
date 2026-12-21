@@ -256,11 +256,11 @@ function sameName(a: unknown, b: string): boolean {
     return norm(String(a ?? '')) === norm(b);
 }
 
-const hasExactPrimary = computed<boolean>(() => !!props.primaryTitleField && (props.items as Record<string, unknown>[]).some(item => sameName(item[props.primaryTitleField as string], quickCreateName.value)));
+const hasExactPrimary = computed<boolean>(() => !!props.primaryTitleField && (props.items as Record<string, unknown>[]).some(item => !(props.primaryHiddenField && item[props.primaryHiddenField]) && sameName(item[props.primaryTitleField as string], quickCreateName.value)));
 
 const hasExactSecondary = computed<boolean>(() => {
     const subs = activePrimaryItem.value && props.primarySubItemsField ? (activePrimaryItem.value as Record<string, unknown>)[props.primarySubItemsField] as Record<string, unknown>[] | undefined : undefined;
-    return !!props.secondaryTitleField && !!subs && subs.some(sub => sameName(sub[props.secondaryTitleField as string], quickCreateName.value));
+    return !!props.secondaryTitleField && !!subs && subs.some(sub => !(props.secondaryHiddenField && sub[props.secondaryHiddenField]) && sameName(sub[props.secondaryTitleField as string], quickCreateName.value));
 });
 
 const activePrimaryTitle = computed<string>(() => activePrimaryItem.value && props.primaryTitleField ? String((activePrimaryItem.value as Record<string, unknown>)[props.primaryTitleField]) : '');
