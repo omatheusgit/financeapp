@@ -42,6 +42,7 @@
             <div class="bills-card-stack" v-if="cards.length">
                 <BillsCardBlock :key="card.accountId" v-for="card in cards" :card="card" :account="getAccount(card.accountId)">
                     <template #actions v-if="card.statement">
+                        <f7-button small round outline :class="{ disabled: submitting }" @click="openStatementCheck(card)">{{ tt('Check statement PDF') }}</f7-button>
                         <f7-button small round tonal :class="{ disabled: submitting }" v-if="card.statement.status !== 'paid'"
                                    @click="openPayment(card)">{{ tt('Pay statement') }}</f7-button>
                         <f7-button small round outline :class="{ disabled: submitting }" v-else
@@ -82,6 +83,21 @@
 
         <f7-block class="margin-vertical-half text-color-gray">{{ tt('billsPageHint') }}</f7-block>
 
+        <f7-popup push swipe-to-close :opened="showStatementCheck" @popup:closed="showStatementCheck = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Close')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="tt('Check statement PDF')"></f7-nav-title>
+                </f7-navbar>
+                <f7-block-title v-if="statementCheckCard">{{ statementCheckCard.name }} · {{ String(month).padStart(2, '0') }}/{{ year }}</f7-block-title>
+                <f7-block>
+                    <StatementCheckPanel v-if="statementCheckCard" :account-id="statementCheckCard.accountId"
+                                         :currency="statementCheckCard.currency" :year="year" :month="month"
+                                         @error="handleError($event, 'Unable to check the statement')" />
+                </f7-block>
+            </f7-page>
+        </f7-popup>
+
         <f7-popup push swipe-to-close :opened="showPayment" @popup:closed="showPayment = false">
             <f7-page>
                 <f7-navbar>
@@ -116,6 +132,7 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
+import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';
 import BillsCalendar from '@/components/common/BillsCalendar.vue';
 import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
@@ -193,6 +210,8 @@ const selectedDay = ref<number | null>(null);
 const toggleResetCount = ref<number>(0); // re-creates the toggles so a failed change shows the saved state
 
 const showPayment = ref<boolean>(false);
+const showStatementCheck = ref<boolean>(false);
+const statementCheckCard = ref<CardResponse | null>(null);
 const payment = ref<PaymentForm>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', amountText: '', date: '', sourceAccountId: '', createTransfer: true });
 
 const paymentSources = computed(() => getCardPaymentSourceAccounts(accountsStore.allVisiblePlainAccounts, payment.value.currency));
@@ -318,6 +337,11 @@ function invalidateLedgerStores(): void {
 
 function replaceCardStatement(accountId: string, statement: CardStatementResponse): void {
     cards.value = cards.value.map(card => card.accountId === accountId ? { ...card, statement } : card);
+}
+
+function openStatementCheck(card: CardResponse): void {
+    statementCheckCard.value = card;
+    showStatementCheck.value = true;
 }
 
 function openPayment(card: CardResponse): void {

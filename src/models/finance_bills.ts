@@ -137,3 +137,53 @@ export interface RecurringBillMarkPaidRequest {
 export interface RecurringBillUnmarkPaidRequest {
     readonly id: string;
 }
+
+// Statement PDF check (pkg/finance/statementcheck). Amounts are centavos, dates are YYYY-MM-DD.
+// A positive amount is a charge, a negative one a credit or refund.
+
+export interface StatementCheckLine {
+    readonly date: string;
+    readonly description: string;
+    readonly amount: number;
+    readonly kind: 'purchase' | 'payment';
+    readonly installmentNo: number;
+    readonly installmentTotal: number;
+}
+
+export interface StatementCheckEntry {
+    readonly id: string;
+    readonly date: string;
+    readonly description: string;
+    readonly amount: number;
+}
+
+export interface StatementCheckMatch {
+    readonly line: StatementCheckLine;
+    readonly entry: StatementCheckEntry;
+}
+
+export interface StatementCheckMismatch extends StatementCheckMatch {
+    /** Statement amount minus app amount. */
+    readonly difference: number;
+}
+
+export interface StatementCheckRequest {
+    readonly accountId: string;
+    readonly year: number;
+    readonly month: number;
+    readonly file: File;
+}
+
+export interface StatementCheckResponse {
+    readonly matched: StatementCheckMatch[];
+    readonly missingInApp: StatementCheckLine[];
+    readonly extraInApp: StatementCheckEntry[];
+    readonly amountMismatch: StatementCheckMismatch[];
+    readonly statementTotal: number;
+    readonly appTotal: number;
+    readonly difference: number;
+    readonly periodStart: string;
+    readonly periodEnd: string;
+    readonly linesRead: number;
+    readonly paymentsIgnored: number;
+}
