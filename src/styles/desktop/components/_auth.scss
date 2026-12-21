@@ -151,3 +151,29 @@
         to { opacity: 1; transform: translateY(0) scale(1); }
     }
 }
+
+.auth-benefits {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: 2.5rem;
+    inset-inline: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: rgba(var(--v-theme-on-surface), 0.8);
+    font-size: 0.95rem;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .v-icon {
+        color: rgb(var(--v-theme-primary));
+    }
+}
