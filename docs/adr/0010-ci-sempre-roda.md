@@ -1,4 +1,4 @@
-# ADR-0009: CI sempre roda; Gemini vira consultivo; versões com tag
+# ADR-0010: CI sempre roda; Gemini vira consultivo; versões com tag
 
 - **Status:** aceita
 - **Data:** 2026-12-21T20:00-03:00
