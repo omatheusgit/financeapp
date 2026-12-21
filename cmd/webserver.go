@@ -519,6 +519,7 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: month forecast, safe to spend (issue #180)
 			apiV1Route.GET("/finance/forecast/safe-to-spend.json", bindApi(forecast.SafeToSpendHandler, config))
+			apiV1Route.GET("/finance/forecast/projection.json", bindApi(forecast.ProjectionHandler, config))
 
 			// Finance: recurring expenses detected from the ledger (issue #166)
 			apiV1Route.GET("/finance/recurring/detect.json", bindApi(recurring.DetectHandler, config))

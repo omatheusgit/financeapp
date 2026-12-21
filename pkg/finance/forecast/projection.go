@@ -1,0 +1,301 @@
+package forecast
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/mayswind/ezbookkeeping/pkg/core"
+	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/log"
+	"github.com/mayswind/ezbookkeeping/pkg/models"
+	"github.com/mayswind/ezbookkeeping/pkg/services"
+)
+
+const (
+	// DefaultProjectionMonths and MaxProjectionMonths bound the horizon of the projection.
+	DefaultProjectionMonths = 6
+	MaxProjectionMonths     = 12
+	historyMonths           = 3
+)
+
+// MonthTotals is what came in and went out of the default-currency accounts in a month.
+type MonthTotals struct {
+	Income  int64
+	Expense int64
+}
+
+// History reads the income and expense totals of past months. Transfers are not counted.
+type History interface {
+	// MonthTotals returns the totals of year/month in the user's default currency.
+	MonthTotals(ctx context.Context, uid int64, year, month int, currency string, loc *time.Location) (MonthTotals, error)
+}
+
+// ProjectionMonth is one projected month. Amounts are in centavos. Bills, Statements and
+// Installments are what is known to be due; Variable is the estimate for everything else.
+type ProjectionMonth struct {
+	Year         int   `json:"year"`
+	Month        int   `json:"month"`
+	Income       int64 `json:"income"`
+	Bills        int64 `json:"bills"`
+	Statements   int64 `json:"statements"`
+	Installments int64 `json:"installments"`
+	Variable     int64 `json:"variable"`
+	Net          int64 `json:"net"`
+	EndBalance   int64 `json:"endBalance"`
+}
+
+// Projection is the response of projection.json.
+type Projection struct {
+	Currency          string            `json:"currency"`
+	StartBalance      int64             `json:"startBalance"`
+	AverageIncome     int64             `json:"averageIncome"`
+	AverageExpense    int64             `json:"averageExpense"`
+	VariableEstimate  int64             `json:"variableEstimate"`
+	HasHistory        bool              `json:"hasHistory"`
+	Months            []ProjectionMonth `json:"months"`
+	SkippedCurrencies []string          `json:"skippedCurrencies"`
+}
+
+// Due is what is known to be due in one future month.
+type Due struct {
+	Year, Month  int
+	Bills        int64
+	Statements   int64
+	Installments int64
+}
+
+// ProjectionInput holds the numbers of BuildProjection, all in centavos.
+type ProjectionInput struct {
+	Start       int64
+	AvgIncome   int64
+	AvgExpense  int64
+	IncomeSoFar int64 // income already received in the current month
+	DaysLeft    int   // today included
+	DaysInMonth int
+	Dues        []Due // first item is the current month (only what is still unpaid)
+	HasHistory  bool
+}
+
+// BuildProjection applies the rule. Variable spending is what the last months spent beyond the
+// known commitments (average expense minus the average commitments of the projected months,
+// never negative). In the current month income is what is still expected (average minus what
+// came in) and variable spending is prorated by the days left.
+func BuildProjection(in ProjectionInput) ([]ProjectionMonth, int64) {
+	if len(in.Dues) == 0 {
+		return []ProjectionMonth{}, 0
+	}
+
+	var commitments int64
+	for _, d := range in.Dues {
+		commitments += d.Bills + d.Statements + d.Installments
+	}
+
+	variable := in.AvgExpense - commitments/int64(len(in.Dues))
+	if variable < 0 {
+		variable = 0
+	}
+
+	balance := in.Start
+	months := make([]ProjectionMonth, 0, len(in.Dues))
+	for i, d := range in.Dues {
+		m := ProjectionMonth{Year: d.Year, Month: d.Month, Bills: d.Bills, Statements: d.Statements, Installments: d.Installments}
+		if i == 0 {
+			m.Income = in.AvgIncome - in.IncomeSoFar
+			if m.Income < 0 {
+				m.Income = 0
+			}
+
+			if in.DaysInMonth > 0 {
+				m.Variable = variable * int64(in.DaysLeft) / int64(in.DaysInMonth)
+			}
+		} else {
+			m.Income = in.AvgIncome
+			m.Variable = variable
+		}
+
+		m.Net = m.Income - m.Bills - m.Statements - m.Installments - m.Variable
+		balance += m.Net
+		m.EndBalance = balance
+		months = append(months, m)
+	}
+
+	return months, variable
+}
+
+// BaseHistory reads month totals through the base statistics service.
+type BaseHistory struct{}
+
+// MonthTotals implements History.
+func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, currency string, loc *time.Location) (MonthTotals, error) {
+	c := coreContext(ctx)
+	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc)
+	end := start.AddDate(0, 1, 0).Unix() - 1
+
+	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, start.Unix(), end, nil, false, "", core.MATCH_MODE_DEFAULT, loc, false)
+	if err != nil {
+		return MonthTotals{}, err
+	}
+
+	accounts, err := services.Accounts.GetAllAccountsByUid(c, uid)
+	if err != nil {
+		return MonthTotals{}, err
+	}
+
+	inCurrency := make(map[int64]bool, len(accounts))
+	for _, a := range accounts {
+		inCurrency[a.AccountId] = a.Currency == currency
+	}
+
+	var result MonthTotals
+	for _, t := range totals {
+		if t.Amount == nil || !inCurrency[t.AccountId] {
+			continue
+		}
+
+		switch t.Type {
+		case models.TRANSACTION_DB_TYPE_INCOME:
+			result.Income += t.Amount.Int64()
+		case models.TRANSACTION_DB_TYPE_EXPENSE:
+			result.Expense += t.Amount.Int64()
+		}
+	}
+
+	return result, nil
+}
+
+// Projection projects the balance of the next months (the current one included).
+func (s *Service) Projection(ctx context.Context, uid int64, months int, now time.Time, loc *time.Location) (*Projection, error) {
+	if months < 1 || months > MaxProjectionMonths {
+		months = DefaultProjectionMonths
+	}
+
+	currency, err := s.Accounts.DefaultCurrency(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	accounts, err := s.Accounts.ListAccounts(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	skipped := map[string]bool{}
+	local := now.In(loc)
+	first := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, loc)
+
+	dues := make([]Due, 0, months)
+	for i := 0; i < months; i++ {
+		target := first.AddDate(0, i, 0)
+		year, month := target.Year(), int(target.Month())
+		due := Due{Year: year, Month: month}
+
+		bills, err := s.Bills.MonthBills(ctx, uid, year, month, now, loc)
+		if err != nil {
+			return nil, err
+		}
+
+		statements, err := s.Cards.MonthStatements(ctx, uid, year, month, now, loc)
+		if err != nil {
+			return nil, err
+		}
+
+		due.Bills = SumUnpaid(bills, currency, skipped)
+		due.Statements = SumUnpaid(statements, currency, skipped)
+
+		if s.Installments != nil {
+			installments, err := s.Installments.MonthInstallments(ctx, uid, year, month, now, loc)
+			if err != nil {
+				return nil, err
+			}
+
+			due.Installments = SumUnpaid(installments, currency, skipped)
+		}
+
+		dues = append(dues, due)
+	}
+
+	in := ProjectionInput{
+		Start:       SumAvailable(accounts, currency, skipped),
+		DaysLeft:    DaysLeft(now, loc),
+		DaysInMonth: first.AddDate(0, 1, -1).Day(),
+		Dues:        dues,
+	}
+
+	if s.History != nil {
+		var incomeSum, expenseSum int64
+		counted := 0
+		for i := 1; i <= historyMonths; i++ {
+			past := first.AddDate(0, -i, 0)
+			totals, err := s.History.MonthTotals(ctx, uid, past.Year(), int(past.Month()), currency, loc)
+			if err != nil {
+				return nil, err
+			}
+
+			if totals.Income == 0 && totals.Expense == 0 {
+				continue
+			}
+
+			incomeSum += totals.Income
+			expenseSum += totals.Expense
+			counted++
+		}
+
+		if counted > 0 {
+			in.HasHistory = true
+			in.AvgIncome = incomeSum / int64(counted)
+			in.AvgExpense = expenseSum / int64(counted)
+		}
+
+		current, err := s.History.MonthTotals(ctx, uid, first.Year(), int(first.Month()), currency, loc)
+		if err != nil {
+			return nil, err
+		}
+
+		in.IncomeSoFar = current.Income
+	}
+
+	result, variable := BuildProjection(in)
+
+	return &Projection{
+		Currency:          currency,
+		StartBalance:      in.Start,
+		AverageIncome:     in.AvgIncome,
+		AverageExpense:    in.AvgExpense,
+		VariableEstimate:  variable,
+		HasHistory:        in.HasHistory,
+		Months:            result,
+		SkippedCurrencies: SkippedCurrencies(skipped),
+	}, nil
+}
+
+// ProjectionRequest is the query of projection.json.
+type ProjectionRequest struct {
+	Months int `form:"months"`
+}
+
+// ProjectionHandler returns the balance projection of the current user.
+func ProjectionHandler(c *core.WebContext) (any, *errs.Error) {
+	var req ProjectionRequest
+	if err := c.ShouldBindQuery(&req); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	loc, err := c.GetClientTimezone()
+	if err != nil || loc == nil {
+		return nil, errs.ErrClientTimezoneOffsetInvalid
+	}
+
+	result, err := Default.Projection(c, c.GetCurrentUid(), req.Months, time.Now(), loc)
+	if err != nil {
+		var apiErr *errs.Error
+		if errors.As(err, &apiErr) {
+			return nil, apiErr
+		}
+
+		log.Errorf(c, "[forecast.ProjectionHandler] %s", err.Error())
+		return nil, errs.ErrOperationFailed
+	}
+
+	return result, nil
+}

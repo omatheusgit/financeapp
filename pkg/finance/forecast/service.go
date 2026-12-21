@@ -46,6 +46,8 @@ type Service struct {
 	Cards    Cards
 	// Installments is optional; nil means no installment source.
 	Installments Installments
+	// History is optional; nil means no past months, so the projection has no income or variable estimate.
+	History History
 }
 
 // SafeToSpend is the response of safe-to-spend.json. Amounts are in centavos.

@@ -1,0 +1,132 @@
+<template>
+    <f7-page ptr @ptr:refresh="reload">
+        <f7-navbar>
+            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
+            <f7-nav-title :title="tt('Projection')"></f7-nav-title>
+        </f7-navbar>
+
+        <f7-block class="margin-vertical-half text-color-gray" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</f7-block>
+        <f7-block class="margin-vertical-half finance-text-over" v-if="firstNegative >= 0">
+            {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
+        </f7-block>
+
+        <f7-block class="margin-vertical-half" v-if="data">
+            <div class="text-color-gray">{{ tt('projectionStart') }}</div>
+            <div class="text-h5">{{ formatCents(data.startBalance) }}</div>
+            <div class="text-color-gray margin-top-half">{{ tt('projectionLowest') }}: <span :class="{ 'finance-text-over': lowest < 0 }">{{ formatCents(lowest) }}</span></div>
+        </f7-block>
+
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !rows.length }">
+            <f7-list-item :key="row.year * 100 + row.month" :title="monthLabel(row)" v-for="row in rows">
+                <template #after>
+                    <span :class="{ 'finance-text-over': row.adjustedEndBalance < 0 }">{{ formatCents(row.adjustedEndBalance) }}</span>
+                </template>
+                <template #footer>
+                    <div>{{ tt('projectionIncome') }}: {{ formatCents(row.income) }}</div>
+                    <div>{{ tt('projectionCommitments') }}: {{ formatCents(row.bills + row.statements + row.installments) }}</div>
+                    <div>{{ tt('projectionVariable') }}: {{ formatCents(row.variable) }}</div>
+                    <div v-if="row.extra">{{ tt('projectionWhatIf') }}: {{ formatCents(row.extra) }}</div>
+                </template>
+            </f7-list-item>
+        </f7-list>
+
+        <f7-block class="margin-vertical-half text-color-gray" v-if="data">{{ tt('projectionVariableHint', { amount: formatCents(data.variableEstimate) }) }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray">{{ tt('projectionPageHint') }}</f7-block>
+
+        <f7-block-title>{{ tt('projectionWhatIf') }}</f7-block-title>
+        <f7-block class="margin-vertical-half text-color-gray">{{ tt('projectionWhatIfHint') }}</f7-block>
+        <f7-list strong inset dividers class="margin-vertical-half">
+            <f7-list-input type="text" :label="tt('Description')" :value="form.label" @input="form.label = $event.target.value" />
+            <f7-list-input type="select" :value="form.direction" @change="form.direction = Number($event.target.value)">
+                <option :value="1">{{ tt('projectionMoneyIn') }}</option>
+                <option :value="-1">{{ tt('projectionMoneyOut') }}</option>
+            </f7-list-input>
+            <f7-list-input type="text" inputmode="decimal" :label="tt('Amount')" :value="form.amountText" @input="form.amountText = $event.target.value" />
+            <f7-list-input type="select" :value="form.monthIndex" @change="form.monthIndex = Number($event.target.value)">
+                <option :value="index" :key="index" v-for="(row, index) in rows">{{ monthLabel(row) }}</option>
+            </f7-list-input>
+            <f7-list-item checkbox :title="tt('projectionRecurring')" :checked="form.recurring" @change="form.recurring = $event.target.checked"></f7-list-item>
+        </f7-list>
+        <f7-block class="margin-vertical-half">
+            <f7-button fill :disabled="!canAdd" :text="tt('Add')" @click="addWhatIf"></f7-button>
+        </f7-block>
+
+        <f7-list strong inset dividers class="margin-vertical-half" v-if="whatIfs.length">
+            <f7-list-item swipeout :key="w.id" :title="w.label || tt('projectionWhatIf')" :after="formatCents(w.amount)" v-for="w in whatIfs">
+                <f7-swipeout-actions right>
+                    <f7-swipeout-button color="red" :text="tt('Delete')" @click="removeWhatIf(w.id)"></f7-swipeout-button>
+                </f7-swipeout-actions>
+            </f7-list-item>
+        </f7-list>
+    </f7-page>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+import { useMobileFinancePage } from './financePageHelpers.ts';
+
+import type { ProjectionResponse } from '@/models/finance_forecast.ts';
+
+import services from '@/lib/services.ts';
+import { parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { type WhatIf, type ProjectionRow, applyWhatIfs, getFirstNegativeMonthIndex, getLowestBalance } from '@/lib/finance/projection.ts';
+
+const { formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
+const { tt, formatCents, handleError } = useMobileFinancePage();
+
+const loading = ref<boolean>(true);
+const data = ref<ProjectionResponse | null>(null);
+const whatIfs = ref<WhatIf[]>([]);
+let nextId = 1;
+
+const form = ref({ label: '', direction: -1, amountText: '', monthIndex: 0, recurring: false });
+
+const rows = computed<ProjectionRow[]>(() => data.value ? applyWhatIfs(data.value.months, data.value.startBalance, whatIfs.value) : []);
+const firstNegative = computed<number>(() => getFirstNegativeMonthIndex(rows.value));
+const lowest = computed<number>(() => getLowestBalance(rows.value, data.value?.startBalance ?? 0));
+const canAdd = computed<boolean>(() => !!parseAmountTextToCents(form.value.amountText));
+
+function monthLabel(m: { year: number, month: number }): string {
+    const unixTime = Math.floor(new Date(m.year, m.month - 1, 1).getTime() / 1000);
+    return formatDateTimeToGregorianLikeLongYearMonth(parseDateTimeFromUnixTimeWithBrowserTimezone(unixTime));
+}
+
+function addWhatIf(): void {
+    const cents = parseAmountTextToCents(form.value.amountText);
+
+    if (!cents) {
+        return;
+    }
+
+    whatIfs.value = [...whatIfs.value, {
+        id: nextId++,
+        label: form.value.label.trim(),
+        amount: cents * form.value.direction,
+        monthIndex: form.value.monthIndex,
+        recurring: form.value.recurring
+    }];
+    form.value = { ...form.value, label: '', amountText: '' };
+}
+
+function removeWhatIf(id: number): void {
+    whatIfs.value = whatIfs.value.filter(w => w.id !== id);
+}
+
+function reload(done?: () => void): void {
+    loading.value = true;
+
+    services.getProjection(6).then(response => {
+        data.value = response.data?.result ?? null;
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve projection');
+    }).finally(() => {
+        loading.value = false;
+        done?.();
+    });
+}
+
+reload();
+</script>
