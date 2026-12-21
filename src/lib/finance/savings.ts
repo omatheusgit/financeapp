@@ -1,6 +1,13 @@
 // Helpers for savings boxes (pkg/finance/savings).
 
 /**
+ * Formats a percentage rate computed by the server (0.5234 -> "0,52"), two decimals.
+ */
+export function formatRatePercent(value: number): string {
+    return value.toFixed(2).replace('.', ',');
+}
+
+/**
  * Converts a percentage typed by the owner (e.g. "102" or "12,5") to basis points
  * (10200, 1250). Returns -1 when the text is not a number with at most two decimals.
  */

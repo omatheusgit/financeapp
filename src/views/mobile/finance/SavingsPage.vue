@@ -27,6 +27,14 @@
                     <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.balance - box.principal, box.currency) }}</div>
                     <div v-if="box.pendingYield">{{ tt('Expected today') }} {{ formatCents(box.expected, box.currency) }}</div>
                     <div v-if="box.monthYield">{{ tt('Earned this month') }} {{ formatCents(box.monthYield, box.currency) }}<template v-if="box.monthYieldEstimated"> ({{ tt('estimate') }})</template></div>
+                    <div v-if="box.inflation">
+                        {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
+                        <span :class="box.inflation.aboveMonth ? 'finance-text-ok' : 'finance-text-warning'">{{ box.inflation.aboveMonth ? tt('Above inflation') : tt('Below inflation') }}</span>
+                    </div>
+                    <div v-if="box.inflation && box.inflation.has12">
+                        {{ tt('format.misc.savingsVsIpca12', { yield: formatRatePercent(box.inflation.yield12), ipca: formatRatePercent(box.inflation.ipca12) }) }}
+                        <span :class="box.inflation.above12 ? 'finance-text-ok' : 'finance-text-warning'">{{ box.inflation.above12 ? tt('Above inflation') : tt('Below inflation') }}</span>
+                    </div>
                     <div v-if="box.dailyYield">{{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}</div>
                     <div class="finance-text-warning" v-if="box.underIof">
                         {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatIsoDate(box.iofFreeDate) }) }}
@@ -211,7 +219,7 @@ import type {
 
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
-import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 interface BoxForm {
     editing: boolean;
@@ -360,6 +368,12 @@ function checkKindLabel(kind: SavingsCheckKind): string {
 // Dates that come as "YYYY-MM-DD" from the server (no time zone involved).
 function formatIsoDate(date: string): string {
     return formatDateString(date);
+}
+
+// "2026-11-01" -> "11/2026": the IPCA is monthly, the day means nothing.
+function formatIpcaMonth(date: string): string {
+    const [year, month] = date.split('-');
+    return `${month}/${year}`;
 }
 
 function formatSignedCents(cents: number, currency?: string): string {
