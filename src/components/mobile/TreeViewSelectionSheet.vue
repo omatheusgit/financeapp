@@ -161,7 +161,7 @@ function sameName(a: unknown, b: string): boolean {
     return norm(String(a ?? '')) === norm(b);
 }
 
-const hasExactPrimary = computed<boolean>(() => !!props.primaryTitleField && props.items.some(item => sameName(item[props.primaryTitleField as string], quickCreateName.value)));
+const hasExactPrimary = computed<boolean>(() => !!props.primaryTitleField && props.items.some(item => !(props.primaryHiddenField && item[props.primaryHiddenField]) && sameName(item[props.primaryTitleField as string], quickCreateName.value)));
 
 // Subcategory quick-create targets: every visible primary, independent of the text filter,
 // so a new subcategory name can always be created (filteredItems drops primaries whose
@@ -172,7 +172,7 @@ const createSubTargets = computed<Record<string, unknown>[]>(() => quickCreateNa
 
 function hasExactSecondary(primaryItem: Record<string, unknown>): boolean {
     const subs = primaryItem[props.primarySubItemsField] as Record<string, unknown>[] | undefined;
-    return !!props.secondaryTitleField && !!subs && subs.some(sub => sameName(sub[props.secondaryTitleField as string], quickCreateName.value));
+    return !!props.secondaryTitleField && !!subs && subs.some(sub => !(props.secondaryHiddenField && sub[props.secondaryHiddenField]) && sameName(sub[props.secondaryTitleField as string], quickCreateName.value));
 }
 
 function primaryValueOf(item: Record<string, unknown>): unknown {

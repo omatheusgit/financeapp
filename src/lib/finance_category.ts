@@ -30,6 +30,7 @@ export const QUICK_DEFAULT_SUBCATEGORY_NAME = 'Geral';
 export interface QuickCategoryNode {
     readonly id: string;
     readonly name: string;
+    readonly hidden?: boolean;
     readonly subCategories?: readonly QuickCategoryNode[];
 }
 
@@ -38,7 +39,8 @@ function normalizeCategoryName(name: string): string {
 }
 
 // Finds an existing category by name, ignoring case and accents, so that quick
-// creation never makes a duplicate. Pass `parent` to search its subcategories.
+// creation never makes a duplicate. Hidden categories are ignored: they cannot be picked,
+// so a visible one is created instead (nothing hidden is changed). Pass `parent` to search its subcategories.
 export function findCategoryByName<T extends QuickCategoryNode>(categories: readonly T[] | undefined, name: string, parent?: QuickCategoryNode): QuickCategoryNode | undefined {
     const wanted = normalizeCategoryName(name);
 
@@ -47,5 +49,5 @@ export function findCategoryByName<T extends QuickCategoryNode>(categories: read
     }
 
     const list: readonly QuickCategoryNode[] = (parent ? parent.subCategories : categories) ?? [];
-    return list.find(item => normalizeCategoryName(item.name) === wanted);
+    return list.find(item => !item.hidden && normalizeCategoryName(item.name) === wanted);
 }
