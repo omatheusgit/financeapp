@@ -8,7 +8,7 @@
                     <svg class="daily-insights-widget__mood" :class="colorClass(getMoodColor(daily.mood))" viewBox="0 0 24 24" aria-hidden="true">
                         <path :d="getMoodIcon(daily.mood)" fill="currentColor" />
                     </svg>
-                    <span class="daily-insights-widget__greeting">{{ greeting }}</span>
+                    <span class="daily-insights-widget__greeting">{{ tt('Daily tip') }}</span>
                 </div>
 
                 <ul class="daily-insights-widget__list" v-if="daily.insights.length">
@@ -23,7 +23,7 @@
             </template>
 
             <template v-else-if="loading">
-                <div class="daily-insights-widget__hello"><span class="daily-insights-widget__greeting">Good morning</span></div>
+                <div class="daily-insights-widget__hello"><span class="daily-insights-widget__greeting">{{ tt('Daily tip') }}</span></div>
                 <div class="daily-insights-widget__empty">All good here</div>
             </template>
 
@@ -46,7 +46,7 @@ import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 import type { DailyInsight, DailyInsightsResponse } from '@/models/finance_insights.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { getGreetingKey, getInsightColor, getInsightIcon, getInsightText, getMoodColor, getMoodIcon } from '@/lib/finance/insights.ts';
+import { getInsightColor, getInsightIcon, getInsightText, getMoodColor, getMoodIcon } from '@/lib/finance/insights.ts';
 
 defineProps<{
     loading: boolean;
@@ -62,7 +62,6 @@ const insightsStore = useFinanceInsightsStore();
 
 const daily = computed<DailyInsightsResponse | null>(() => insightsStore.daily);
 const loadFailed = computed<boolean>(() => insightsStore.loadFailed);
-const greeting = computed<string>(() => tt(getGreetingKey(new Date().getHours())));
 
 // Framework7 text color classes, which follow the app theme, for each Vuetify color name used by the helpers.
 const COLOR_CLASSES: Record<string, string> = {
