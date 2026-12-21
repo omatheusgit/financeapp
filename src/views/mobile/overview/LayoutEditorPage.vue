@@ -141,6 +141,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
+import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { type PartialRecord, itemAndIndex } from '@/core/base.ts';
 import {
@@ -184,6 +185,7 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+const financeInsightsStore = useFinanceInsightsStore();
 
 const layoutJsonPlaceholder: string = `{
     "widgets": [
@@ -291,6 +293,10 @@ function reload(force: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
+        promises.push(financeInsightsStore.loadDailyInsights());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

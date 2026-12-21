@@ -110,6 +110,7 @@ import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
+import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
 import {
@@ -157,6 +158,7 @@ const transactionTemplatesStore = useTransactionTemplatesStore();
 const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
+const financeInsightsStore = useFinanceInsightsStore();
 
 const aiImageRecognitionSheet = useTemplateRef<AIImageRecognitionSheetType>('aiImageRecognitionSheet');
 
@@ -321,6 +323,10 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
 
     if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
+        promises.push(financeInsightsStore.loadDailyInsights());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {

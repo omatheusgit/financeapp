@@ -673,6 +673,21 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             OverviewWidgetDataRequirement.SafeToSpend
         ]
     },
+    [OverviewWidgetType.DailyInsights]: {
+        type: OverviewWidgetType.DailyInsights,
+        name: 'Daily Insights',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        defaultWidth: 6,
+        defaultHeight: 2,
+        minWidth: 3,
+        minHeight: 2,
+        dataRequirements: [
+            OverviewWidgetDataRequirement.DailyInsights
+        ]
+    },
     [OverviewWidgetType.CategoryLimits]: {
         type: OverviewWidgetType.CategoryLimits,
         name: 'Category Limits',
@@ -781,6 +796,15 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             settings: {
                 itemCount: 5
             }
+        },
+        {
+            id: 'default-daily-insights',
+            type: OverviewWidgetType.DailyInsights,
+            x: 0,
+            y: 8,
+            w: 12,
+            h: 2,
+            settings: {}
         }
     ]
 };
@@ -1244,6 +1268,20 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             OverviewWidgetDataRequirement.SafeToSpend
         ]
     },
+    [OverviewWidgetType.DailyInsights]: {
+        type: OverviewWidgetType.DailyInsights,
+        name: 'Daily Insights',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            WIDGET_SHOW_TITLE_SETTING
+        ],
+        defaultSettings: {
+            showTitle: false
+        },
+        dataRequirements: [
+            OverviewWidgetDataRequirement.DailyInsights
+        ]
+    },
     [OverviewWidgetType.CategoryLimits]: {
         type: OverviewWidgetType.CategoryLimits,
         name: 'Category Limits',
@@ -1272,6 +1310,13 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
 // running out.
 export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
     widgets: [
+        {
+            id: 'default-daily-insights',
+            type: OverviewWidgetType.DailyInsights,
+            settings: {
+                showTitle: false
+            }
+        },
         {
             id: 'default-safe-to-spend',
             type: OverviewWidgetType.SafeToSpend,

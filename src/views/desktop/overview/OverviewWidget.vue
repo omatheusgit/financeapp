@@ -84,6 +84,9 @@
 
     <safe-to-spend-widget :loading="loading" :editing="editing" :title="widgetTitle"
                           v-else-if="widget.type === OverviewWidgetType.SafeToSpend" />
+
+    <daily-insights-widget :loading="loading" :editing="editing" :title="widgetTitle"
+                           v-else-if="widget.type === OverviewWidgetType.DailyInsights" />
 </template>
 
 <script setup lang="ts">
@@ -104,6 +107,7 @@ import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import TransactionCalendarHeatmapWidget from './widgets/TransactionCalendarHeatmapWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
 import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
+import DailyInsightsWidget from './widgets/DailyInsightsWidget.vue';
 
 import { TransactionType } from '@/core/transaction.ts';
 import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';

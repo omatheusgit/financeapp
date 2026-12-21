@@ -3494,5 +3494,21 @@
     "Installing keeps your saved data on the phone for longer, so the app still opens without internet.": "Instalar mantém os dados salvos no celular por mais tempo, e o app abre mesmo sem internet.",
     "On iPhone: tap Share, then Add to Home Screen.": "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.",
     "Install": "Instalar",
-    "Not now": "Agora não"
+    "Not now": "Agora não",
+    "Daily Insights": "Dica do dia",
+    "Daily tip": "Dica do dia",
+    "overviewWidgetHelp.dailyInsights": "Uma saudação, o humor das suas finanças e até três dicas sobre o que o painel não mostra.",
+    "insights.greetingMorning": "Bom dia",
+    "insights.greetingAfternoon": "Boa tarde",
+    "insights.greetingEvening": "Boa noite",
+    "insights.allGood": "Tudo em dia por aqui",
+    "insights.loadFailed": "Não foi possível carregar a dica do dia",
+    "insights.goalNoDeposits": "A meta {goalName} está há {days} dias sem aportes.",
+    "insights.goalOffTrack": "A meta {goalName} está atrasada: guarde {monthlyNeeded} por mês para alcançá-la.",
+    "insights.goalOverdue": "A meta {goalName} passou da data prevista.",
+    "insights.goalReached": "Você alcançou a meta {goalName}!",
+    "insights.goalsStale": "Faz {days} dias que você não atualiza suas metas.",
+    "insights.limitNear": "{categoryName} está em {percent}% do limite do mês.",
+    "insights.limitOver": "{categoryName} passou do limite do mês ({percent}%).",
+    "insights.noEntriesDays": "Nenhum lançamento nos últimos {days} dias."
 }

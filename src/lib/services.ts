@@ -279,6 +279,7 @@ import type {
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
 import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
+import type { DailyInsightsResponse } from '@/models/finance_insights.ts';
 
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
@@ -947,6 +948,9 @@ export default {
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');
+    },
+    getDailyInsights: (): ApiResponsePromise<DailyInsightsResponse> => {
+        return axios.get<ApiResponse<DailyInsightsResponse>>('v1/finance/insights/daily.json');
     },
     getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
         return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);

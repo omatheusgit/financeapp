@@ -19,7 +19,8 @@ export const OVERVIEW_WIDGET_DESCRIPTION_KEYS: Record<OverviewWidgetType, string
     [OverviewWidgetType.TransactionCalendarHeatmap]: 'overviewWidgetHelp.transactionCalendarHeatmap',
     [OverviewWidgetType.AddTransactionButton]: 'overviewWidgetHelp.addTransactionButton',
     [OverviewWidgetType.CategoryLimits]: 'overviewWidgetHelp.categoryLimits',
-    [OverviewWidgetType.SafeToSpend]: 'overviewWidgetHelp.safeToSpend'
+    [OverviewWidgetType.SafeToSpend]: 'overviewWidgetHelp.safeToSpend',
+    [OverviewWidgetType.DailyInsights]: 'overviewWidgetHelp.dailyInsights'
 };
 
 // Same numbers the desktop dashboard uses to fit the layout in the window (see OverviewDashboard.vue).
