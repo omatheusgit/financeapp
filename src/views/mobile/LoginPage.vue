@@ -3,6 +3,7 @@
         <f7-login-screen-title>
             <img alt="logo" class="login-page-logo" :src="APPLICATION_LOGO_PATH" />
             <f7-block class="login-page-tile margin-vertical-half">{{ tt('global.app.title') }}</f7-block>
+            <f7-block class="login-page-subtitle no-margin-top" v-if="isInternalAuthEnabled()">{{ tt('Log in to see how your money is doing') }}</f7-block>
         </f7-login-screen-title>
 
         <f7-list inset v-if="tips">
@@ -82,8 +83,8 @@
             <f7-list-item class="block-footer margin-bottom-half" v-if="isInternalAuthEnabled()">
                 <div class="width-100 align-content-center">
                     <template v-if="isUserRegistrationEnabled()">
-                        <span style="margin-inline-end: 0.3rem;">{{ tt('Don\'t have an account?') }}</span>
-                        <f7-link :class="{ 'disabled': loggingInByPassword || loggingInByOAuth2 }" href="/signup" :text="tt('Create an account')"></f7-link>
+                        <div class="margin-bottom-half">{{ tt('Don\'t have an account?') }}</div>
+                        <f7-button outline round href="/signup" :disabled="loggingInByPassword || loggingInByOAuth2" :text="tt('Create an account')"></f7-button>
                     </template>
                     <span v-else>{{ tt('Sign-ups are closed on this server') }}</span>
                 </div>
