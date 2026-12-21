@@ -153,6 +153,25 @@
         border-radius: var(--ebk-radius-md);
         background: rgba(var(--v-theme-on-surface), 0.035);
         text-decoration: none;
+
+        &[class*='ebk-tone--'] {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--tone-bg);
+
+            .item-icon {
+                color: var(--tone-fg) !important;
+            }
+
+            &:has(.item-img-icon-container, .ebk-brand-icon) {
+                background: transparent;
+            }
+        }
+
+        &.ebk-tone--primary { --tone-bg: #0b7a8f; --tone-fg: #fff; }
+        &.ebk-tone--slate { --tone-bg: #3d5a6c; --tone-fg: #fff; }
+        &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #3a2a00; }
     }
 
     .overview-widget__list-amount {
@@ -544,4 +563,10 @@
     .overview-monthly-chart-overlay {
         color: rgba(var(--v-theme-on-surface), 0.55);
     }
+}
+
+.v-theme--dark .overview-widget__item-icon {
+    &.ebk-tone--primary { --tone-bg: #4cc3d9; --tone-fg: #06323b; }
+    &.ebk-tone--slate { --tone-bg: #4a6578; --tone-fg: #fff; }
+    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #3a2a00; }
 }
