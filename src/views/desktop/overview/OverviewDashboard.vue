@@ -32,10 +32,6 @@
                         </v-menu>
                     </v-btn>
                 </div>
-                <button class="overview-dashboard-resize-handle" :aria-label="tt('Resize')"
-                        @pointerdown="startPointerAction($event, widget, 'resize')">
-                    <v-icon class="icon-with-direction" :icon="mdiResizeBottomRight" size="32" />
-                </button>
             </template>
         </div>
 
@@ -64,23 +60,19 @@ import {
     DESKTOP_OVERVIEW_WIDGET_DEFINITIONS
 } from '@/consts/overview_layout.ts';
 
-import {
-    resolveDesktopOverviewWidgetCollisions,
-    compactDesktopOverviewWidgets
-} from '@/lib/overview_layout.ts';
+import { packDesktopOverviewWidgets } from '@/lib/overview_layout.ts';
 
 import {
     mdiCogOutline,
     mdiContentDuplicate,
     mdiDeleteOutline,
     mdiDotsVertical,
-    mdiResizeBottomRight,
-    mdiWidgetsOutline
+        mdiWidgetsOutline
 } from '@mdi/js';
 
 interface PointerActionState {
     pointerId: number;
-    action: 'move' | 'resize';
+    action: 'move';
     widget: DesktopOverviewWidgetLayout;
     startX: number;
     startY: number;
@@ -203,7 +195,7 @@ function getWidgetStyle(widget: DesktopOverviewWidgetLayout): Record<string, str
     return style;
 }
 
-function startPointerAction(event: PointerEvent, widget: DesktopOverviewWidgetLayout, action: 'move' | 'resize'): void {
+function startPointerAction(event: PointerEvent, widget: DesktopOverviewWidgetLayout, action: 'move'): void {
     if (props.loading || !props.editing || !grid.value) {
         return;
     }
@@ -260,37 +252,45 @@ function handlePointerMove(event: PointerEvent): void {
         return;
     }
 
-    const definition = DESKTOP_OVERVIEW_WIDGET_DEFINITIONS[state.widget.type];
+    draggingPreview.value = {
+        id: state.widget.id,
+        left: state.startRect.left + event.clientX - state.startX,
+        top: state.startRect.top + event.clientY - state.startY,
+        width: state.startRect.width,
+        height: state.startRect.height
+    };
 
-    if (!definition) {
+    // The widget keeps its size: only its place in the order changes. The cell under the top left
+    // corner of the dragged widget decides which widgets come before it.
+    const gridRect: DOMRect = grid.value.getBoundingClientRect();
+    const columnWidth: number = (gridRect.width - GAP * (DESKTOP_OVERVIEW_LAYOUT_COLUMNS - 1)) / DESKTOP_OVERVIEW_LAYOUT_COLUMNS;
+    const cellX: number = Math.max(0, Math.round((draggingPreview.value.left - gridRect.left) / (columnWidth + GAP)));
+    const cellY: number = Math.max(0, Math.round((draggingPreview.value.top - gridRect.top) / (ROW_HEIGHT + GAP)));
+
+    const others = [...props.layout.widgets]
+        .filter(widget => widget.id !== state.widget.id)
+        .sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id));
+    let index: number = others.findIndex(widget => widget.y > cellY || (widget.y === cellY && widget.x >= cellX));
+
+    if (index < 0) {
+        index = others.length;
+    }
+
+    const current = props.layout.widgets.find(widget => widget.id === state.widget.id);
+
+    if (!current) {
         return;
     }
 
-    const columnWidth: number = (grid.value.clientWidth - GAP * (DESKTOP_OVERVIEW_LAYOUT_COLUMNS - 1)) / DESKTOP_OVERVIEW_LAYOUT_COLUMNS;
-    const deltaColumns: number = Math.round((event.clientX - state.startX) / (columnWidth + GAP));
-    const deltaRows: number = Math.round((event.clientY - state.startY) / (ROW_HEIGHT + GAP));
+    const next = packDesktopOverviewWidgets([...others.slice(0, index), current, ...others.slice(index)]);
+    const changed: boolean = next.some(widget => {
+        const old = props.layout.widgets.find(item => item.id === widget.id);
+        return !old || old.x !== widget.x || old.y !== widget.y;
+    });
 
-    const nextWidget = { ...state.widget, settings: { ...state.widget.settings } };
-
-    if (state.action === 'move') {
-        draggingPreview.value = {
-            id: state.widget.id,
-            left: state.startRect.left + event.clientX - state.startX,
-            top: state.startRect.top + event.clientY - state.startY,
-            width: state.startRect.width,
-            height: state.startRect.height
-        };
-        nextWidget.x = Math.min(DESKTOP_OVERVIEW_LAYOUT_COLUMNS - nextWidget.w, Math.max(0, state.widget.x + deltaColumns));
-        nextWidget.y = Math.max(0, state.widget.y + deltaRows);
-    } else {
-        nextWidget.w = Math.min(definition.maxWidth ?? DESKTOP_OVERVIEW_LAYOUT_COLUMNS, Math.max(definition.minWidth, state.widget.w + deltaColumns));
-        nextWidget.w = Math.min(nextWidget.w, DESKTOP_OVERVIEW_LAYOUT_COLUMNS - nextWidget.x);
-        nextWidget.h = Math.min(definition.maxHeight ?? 1000, Math.max(definition.minHeight, state.widget.h + deltaRows));
+    if (changed) {
+        emit('update:layout', { ...props.layout, widgets: next });
     }
-
-    const widgets = props.layout.widgets.map(widget => widget.id === nextWidget.id ? nextWidget : widget);
-    const resolvedWidgets = resolveDesktopOverviewWidgetCollisions(widgets, nextWidget.id);
-    emit('update:layout', { ...props.layout, widgets: compactDesktopOverviewWidgets(resolvedWidgets, nextWidget.id) });
 }
 
 function finishPointerAction(event: PointerEvent): void {
@@ -305,7 +305,7 @@ function finishPointerAction(event: PointerEvent): void {
     window.removeEventListener('pointerup', finishPointerAction);
     window.removeEventListener('pointercancel', finishPointerAction);
 
-    emit('update:layout', { ...props.layout, widgets: compactDesktopOverviewWidgets(props.layout.widgets) });
+    
 }
 
 function refresh(force: boolean): void {
