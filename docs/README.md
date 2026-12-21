@@ -28,10 +28,10 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0001](adr/0001-comecar-pelo-ezbookkeeping.md) | aceita | Começar pelo ezBookkeeping |
 | [0002](adr/0002-caminho-apos-teste.md) | aceita | Caminho B: manter o core, trocar nome e visual |
 | [0003](adr/0003-esquema-e-migracoes-do-mvp.md) | proposta | Esquema do MVP e migrações goose, só adições |
-| [0004](adr/0004-custo-do-ci.md) | substituída por 0009 (CI) | Gate do Gemini antes do CI |
+| [0004](adr/0004-custo-do-ci.md) | substituída por 0010 | Gate do Gemini antes do CI |
 | [0005](adr/0005-imagem-e-atualizacao-automatica.md) | proposta | Imagem no GHCR e atualização com rollback |
 | [0006](adr/0006-caixinhas.md) | proposta | Caixinhas: conferência, aportes, CDI e impostos |
 | [0007](adr/0007-aportes-de-metas-por-conta.md) | proposta | Aportes de metas por conta e parcelas ligadas |
 | [0008](adr/0008-ia-via-mcp.md) | aceita | IA pelo servidor MCP, só leitura |
-| [0009](adr/0009-ci-sempre-roda.md) | aceita | CI sempre roda, Gemini consultivo, tags |
-| [0009](adr/0009-conferencia-de-fatura-pdf.md) | aceita | Conferência de fatura em PDF (número repetido; próxima ADR é 0010) |
+| [0009](adr/0009-conferencia-de-fatura-pdf.md) | aceita | Conferência de fatura em PDF |
+| [0010](adr/0010-ci-sempre-roda.md) | aceita | CI sempre roda, Gemini consultivo, tags (era 0009, renumerada; próxima é 0011) |
