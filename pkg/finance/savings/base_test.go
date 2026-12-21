@@ -13,6 +13,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
+	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/migrations"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -249,5 +250,62 @@ func TestConfirmRollbackAgainstRealBase(t *testing.T) {
 		if got := balance(checkingAcc.AccountId); got != 500000 {
 			t.Fatalf("%s: checking balance %d after rollback", in.Kind, got)
 		}
+	}
+}
+
+// TestInitialBalanceAgainstRealBase runs createOpening through the real transaction service: a
+// fresh account gets the balance modification and the box, an account with transactions is
+// refused and no box is left behind.
+func TestInitialBalanceAgainstRealBase(t *testing.T) {
+	c := startBase(t)
+
+	user := &models.User{Username: "saldo", Email: "saldo@example.invalid", Nickname: "saldo",
+		Password: "fictitious-password-123", DefaultCurrency: "BRL", FirstDayOfWeek: core.WEEKDAY_MONDAY}
+	if err := services.Users.CreateUser(c, user, false); err != nil {
+		t.Fatal(err)
+	}
+	uid := user.Uid
+
+	newAccount := func(name string, initial int64) *models.Account {
+		a := &models.Account{Uid: uid, Name: name, Category: models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT,
+			Icon: 1, Color: "000000", Currency: "BRL", Balance: initial}
+		if err := services.Accounts.CreateAccounts(c, a, at(2026, 1, 5).Unix(), nil, nil, brt); err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	balance := func(accountId int64) int64 {
+		a, err := services.Accounts.GetAccountByAccountId(c, uid, accountId)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a.Balance
+	}
+
+	s := Default
+	now := time.Now().In(brt)
+
+	fresh := newAccount("Nova", 0)
+	view, err := s.SaveBox(c, uid, BoxInput{AccountId: fresh.AccountId, YieldKind: YieldNone, InitialBalance: 25000}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.Balance != 25000 || balance(fresh.AccountId) != 25000 {
+		t.Fatalf("fresh account: view balance %d, account balance %d", view.Balance, balance(fresh.AccountId))
+	}
+	if box, err := s.Store.GetBox(c, uid, fresh.AccountId); err != nil || box == nil {
+		t.Fatalf("box not saved: %v %v", box, err)
+	}
+
+	used := newAccount("Usada", 100000)
+	_, err = s.SaveBox(c, uid, BoxInput{AccountId: used.AccountId, YieldKind: YieldNone, InitialBalance: 5000}, now)
+	if !errors.Is(err, errs.ErrBalanceModificationTransactionCannotAddWhenNotEmpty) {
+		t.Fatalf("account with transactions: expected refusal, got %v", err)
+	}
+	if box, err := s.Store.GetBox(c, uid, used.AccountId); err != nil || box != nil {
+		t.Fatalf("box must not exist after refusal: %v %v", box, err)
+	}
+	if got := balance(used.AccountId); got != 100000 {
+		t.Fatalf("balance changed to %d", got)
 	}
 }

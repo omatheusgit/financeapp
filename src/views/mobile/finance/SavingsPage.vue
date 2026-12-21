@@ -32,7 +32,7 @@
                     </div>
                     <div v-if="box.lastCheck">{{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}</div>
                     <div v-else>{{ tt('Never checked') }}</div>
-                    <div v-if="!box.rateDate && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
+                    <div v-if="!box.rateDate && box.openLots > 0 && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
                 </template>
                 <f7-swipeout-actions right>
                     <f7-swipeout-button color="red" :text="tt('Delete')" @click="remove(box)"></f7-swipeout-button>
@@ -225,7 +225,7 @@ interface BoxForm {
 }
 
 const { showConfirm } = useI18nUIComponents();
-const { tt, showToast, formatCents, formatDate, handleError } = useMobileFinancePage();
+const { tt, showToast, formatCents, formatDate, formatDateString, handleError } = useMobileFinancePage();
 
 const accountsStore = useAccountsStore();
 
@@ -358,8 +358,7 @@ function checkKindLabel(kind: SavingsCheckKind): string {
 
 // Dates that come as "YYYY-MM-DD" from the server (no time zone involved).
 function formatIsoDate(date: string): string {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-    return match ? formatDate(Math.floor(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12).getTime() / 1000)) : date;
+    return formatDateString(date);
 }
 
 function formatSignedCents(cents: number, currency?: string): string {
