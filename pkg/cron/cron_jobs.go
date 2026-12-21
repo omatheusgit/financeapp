@@ -7,6 +7,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/rates"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 )
@@ -64,6 +65,19 @@ var UpdateInterestRatesJob = &CronJob{
 	},
 	Run: func(c *core.CronContext) error {
 		return rates.RunJob(c)
+	},
+}
+
+// CloseSavingsMonthsJob closes the finished months of every savings box (what each box yielded in
+// the month: confirmed plus CDI estimate). Running it again adds nothing.
+var CloseSavingsMonthsJob = &CronJob{
+	Name:        "CloseSavingsMonths",
+	Description: "Periodically record the yield of finished months of savings boxes.",
+	Period: CronJobEvery15MinutesPeriod{
+		Second: 50,
+	},
+	Run: func(c *core.CronContext) error {
+		return savings.RunMonthJob(c)
 	},
 }
 

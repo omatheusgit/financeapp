@@ -204,3 +204,21 @@ func ConfirmHandler(c *core.WebContext) (any, *errs.Error) {
 
 	return check, nil
 }
+
+// MonthsHandler returns the closed months of the user's boxes (one box with accountId), oldest
+// first: one row per box and month with confirmed, estimated and the zone the month was closed in.
+func MonthsHandler(c *core.WebContext) (any, *errs.Error) {
+	var q struct {
+		AccountId int64 `form:"accountId" binding:"min=0"`
+	}
+	if err := c.ShouldBindQuery(&q); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	rows, err := Default.MonthHistory(c, c.GetCurrentUid(), q.AccountId)
+	if err != nil {
+		return nil, toApiError(c, "MonthsHandler", err)
+	}
+
+	return rows, nil
+}
