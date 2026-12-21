@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 describe('percentToBasisPoints', () => {
     it.each([
@@ -30,5 +30,13 @@ describe('basisPointsToPercent', () => {
     ])('formats %d as %s', (bp, text) => {
         expect(basisPointsToPercent(bp)).toBe(text);
         expect(percentToBasisPoints(text)).toBe(bp);
+    });
+});
+
+describe('formatRatePercent', () => {
+    it('uses two decimals and a comma', () => {
+        expect(formatRatePercent(0.5234)).toBe('0,52');
+        expect(formatRatePercent(14)).toBe('14,00');
+        expect(formatRatePercent(-0.29)).toBe('-0,29');
     });
 });

@@ -67,6 +67,16 @@
                                                 <span class="text-medium-emphasis">{{ tt('Earned this month') }}</span>
                                                 <span>{{ formatCents(box.monthYield, box.currency) }}<span class="text-medium-emphasis" v-if="box.monthYieldEstimated"> · {{ tt('estimate') }}</span></span>
                                             </div>
+                                            <div class="mt-2" v-if="box.inflation">
+                                                <div>
+                                                    {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
+                                                    <span :class="box.inflation.aboveMonth ? 'text-success' : 'text-warning'">{{ box.inflation.aboveMonth ? tt('Above inflation') : tt('Below inflation') }}</span>
+                                                </div>
+                                                <div v-if="box.inflation.has12">
+                                                    {{ tt('format.misc.savingsVsIpca12', { yield: formatRatePercent(box.inflation.yield12), ipca: formatRatePercent(box.inflation.ipca12) }) }}
+                                                    <span :class="box.inflation.above12 ? 'text-success' : 'text-warning'">{{ box.inflation.above12 ? tt('Above inflation') : tt('Below inflation') }}</span>
+                                                </div>
+                                            </div>
                                             <div class="mt-2" v-if="box.dailyYield">
                                                 {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
                                             </div>
@@ -294,7 +304,7 @@ import type {
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
-import { basisPointsToPercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
 
@@ -480,6 +490,12 @@ function formatRateDate(date: string): string {
     // The date has no time of day: read it as a calendar date, independent of the browser time zone (#213).
     const parsed = parseDateTimeFromString(date, 'YYYY-MM-DD');
     return parsed ? formatDateTimeToShortDate(parsed) : date;
+}
+
+// "2026-11-01" -> "11/2026": the IPCA is monthly, the day means nothing.
+function formatIpcaMonth(date: string): string {
+    const [year, month] = date.split('-');
+    return `${month}/${year}`;
 }
 
 function formatBasisPoints(bp: number): string {
