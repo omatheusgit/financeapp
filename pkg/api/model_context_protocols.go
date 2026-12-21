@@ -280,6 +280,11 @@ func (a *ModelContextProtocolAPI) GetUserService() *services.UserService {
 	return a.users
 }
 
+// GetFinanceServices implements the MCPAvailableServices interface
+func (a *ModelContextProtocolAPI) GetFinanceServices() *mcp.FinanceServices {
+	return mcp.DefaultFinanceServices
+}
+
 // getMCPVersion returns the MCP protocol version from the request header
 func (a *ModelContextProtocolAPI) getMCPVersion(c *core.WebContext) string {
 	return c.GetHeader(mcp.MCPProtocolVersionHeaderName)
