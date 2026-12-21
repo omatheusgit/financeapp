@@ -46,6 +46,9 @@
             <f7-list-item link="/finance/projection" :title="tt('Projection')">
                 <template #media><f7-icon f7="chart_line_uptrend_xyaxis"></f7-icon></template>
             </f7-list-item>
+            <f7-list-item link="/finance/net-worth" :title="tt('Net worth')">
+                <template #media><f7-icon f7="scalemass"></f7-icon></template>
+            </f7-list-item>
             <f7-list-item link="/finance/reports" :title="tt('Reports')">
                 <template #media><f7-icon f7="chart_bar_alt_fill"></f7-icon></template>
             </f7-list-item>

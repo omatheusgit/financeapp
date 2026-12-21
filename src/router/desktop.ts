@@ -27,6 +27,7 @@ import SavingsPage from '@/views/desktop/finance/SavingsPage.vue';
 import BillsPage from '@/views/desktop/finance/BillsPage.vue';
 import SubscriptionsPage from '@/views/desktop/finance/SubscriptionsPage.vue';
 import ProjectionPage from '@/views/desktop/finance/ProjectionPage.vue';
+import NetWorthPage from '@/views/desktop/finance/NetWorthPage.vue';
 import CategoryLimitsPage from '@/views/desktop/finance/CategoryLimitsPage.vue';
 
 import TransactionCategoryListPage from '@/views/desktop/categories/ListPage.vue';
@@ -202,6 +203,11 @@ const router = createRouter({
         {
             path: '/finance/projection',
             component: ProjectionPage,
+            beforeEnter: checkLogin
+        },
+        {
+            path: '/finance/net-worth',
+            component: NetWorthPage,
             beforeEnter: checkLogin
         },
         {
