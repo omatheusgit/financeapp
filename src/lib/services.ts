@@ -281,7 +281,7 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
-import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
+import type { ProjectionResponse, SafeToSpendResponse } from '@/models/finance_forecast.ts';
 import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
 
 import { getBasePath } from './web.ts';
@@ -954,6 +954,9 @@ export default {
     },
     getRecurringExpenses: (): ApiResponsePromise<RecurringExpensesResponse> => {
         return axios.get<ApiResponse<RecurringExpensesResponse>>('v1/finance/recurring/detect.json');
+    },
+    getProjection: (months: number): ApiResponsePromise<ProjectionResponse> => {
+        return axios.get<ApiResponse<ProjectionResponse>>(`v1/finance/forecast/projection.json?months=${months}`);
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');

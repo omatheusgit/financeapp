@@ -28,7 +28,7 @@ func TestParseValue(t *testing.T) {
 		{"1", 100000000, true},
 		{" 0.000001 ", 100, true},
 		{"0.123456789", 0, false},
-		{"-0.05", 0, false},
+		{"-0.05", 0, false}, // CDI never goes below zero: signed values are ParseSignedValue's job
 		{"abc", 0, false},
 		{"", 0, false},
 		{".5", 0, false},
@@ -222,5 +222,81 @@ func TestStructFitsMigratedTable(t *testing.T) {
 	var got []Rate
 	if err := engine.Where("series=? AND rate_date>=? AND rate_date<=?", 12, "2026-12-01", "2026-12-31").OrderBy("rate_date").Find(&got); err != nil || len(got) != 1 || got[0].ValueE8 != 5513100 {
 		t.Fatalf("read back: %+v %v", got, err)
+	}
+}
+
+func TestParseSignedValue(t *testing.T) {
+	cases := []struct {
+		in   string
+		want int64
+		ok   bool
+	}{
+		{"0.52", 52000000, true},
+		{"-0.29", -29000000, true},
+		{" -0,29 ", -29000000, true},
+		{"--1", 0, false},
+		{"-", 0, false},
+		{"-abc", 0, false},
+	}
+	for _, tc := range cases {
+		got, ok := ParseSignedValue(tc.in)
+		if got != tc.want || ok != tc.ok {
+			t.Fatalf("ParseSignedValue(%q) = %d %v, want %d %v", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
+func TestClientFetchIpcaKeepsNegativeMonths(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"data":"01/10/2026","valor":"-0.29"},{"data":"01/11/2026","valor":"0.52"}]`))
+	}))
+	defer srv.Close()
+
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	got, err := c.Fetch(context.Background(), SeriesIpcaMonthly, time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(got) != 2 || got[0].ValueE8 != -29000000 || got[1].RateDate != "2026-11-01" {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+
+	// The CDI still rejects a negative value.
+	if _, err := c.Fetch(context.Background(), SeriesCdiDaily, time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)); err == nil {
+		t.Fatal("negative CDI accepted")
+	}
+}
+
+func TestUpdateIpca(t *testing.T) {
+	brt := time.FixedZone("BRT", -3*3600)
+	store := &memStore{rates: map[string]Rate{}}
+	fetcher := &fakeFetcher{rates: []Rate{{Series: SeriesIpcaMonthly, RateDate: "2026-10-01", ValueE8: -29000000}}}
+	s := &Service{Store: store, Fetcher: fetcher, HistoryYears: 5, RetryAfter: 3 * time.Hour}
+	ctx := context.Background()
+
+	// 5 Dec: November is not published yet, October is the newest expected.
+	now := time.Date(2026, 12, 5, 10, 0, 0, 0, brt)
+	if n, err := s.UpdateIpca(ctx, now); err != nil || n != 1 {
+		t.Fatalf("first: %d %v", n, err)
+	}
+	if fetcher.from.Format(DateLayout) != "2021-12-01" {
+		t.Fatalf("first range from %s", fetcher.from)
+	}
+
+	// October is stored and is all that is expected until the 11th: no call.
+	s.lastIpca = time.Time{}
+	if n, err := s.UpdateIpca(ctx, now.AddDate(0, 0, 3)); err != nil || n != 0 || fetcher.calls != 1 {
+		t.Fatalf("up to date: %d %v calls=%d", n, err, fetcher.calls)
+	}
+
+	// From the 11th November is expected: fetch from the month after the latest stored one.
+	fetcher.rates = []Rate{{Series: SeriesIpcaMonthly, RateDate: "2026-11-01", ValueE8: 52000000}}
+	if n, err := s.UpdateIpca(ctx, now.AddDate(0, 0, 7)); err != nil || n != 1 {
+		t.Fatalf("november: %d %v", n, err)
+	}
+	if fetcher.from.Format(DateLayout) != "2026-11-01" {
+		t.Fatalf("incremental from %s", fetcher.from)
+	}
+
+	// Stored twice: nothing new.
+	if n, err := s.UpdateIpca(ctx, now.AddDate(0, 0, 8)); err != nil || n != 0 {
+		t.Fatalf("again: %d %v", n, err)
 	}
 }
