@@ -63,6 +63,10 @@
                                                 <span class="text-medium-emphasis">{{ tt('Expected today') }}</span>
                                                 <span>{{ formatCents(box.expected, box.currency) }}</span>
                                             </div>
+                                            <div class="d-flex justify-space-between" v-if="box.monthYield">
+                                                <span class="text-medium-emphasis">{{ tt('Earned this month') }}</span>
+                                                <span>{{ formatCents(box.monthYield, box.currency) }}<span class="text-medium-emphasis" v-if="box.monthYieldEstimated"> · {{ tt('estimate') }}</span></span>
+                                            </div>
                                             <div class="mt-2" v-if="box.dailyYield">
                                                 {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
                                             </div>

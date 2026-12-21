@@ -113,7 +113,12 @@ func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movem
 
 	addUntil(start, false)
 	earned := new(big.Float).SetPrec(precision)
+	monthStart := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)
+	var earnedBeforeMonth *big.Float
 	for _, day := range days {
+		if earnedBeforeMonth == nil && !day.Date().Before(monthStart) {
+			earnedBeforeMonth = new(big.Float).SetPrec(precision).Copy(earned)
+		}
 		addUntil(day.Date(), true)
 		rate := DailyRate(box, day)
 		if rate == nil {
@@ -128,6 +133,11 @@ func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movem
 	addUntil(today, true)
 
 	pending := roundCents(earned)
+	var monthPending int64
+	if earnedBeforeMonth == nil {
+		earnedBeforeMonth = earned // no rate day this month yet
+	}
+	monthPending = roundCents(new(big.Float).SetPrec(precision).Sub(earned, earnedBeforeMonth))
 
 	// One business day at the latest rate, on what the box should hold now.
 	expected := new(big.Float).SetPrec(precision).Add(balance, new(big.Float).SetInt64(pending))
@@ -136,7 +146,7 @@ func (e RateEstimator) Estimate(ctx context.Context, box *Box, movements []Movem
 		daily = roundCents(expected.Mul(expected, rate))
 	}
 
-	return Estimate{Pending: pending, Daily: daily, RateDate: latest.RateDate}, nil
+	return Estimate{Pending: pending, MonthPending: monthPending, Daily: daily, RateDate: latest.RateDate}, nil
 }
 
 // LotGains implements Estimator: the yield each open lot earned from its deposit date to
@@ -183,4 +193,21 @@ func (e RateEstimator) LotGains(ctx context.Context, box *Box, lots []Lot, now t
 	}
 
 	return gains, nil
+}
+
+// ConfirmedYieldInMonth sums the yields the owner confirmed (value checks) dated in the month of
+// now, in the zone of now.
+func ConfirmedYieldInMonth(movements []Movement, now time.Time) int64 {
+	loc := now.Location()
+	var sum int64
+	for _, m := range movements {
+		if m.Kind != MovementYield {
+			continue
+		}
+		t := time.Unix(m.UnixTime, 0).In(loc)
+		if t.Year() == now.Year() && t.Month() == now.Month() {
+			sum += m.Amount
+		}
+	}
+	return sum
 }
