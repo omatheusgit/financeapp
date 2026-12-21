@@ -71,7 +71,7 @@ export function getContrastIconColor(backgroundColor: ColorValue): ColorValue {
     const normalizedColor = backgroundColor.replace(/^#/, '');
 
     if (!/^[0-9a-fA-F]{6}$/.test(normalizedColor) || normalizedColor.toLowerCase() === DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR) {
-        return '5a38e6';
+        return '096677';
     } else if (normalizedColor.toLowerCase() === DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR) {
         return 'ffffff99';
     }

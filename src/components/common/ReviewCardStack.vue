@@ -100,16 +100,16 @@ function hintOpacity(side: 'confirm' | 'edit'): number {
 <style>
 .ebk-review {
     --rv-card: #fff;
-    --rv-card-edge: rgba(31, 27, 46, 0.08);
+    --rv-card-edge: rgba(22, 34, 42, 0.08);
     --rv-ghost: #efedf8;
-    --rv-text: #1f1b2e;
+    --rv-text: #16222a;
     --rv-muted: #5f5a73;
-    --rv-chip: rgba(109, 74, 255, 0.1);
-    --rv-primary: #6d4aff;
+    --rv-chip: rgba(11, 122, 143, 0.1);
+    --rv-primary: #0b7a8f;
     --rv-on-primary: #fff;
     --rv-confirm: #12a378;
     --rv-edit: #a16207;
-    --rv-shadow: 0 8px 24px rgba(31, 27, 46, 0.1);
+    --rv-shadow: 0 8px 24px rgba(22, 34, 42, 0.1);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -127,8 +127,8 @@ function hintOpacity(side: 'confirm' | 'edit'): number {
     --rv-ghost: #161618;
     --rv-text: #f2f2f3;
     --rv-muted: #b4afc9;
-    --rv-chip: rgba(155, 133, 255, 0.16);
-    --rv-primary: #9b85ff;
+    --rv-chip: rgba(76, 195, 217, 0.16);
+    --rv-primary: #4cc3d9;
     --rv-on-primary: #0b0b0d;
     --rv-confirm: #2fc18f;
     --rv-edit: #fbbf24;
