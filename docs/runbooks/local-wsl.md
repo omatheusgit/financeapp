@@ -43,3 +43,7 @@ Deleting the named volumes erases all data. Do it only with fictitious data, by 
 - The port is bound to `127.0.0.1`, so nothing is exposed to the local network. Remote access (Tailscale) is postponed.
 - Data lives in the named volumes `financeapp_app-data`, `financeapp_app-storage` and `financeapp_db-data`.
 - Backup and restore: `docs/runbooks/backup.md` (`scripts/backup/backup.sh`, `scripts/backup/restore.sh`).
+
+## Allow more people to create an account
+
+The login page only shows "Criar uma conta" while `EBK_USER_ENABLE_REGISTER=true`; otherwise it says sign-ups are closed. For an app that already runs (for example `~/teste-ezbk`), add `EBK_USER_ENABLE_REGISTER: "true"` under `environment:` of the app service in its `compose.yaml`, then `docker compose up -d`. The server logs a warning while sign-ups are open; set it back to `false` when done.

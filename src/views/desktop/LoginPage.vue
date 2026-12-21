@@ -157,11 +157,14 @@
                                     </v-col>
 
                                     <v-col cols="12" class="auth-links text-center text-body-large mt-2" v-if="isInternalAuthEnabled()">
-                                        <span class="me-1">{{ tt('Don\'t have an account?') }}</span>
-                                        <router-link class="text-primary" to="/signup"
-                                                     :class="{ 'disabled': !isUserRegistrationEnabled() || loggingInByPassword || loggingInByOAuth2 || verifying }">
-                                            {{ tt('Create an account') }}
-                                        </router-link>
+                                        <template v-if="isUserRegistrationEnabled()">
+                                            <span class="me-1">{{ tt('Don\'t have an account?') }}</span>
+                                            <router-link class="text-primary" to="/signup"
+                                                         :class="{ 'disabled': loggingInByPassword || loggingInByOAuth2 || verifying }">
+                                                {{ tt('Create an account') }}
+                                            </router-link>
+                                        </template>
+                                        <span class="text-medium-emphasis" v-else>{{ tt('Sign-ups are closed on this server') }}</span>
                                     </v-col>
                                 </v-row>
                             </v-form>
