@@ -41,6 +41,7 @@
                             <div class="d-flex align-center flex-wrap ga-3 mb-6">
                                 <BillsViewToggle v-model="viewMode" />
                                 <v-spacer/>
+                                <v-btn color="default" variant="text" size="small" :disabled="loading" @click="addToCalendar">{{ tt('Add due dates to calendar') }}</v-btn>
                                 <v-btn color="primary" variant="flat" size="small" :prepend-icon="mdiPlus"
                                        :disabled="loading || submitting" @click="openBillDialog()">{{ tt('New fixed bill') }}</v-btn>
                             </div>
@@ -350,6 +351,7 @@ import type {
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
+import { downloadDueDatesCalendar } from '@/lib/finance_ics_download.ts';
 import {
     buildCalendarItems,
     groupItemsByDay,
@@ -616,6 +618,17 @@ function handleError(error: unknown, fallback: string): void {
     } else if (!e?.processed) {
         desktopPageStore.addErrorToast(fallback);
     }
+}
+
+function addToCalendar(): void {
+    downloadDueDatesCalendar(cards.value, {
+        bill: name => tt('format.misc.calendarBill', { name }),
+        statement: name => tt('format.misc.calendarStatement', { name })
+    }).then(added => {
+        desktopPageStore.addToast(added ? 'Calendar file downloaded' : 'There are no fixed bills or cards to add');
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve bills and statements');
+    });
 }
 
 function reload(): Promise<void> {

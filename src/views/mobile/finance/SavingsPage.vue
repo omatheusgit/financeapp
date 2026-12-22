@@ -28,10 +28,9 @@
                 <template #media>
                     <ItemIcon icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
                 </template>
-                <template #after>
-                    <span>{{ formatCents(box.balance, box.currency) }}</span>
-                </template>
                 <template #footer>
+                    <!-- Under the name, not beside it: a balance on the side squeezes these lines into a narrow column. -->
+                    <div class="savings-box-balance">{{ formatCents(box.balance, box.currency) }}</div>
                     <div>{{ yieldLabel(box) }}</div>
                     <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.balance - box.principal, box.currency) }}</div>
                     <div v-if="box.pendingYield">{{ tt('Expected today') }} {{ formatCents(box.expected, box.currency) }}</div>
@@ -640,3 +639,10 @@ function reload(done?: () => void): Promise<void> {
 
 reload();
 </script>
+
+<style>
+.savings-box-balance {
+    font-size: var(--f7-list-item-title-font-size, 17px);
+    color: var(--f7-list-item-title-text-color);
+}
+</style>

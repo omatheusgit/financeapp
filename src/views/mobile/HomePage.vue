@@ -251,10 +251,9 @@ function reload(done?: () => void): void {
     const force = !!done;
     const promises: Promise<unknown>[] = reloadOverviewData(force);
 
-    if (promises.length < 1) {
-        done?.();
-        return;
-    }
+    // Refetches only when a transaction made the balances stale: without this the account list
+    // kept the old values until the page was opened again.
+    promises.push(accountsStore.loadAllAccounts({ force: false }));
 
     Promise.all(promises).then(() => {
         done?.();
@@ -489,9 +488,8 @@ init();
 .overview-transaction-list .overview-transaction-footer {
     padding-top: 6px;
     font-size: var(--ebk-large-footer-font-size);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* The week range does not fit on one line on a phone: wrap it instead of cutting the end date. */
+    white-space: normal;
 }
 
 .overview-transaction-list .overview-transaction-footer > span {
@@ -513,6 +511,11 @@ init();
     font-weight: 700;
     letter-spacing: -0.01em;
     padding-inline-start: 4px;
+    /* A long display name must not push the right icons off the screen. */
+    max-width: calc(100vw - 150px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .tabbar.main-tabbar .link i + span.tabbar-label {

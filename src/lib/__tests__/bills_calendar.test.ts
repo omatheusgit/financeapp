@@ -177,6 +177,11 @@ describe('buildCalendarItems and summarizeBills', () => {
         expect(summary.overdueCount).toBe(1);
     });
 
+    test('a statement with nothing to charge is not counted as to pay', () => {
+        const empty = [item({ kind: 'statement', amount: 0, overdue: true, dueUnixTime: Date.UTC(2026, 11, 10) / 1000 })];
+        expect(summarizeBills(empty, 2026, 12, inZone('UTC'))).toEqual({ toPayByCurrency: {}, openCount: 0, overdueCount: 0 });
+    });
+
     test('summary ignores items due in other months', () => {
         expect(summarizeBills(items, 2027, 1, inZone('UTC'))).toEqual({ toPayByCurrency: {}, openCount: 0, overdueCount: 0 });
     });

@@ -546,9 +546,18 @@ function accountReconciliationStatementDateRanges(account: Account): LocalizedDa
 }
 
 function add(): void {
+    const existingIds = new Set(accountsStore.allPlainAccounts.map(account => account.id));
+
     editDialog.value?.open({
         category: activeAccountCategoryType.value
     }).then(result => {
+        // Show the category of the new account, otherwise it looks like nothing was saved.
+        const added = accountsStore.allPlainAccounts.find(account => !existingIds.has(account.id));
+
+        if (added) {
+            activeAccountCategoryType.value = added.category;
+        }
+
         if (result && result.message) {
             desktopPageStore.addToast(result.message);
         }

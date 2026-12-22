@@ -24,7 +24,7 @@ func normalize(text string) string {
 
 // startsWithWords reports whether text begins with the whole words of prefix.
 func startsWithWords(text, prefix string) bool {
-	return len(prefix) >= minLetters && (text == prefix || strings.HasPrefix(text, prefix+" "))
+	return len([]rune(prefix)) >= minLetters && (text == prefix || strings.HasPrefix(text, prefix+" "))
 }
 
 // Match returns the category most used for this description among the entries whose

@@ -14,6 +14,7 @@ func TestMatch(t *testing.T) {
 		{"Cinema", 9, 100},
 		{"Feira", 1, 100},
 		{"Feira", 2, 200},
+		{"Pé", 1, 100},
 	}
 
 	cases := []struct {
@@ -28,6 +29,7 @@ func TestMatch(t *testing.T) {
 		{"cinema", 0},
 		{"feira", 2},
 		{"ub", 0},
+		{"pé de moleque", 0},
 		{"", 0},
 		{"farmacia", 0},
 	}

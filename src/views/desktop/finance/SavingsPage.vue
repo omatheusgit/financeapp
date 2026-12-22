@@ -148,6 +148,8 @@
                             <v-col cols="12" sm="6">
                                 <v-select :label="tt('Investment type')" item-title="title" item-value="value"
                                           :items="taxKindOptions" v-model="boxForm.taxKind" />
+                            </v-col>
+                            <v-col cols="12" sm="6">
                                 <v-select :label="tt('Asset class')" item-title="title" item-value="value"
                                           :items="assetClassOptions" v-model="boxForm.assetClass" />
                             </v-col>

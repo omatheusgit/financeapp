@@ -63,7 +63,11 @@
         </f7-list>
 
         <f7-list strong inset dividers class="margin-top-half" v-if="!loading && !visibleTemplates.length && (!supportCalendar || !calendarView)">
-            <f7-list-item :title="tt('No available scheduled transactions')"></f7-list-item>
+            <f7-list-item>
+                <template #title>
+                    <span style="white-space: normal">{{ tt('No available scheduled transactions') }}</span>
+                </template>
+            </f7-list-item>
         </f7-list>
 
         <f7-list strong inset dividers sortable class="margin-top-half scheduled-transaction-list"
