@@ -1584,13 +1584,30 @@ init();
     padding-inline-end: 8px;
 }
 
+/* Month and totals share the line when they fit and wrap together instead of cutting the totals ("-R$ 6.1…"). */
+.list.transaction-amount-list .item-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    white-space: normal;
+    padding-inline-end: 28px;
+    position: relative;
+}
+
+.list.transaction-amount-list .item-title .combination-list-chevron-icon {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
 .list.transaction-amount-list .transaction-amount-statistics {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .list.transaction-amount-list .transaction-amount-statistics > span {
-    margin-inline-start: 8px;
+    margin-inline-end: 8px;
     font-weight: normal;
 }
 
