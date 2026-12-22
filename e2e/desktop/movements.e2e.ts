@@ -1,5 +1,5 @@
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, open, signUp } from './app.ts';
+import { addMovement, onboard, open, selectCategory, signUp, typeAmount } from './app.ts';
 
 test.beforeEach(async ({ page }) => {
     await signUp(page);
@@ -40,4 +40,23 @@ test('a category created by typing its name does not get the food icon', async (
     // 561 is the neutral "shapes" icon (src/lib/finance_category.ts); 1 is food.
     expect(body).toMatch(/"icon":"561"/);
     expect(body).not.toMatch(/"icon":"1"[,}]/);
+});
+
+test('business revenue and DAS show in the business summary of the reports', async ({ page }) => {
+    for (const [type, amount, subcategory] of [['Entrada', '3000', 'Faturamento'], ['Saída', '76', 'DAS (MEI/Simples)']] as const) {
+        await open(page, '');
+        await page.getByRole('button', { name: 'Adicionar gasto' }).click();
+        const form = page.getByRole('dialog');
+        await form.getByRole('tab', { name: type }).click();
+        await typeAmount(form.getByRole('textbox', { name: `Valor da ${type}` }), amount);
+        await selectCategory(page, form, 'Categoria', 'Empresa', subcategory);
+        await form.getByRole('button', { name: 'Adicionar', exact: true }).click();
+        await expect(form).toBeHidden();
+    }
+
+    await open(page, 'finance/reports');
+    const summary = page.locator('.v-card').filter({ hasText: 'Empresa (últimos 12 meses)' });
+    await expect(summary).toContainText(money('3.000,00'));
+    await expect(summary).toContainText(money('76,00'));
+    await expect(summary).toContainText(money('2.924,00'));
 });

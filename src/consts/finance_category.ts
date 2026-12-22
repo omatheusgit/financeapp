@@ -175,6 +175,14 @@ export const FINANCEAPP_INCOME_CATEGORIES: PresetCategory[] = [
         ]
     },
     {
+        name: 'Empresa',
+        categoryIconId: '2000',
+        color: '009688',
+        subCategories: [
+            { name: 'Faturamento', categoryIconId: '2000', color: '009688' }
+        ]
+    },
+    {
         name: 'Rendimentos',
         categoryIconId: '2101',
         color: '4cd964',

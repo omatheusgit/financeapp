@@ -227,6 +227,51 @@
                     </v-card>
                 </v-col>
 
+                <v-col cols="12" v-if="hasBusiness">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center">
+                                <v-icon :icon="mdiBriefcaseOutline" class="me-2" />
+                                <span>{{ tt('Business (last 12 months)') }}</span>
+                            </div>
+                        </template>
+
+                        <v-card-text>
+                            <p class="text-body-medium text-error" v-if="businessFailed">{{ tt('Could not load the business summary.') }}</p>
+                            <template v-else-if="business">
+                                <v-row>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Business revenue') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(business.revenue) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('DAS paid') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.das) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Other business expenses') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.otherExpense) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Business result') }}</span>
+                                        <span class="text-headline-small font-weight-bold">{{ formatCentavos(business.result) }}</span>
+                                    </div>
+                                </v-col>
+                                </v-row>
+                                <p class="text-body-medium mt-4" v-if="business.proLabore">{{ tt('Pro-labore received') }}: <b>{{ formatCentavos(business.proLabore) }}</b></p>
+                                <p class="text-body-small mt-2">{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</p>
+                            </template>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+
                 <v-col cols="12">
                     <v-card>
                         <template #title>
@@ -328,6 +373,7 @@ import {
     mdiDownload,
     mdiChartSankey,
     mdiCreditCardOutline,
+    mdiBriefcaseOutline,
     mdiChevronLeft,
     mdiChevronRight
 } from '@mdi/js';
@@ -366,6 +412,9 @@ const {
     flowSankeyItems,
     flowLoading,
     flowFailed,
+    business,
+    businessFailed,
+    hasBusiness,
     getFlowListRoute,
     getFlowDrillRequest,
     shiftFlowMonth,
