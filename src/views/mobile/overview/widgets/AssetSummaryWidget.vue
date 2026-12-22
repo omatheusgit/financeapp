@@ -83,10 +83,7 @@ const cardHeaderStyle = computed<Record<string, string>>(() => {
         color: getDisplayColor(foregroundColor.value)
     };
 
-    if (props.scene === 'accountList') {
-        // The account list is a plain summary card: no tall hero area above the numbers.
-        finalStyle['padding-top'] = '16px';
-    } else if (props.height === 1) {
+    if (props.height === 1) {
         finalStyle['padding-top'] = '10px';
     } else if (props.height === 2) {
         finalStyle['padding-top'] = '60px';
