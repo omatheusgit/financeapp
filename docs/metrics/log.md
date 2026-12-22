@@ -14,3 +14,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-20 | #174 | Claude | merged | 2 | 3 | Closes #90 and #91 in one PR to save review rounds. Gemini: 3 real findings (IOF-free date, redemption total without estimate, out-of-order migration), all fixed. |
 | 2026-12-22 | #315 | Claude | merged | 0 | 1 | Browser tests (desktop and mobile). Found 4 app bugs, fixed in #310 and #312. |
 | 2026-12-22 | #321 | Claude | merged | 0 | 0 | Browser tests for edits, deletions and transfers. |
+| 2026-12-22 | #326 | Claude | merged | 0 | 0 | Browser tests for edits and deletions on the phone. |
