@@ -72,6 +72,7 @@ A change that alters a decision gets a new ADR (never edit an accepted one; mark
 
 - Backend: `go build ./...`, `go vet ./...`, `go test ./...`.
 - Frontend: `npm ci`, `npm run lint`, `npm test`, `npm run build`.
+- Browser tests: `docs/runbooks/e2e.md`. A new or changed screen flow updates them in the same PR.
 - The owner's notebook is never a GitHub Actions runner. Heavy builds run on GitHub-hosted runners.
 - CI (ADR-0010): runs on every PR push; the required check is "CI result". Gemini review is advisory (`gemini:ok`/`gemini:contested` do not block). Releases: `docs/runbooks/release.md`.
 

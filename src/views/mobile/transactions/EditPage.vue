@@ -28,6 +28,14 @@
             </f7-segmented>
         </f7-block>
 
+        <f7-block class="margin-vertical-half" v-if="!loading && frequentEntries.length">
+            <div class="text-color-gray">{{ tt('Repeat a frequent entry') }}</div>
+            <div>
+                <f7-chip class="margin-right-half margin-top-half" :key="entry.comment" :text="entry.label"
+                         v-for="entry in frequentEntries" @click="applyFrequentEntry(entry)"></f7-chip>
+            </div>
+        </f7-block>
+
         <f7-list strong inset dividers class="margin-vertical-half skeleton-text" v-if="loading">
             <f7-list-input label="Template Name" placeholder="Template Name" v-if="pageTypeAndMode?.type === TransactionEditPageType.Template"></f7-list-input>
             <f7-list-item
@@ -545,6 +553,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
@@ -673,6 +682,8 @@ const {
     getTransactionPictureUrl
 } = useTransactionEditPageBase(pageTypeAndMode?.type || TransactionEditPageType.Transaction, pageTypeAndMode?.mode, query['type'] ? parseInt(query['type']) : undefined);
 
+const { frequentEntries, applyFrequentEntry } = useFrequentEntries(() => transaction.value,
+    () => !loading.value && pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add);
 const { suggestion, applySuggestion } = useCategorySuggestion(() => transaction.value,
     () => pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add);
 

@@ -3307,6 +3307,7 @@
     "Add due dates to calendar": "Levar vencimentos ao calendário",
     "There are no fixed bills or cards to add": "Não há contas fixas nem cartões para adicionar",
     "Calendar file downloaded": "Arquivo baixado. Abra para adicionar os lembretes.",
+    "Repeat a frequent entry": "Repetir um lançamento frequente",
     "limitsPageHint": "Defina quanto quer gastar por categoria em cada mês. O limite de uma categoria principal soma todas as subcategorias.",
     "limitsReferenceAbove": "{share} dos seus gastos, {points} acima da referência ({reference})",
     "limitsReferenceBelow": "{share} dos seus gastos, {points} abaixo da referência ({reference})",
