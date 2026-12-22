@@ -14,7 +14,8 @@
                     <EmptyState class="finance-empty-state" illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')" />
                 </template>
             </f7-list-item>
-            <f7-list-item class="finance-progress-item" :key="plan.id" v-for="plan in plans" :title="plan.description">
+            <f7-list-item class="finance-progress-item" link="#" no-chevron swipeout
+                          :key="plan.id" v-for="plan in plans" :title="plan.description" @click="openActions(plan)">
                 <template #media>
                     <ItemIcon :icon-type="getCategoryIconType(getCategory(plan.categoryId)?.iconType)"
                               :icon-id="getCategory(plan.categoryId)?.icon ?? ''" :color="getCategory(plan.categoryId)?.color"
@@ -34,6 +35,9 @@
                     <div class="margin-top-half finance-text-ok" v-else>{{ tt('Fully paid') }}</div>
                     <div>{{ tt('Remaining') }}: {{ formatCents(plan.progress?.remaining ?? 0, currencyOf(plan.accountId)) }}</div>
                 </template>
+                <f7-swipeout-actions right>
+                    <f7-swipeout-button color="red" :text="tt('Delete')" @click="remove(plan)"></f7-swipeout-button>
+                </f7-swipeout-actions>
             </f7-list-item>
         </f7-list>
 
@@ -56,11 +60,22 @@
         </f7-block>
         <f7-block class="margin-vertical-half text-color-gray">{{ tt('installmentsPageHint') }}</f7-block>
 
+        <f7-actions :opened="showActions" @actions:closed="showActions = false">
+            <f7-actions-group>
+                <f7-actions-label>{{ actionPlan?.description }}</f7-actions-label>
+                <f7-actions-button @click="openEditForm(actionPlan)">{{ tt('Edit') }}</f7-actions-button>
+                <f7-actions-button color="red" @click="remove(actionPlan)">{{ tt('Delete') }}</f7-actions-button>
+            </f7-actions-group>
+            <f7-actions-group>
+                <f7-actions-button bold>{{ tt('Cancel') }}</f7-actions-button>
+            </f7-actions-group>
+        </f7-actions>
+
         <f7-popup push swipe-to-close :opened="showForm" @popup:closed="showForm = false">
             <f7-page>
                 <f7-navbar>
                     <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
-                    <f7-nav-title :title="tt('New installment purchase')"></f7-nav-title>
+                    <f7-nav-title :title="editing ? tt('Edit installment purchase') : tt('New installment purchase')"></f7-nav-title>
                     <f7-nav-right>
                         <f7-link :class="{ disabled: !canSubmit || submitting }" :text="tt('Save')" @click="submit"></f7-link>
                     </f7-nav-right>
@@ -69,11 +84,11 @@
                     <f7-list-input type="text" :label="tt('What did you buy?')" :placeholder="tt('e.g. Fridge')"
                                    :maxlength="maxDescriptionLength"
                                    :value="form.description" @input="form.description = $event.target.value" />
-                    <f7-list-input type="text" inputmode="decimal" :label="tt('Total amount')"
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Total amount')" :disabled="locked"
                                    :value="form.totalText" @input="form.totalText = $event.target.value" />
-                    <f7-list-input type="number" inputmode="numeric" :label="tt('Installments')" min="1" max="360"
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Installments')" min="1" max="360" :disabled="locked"
                                    :value="form.count" @input="form.count = Number($event.target.value)" />
-                    <f7-list-input type="number" inputmode="numeric" :label="tt('Already paid')" min="0"
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Already paid')" min="0" :disabled="locked"
                                    :value="form.alreadyPaid" @input="form.alreadyPaid = Number($event.target.value)" />
                     <f7-list-input type="select" :label="tt('Card or account')"
                                    :value="form.accountId" @change="form.accountId = $event.target.value">
@@ -109,12 +124,13 @@
                         <option value="">{{ tt('None') }}</option>
                         <option :key="goal.id" :value="goal.id" v-for="goal in activeGoals">{{ goal.name }}</option>
                     </f7-list-input>
-                    <f7-list-input type="month" :label="tt('Next due date')"
+                    <f7-list-input type="month" :label="tt('Next due date')" :disabled="locked"
                                    :value="form.nextDueMonth" @input="form.nextDueMonth = $event.target.value" />
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Due day')" min="1" max="31"
                                    :value="form.dueDay" @input="form.dueDay = Number($event.target.value)" />
                 </f7-list>
-                <f7-block class="text-color-gray" v-if="previewText">{{ previewText }}</f7-block>
+                <f7-block class="text-color-gray" v-if="locked">{{ tt('installmentsLockedHint') }}</f7-block>
+                <f7-block class="text-color-gray" v-else-if="previewText">{{ previewText }}</f7-block>
             </f7-page>
         </f7-popup>
     </f7-page>
@@ -125,6 +141,7 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
+import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
@@ -170,6 +187,12 @@ const statisticsStore = useStatisticsStore();
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const { formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
+const { showConfirm } = useI18nUIComponents();
+const showActions = ref<boolean>(false);
+const actionPlan = ref<InstallmentPlanResponse | null>(null);
+const editing = ref<InstallmentPlanResponse | null>(null);
+// after the first posted installment the amounts and months cannot change (the past stays as it is)
+const locked = computed<boolean>(() => !!editing.value?.progress?.createdNumbers?.length);
 const plans = ref<InstallmentPlanResponse[]>([]);
 const outlook = ref<InstallmentOutlookResponse | null>(null);
 const goals = ref<GoalResponse[]>([]);
@@ -249,8 +272,53 @@ let idempotencyKey = generateRandomUUID();
 
 function openForm(): void {
     idempotencyKey = generateRandomUUID();
+    editing.value = null;
     form.value = emptyForm();
     showForm.value = true;
+}
+
+function openActions(plan: InstallmentPlanResponse): void {
+    actionPlan.value = plan;
+    showActions.value = true;
+}
+
+function openEditForm(plan: InstallmentPlanResponse | null): void {
+    if (!plan) {
+        return;
+    }
+
+    editing.value = plan;
+    form.value = {
+        description: plan.description,
+        totalText: (plan.totalAmount / 100).toFixed(2).replace('.', ','),
+        count: plan.count,
+        alreadyPaid: plan.alreadyPaid,
+        accountId: plan.accountId,
+        categoryId: plan.categoryId,
+        goalId: plan.goalId && plan.goalId !== '0' ? plan.goalId : '',
+        nextDueMonth: `${plan.nextDueYear}-${String(plan.nextDueMonth).padStart(2, '0')}`,
+        dueDay: plan.dueDay
+    };
+    showForm.value = true;
+}
+
+function remove(plan: InstallmentPlanResponse | null): void {
+    if (!plan) {
+        return;
+    }
+
+    showConfirm('installmentsDeleteConfirm', () => {
+        submitting.value = true;
+
+        services.deleteInstallmentPlan(plan.id).then(() => {
+            showToast('Installment purchase deleted');
+            return reload();
+        }).catch(error => {
+            handleError(error, 'Unable to delete installment purchase');
+        }).finally(() => {
+            submitting.value = false;
+        });
+    });
 }
 
 function submit(): void {
@@ -264,7 +332,8 @@ function submit(): void {
 
     submitting.value = true;
 
-    services.addInstallmentPlan({
+    const plan = editing.value;
+    const req = {
         description: f.description.trim(),
         totalAmount: total,
         count: f.count,
@@ -272,12 +341,15 @@ function submit(): void {
         accountId: f.accountId,
         categoryId: f.categoryId,
         goalId: f.goalId || '0',
-        goalName: '',
+        goalName: plan?.goalName ?? '',
         nextDueYear: due.year,
         nextDueMonth: due.month,
         dueDay: f.dueDay,
-        timezoneUtcOffset: getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
-    }, idempotencyKey).then(() => {
+        timezoneUtcOffset: plan ? plan.timezoneUtcOffset : getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
+    };
+    const save = plan ? services.modifyInstallmentPlan({ ...req, id: plan.id }) : services.addInstallmentPlan(req, idempotencyKey);
+
+    save.then(() => {
         showForm.value = false;
         showToast('Installment purchase saved');
         return reload();
