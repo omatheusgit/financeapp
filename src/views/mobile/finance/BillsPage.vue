@@ -19,6 +19,10 @@
             <BillsViewToggle v-model="viewMode" />
         </f7-block>
 
+        <f7-block class="margin-vertical-half">
+            <f7-button small tonal :class="{ disabled: loading }" @click="addToCalendar">{{ tt('Add due dates to calendar') }}</f7-button>
+        </f7-block>
+
         <template v-if="viewMode === 'calendar'">
             <f7-block class="margin-vertical-half">
                 <BillsCalendar :year="year" :month="month" :first-day-of-week="firstDayOfWeek"
@@ -158,6 +162,7 @@ import type { CardResponse, CardStatementResponse, RecurringBillOccurrenceRespon
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
+import { downloadDueDatesCalendar } from '@/lib/finance_ics_download.ts';
 import {
     buildCalendarItems,
     groupItemsByDay,
@@ -278,6 +283,17 @@ function getAccount(accountId: string): Account | undefined {
 
 function getCategory(categoryId: string): TransactionCategory | undefined {
     return categoriesStore.allTransactionCategoriesMap[categoryId];
+}
+
+function addToCalendar(): void {
+    downloadDueDatesCalendar(cards.value, {
+        bill: name => tt('format.misc.calendarBill', { name }),
+        statement: name => tt('format.misc.calendarStatement', { name })
+    }).then(added => {
+        showToast(added ? 'Calendar file downloaded' : 'There are no fixed bills or cards to add');
+    }).catch(error => {
+        handleError(error, 'Unable to retrieve bills and statements');
+    });
 }
 
 function reload(done?: () => void): void {
