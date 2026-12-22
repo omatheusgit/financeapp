@@ -108,3 +108,30 @@ test('a goal shows how much is saved and how much is missing', async ({ page }) 
     await expect(main).toContainText('25%');
     await expect(main).toContainText(/Falta\s*R\$\s1\.500,00/);
 });
+
+test('paying a fixed bill takes the money from the account and unmarking gives it back', async ({ page }) => {
+    await open(page, 'finance/bills');
+    await page.getByRole('button', { name: 'Nova conta fixa' }).click();
+    const bill = page.getByRole('dialog');
+    await bill.getByRole('textbox', { name: 'Nome' }).fill('Internet');
+    await typeAmount(bill.getByRole('textbox', { name: 'Valor previsto' }), '100');
+    await bill.getByRole('button', { name: 'Salvar' }).click();
+    await expect(bill).toBeHidden();
+
+    const paid = page.getByRole('row', { name: /Internet/ }).getByRole('checkbox', { name: /Pago/ });
+    await paid.click();
+    const payment = page.getByRole('dialog');
+    await selectCategory(page, payment, 'Categoria', 'Contas da casa', 'Internet');
+    await payment.getByRole('button', { name: 'Marcar como paga' }).click();
+    await expect(payment).toBeHidden();
+    await expect(paid).toBeChecked();
+
+    await open(page, '');
+    await expect(page.getByRole('main')).toContainText(money('900,00'));
+
+    await open(page, 'finance/bills');
+    await paid.click();
+    await expect(paid).not.toBeChecked();
+    await open(page, '');
+    await expect(page.getByRole('main')).toContainText(money('1.000,00'));
+});

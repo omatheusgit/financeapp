@@ -140,9 +140,15 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
         await open(page, 'finance/bills');
         const paid = main(page).getByRole('checkbox', { name: /Pago/ }).last();
         await paid.click();
+        const payment = page.getByRole('dialog');
+        await selectCategory(page, payment, 'Categoria', 'Moradia', 'Aluguel');
+        await payment.getByRole('button', { name: 'Marcar como paga' }).click();
+        await expect(payment).toBeHidden();
         await expect(paid).toBeChecked();
         await open(page, '');
         await expect(main(page)).toContainText(/Contas a pagar\s*R\$\s0,00/);
+        // Paying also adds the expense, so the bank balance drops.
+        await expectBankBalance(page, '2.600,00');
     });
 
     await test.step('creates a savings box and moves money into it', async () => {
@@ -161,7 +167,7 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
         await expect(form).toBeHidden();
 
         await transfer(page, '500', BOX, 'Conta Corrente');
-        await expectBankBalance(page, '3.000,00');
+        await expectBankBalance(page, '2.100,00');
         await open(page, 'finance/savings');
         await expect(main(page)).toContainText(/Guardado\s*R\$\s500,00/);
     });
@@ -179,13 +185,13 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
 
     await test.step('the month adds up in the reports and the net worth', async () => {
         await open(page, 'finance/reports');
-        // 200 + 300; transfers, the goal and the installments not yet due are not spending.
-        await expect(page.getByRole('row', { name: /^Saídas/ })).toContainText(money('500,00'));
+        // 200 + 300 + 900 of rent; transfers, the goal and installments not yet due are not spending.
+        await expect(page.getByRole('row', { name: /^Saídas/ })).toContainText(money('1.400,00'));
         await expect(page.getByRole('row', { name: /^Entradas/ })).toContainText(money('3.000,00'));
         await open(page, 'finance/net-worth');
-        // 1000 + 3000 - 500, whatever account the money sits in.
-        await expect(main(page)).toContainText(/Patrimônio\s*R\$\s3\.500,00/);
+        // 1000 + 3000 - 1400, whatever account the money sits in.
+        await expect(main(page)).toContainText(/Patrimônio\s*R\$\s2\.600,00/);
         await open(page, 'statistics/transaction');
-        await expect(main(page)).toContainText(/Saída Total\s*R\$\s500,00/);
+        await expect(main(page)).toContainText(/Saída Total\s*R\$\s1\.400,00/);
     });
 });

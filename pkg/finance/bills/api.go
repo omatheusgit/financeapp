@@ -39,6 +39,10 @@ type PaidBody struct {
 	Id           int64 `json:"id,string" binding:"required,min=1"`
 	PaidAmount   int64 `json:"paidAmount" binding:"min=0"`
 	PaidUnixTime int64 `json:"paidUnixTime" binding:"required,min=1"`
+	// With CreateExpense the payment also adds the expense to the account.
+	CreateExpense bool  `json:"createExpense"`
+	AccountId     int64 `json:"accountId,string"`
+	CategoryId    int64 `json:"categoryId,string"`
 }
 
 func (b BillBody) input() BillInput {
@@ -151,6 +155,19 @@ func MarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 	var req PaidBody
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	if req.CreateExpense {
+		uid := c.GetCurrentUid()
+		before := occurrenceAuditFields(c, uid, req.Id)
+
+		view, e := Default.Pay(c, uid, req.Id, PayInput{Amount: req.PaidAmount, UnixTime: req.PaidUnixTime, AccountId: req.AccountId, CategoryId: req.CategoryId}, time.Now(), clientLocation(c))
+		if e != nil {
+			return nil, e
+		}
+
+		audit.RecordUpdate(c, uid, audit.EntityBillOccurrence, audit.IdString(req.Id), before, occurrenceAuditFields(c, uid, req.Id))
+		return view, nil
 	}
 
 	return setPaid(c, req.Id, true, req.PaidAmount, req.PaidUnixTime)

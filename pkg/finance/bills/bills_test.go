@@ -269,7 +269,7 @@ func rentInput() BillInput {
 
 func newService(t *testing.T) (*Service, *fakeStore, *Bill) {
 	store := &fakeStore{}
-	svc := &Service{Store: store, References: fakeRefs{}}
+	svc := &Service{Store: store, References: fakeRefs{}, Expenses: &fakeExpenses{}}
 	bill, e := svc.AddBill(context.Background(), userA, rentInput())
 	if e != nil {
 		t.Fatal(e)
@@ -509,5 +509,70 @@ func TestCheckReferences(t *testing.T) {
 				t.Fatalf("got %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+func (s *fakeStore) ClaimPayment(_ context.Context, uid, occurrenceId int64) (bool, error) {
+	for _, e := range s.occurrences {
+		if e.OccurrenceId == occurrenceId && e.Uid == uid && !e.Paid {
+			e.Paid = true
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+type fakeExpenses struct {
+	created []Expense
+	deleted []int64
+	fail    error
+}
+
+func (f *fakeExpenses) CreateExpense(_ context.Context, e Expense) (int64, error) {
+	if f.fail != nil {
+		return 0, f.fail
+	}
+	f.created = append(f.created, e)
+	return int64(900 + len(f.created)), nil
+}
+
+func (f *fakeExpenses) DeleteExpense(_ context.Context, _ int64, transactionId int64) error {
+	f.deleted = append(f.deleted, transactionId)
+	return nil
+}
+
+func TestPayCreatesOneExpenseAndUnmarkDeletesIt(t *testing.T) {
+	svc, store, _ := newService(t)
+	expenses := svc.Expenses.(*fakeExpenses)
+	ctx := context.Background()
+	now := date(2027, time.February, 2)
+
+	items, e := svc.ListMonth(ctx, userA, 2027, 1, now, brt)
+	if e != nil || len(items) != 1 {
+		t.Fatalf("items = %v, err = %v", items, e)
+	}
+	occId := items[0].OccurrenceId
+	in := PayInput{Amount: 152000, UnixTime: now.Unix(), AccountId: 11, CategoryId: 21}
+
+	expenses.fail = errs.ErrOperationFailed
+	if _, e := svc.Pay(ctx, userA, occId, in, now, brt); e == nil || store.occurrences[0].Paid {
+		t.Fatalf("a failed expense must leave the bill unpaid: %v %+v", e, store.occurrences[0])
+	}
+	expenses.fail = nil
+
+	v, e := svc.Pay(ctx, userA, occId, in, now, brt)
+	if e != nil || !v.Paid || !v.HasExpense || v.PaidAmount != 152000 {
+		t.Fatalf("pay: %+v, %v", v, e)
+	}
+	if _, e := svc.Pay(ctx, userA, occId, in, now, brt); e == nil || len(expenses.created) != 1 {
+		t.Fatalf("paying twice: %v, %d expenses", e, len(expenses.created))
+	}
+	if got := expenses.created[0]; got.Amount != 152000 || got.AccountId != 11 || got.Comment != "Aluguel" || got.TimezoneUtcOffset != -180 {
+		t.Fatalf("expense: %+v", got)
+	}
+
+	v, e = svc.SetPaid(ctx, userA, occId, false, 0, 0, now, brt)
+	if e != nil || v.Paid || v.HasExpense || len(expenses.deleted) != 1 || expenses.deleted[0] != 901 {
+		t.Fatalf("unmark: %+v, %v, deleted %v", v, e, expenses.deleted)
 	}
 }

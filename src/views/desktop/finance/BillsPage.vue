@@ -244,6 +244,53 @@
                 </v-card>
             </v-dialog>
 
+            <v-dialog width="460" v-model="showBillPayment">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Pay bill') }}</template>
+                    <template #subtitle>{{ billPayment.occurrence?.name }}</template>
+                    <v-card-text>
+                        <v-row>
+                            <v-col cols="12" sm="7">
+                                <amount-input :label="tt('Amount paid')" :currency="currencyOf(billPayment.accountId)" :show-currency="true"
+                                              :persistent-placeholder="true" v-model="billPayment.amount" />
+                            </v-col>
+                            <v-col cols="12" sm="5">
+                                <v-text-field :label="tt('Payment date')" type="date" v-model="billPayment.date" />
+                            </v-col>
+                            <v-col cols="12">
+                                <v-switch color="primary" hide-details :label="tt('Add the expense')" v-model="billPayment.createExpense" />
+                                <div class="text-caption text-medium-emphasis">{{ tt('billPaymentExpenseHint') }}</div>
+                            </v-col>
+                            <template v-if="billPayment.createExpense">
+                                <v-col cols="12">
+                                    <v-select :label="tt('Pay with account')" item-title="name" item-value="id"
+                                              :items="availableAccounts" v-model="billPayment.accountId" />
+                                </v-col>
+                                <v-col cols="12">
+                                    <two-column-select primary-key-field="id" primary-value-field="id" primary-title-field="name"
+                                             primary-icon-field="icon" primary-icon-type-field="iconType" primary-icon-type="category" primary-color-field="color"
+                                             primary-hidden-field="hidden" primary-sub-items-field="subCategories"
+                                             secondary-key-field="id" secondary-value-field="id" secondary-title-field="name"
+                                             secondary-icon-field="icon" secondary-icon-type-field="iconType" secondary-icon-type="category" secondary-color-field="color"
+                                             secondary-hidden-field="hidden"
+                                             :enable-filter="true" :filter-placeholder="tt('Find category')" :filter-no-items-text="tt('No available category')"
+                                             :show-selection-primary-text="true"
+                                             :custom-selection-primary-text="getTransactionPrimaryCategoryName(billPayment.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                             :custom-selection-secondary-text="getTransactionSecondaryCategoryName(billPayment.categoryId, categoriesStore.allTransactionCategories[CategoryType.Expense])"
+                                             :label="tt('Category')" :placeholder="tt('Category')"
+                                             :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
+                                             v-model="billPayment.categoryId" />
+                                </v-col>
+                            </template>
+                        </v-row>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showBillPayment = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canPayBill || submitting" @click="payBill">{{ tt('Mark as paid') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
             <v-dialog width="460" v-model="showPaymentDialog">
                 <v-card class="pa-2">
                     <template #title>{{ tt('Pay statement') }}</template>
@@ -344,8 +391,7 @@ import type {
     CardResponse,
     CardStatementResponse,
     RecurringBillResponse,
-    RecurringBillOccurrenceResponse,
-    RecurringBillSaveRequest
+    RecurringBillOccurrenceResponse
 } from '@/models/finance_bills.ts';
 
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
@@ -362,7 +408,7 @@ import {
     type BillsViewMode
 } from '@/lib/bills_calendar.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { getCurrentDateTime, getCurrentUnixTime, getYearMonthDayDateTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { getCurrentDateTime, getYearMonthDayDateTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import {
     CARD_PAYMENT_LAST_SOURCE_KEY,
     getCardPaymentSourceAccounts,
@@ -370,6 +416,18 @@ import {
     pickCardPaymentSourceAccount,
     toDateInputValue
 } from '@/lib/finance/cardPayment.ts';
+import {
+    billFormFrom,
+    canSaveBillForm,
+    canSaveCardForm,
+    cardDaysHintKey,
+    emptyBillForm,
+    isIntegerBetween,
+    pickBillPaymentAccount,
+    toBillSaveRequest,
+    type BillForm,
+    type CardForm
+} from '@/lib/bill_form.ts';
 
 import {
     mdiPlus,
@@ -381,26 +439,6 @@ import {
     mdiCalendarEdit,
     mdiFilePdfBox
 } from '@mdi/js';
-
-interface BillForm {
-    id: string;
-    name: string;
-    expectedAmount: number;
-    dueDay: number;
-    accountId: string | null;
-    categoryId: string | null;
-    startMonth: string;
-    endMonth: string | null;
-    active: boolean;
-}
-
-interface CardForm {
-    accountId: string;
-    name: string;
-    configured: boolean;
-    closingDay: number;
-    dueDay: number;
-}
 
 interface PaymentForm {
     accountId: string;
@@ -440,11 +478,13 @@ const viewMode = ref<BillsViewMode>(readBillsViewMode());
 const selectedDay = ref<number | null>(null);
 const showBillDialog = ref<boolean>(false);
 const showCardDialog = ref<boolean>(false);
-const billForm = ref<BillForm>(emptyBillForm());
+const billForm = ref<BillForm>(emptyBillForm(year.value, month.value));
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
 const showPaymentDialog = ref<boolean>(false);
 const showStatementCheck = ref<boolean>(false);
 const statementCheckCard = ref<CardResponse | null>(null);
+const showBillPayment = ref<boolean>(false);
+const billPayment = ref<{ occurrence: RecurringBillOccurrenceResponse | null, amount: number, date: string, createExpense: boolean, accountId: string, categoryId: string | null }>({ occurrence: null, amount: 0, date: '', createExpense: true, accountId: '', categoryId: null });
 const paymentForm = ref<PaymentForm>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', amount: 0, date: '', sourceAccountId: '', createTransfer: true });
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
@@ -500,45 +540,10 @@ const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
 
-function isIntegerBetween(value: unknown, min: number, max: number): boolean {
-    return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
-}
-
-function parseMonth(value: string | null): { year: number, month: number } | null {
-    const match = /^(\d{4})-(\d{2})$/.exec(value ?? '');
-
-    if (!match) {
-        return null;
-    }
-
-    const y = Number(match[1]);
-    const m = Number(match[2]);
-
-    return y >= 2000 && m >= 1 && m <= 12 ? { year: y, month: m } : null;
-}
-
-function toMonthValue(y: number, m: number): string {
-    return `${y}-${String(m).padStart(2, '0')}`;
-}
-
-const canSaveBill = computed<boolean>(() => {
-    const f = billForm.value;
-    const start = parseMonth(f.startMonth);
-    const end = f.endMonth ? parseMonth(f.endMonth) : null;
-
-    if (!f.name.trim() || f.name.length > 255 || !start) {
-        return false;
-    }
-
-    if (f.endMonth && (!end || end.year * 12 + end.month < start.year * 12 + start.month)) {
-        return false;
-    }
-
-    return isIntegerBetween(f.expectedAmount, 0, TRANSACTION_MAX_AMOUNT) && isIntegerBetween(f.dueDay, 1, 31);
-});
-
 const paymentSources = computed(() => getCardPaymentSourceAccounts(accountsStore.allVisiblePlainAccounts, paymentForm.value.currency)
     .map(account => ({ id: account.id, name: account.name })));
+
+const canSaveBill = computed<boolean>(() => canSaveBillForm(billForm.value));
 
 const canPay = computed<boolean>(() => {
     const f = paymentForm.value;
@@ -550,34 +555,22 @@ const canPay = computed<boolean>(() => {
     return !f.createTransfer || (f.amount > 0 && !!f.sourceAccountId);
 });
 
-const canSaveCard = computed<boolean>(() => {
-    const f = cardForm.value;
-    return isIntegerBetween(f.closingDay, 1, 31) && isIntegerBetween(f.dueDay, 1, 31) && f.closingDay !== f.dueDay;
-});
+const canSaveCard = computed<boolean>(() => canSaveCardForm(cardForm.value));
 
 const cardDaysHint = computed<string>(() => {
-    const f = cardForm.value;
-
-    if (!canSaveCard.value) {
-        return f.closingDay === f.dueDay ? tt('Closing day and due day must be different') : '';
-    }
-
-    return f.closingDay < f.dueDay ? tt('The statement closes and is due in the same month') : tt('The statement closes in one month and is due in the next');
+    const key = cardDaysHintKey(cardForm.value);
+    return key ? tt(key) : '';
 });
 
-function emptyBillForm(): BillForm {
-    return {
-        id: '',
-        name: '',
-        expectedAmount: 0,
-        dueDay: 10,
-        accountId: null,
-        categoryId: null,
-        startMonth: toMonthValue(year.value ?? today.getFullYear(), month.value ?? today.getMonth() + 1),
-        endMonth: null,
-        active: true
-    };
-}
+const canPayBill = computed<boolean>(() => {
+    const f = billPayment.value;
+
+    if (!isIntegerBetween(f.amount, 0, TRANSACTION_MAX_AMOUNT) || !getCardPaymentUnixTime(f.date)) {
+        return false;
+    }
+
+    return !f.createExpense || (f.amount > 0 && !!f.accountId && !!f.categoryId);
+});
 
 function getAccountName(accountId: string): string {
     return accountsStore.allAccountsMap[accountId]?.name ?? '';
@@ -774,17 +767,33 @@ function payStatement(): void {
 }
 
 function toggleBillPaid(occ: RecurringBillOccurrenceResponse, paid: boolean): void {
-    const request = paid
-        ? services.markRecurringBillPaid({ id: occ.id, paidAmount: occ.expectedAmount, paidUnixTime: getCurrentUnixTime() })
-        : services.unmarkRecurringBillPaid({ id: occ.id });
+    if (paid === occ.paid) {
+        return;
+    }
+
+    if (paid) {
+        const accountIds = availableAccounts.value.map(account => account.id);
+
+        billPayment.value = {
+            occurrence: occ,
+            amount: occ.expectedAmount,
+            date: toDateInputValue(new Date()),
+            createExpense: true,
+            accountId: pickBillPaymentAccount(accountIds, occ.accountId, readLastPaymentSource()),
+            categoryId: occ.categoryId && occ.categoryId !== '0' ? occ.categoryId : null
+        };
+        showBillPayment.value = true;
+        return;
+    }
 
     submitting.value = true;
 
-    request.then(response => {
-        const updated = response.data?.result;
+    services.unmarkRecurringBillPaid({ id: occ.id }).then(response => {
+        replaceOccurrence(response.data?.result);
 
-        if (updated) {
-            occurrences.value = occurrences.value.map(item => item.id === updated.id ? updated : item);
+        if (occ.hasExpense) {
+            invalidateLedgerStores();
+            desktopPageStore.addToast('Payment unmarked and entry deleted');
         }
     }).catch(error => {
         handleError(error, 'Unable to update the bill');
@@ -793,23 +802,47 @@ function toggleBillPaid(occ: RecurringBillOccurrenceResponse, paid: boolean): vo
     });
 }
 
-function openBillDialog(bill?: RecurringBillResponse): void {
-    if (!bill) {
-        billForm.value = emptyBillForm();
-    } else {
-        billForm.value = {
-            id: bill.id,
-            name: bill.name,
-            expectedAmount: bill.expectedAmount,
-            dueDay: bill.dueDay,
-            accountId: bill.accountId && bill.accountId !== '0' ? bill.accountId : null,
-            categoryId: bill.categoryId && bill.categoryId !== '0' ? bill.categoryId : null,
-            startMonth: toMonthValue(bill.startYear, bill.startMonth),
-            endMonth: bill.endYear ? toMonthValue(bill.endYear, bill.endMonth) : null,
-            active: bill.active
-        };
+function replaceOccurrence(updated: RecurringBillOccurrenceResponse | undefined): void {
+    if (updated) {
+        occurrences.value = occurrences.value.map(item => item.id === updated.id ? updated : item);
+    }
+}
+
+function payBill(): void {
+    const f = billPayment.value;
+
+    if (!f.occurrence || !canPayBill.value) {
+        return;
     }
 
+    submitting.value = true;
+
+    services.markRecurringBillPaid({
+        id: f.occurrence.id,
+        paidAmount: f.amount,
+        paidUnixTime: getCardPaymentUnixTime(f.date),
+        createExpense: f.createExpense,
+        accountId: f.createExpense ? f.accountId : undefined,
+        categoryId: f.createExpense ? f.categoryId ?? undefined : undefined
+    }).then(response => {
+        replaceOccurrence(response.data?.result);
+
+        if (f.createExpense) {
+            rememberPaymentSource(f.accountId);
+            invalidateLedgerStores();
+            desktopPageStore.addToast('Bill paid and entry added');
+        }
+
+        showBillPayment.value = false;
+    }).catch(error => {
+        handleError(error, 'Unable to update the bill');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function openBillDialog(bill?: RecurringBillResponse): void {
+    billForm.value = bill ? billFormFrom(bill) : emptyBillForm(year.value, month.value);
     showBillDialog.value = true;
 }
 
@@ -818,31 +851,10 @@ function saveBill(): void {
         return;
     }
 
-    const f = billForm.value;
-    const start = parseMonth(f.startMonth);
-    const end = f.endMonth ? parseMonth(f.endMonth) : null;
-
-    if (!start) {
-        return;
-    }
-
-    const req: RecurringBillSaveRequest = {
-        id: f.id || undefined,
-        name: f.name.trim(),
-        expectedAmount: f.expectedAmount,
-        dueDay: f.dueDay,
-        accountId: f.accountId || '0',
-        categoryId: f.categoryId || '0',
-        startYear: start.year,
-        startMonth: start.month,
-        endYear: end?.year ?? 0,
-        endMonth: end?.month ?? 0,
-        active: f.active
-    };
-
+    const req = toBillSaveRequest(billForm.value);
     submitting.value = true;
 
-    (f.id ? services.modifyRecurringBill(req) : services.addRecurringBill(req)).then(() => {
+    (req.id ? services.modifyRecurringBill(req) : services.addRecurringBill(req)).then(() => {
         showBillDialog.value = false;
         desktopPageStore.addToast('Fixed bill saved');
         return reload();

@@ -100,3 +100,24 @@ test('an installment purchase can be corrected and deleted', async ({ page }) =>
     await page.locator('.dialog.modal-in').getByText(/^(OK|Excluir|Confirmar)$/).click();
     await expect(current(page)).toContainText('Nenhuma compra parcelada ainda');
 });
+
+test('a fixed bill is created, paid from an account and listed on the phone', async ({ page }) => {
+    const main = page.locator('.page-current');
+    await page.getByRole('link', { name: 'Planejar' }).click();
+    await main.getByRole('link', { name: /Contas e faturas/ }).click();
+    await expect(main).toContainText('Contas fixas');
+    await page.getByRole('link', { name: 'Nova conta fixa' }).click();
+    const form = page.locator('.popup.modal-in');
+    await form.locator('input[type=text]').nth(0).fill('Internet');
+    await form.locator('input[type=text]').nth(1).fill('100');
+    await form.getByRole('link', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+    await expect(main).toContainText('Todas as contas fixas');
+
+    await main.locator('.toggle').first().click();
+    const payment = page.locator('.popup.modal-in');
+    await payment.locator('select').nth(1).selectOption({ label: 'Internet' });
+    await payment.getByRole('link', { name: 'Salvar' }).click();
+    await expect(payment).toBeHidden();
+    await expect(main.locator('.toggle input').first()).toBeChecked();
+});

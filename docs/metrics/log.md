@@ -16,3 +16,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-22 | #321 | Claude | merged | 0 | 0 | Browser tests for edits, deletions and transfers. |
 | 2026-12-22 | #326 | Claude | merged | 0 | 0 | Browser tests for edits and deletions on the phone. |
 | 2026-12-22 | #328 | Claude | merged | 0 | 0 | Browser tests as whole user routines. Found 3 app gaps, passed to the new-user thread. |
+| 2026-12-22 | #327 | Claude | merged | 0 | 0 | New-user round: net worth history, first-month projection, transfer defaults, to-receive tag. |

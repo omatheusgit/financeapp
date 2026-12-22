@@ -153,6 +153,14 @@ func (XormStore) UpdateOccurrence(ctx context.Context, occ *Occurrence) error {
 	return err
 }
 
+// ClaimPayment implements Store. The conditional update lets only one request pay.
+func (XormStore) ClaimPayment(ctx context.Context, uid, occurrenceId int64) (bool, error) {
+	occ := &Occurrence{Paid: true, UpdatedUnixTime: time.Now().Unix()}
+	rows, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND occurrence_id=? AND paid=?", uid, occurrenceId, false).
+		Cols("paid", "updated_unix_time").Update(occ)
+	return rows > 0, err
+}
+
 // DeleteOccurrence implements Store.
 func (XormStore) DeleteOccurrence(ctx context.Context, uid, occurrenceId int64) error {
 	_, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND occurrence_id=?", uid, occurrenceId).Delete(&Occurrence{})

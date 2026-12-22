@@ -3,6 +3,9 @@
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
             <f7-nav-title :title="tt('Bills and statements')"></f7-nav-title>
+            <f7-nav-right>
+                <f7-link icon-f7="plus" :aria-label="tt('New fixed bill')" :class="{ disabled: loading }" @click="openBill()"></f7-link>
+            </f7-nav-right>
         </f7-navbar>
 
         <f7-block class="finance-month-switcher margin-vertical-half">
@@ -45,12 +48,17 @@
             <EmptyState class="finance-empty-state" illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')" v-if="!loading && !cards.length" />
             <div class="bills-card-stack" v-if="cards.length">
                 <BillsCardBlock :key="card.accountId" v-for="card in cards" :card="card" :account="getAccount(card.accountId)">
-                    <template #actions v-if="card.statement">
-                        <f7-button small round outline :class="{ disabled: submitting }" @click="openStatementCheck(card)">{{ tt('Check statement PDF') }}</f7-button>
-                        <f7-button small round tonal :class="{ disabled: submitting }" v-if="card.statement.status !== 'paid'"
-                                   @click="openPayment(card)">{{ tt('Pay statement') }}</f7-button>
-                        <f7-button small round outline :class="{ disabled: submitting }" v-else
-                                   @click="unmarkCardPaid(card)">{{ tt('Unmark as paid') }}</f7-button>
+                    <template #actions>
+                        <template v-if="card.statement">
+                            <f7-button small round outline :class="{ disabled: submitting }" @click="openStatementCheck(card)">{{ tt('Check statement PDF') }}</f7-button>
+                            <f7-button small round tonal :class="{ disabled: submitting }" v-if="card.statement.status !== 'paid'"
+                                       @click="openPayment(card)">{{ tt('Pay statement') }}</f7-button>
+                            <f7-button small round outline :class="{ disabled: submitting }" v-else
+                                       @click="unmarkCardPaid(card)">{{ tt('Unmark as paid') }}</f7-button>
+                        </template>
+                        <f7-button small round :outline="card.configured" :fill="!card.configured" :class="{ disabled: submitting }" @click="openCardDays(card)">
+                            {{ card.configured ? tt('format.misc.cardDays', { closing: card.closingDay, due: card.dueDay }) : tt('Set days') }}
+                        </f7-button>
                     </template>
                 </BillsCardBlock>
             </div>
@@ -83,6 +91,15 @@
             <f7-list-item :title="tt('To pay')" :after="formatCents(unpaidTotal)" v-if="occurrences.length"></f7-list-item>
         </f7-list>
 
+        <template v-if="bills.length">
+            <f7-block-title>{{ tt('All fixed bills') }}</f7-block-title>
+            <f7-list strong inset dividers class="margin-vertical-half">
+                <f7-list-item link="#" no-chevron :key="bill.id" v-for="bill in bills" :title="bill.name"
+                              :footer="tt('format.misc.dueDayNumber', { day: bill.dueDay }) + (bill.active ? '' : ' · ' + tt('Inactive'))"
+                              :after="formatCents(bill.expectedAmount, currencyOf(bill.accountId))"
+                              @click="openBill(bill)"></f7-list-item>
+            </f7-list>
+        </template>
         </template>
 
         <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('billsPageHint') }}</f7-block>
@@ -98,6 +115,108 @@
                     <StatementCheckPanel v-if="statementCheckCard" :account-id="statementCheckCard.accountId"
                                          :currency="statementCheckCard.currency" :year="year" :month="month"
                                          @error="handleError($event, 'Unable to check the statement')" />
+                </f7-block>
+            </f7-page>
+        </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showBill" @popup:closed="showBill = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="billForm.id ? tt('Edit fixed bill') : tt('New fixed bill')"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link :class="{ disabled: !canSaveBillForm(billForm) || !billAmountValid || submitting }" :text="tt('Save')" @click="saveBill"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="text" :label="tt('Name')" :placeholder="tt('e.g. Rent')"
+                                   :value="billForm.name" @input="billForm.name = $event.target.value" />
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Expected amount')" placeholder="0,00"
+                                   :value="billAmountText" @input="billAmountText = $event.target.value" />
+                    <f7-list-input type="number" min="1" max="31" :label="tt('Due day')"
+                                   :value="billForm.dueDay" @input="billForm.dueDay = Number($event.target.value)" />
+                    <f7-list-input type="select" :label="tt('Account (optional)')"
+                                   :value="billForm.accountId ?? ''" @change="billForm.accountId = $event.target.value || null">
+                        <option value="">{{ tt('None') }}</option>
+                        <option :key="account.id" :value="account.id" v-for="account in payableAccounts">{{ account.name }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="select" :label="tt('Category (optional)')"
+                                   :value="billForm.categoryId ?? ''" @change="billForm.categoryId = $event.target.value || null">
+                        <option value="">{{ tt('None') }}</option>
+                        <optgroup :key="primary.id" :label="primary.name" v-for="primary in expenseCategories">
+                            <option :key="sub.id" :value="sub.id" v-for="sub in primary.subCategories">{{ sub.name }}</option>
+                        </optgroup>
+                    </f7-list-input>
+                    <f7-list-input type="month" :label="tt('First month')"
+                                   :value="billForm.startMonth" @input="billForm.startMonth = $event.target.value" />
+                    <f7-list-input type="month" :label="tt('Last month (optional)')"
+                                   :value="billForm.endMonth ?? ''" @input="billForm.endMonth = $event.target.value || null" />
+                    <f7-list-item :title="tt('Bill active')">
+                        <template #after>
+                            <f7-toggle :checked="billForm.active" @toggle:change="billForm.active = $event"></f7-toggle>
+                        </template>
+                    </f7-list-item>
+                </f7-list>
+                <f7-block v-if="billForm.id">
+                    <f7-button color="red" :class="{ disabled: submitting }" @click="deleteBill">{{ tt('Delete') }}</f7-button>
+                </f7-block>
+            </f7-page>
+        </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showBillPayment" @popup:closed="showBillPayment = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="tt('Pay bill')"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link :class="{ disabled: !canPayBill || submitting }" :text="tt('Save')" @click="payBill"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-block-title>{{ billPayment.occurrence?.name }}</f7-block-title>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Amount paid')"
+                                   :value="billPayment.amountText" @input="billPayment.amountText = $event.target.value" />
+                    <f7-list-input type="date" :label="tt('Payment date')"
+                                   :value="billPayment.date" @input="billPayment.date = $event.target.value" />
+                    <f7-list-item :title="tt('Add the expense')">
+                        <template #after>
+                            <f7-toggle :checked="billPayment.createExpense" @toggle:change="billPayment.createExpense = $event"></f7-toggle>
+                        </template>
+                    </f7-list-item>
+                    <f7-list-input type="select" :label="tt('Pay with account')" v-if="billPayment.createExpense"
+                                   :value="billPayment.accountId" @change="billPayment.accountId = $event.target.value">
+                        <option :key="account.id" :value="account.id" v-for="account in payableAccounts">{{ account.name }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="select" :label="tt('Category')" v-if="billPayment.createExpense"
+                                   :value="billPayment.categoryId" @change="billPayment.categoryId = $event.target.value">
+                        <option value="">{{ tt('None') }}</option>
+                        <optgroup :key="primary.id" :label="primary.name" v-for="primary in expenseCategories">
+                            <option :key="sub.id" :value="sub.id" v-for="sub in primary.subCategories">{{ sub.name }}</option>
+                        </optgroup>
+                    </f7-list-input>
+                </f7-list>
+                <f7-block class="text-color-gray" v-if="billPayment.createExpense">{{ tt('billPaymentExpenseHint') }}</f7-block>
+            </f7-page>
+        </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showCardDays" @popup:closed="showCardDays = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="cardForm.name"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link :class="{ disabled: !canSaveCardForm(cardForm) || submitting }" :text="tt('Save')" @click="saveCardDays"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="number" min="1" max="31" :label="tt('Closing day')"
+                                   :value="cardForm.closingDay" @input="cardForm.closingDay = Number($event.target.value)" />
+                    <f7-list-input type="number" min="1" max="31" :label="tt('Due day')"
+                                   :value="cardForm.dueDay" @input="cardForm.dueDay = Number($event.target.value)" />
+                </f7-list>
+                <f7-block class="text-color-gray" v-if="cardDaysHintKey(cardForm)">{{ tt(cardDaysHintKey(cardForm)) }}</f7-block>
+                <f7-block v-if="cardForm.configured">
+                    <f7-button color="red" :class="{ disabled: submitting }" @click="deleteCardDays">{{ tt('Remove') }}</f7-button>
                 </f7-block>
             </f7-page>
         </f7-popup>
@@ -144,6 +263,7 @@ import BillsSummary from '@/components/common/BillsSummary.vue';
 import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
 import { ref, computed, watch } from 'vue';
 
+import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useMobileFinancePage } from './financePageHelpers.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
@@ -157,7 +277,7 @@ import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 
 import type { Account } from '@/models/account.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
-import type { CardResponse, CardStatementResponse, RecurringBillOccurrenceResponse } from '@/models/finance_bills.ts';
+import type { CardResponse, CardStatementResponse, RecurringBillOccurrenceResponse, RecurringBillResponse } from '@/models/finance_bills.ts';
 
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
 
@@ -173,7 +293,7 @@ import {
     type BillsViewMode
 } from '@/lib/bills_calendar.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
-import { getCurrentDateTime, getCurrentUnixTime } from '@/lib/datetime.ts';
+import { getCurrentDateTime } from '@/lib/datetime.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import {
     CARD_PAYMENT_LAST_SOURCE_KEY,
@@ -182,6 +302,18 @@ import {
     toDateInputValue,
     getCardPaymentUnixTime
 } from '@/lib/finance/cardPayment.ts';
+import {
+    billFormFrom,
+    canSaveBillForm,
+    canSaveCardForm,
+    cardDaysHintKey,
+    emptyBillForm,
+    pickBillPaymentAccount,
+    toBillSaveRequest,
+    type BillForm,
+    type CardForm
+} from '@/lib/bill_form.ts';
+import { CategoryType } from '@/core/category.ts';
 
 interface PaymentForm {
     accountId: string;
@@ -196,6 +328,7 @@ interface PaymentForm {
     createTransfer: boolean;
 }
 
+const { showConfirm } = useI18nUIComponents();
 const { tt, showToast, year, month, monthLabel, shiftMonth, currencyOf, formatCents, formatDate, handleError } = useMobileFinancePage();
 
 const accountsStore = useAccountsStore();
@@ -214,6 +347,15 @@ const viewMode = ref<BillsViewMode>(readBillsViewMode());
 const selectedDay = ref<number | null>(null);
 const toggleResetCount = ref<number>(0); // re-creates the toggles so a failed change shows the saved state
 
+const bills = ref<RecurringBillResponse[]>([]);
+const showBill = ref<boolean>(false);
+const billForm = ref<BillForm>(emptyBillForm(year.value, month.value));
+const billAmountText = ref<string>('');
+const showBillPayment = ref<boolean>(false);
+const billPayment = ref<{ occurrence: RecurringBillOccurrenceResponse | null, amountText: string, date: string, createExpense: boolean, accountId: string, categoryId: string }>({ occurrence: null, amountText: '', date: '', createExpense: true, accountId: '', categoryId: '' });
+const showCardDays = ref<boolean>(false);
+const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
+
 const showPayment = ref<boolean>(false);
 const showStatementCheck = ref<boolean>(false);
 const statementCheckCard = ref<CardResponse | null>(null);
@@ -230,6 +372,26 @@ const canPay = computed<boolean>(() => {
     }
 
     return !p.createTransfer || (amount > 0 && !!p.sourceAccountId);
+});
+
+const payableAccounts = computed(() => accountsStore.allVisiblePlainAccounts);
+const expenseCategories = computed(() => (categoriesStore.allTransactionCategories[CategoryType.Expense] || [])
+    .filter(primary => !primary.hidden)
+    .map(primary => ({ id: primary.id, name: primary.name, subCategories: (primary.subCategories || []).filter(sub => !sub.hidden) })));
+// An empty field is an amount of zero.
+const billAmountValid = computed<boolean>(() => {
+    const amount = parseAmountTextToCents(billAmountText.value || '0');
+    return amount !== null && amount <= TRANSACTION_MAX_AMOUNT;
+});
+const canPayBill = computed<boolean>(() => {
+    const p = billPayment.value;
+    const amount = parseAmountTextToCents(p.amountText);
+
+    if (amount === null || amount > TRANSACTION_MAX_AMOUNT || !getCardPaymentUnixTime(p.date)) {
+        return false;
+    }
+
+    return !p.createExpense || (amount > 0 && !!p.accountId && !!p.categoryId);
 });
 
 const firstDayOfWeek = computed<number>(() => userStore.currentUserFirstDayOfWeek);
@@ -305,8 +467,9 @@ function reload(done?: () => void): void {
         categoriesStore.loadAllCategories({ force: false }),
         services.getFinanceCards(requested),
         services.getRecurringBillOccurrences(requested),
-        services.getAllInstallmentPlans().then(response => response.data?.result ?? []).catch(() => [] as InstallmentPlanResponse[])
-    ]).then(([, , cardsResponse, occurrencesResponse, plansResponse]) => {
+        services.getAllInstallmentPlans().then(response => response.data?.result ?? []).catch(() => [] as InstallmentPlanResponse[]),
+        services.getAllRecurringBills()
+    ]).then(([, , cardsResponse, occurrencesResponse, plansResponse, billsResponse]) => {
         if (requested.year !== year.value || requested.month !== month.value) {
             return;
         }
@@ -314,6 +477,7 @@ function reload(done?: () => void): void {
         cards.value = cardsResponse.data?.result ?? [];
         occurrences.value = occurrencesResponse.data?.result ?? [];
         plans.value = plansResponse;
+        bills.value = billsResponse.data?.result ?? [];
         pickDefaultDay();
     }).catch(error => {
         handleError(error, 'Unable to retrieve bills and statements');
@@ -447,22 +611,44 @@ function unmarkCardPaid(card: CardResponse): void {
     });
 }
 
+function toCentsText(cents: number): string {
+    return (cents / 100).toFixed(2).replace('.', ',');
+}
+
+function replaceOccurrence(updated: RecurringBillOccurrenceResponse | undefined): void {
+    if (updated) {
+        occurrences.value = occurrences.value.map(item => item.id === updated.id ? updated : item);
+    }
+}
+
 function toggleBillPaid(occ: RecurringBillOccurrenceResponse, paid: boolean): void {
     if (paid === occ.paid) {
         return;
     }
 
-    const request = paid
-        ? services.markRecurringBillPaid({ id: occ.id, paidAmount: occ.expectedAmount, paidUnixTime: getCurrentUnixTime() })
-        : services.unmarkRecurringBillPaid({ id: occ.id });
+    if (paid) {
+        // Paying opens the payment form; the toggle is re-created so it shows the saved state.
+        toggleResetCount.value++;
+        billPayment.value = {
+            occurrence: occ,
+            amountText: toCentsText(occ.expectedAmount),
+            date: toDateInputValue(new Date()),
+            createExpense: true,
+            accountId: pickBillPaymentAccount(payableAccounts.value.map(account => account.id), occ.accountId, readLastPaymentSource()),
+            categoryId: occ.categoryId && occ.categoryId !== '0' ? occ.categoryId : ''
+        };
+        showBillPayment.value = true;
+        return;
+    }
 
     submitting.value = true;
 
-    request.then(response => {
-        const updated = response.data?.result;
+    services.unmarkRecurringBillPaid({ id: occ.id }).then(response => {
+        replaceOccurrence(response.data?.result);
 
-        if (updated) {
-            occurrences.value = occurrences.value.map(item => item.id === updated.id ? updated : item);
+        if (occ.hasExpense) {
+            invalidateLedgerStores();
+            showToast('Payment unmarked and entry deleted');
         }
     }).catch(error => {
         handleError(error, 'Unable to update the bill');
@@ -470,6 +656,121 @@ function toggleBillPaid(occ: RecurringBillOccurrenceResponse, paid: boolean): vo
     }).finally(() => {
         submitting.value = false;
     });
+}
+
+function payBill(): void {
+    const p = billPayment.value;
+    const amount = parseAmountTextToCents(p.amountText);
+
+    if (!p.occurrence || !canPayBill.value || amount === null || submitting.value) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.markRecurringBillPaid({
+        id: p.occurrence.id,
+        paidAmount: amount,
+        paidUnixTime: getCardPaymentUnixTime(p.date),
+        createExpense: p.createExpense,
+        accountId: p.createExpense ? p.accountId : undefined,
+        categoryId: p.createExpense ? p.categoryId : undefined
+    }).then(response => {
+        replaceOccurrence(response.data?.result);
+
+        if (p.createExpense) {
+            rememberPaymentSource(p.accountId);
+            invalidateLedgerStores();
+            showToast('Bill paid and entry added');
+        }
+
+        showBillPayment.value = false;
+    }).catch(error => {
+        handleError(error, 'Unable to update the bill');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function openBill(bill?: RecurringBillResponse): void {
+    billForm.value = bill ? billFormFrom(bill) : emptyBillForm(year.value, month.value);
+    billAmountText.value = bill ? toCentsText(bill.expectedAmount) : '';
+    showBill.value = true;
+}
+
+function saveBill(): void {
+    const form = { ...billForm.value, expectedAmount: parseAmountTextToCents(billAmountText.value || '0') ?? -1 };
+
+    if (!canSaveBillForm(form) || submitting.value) {
+        return;
+    }
+
+    const req = toBillSaveRequest(form);
+    submitting.value = true;
+
+    (req.id ? services.modifyRecurringBill(req) : services.addRecurringBill(req)).then(() => {
+        showBill.value = false;
+        showToast('Fixed bill saved');
+        reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save the fixed bill');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function deleteBill(): void {
+    const form = billForm.value;
+
+    showConfirm(tt('format.misc.deleteFixedBillConfirm', { name: form.name }), () => {
+        submitting.value = true;
+
+        services.deleteRecurringBill({ id: form.id }).then(() => {
+            showBill.value = false;
+            showToast('Fixed bill deleted');
+            reload();
+        }).catch(error => {
+            handleError(error, 'Unable to delete the fixed bill');
+        }).finally(() => {
+            submitting.value = false;
+        });
+    });
+}
+
+function openCardDays(card: CardResponse): void {
+    cardForm.value = {
+        accountId: card.accountId,
+        name: card.name,
+        configured: card.configured,
+        closingDay: card.configured ? card.closingDay : 1,
+        dueDay: card.configured ? card.dueDay : 10
+    };
+    showCardDays.value = true;
+}
+
+function changeCardSettings(request: ReturnType<typeof services.saveFinanceCardSettings> | ReturnType<typeof services.deleteFinanceCardSettings>): void {
+    submitting.value = true;
+
+    request.then(() => {
+        showCardDays.value = false;
+        reload();
+    }).catch(error => {
+        handleError(error, 'Unable to save the card days');
+    }).finally(() => {
+        submitting.value = false;
+    });
+}
+
+function saveCardDays(): void {
+    const f = cardForm.value;
+
+    if (canSaveCardForm(f) && !submitting.value) {
+        changeCardSettings(services.saveFinanceCardSettings({ accountId: f.accountId, closingDay: f.closingDay, dueDay: f.dueDay }));
+    }
+}
+
+function deleteCardDays(): void {
+    changeCardSettings(services.deleteFinanceCardSettings({ accountId: cardForm.value.accountId }));
 }
 
 reload();
