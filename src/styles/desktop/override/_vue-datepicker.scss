@@ -1,7 +1,11 @@
 /** Replacing the default style of @vuepic/vue-datepicker **/
-.dp--theme-light,
-.dp--theme-dark {
+.dp--theme-light {
     --dp-primary-color: #0b7a8f;
+    --dp-text-color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
+}
+
+.dp--theme-dark {
+    --dp-primary-color: #4cc3d9;
     --dp-text-color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
 }
 

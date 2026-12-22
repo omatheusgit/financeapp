@@ -141,8 +141,8 @@ function formatPercent(percent: number): string {
 }
 
 .category-limits-widget .category-limits-widget-badge-warning {
-    background: #fbbf24;
-    color: #16222a;
+    background: #f2b134;
+    color: #2c1f00;
 }
 
 .category-limits-widget .category-limits-widget-badge-exceeded {
@@ -183,7 +183,7 @@ function formatPercent(percent: number): string {
 }
 
 .dark .category-limits-widget .category-limits-widget-level-warning {
-    color: #fbbf24;
+    color: #f2b134;
 }
 
 .dark .category-limits-widget .category-limits-widget-level-over {
@@ -191,14 +191,22 @@ function formatPercent(percent: number): string {
 }
 
 .category-limits-widget .category-limits-widget-bar-ok {
-    --f7-progressbar-progress-color: #12a378;
+    --f7-progressbar-progress-color: #0b7a8f;
+}
+
+.dark .category-limits-widget .category-limits-widget-bar-ok {
+    --f7-progressbar-progress-color: #4cc3d9;
 }
 
 .category-limits-widget .category-limits-widget-bar-warning {
-    --f7-progressbar-progress-color: #f59e0b;
+    --f7-progressbar-progress-color: #f2b134;
 }
 
 .category-limits-widget .category-limits-widget-bar-over {
-    --f7-progressbar-progress-color: #e5484d;
+    --f7-progressbar-progress-color: #c62a2f;
+}
+
+.dark .category-limits-widget .category-limits-widget-bar-over {
+    --f7-progressbar-progress-color: #ff6369;
 }
 </style>

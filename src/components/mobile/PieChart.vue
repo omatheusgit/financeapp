@@ -20,7 +20,7 @@
             <circle class="pie-chart-text-background"
                     cx="0" cy="0"
                     stroke="#ddd"
-                    :style="{ '--pie-chart-text-background': centerTextBackground ? centerTextBackground : '#7f2020' }"
+                    :style="{ '--pie-chart-text-background': centerTextBackground ? centerTextBackground : '#0b7a8f' }"
                     :r="diameter / 2.5"
                     v-if="showCenterText"/>
 
@@ -295,7 +295,7 @@ function clickItem(item: CommonPieChartDataItem): void {
 }
 
 .pie-chart-text-background {
-    --pie-chart-text-background: #7f2020;
+    --pie-chart-text-background: #0b7a8f;
     fill: var(--pie-chart-text-background);
 }
 

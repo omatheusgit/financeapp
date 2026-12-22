@@ -34,7 +34,7 @@
                         </span>
                     </div>
                     <v-progress-linear rounded :height="5" :bg-opacity="0.12" :aria-label="getCategoryName(item.categoryId)"
-                                       :color="getLimitAlertColor(getLimitAlertLevel(item))"
+                                       :color="getLimitAlertLevel(item) ? getLimitAlertColor(getLimitAlertLevel(item)) : 'primary'"
                                        :model-value="getLimitProgressValue(item.percent)" />
                     <div class="category-limits-widget__detail text-caption">
                         <span><span class="text-expense">{{ formatCents(item.spent) }}</span> / {{ formatCents(item.limit) }}</span>
@@ -202,8 +202,8 @@ function formatPercent(percent: number): string {
 }
 
 .category-limits-widget__badge-warning {
-    background: #fbbf24;
-    color: #16222a;
+    background: #f2b134;
+    color: #2c1f00;
 }
 
 .category-limits-widget__badge-exceeded {
