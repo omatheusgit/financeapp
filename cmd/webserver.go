@@ -22,6 +22,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/cashbasis"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/insights"
@@ -523,6 +524,9 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: month forecast, safe to spend (issue #180)
 			apiV1Route.GET("/finance/forecast/safe-to-spend.json", bindApi(forecast.SafeToSpendHandler, config))
 			apiV1Route.GET("/finance/forecast/projection.json", bindApi(forecast.ProjectionHandler, config))
+
+			// Finance: spending by purchase month and by paid month (issue #183)
+			apiV1Route.GET("/finance/cashbasis/compare.json", bindApi(cashbasis.CompareHandler, config))
 
 			// Finance: third-party spending to receive back (issue #181)
 			apiV1Route.GET("/finance/thirdparty/pending.json", bindApi(thirdparty.PendingHandler, config))
