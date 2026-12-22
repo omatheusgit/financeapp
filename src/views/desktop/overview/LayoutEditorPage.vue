@@ -177,7 +177,7 @@ function getInitialLayout(): DesktopOverviewLayout {
     let initialLayout: DesktopOverviewLayout;
 
     try {
-        initialLayout = withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut());
+        initialLayout = withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut('desktop'));
     } catch (error) {
         logger.warn('failed to parse desktop overview page layout in editor', error);
         initialLayout = cloneDesktopOverviewLayout(DEFAULT_DESKTOP_OVERVIEW_LAYOUT);
@@ -363,7 +363,7 @@ function exportLayout(): void {
 
 function save(): void {
     const normalized = normalizeDesktopOverviewLayout(draftLayout.value);
-    setDailyInsightsOptOut(normalized);
+    setDailyInsightsOptOut(normalized, 'desktop');
     settingsStore.setDesktopOverviewPageLayout(isDefaultDesktopOverviewLayout(normalized) ? '' : serializeDesktopOverviewLayout(normalized));
 
     leavingAfterAction.value = true;
