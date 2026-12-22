@@ -216,4 +216,33 @@ function formatPercent(percent: number): string {
 .category-limits-widget__detail {
     opacity: 0.7;
 }
+
+/* Amounts are never cut: when both do not fit on one line, the second one goes below. */
+.category-limits-widget__detail {
+    flex-wrap: wrap;
+    column-gap: 8px;
+    row-gap: 0;
+}
+
+.category-limits-widget__detail > span {
+    white-space: nowrap;
+}
+
+.category-limits-widget__detail > :last-child {
+    margin-inline-start: auto;
+}
+
+@media (min-width: 1280px) and (max-height: 880px) {
+    .category-limits-widget__item {
+        padding-block: 2px;
+    }
+
+    .category-limits-widget__content {
+        gap: 1px;
+    }
+
+    .category-limits-widget__badge {
+        line-height: 1.15rem;
+    }
+}
 </style>
