@@ -71,6 +71,10 @@
                     <f7-list-input type="month" :label="tt('Valid from')"
                                    :value="form.validFrom" @input="form.validFrom = $event.target.value" />
                 </f7-list>
+                <f7-block class="margin-vertical-half" v-if="average">
+                    <div>{{ tt('format.misc.limitAverage', { months: average.months, amount: formatCents(average.amount) }) }}</div>
+                    <f7-button small tonal class="margin-top-half" @click="useAverage">{{ tt('Use this value') }}</f7-button>
+                </f7-block>
                 <f7-block class="text-color-gray">{{ tt('limitValidFromHint') }}</f7-block>
             </f7-page>
         </f7-popup>
@@ -97,6 +101,7 @@ import services from '@/lib/services.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getLimitProgressValue, sortLimitItemsByUrgency } from '@/lib/finance/limits.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { useCategoryLimitAverage } from '@/lib/finance_limit_average.ts';
 
 interface LimitForm {
     categoryId: string;
@@ -142,6 +147,14 @@ const availableCategories = computed<{ id: string, title: string }[]>(() => {
 
     return result;
 });
+
+const average = useCategoryLimitAverage(() => form.value.categoryId, () => showForm.value);
+
+function useAverage(): void {
+    if (average.value) {
+        form.value.amountText = (average.value.amount / 100).toFixed(2);
+    }
+}
 
 const formAmount = computed<number | null>(() => parseAmountTextToCents(form.value.amountText));
 const formValidFrom = computed<{ year: number, month: number } | null>(() => {

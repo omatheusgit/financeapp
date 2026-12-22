@@ -116,6 +116,10 @@
                                 </v-col>
                             </v-row>
                         </v-form>
+                        <div class="d-flex align-center flex-wrap ga-2 mb-3" v-if="average">
+                            <span>{{ tt('format.misc.limitAverage', { months: average.months, amount: formatCents(average.amount) }) }}</span>
+                            <v-btn size="small" variant="tonal" color="primary" @click="form.amount = average.amount">{{ tt('Use this value') }}</v-btn>
+                        </div>
                         <div class="text-medium-emphasis">{{ tt('limitValidFromHint') }}</div>
                     </v-card-text>
                     <v-card-actions class="justify-end">
@@ -157,6 +161,7 @@ import {
     getLimitLevelColor,
     getLimitProgressValue
 } from '@/lib/finance/limits.ts';
+import { useCategoryLimitAverage } from '@/lib/finance_limit_average.ts';
 
 import {
     mdiPlus,
@@ -198,6 +203,8 @@ const referenceDate = ref<string>('');
 const showDialog = ref<boolean>(false);
 const editing = ref<boolean>(false);
 const form = ref<LimitForm>(emptyForm());
+
+const average = useCategoryLimitAverage(() => form.value.categoryId, () => showDialog.value);
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 

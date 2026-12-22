@@ -500,6 +500,7 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: monthly spending limits per category (issue #67)
 			apiV1Route.GET("/finance/limits/list.json", bindApi(limits.ListHandler, config))
 			apiV1Route.GET("/finance/limits/status.json", bindApi(limits.StatusHandler, config))
+			apiV1Route.GET("/finance/limits/average.json", bindApi(limits.AverageHandler, config))
 			apiV1Route.POST("/finance/limits/add.json", bindApi(limits.AddHandler, config))
 			apiV1Route.POST("/finance/limits/modify.json", bindApi(limits.ModifyHandler, config))
 			apiV1Route.POST("/finance/limits/delete.json", bindApi(limits.DeleteHandler, config))

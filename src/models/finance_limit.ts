@@ -1,5 +1,10 @@
 // Monthly spending limits per category (pkg/finance/limits). Amounts are integers in centavos.
 
+export interface CategoryLimitAverageResponse {
+    readonly amount: number; // centavos
+    readonly months: number;
+}
+
 export type CategoryLimitLevel = 'ok' | 'warning' | 'over';
 
 export interface CategoryLimitResponse {
