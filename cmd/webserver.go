@@ -21,6 +21,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/capture"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cashbasis"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
@@ -533,6 +534,9 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: net worth, today and by month (issue #169)
 			apiV1Route.GET("/finance/networth/summary.json", bindApi(networth.SummaryHandler, config))
+
+			// Finance: log a purchase from the text of a notification (issue #182)
+			apiV1Route.POST("/finance/capture/add.json", bindApi(capture.AddHandler, config))
 
 			// Finance: recurring expenses detected from the ledger (issue #166)
 			apiV1Route.GET("/finance/recurring/detect.json", bindApi(recurring.DetectHandler, config))
