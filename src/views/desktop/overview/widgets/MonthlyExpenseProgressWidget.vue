@@ -19,12 +19,12 @@
             <div class="expense-progress-widget__projection mt-3 pt-3">
                 <div class="overview-widget__detail-row">
                     <span class="text-truncate">{{ tt('Estimated month-end expense') }}</span>
-                    <span class="overview-widget__amount font-weight-medium text-truncate" v-if="!loading || currentDisplayExpenseAmount">{{ displayEstimatedExpense }}</span>
+                    <span class="overview-widget__amount font-weight-medium text-expense text-truncate" v-if="!loading || currentDisplayExpenseAmount">{{ displayEstimatedExpense }}</span>
                     <v-skeleton-loader class="skeleton-no-margin" type="text" width="100px" :loading="true" v-else-if="loading && !currentDisplayExpenseAmount"></v-skeleton-loader>
                 </div>
                 <div class="overview-widget__detail-row overview-widget__caption mt-2">
                     <span class="text-truncate">{{ tt('Last month total') }}</span>
-                    <span class="overview-widget__amount text-truncate" v-if="!loading || currentDisplayExpenseAmount">{{ displayLastMonthExpense }}</span>
+                    <span class="overview-widget__amount text-expense text-truncate" v-if="!loading || currentDisplayExpenseAmount">{{ displayLastMonthExpense }}</span>
                     <v-skeleton-loader class="skeleton-no-margin" type="text" width="100px" :loading="true" v-else-if="loading && !currentDisplayExpenseAmount"></v-skeleton-loader>
                 </div>
             </div>

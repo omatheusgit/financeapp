@@ -9,7 +9,9 @@
                       :link="getReconciliationStatementUrl(item.account.id)"
                       v-for="item in displayAccounts">
             <template #media>
-                <ItemIcon :icon-type="getAccountIconType(item.account.iconType)" :icon-id="item.account.icon" :color="item.account.color" />
+                <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(item.account.id)}`">
+                    <ItemIcon :icon-type="getAccountIconType(item.account.iconType)" :icon-id="item.account.icon" :color="item.account.color" />
+                </span>
             </template>
         </f7-list-item>
         <template v-if="loading && !displayAccounts.length">
@@ -34,6 +36,7 @@ import {
 import { DateRange } from '@/core/datetime.ts';
 
 import { getAccountIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 
 interface MobileAccountUnreconciledTransactionsWidgetProps extends CommonAccountUnreconciledTransactionsWidgetProps {
     editing?: boolean;

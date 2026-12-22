@@ -21,7 +21,7 @@
                 <small class="home-summary-misc" v-if="loading">Monthly income 0.00 USD</small>
                 <small class="home-summary-misc" v-else>
                     <span>{{ tt('Monthly income') }}</span>
-                    <span>{{ transactionOverview?.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
+                    <span class="text-income font-weight-bold">{{ transactionOverview?.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
                 </small>
             </p>
         </f7-card-header>

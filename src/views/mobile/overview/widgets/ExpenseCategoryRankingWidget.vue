@@ -64,7 +64,7 @@
                 <template #inner-end>
                     <div class="statistics-item-end">
                         <div class="statistics-percent-line">
-                            <f7-progressbar :progress="item.percent >= 0 ? item.percent : 0" :style="{ '--f7-progressbar-progress-color': (item.color ? getCategoryDisplayColor(item.color) : '') } "></f7-progressbar>
+                            <f7-progressbar :progress="item.percent >= 0 ? item.percent : 0" :class="`ebk-tone-bar--${getCategoryTone(item.id)}`"></f7-progressbar>
                         </div>
                     </div>
                 </template>
@@ -89,7 +89,6 @@ import {
 } from '@/views/base/overview/ExpenseCategoryRankingWidgetBase.ts';
 
 import { getCategoryIconType } from '@/lib/icon.ts';
-import { getCategoryDisplayColor } from '@/lib/color.ts';
 
 interface MobileExpenseCategoryRankingWidgetProps extends CommonExpenseCategoryRankingWidgetProps {
     showTitle: boolean;

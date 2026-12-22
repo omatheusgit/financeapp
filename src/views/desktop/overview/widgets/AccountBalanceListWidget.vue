@@ -10,12 +10,12 @@
                              :to="`/transaction/list?accountIds=${account.id}&dateType=${DateRange.All.type}`"
                              v-for="account in displayAccounts">
                     <template #prepend>
-                        <span class="overview-widget__item-icon">
-                            <ItemIcon size="24px" :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color" />
+                        <span class="overview-widget__item-icon" :class="`ebk-tone--${getCategoryTone(account.id)}`">
+                            <ItemIcon size="22px" :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color" />
                         </span>
                     </template>
                     <template #append>
-                        <span class="overview-widget__list-amount overview-widget__amount">{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAmount, accountIds) }}</span>
+                        <span class="overview-widget__list-amount overview-widget__amount" :class="{ 'text-expense': account.isLiability && !showAvailableCreditForCreditCard }">{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAmount, accountIds) }}</span>
                     </template>
                 </v-list-item>
             </v-list>
@@ -45,6 +45,7 @@ import { DateRange } from '@/core/datetime.ts';
 import type { Account } from '@/models/account.ts';
 
 import { getAccountIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 
 import {
     mdiCreditCardOutline

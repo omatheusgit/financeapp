@@ -4,11 +4,15 @@
             <small>{{ title || tt('Account Balance List') }}</small>
         </f7-list-item>
         <f7-list-item :key="account.id" :title="account.name"
-                      :after="accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAmount, accountIds) || ''"
                       :link="`/transaction/list?accountIds=${account.id}&dateType=${DateRange.All.type}`"
                       v-for="account in displayAccounts">
             <template #media>
-                <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color" />
+                <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(account.id)}`">
+                    <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color" />
+                </span>
+            </template>
+            <template #after>
+                <span :class="{ 'text-expense': account.isLiability && !showAvailableCreditForCreditCard }">{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAmount, accountIds) || '' }}</span>
             </template>
         </f7-list-item>
         <template v-if="loading && !displayAccounts.length">
@@ -35,6 +39,7 @@ import { DateRange } from '@/core/datetime.ts';
 import type { Account } from '@/models/account.ts';
 
 import { getAccountIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 
 const props = defineProps<{
     loading: boolean;

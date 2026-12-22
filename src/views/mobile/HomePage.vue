@@ -1,7 +1,8 @@
 <template>
     <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
         <f7-navbar class="home-navbar">
-            <f7-nav-left>
+            <f7-nav-left class="home-navbar-brand">
+                <img alt="" class="home-navbar-logo" :src="APPLICATION_LOGO_PATH" />
                 <span class="home-greeting">{{ greeting }}</span>
             </f7-nav-left>
             <f7-nav-right>
@@ -119,6 +120,7 @@ import {
     MobileOverviewWidgetNavigationType
 } from '@/core/overview_layout.ts';
 import { MOBILE_OVERVIEW_WIDGET_DEFINITIONS, DEFAULT_MOBILE_OVERVIEW_LAYOUT } from '@/consts/overview_layout.ts';
+import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 
 import { TransactionTemplate } from '@/models/transaction_template.ts';
 
@@ -455,8 +457,8 @@ init();
     font-size: 1.5em;
 }
 
-.home-summary-card .home-summary-misc {
-    opacity: 0.6;
+.home-summary-card .home-summary-misc > span:not(.text-income):not(.text-expense) {
+    opacity: 0.72;
 }
 
 .home-summary-misc > span {
@@ -506,6 +508,19 @@ init();
     text-overflow: ellipsis;
 }
 
+.home-navbar .home-navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.home-navbar .home-navbar-logo {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    border-radius: 7px;
+}
+
 .home-navbar .home-greeting {
     font-size: 20px;
     font-weight: 700;
@@ -528,7 +543,7 @@ init();
 }
 
 .toolbar.main-tabbar .link {
-    color: var(--f7-tabbar-link-inactive-color, #8b8a99);
+    color: var(--f7-tabbar-link-inactive-color, #8e8e93);
     min-width: 0;
 }
 
@@ -573,6 +588,10 @@ init();
     background-color: var(--f7-theme-color);
     color: #fff;
     box-shadow: 0 6px 16px rgba(11, 122, 143, 0.35);
+}
+
+.dark .main-tabbar-add-circle {
+    color: #06323b;
 }
 
 .main-tabbar-add-circle i {

@@ -159,9 +159,22 @@
             height: 38px;
             border-radius: 12px;
             background: var(--tone-bg);
+            color: var(--tone-fg);
 
-            .item-icon {
+            .item-icon,
+            .item-svg-icon {
                 color: var(--tone-fg) !important;
+            }
+
+            .item-svg-icon {
+                width: 21px !important;
+                height: 21px !important;
+            }
+
+            .ebk-brand-icon {
+                width: 100%;
+                height: 100%;
+                border-radius: inherit;
             }
 
             &:has(.item-img-icon-container, .ebk-brand-icon) {
@@ -171,7 +184,7 @@
 
         &.ebk-tone--primary { --tone-bg: #0b7a8f; --tone-fg: #fff; }
         &.ebk-tone--slate { --tone-bg: #3d5a6c; --tone-fg: #fff; }
-        &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #3a2a00; }
+        &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #2c1f00; }
     }
 
     .overview-widget__list-amount {
@@ -543,8 +556,8 @@
 }
 
 .overview-widget--accounts .overview-widget__list-item {
-    min-height: 34px;
-    padding-block: 3px;
+    min-height: 40px;
+    padding-block: 4px;
 
     .v-list-item-title {
         display: -webkit-box;
@@ -555,8 +568,14 @@
     }
 
     .overview-widget__item-icon {
-        width: 28px;
-        height: 28px;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+
+        .item-svg-icon {
+            width: 19px !important;
+            height: 19px !important;
+        }
     }
 }
 
@@ -588,5 +607,5 @@
 .v-theme--dark .overview-widget__item-icon {
     &.ebk-tone--primary { --tone-bg: #4cc3d9; --tone-fg: #06323b; }
     &.ebk-tone--slate { --tone-bg: #4a6578; --tone-fg: #fff; }
-    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #3a2a00; }
+    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #2c1f00; }
 }

@@ -32,12 +32,12 @@
     --ebk-transition-base: 200ms cubic-bezier(0.2, 0, 0, 1);
 
     --ebk-surface: 255, 255, 255;
-    --ebk-surface-muted: 248, 247, 245;
+    --ebk-surface-muted: 243, 247, 248;
     --ebk-surface-raised: 255, 255, 255;
-    --ebk-auth-background: 250, 248, 244;
-    --ebk-code-background: 239, 239, 239;
-    --ebk-border: 54, 47, 42;
-    --ebk-shadow-color: 68, 48, 34;
+    --ebk-auth-background: 243, 247, 248;
+    --ebk-code-background: 234, 241, 243;
+    --ebk-border: 22, 34, 42;
+    --ebk-shadow-color: 22, 34, 42;
     --ebk-shadow-sm: 0 1px 2px rgba(22, 34, 42, 0.04), 0 4px 16px rgba(22, 34, 42, 0.06);
     --ebk-shadow-md: 0 7px 24px rgba(var(--ebk-shadow-color), 0.1);
     --ebk-shadow-lg: 0 16px 44px rgba(var(--ebk-shadow-color), 0.16);
@@ -50,13 +50,14 @@
     --v-card-title-bg: rgba(var(--v-theme-on-surface), 0.04);
 
     --ebk-icon-default-color: #fff;
+    --ebk-primary-color: 76, 195, 217;
 
     --ebk-surface: 22, 22, 24;
     --ebk-surface-muted: 17, 17, 19;
     --ebk-surface-raised: 32, 32, 36;
     --ebk-auth-background: 11, 11, 13;
-    --ebk-code-background: 33, 33, 33;
-    --ebk-border: 236, 226, 217;
+    --ebk-code-background: 32, 32, 36;
+    --ebk-border: 232, 238, 242;
     --ebk-shadow-color: 0, 0, 0;
     --ebk-shadow-sm: none;
     --ebk-shadow-md: 0 9px 28px rgba(var(--ebk-shadow-color), 0.28);

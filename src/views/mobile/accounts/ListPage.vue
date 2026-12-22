@@ -56,7 +56,7 @@
                 <f7-list-item group-title class="justify-content-space-between" :sortable="false">
                     <small>
                         <span>{{ tt(accountCategory.name) }}</span>
-                        <span style="margin-inline-start: 10px">{{ accountCategoryTotalBalance(accountCategory, showAvailableCreditForCreditCard) }}</span>
+                        <span style="margin-inline-start: 10px" :class="{ 'text-expense': accountCategory.isLiability && !showAvailableCreditForCreditCard }">{{ accountCategoryTotalBalance(accountCategory, showAvailableCreditForCreditCard) }}</span>
                     </small>
                     <small class="account-list-credit-card-amount-link" :class="{ 'disabled': sortable }"
                          v-if="accountCategory.type === AccountCategory.CreditCard.type">
@@ -70,7 +70,6 @@
                               class="nested-list-item"
                               :id="getAccountDomId(account)"
                               :class="{ 'has-child-list-item': account.type === AccountType.MultiSubAccounts.type && hasVisibleSubAccount(account), 'actual-first-child': account.id === firstShowingIds.accounts[accountCategory.type], 'actual-last-child': account.id === lastShowingIds.accounts[accountCategory.type] }"
-                              :after="account.type === AccountType.SingleAccount.type ? accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAccountBalance) : ''"
                               :link="!sortable ? '/transaction/list?accountIds=' + account.id : null"
                               :key="account.id"
                               v-for="account in allCategorizedAccountsMap[accountCategory.type]!.accounts"
@@ -78,27 +77,35 @@
                               @taphold="setSortable()"
                 >
                     <template #media v-if="account.type !== AccountType.MultiSubAccounts.type || !hasVisibleSubAccount(account)">
-                        <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color">
-                            <f7-badge color="gray" class="right-bottom-icon" v-if="account.hidden">
-                                <f7-icon f7="eye_slash_fill"></f7-icon>
-                            </f7-badge>
-                        </ItemIcon>
-                    </template>
-
-                    <template #title>
-                        <div class="nested-list-item-inner display-flex padding-top-half padding-bottom-half">
-                            <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color"
-                                      v-if="account.type === AccountType.MultiSubAccounts.type && hasVisibleSubAccount(account)">
+                        <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(account.id)}`">
+                            <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color">
                                 <f7-badge color="gray" class="right-bottom-icon" v-if="account.hidden">
                                     <f7-icon f7="eye_slash_fill"></f7-icon>
                                 </f7-badge>
                             </ItemIcon>
+                        </span>
+                    </template>
+
+                    <template #after v-if="account.type === AccountType.SingleAccount.type">
+                        <span :class="{ 'text-expense': account.isLiability && !showAvailableCreditForCreditCard }">{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAccountBalance) }}</span>
+                    </template>
+
+                    <template #title>
+                        <div class="nested-list-item-inner display-flex padding-top-half padding-bottom-half">
+                            <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(account.id)}`"
+                                  v-if="account.type === AccountType.MultiSubAccounts.type && hasVisibleSubAccount(account)">
+                                <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color">
+                                    <f7-badge color="gray" class="right-bottom-icon" v-if="account.hidden">
+                                        <f7-icon f7="eye_slash_fill"></f7-icon>
+                                    </f7-badge>
+                                </ItemIcon>
+                            </span>
                             <div class="nested-list-item-title">
                                 <span>{{ account.name }}</span>
                                 <div class="item-footer" v-if="account.comment">{{ account.comment }}</div>
                             </div>
                             <div class="nested-list-item-after" v-if="account.type === AccountType.MultiSubAccounts.type">
-                                <span>{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAccountBalance) }}</span>
+                                <span :class="{ 'text-expense': account.isLiability && !showAvailableCreditForCreditCard }">{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAccountBalance) }}</span>
                             </div>
                         </div>
                         <li v-if="account.type === AccountType.MultiSubAccounts.type">
@@ -107,18 +114,22 @@
                                               :class="{ 'actual-first-child': subAccount.id === firstShowingIds.subAccounts[account.id], 'actual-last-child': subAccount.id === lastShowingIds.subAccounts[account.id] }"
                                               :id="getAccountDomId(subAccount)"
                                               :title="subAccount.name" :footer="subAccount.comment"
-                                              :after="!showAvailableCreditForCreditCard || account.category !== AccountCategory.CreditCard.type ? accountBalance(account, subAccount.id, showAccountBalance) : ''"
                                               :link="!sortable ? '/transaction/list?accountIds=' + subAccount.id : null"
                                               :key="subAccount.id"
                                               v-for="subAccount in account.subAccounts"
                                               v-show="showHidden || !subAccount.hidden"
                                 >
                                     <template #media>
-                                        <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :color="subAccount.color">
-                                            <f7-badge color="gray" class="right-bottom-icon" v-if="subAccount.hidden">
-                                                <f7-icon f7="eye_slash_fill"></f7-icon>
-                                            </f7-badge>
-                                        </ItemIcon>
+                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(subAccount.id)}`">
+                                            <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :color="subAccount.color">
+                                                <f7-badge color="gray" class="right-bottom-icon" v-if="subAccount.hidden">
+                                                    <f7-icon f7="eye_slash_fill"></f7-icon>
+                                                </f7-badge>
+                                            </ItemIcon>
+                                        </span>
+                                    </template>
+                                    <template #after v-if="!showAvailableCreditForCreditCard || account.category !== AccountCategory.CreditCard.type">
+                                        <span :class="{ 'text-expense': subAccount.isLiability }">{{ accountBalance(account, subAccount.id, showAccountBalance) }}</span>
                                     </template>
                                 </f7-list-item>
                             </ul>
@@ -249,6 +260,7 @@ import type { Account, AccountShowingIds } from '@/models/account.ts';
 
 import { getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getAccountIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import { onSwipeoutDeleted } from '@/lib/ui/mobile.ts';
 
 const props = defineProps<{
@@ -645,8 +657,8 @@ init();
     font-size: 1.5em;
 }
 
-.account-overview-info {
-    opacity: 0.6;
+.account-overview-info > span:not(.text-income):not(.text-expense) {
+    opacity: 0.72;
 }
 
 .account-overview-info > span {

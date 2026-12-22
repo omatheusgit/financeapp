@@ -585,12 +585,12 @@
                                     </td>
                                     <td class="transaction-table-column-category">
                                         <div class="d-flex align-center">
-                                            <span class="ebk-tone-badge me-2" :class="`ebk-tone--${getCategoryTone(transaction.category?.id ?? transaction.id)}`" style="width: 32px; height: 32px;">
-                                            <ItemIcon size="20px" :icon-type="getCategoryIconType(transaction.category.iconType)"
+                                            <span class="ebk-tone-badge ebk-tone-badge--sm me-2" :class="`ebk-tone--${getCategoryTone(transaction.category?.id ?? transaction.id)}`">
+                                            <ItemIcon size="18px" :icon-type="getCategoryIconType(transaction.category.iconType)"
                                                       :icon-id="transaction.category.icon"
                                                       :color="transaction.category.color"
                                                       v-if="transaction.category && transaction.category.color"></ItemIcon>
-                                            <v-icon size="24" :icon="mdiPencilBoxOutline" v-else-if="!transaction.category || !transaction.category.color" />
+                                            <v-icon size="20" :icon="mdiPencilBoxOutline" v-else-if="!transaction.category || !transaction.category.color" />
                                             </span>
                                             <span class="ms-1" v-if="transaction.type === TransactionType.ModifyBalance">
                                                 {{ tt('Modify Balance') }}
