@@ -27,17 +27,17 @@
                 <div class="safe-to-spend-widget__line">
                     <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-bills"></span>
                     <span class="safe-to-spend-widget__label">{{ tt('Bills to pay') }}</span>
-                    <span>{{ formatCents(forecast.unpaidBills) }}</span>
+                    <span class="text-expense">{{ formatCents(forecast.unpaidBills) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__line">
                     <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-statements"></span>
                     <span class="safe-to-spend-widget__label">{{ tt('Statements to pay') }}</span>
-                    <span>{{ formatCents(forecast.unpaidStatements) }}</span>
+                    <span class="text-expense">{{ formatCents(forecast.unpaidStatements) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__line" v-if="forecast.unpaidInstallments">
                     <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-installments"></span>
                     <span class="safe-to-spend-widget__label">{{ tt('Installments to pay') }}</span>
-                    <span>{{ formatCents(forecast.unpaidInstallments) }}</span>
+                    <span class="text-expense">{{ formatCents(forecast.unpaidInstallments) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__note" v-if="forecast.skippedCurrencies.length">
                     {{ tt('format.misc.safeSkippedCurrencies', { currencies: forecast.skippedCurrencies.join(', ') }) }}
