@@ -1,5 +1,5 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
+    <f7-page ptr :class="getMoodTintClass(financeInsightsStore.daily?.mood)" @ptr:refresh="reload" @page:afterin="onPageAfterIn">
         <f7-navbar class="home-navbar">
             <f7-nav-left>
                 <span class="home-greeting">{{ greeting }}</span>
@@ -135,6 +135,7 @@ import {
     isDailyInsightsOptedOut,
     withDailyInsightsWidgetMobile
 } from '@/lib/overview_layout.ts';
+import { getMoodTintClass } from '@/lib/finance/insights.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { getShareCacheImageBlob } from '@/lib/cache.ts';
 import {
@@ -327,9 +328,8 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
     }
 
-    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
-        promises.push(financeInsightsStore.loadDailyInsights());
-    }
+    // Always loaded: besides the tip widget, the mood tints the home background.
+    promises.push(financeInsightsStore.loadDailyInsights());
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
         promises.push(overviewStore.loadTransactionDailyAmounts({
@@ -437,6 +437,22 @@ init();
 </script>
 
 <style>
+/* Mood of the app: a faint glow at the top of the home, from theme colors only. */
+.page.home-mood {
+    --home-mood-rgb: var(--f7-theme-color-rgb);
+    background-image: radial-gradient(ellipse 110% 380px at 50% 0, rgba(var(--home-mood-rgb), 0.22), transparent 80%);
+    background-repeat: no-repeat;
+}
+
+.page.home-mood--great,
+.page.home-mood--good {
+    --home-mood-rgb: var(--f7-color-green-rgb, 34, 197, 94);
+}
+
+.page.home-mood--worried {
+    --home-mood-rgb: var(--f7-color-orange-rgb, 245, 158, 11);
+}
+
 .home-customize-block .home-customize-button {
     display: inline-flex;
     width: auto;

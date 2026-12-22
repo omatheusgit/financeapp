@@ -16,6 +16,11 @@ export function getGreetingKey(hour: number): string {
     return 'insights.greetingEvening';
 }
 
+// CSS classes of the home page background tint for the mood (see HomePage styles).
+export function getMoodTintClass(mood: InsightMood | undefined): string {
+    return `home-mood home-mood--${mood ?? 'neutral'}`;
+}
+
 // Vuetify theme color names only, never fixed hex values, so the palette can change.
 export function getMoodColor(mood: InsightMood | undefined): string {
     switch (mood) {
@@ -23,7 +28,8 @@ export function getMoodColor(mood: InsightMood | undefined): string {
         case 'good':
             return 'success';
         case 'worried':
-            return 'error';
+            // Red is reserved for money going out (docs/design/paleta.md), so worry is amber.
+            return 'warning';
         default:
             return 'primary';
     }
