@@ -78,7 +78,7 @@ type OccurrenceView struct {
 	PaidUnixTime   int64  `json:"paidUnixTime"`
 	// HasExpense tells that paying created an entry, which unmarking deletes.
 	HasExpense bool `json:"hasExpense"`
-	Overdue        bool   `json:"overdue"`
+	Overdue    bool `json:"overdue"`
 }
 
 var errBillNotFound = errInvalid("bill not found")
