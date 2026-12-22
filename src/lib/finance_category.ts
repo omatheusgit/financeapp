@@ -27,6 +27,43 @@ export function getFinanceAppPresetCategories(categoryType: CategoryType, locale
 
 export const QUICK_DEFAULT_SUBCATEGORY_NAME = 'Geral';
 
+// Icon and color for a category created by typing its name. Never the generic
+// "food" icon: use the preset with the same name (accent-insensitive), else the
+// parent's style, else the neutral "shapes" icon.
+export interface QuickCategoryStyle {
+    readonly icon: string;
+    readonly color: string;
+}
+
+const QUICK_FALLBACK_STYLE: QuickCategoryStyle = { icon: '561', color: '8e8e93' };
+
+function normalizeName(name: string): string {
+    return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+}
+
+export function suggestQuickCategoryStyle(type: CategoryType, name: string, parent?: { icon: string | number, color: string }): QuickCategoryStyle {
+    const presets = type === CategoryType.Income ? FINANCEAPP_INCOME_CATEGORIES : type === CategoryType.Expense ? FINANCEAPP_EXPENSE_CATEGORIES : [];
+    const wanted = normalizeName(name);
+
+    for (const category of presets) {
+        if (normalizeName(category.name) === wanted) {
+            return { icon: category.categoryIconId, color: category.color };
+        }
+
+        for (const sub of category.subCategories) {
+            if (normalizeName(sub.name) === wanted) {
+                return { icon: sub.categoryIconId, color: sub.color };
+            }
+        }
+    }
+
+    if (parent) {
+        return { icon: String(parent.icon), color: parent.color };
+    }
+
+    return QUICK_FALLBACK_STYLE;
+}
+
 export interface QuickCategoryNode {
     readonly id: string;
     readonly name: string;

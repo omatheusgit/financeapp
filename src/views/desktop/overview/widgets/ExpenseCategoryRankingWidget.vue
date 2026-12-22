@@ -20,7 +20,7 @@
                             <div class="d-flex flex-column">
                                 <div class="expense-ranking-widget__label-row">
                                     <span class="text-truncate" :title="item.name">{{ item.name }}</span>
-                                    <span class="overview-widget__amount ranking-amount">{{ getDisplayAmount(item.value, rankingData.incomplete) }}</span>
+                                    <span class="overview-widget__amount ranking-amount text-expense">{{ getDisplayAmount(item.value, rankingData.incomplete) }}</span>
                                 </div>
                                 <div class="expense-ranking-widget__progress">
                                     <v-progress-linear rounded :color="toneColors[getCategoryTone(item.id)]"

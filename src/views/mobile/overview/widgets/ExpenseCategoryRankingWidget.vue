@@ -58,7 +58,7 @@
                 </template>
 
                 <template #after>
-                    <span>{{ getDisplayAmount(item.value, rankingData.incomplete) }}</span>
+                    <span class="text-expense">{{ getDisplayAmount(item.value, rankingData.incomplete) }}</span>
                 </template>
 
                 <template #inner-end>
