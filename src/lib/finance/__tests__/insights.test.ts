@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { DailyInsight } from '@/models/finance_insights.ts';
 
-import { getGreetingKey, getInsightColor, getInsightText, getMoodColor } from '@/lib/finance/insights.ts';
+import { getGreetingKey, getInsightColor, getInsightText, getMoodColor, getMoodTintClass } from '@/lib/finance/insights.ts';
 
 describe('getGreetingKey', () => {
     test.each([
@@ -21,7 +21,7 @@ describe('getGreetingKey', () => {
 
 describe('mood and severity', () => {
     test('colors are theme color names', () => {
-        expect(getMoodColor('worried')).toBe('error');
+        expect(getMoodColor('worried')).toBe('warning');
         expect(getMoodColor('good')).toBe('success');
         expect(getInsightColor('warning')).toBe('warning');
         expect(getInsightColor('positive')).toBe('success');
@@ -46,5 +46,12 @@ describe('getInsightText', () => {
         const kinds = ['goal_no_deposits', 'goal_off_track', 'goal_overdue', 'goal_reached', 'goals_stale', 'limit_near', 'limit_over', 'no_entries_days', 'savings_check_stale', 'savings_iof_soon'] as const;
         const keys = kinds.map(kind => getInsightText({ id: kind, kind, severity: 'info', params: {} }, format).key);
         expect(new Set(keys).size).toBe(kinds.length);
+    });
+});
+
+describe('getMoodTintClass', () => {
+    test('falls back to neutral', () => {
+        expect(getMoodTintClass('great')).toBe('home-mood home-mood--great');
+        expect(getMoodTintClass(undefined)).toBe('home-mood home-mood--neutral');
     });
 });

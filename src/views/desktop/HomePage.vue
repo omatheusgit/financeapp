@@ -1,7 +1,7 @@
 <template>
     <main-page-layout no-navbar>
         <template #content>
-            <overview-dashboard class="home-dashboard-with-fab" :layout="layout" :loading="loadingOverview"
+            <overview-dashboard class="home-dashboard-with-fab" :class="getMoodTintClass(financeInsightsStore.daily?.mood)" :layout="layout" :loading="loadingOverview"
                                 fit-viewport :fit-viewport-bottom-offset="FAB_SPACE" @refresh="reload" />
             <div class="home-fab-bar">
                 <v-btn class="customize-home-button" color="primary" variant="tonal" size="large" rounded="pill"
@@ -62,6 +62,7 @@ import {
     isDailyInsightsOptedOut,
     withDailyInsightsWidgetDesktop
 } from '@/lib/overview_layout.ts';
+import { getMoodTintClass } from '@/lib/finance/insights.ts';
 import logger from '@/lib/logger.ts';
 
 import { mdiPlus, mdiTuneVariant } from '@mdi/js';
@@ -176,9 +177,8 @@ function reload(force: boolean): void {
         promises.push(financeSafeToSpendStore.loadSafeToSpend());
     }
 
-    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
-        promises.push(financeInsightsStore.loadDailyInsights());
-    }
+    // Always loaded: besides the tip widget, the mood tints the home background.
+    promises.push(financeInsightsStore.loadDailyInsights());
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
         promises.push(overviewStore.loadTransactionDailyAmounts({
@@ -227,6 +227,22 @@ if (isUserLogined() && isUserUnlocked()) {
 </script>
 
 <style>
+/* Mood of the app: a faint glow at the top of the home, from theme colors only (calm primary, success, warning). */
+.home-mood {
+    --home-mood-rgb: var(--v-theme-primary);
+    background-image: radial-gradient(ellipse 90% 420px at 50% 0, rgba(var(--home-mood-rgb), 0.3), transparent 80%);
+    background-repeat: no-repeat;
+}
+
+.home-mood--great,
+.home-mood--good {
+    --home-mood-rgb: var(--v-theme-success);
+}
+
+.home-mood--worried {
+    --home-mood-rgb: var(--v-theme-warning);
+}
+
 .overview-card-background {
     position: absolute;
     inline-size: 9rem;
