@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures.ts';
-import { onboard, signUp } from './app.ts';
+import { onboard, open, signUp } from './app.ts';
 
 // Menu entry -> text only that screen shows.
 const screens: [string, string, RegExp][] = [
@@ -48,4 +48,23 @@ test('every menu entry opens its screen and the back button returns', async ({ p
         await page.goBack();
         await expect(page).toHaveURL(new RegExp(`#/${route}`));
     }
+});
+
+test('a new transfer does not start with the same account on both sides', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Banco Principal', openingBalance: '1000' });
+    await open(page, '');
+    await page.getByRole('button', { name: 'Adicionar gasto' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('tab', { name: 'Transferência' }).click();
+    await expect(form.getByRole('button', { name: 'Adicionar', exact: true })).toBeDisabled();
+    await expect(form.getByText('Banco Principal')).toHaveCount(1);
+});
+
+test('the to-receive page creates the tag it asks for', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Banco Principal', openingBalance: '1000' });
+    await open(page, 'finance/third-party');
+    await page.getByRole('button', { name: 'Criar a tag "De terceiros"' }).click();
+    await expect(page.getByText('Nada a receber')).toBeVisible();
 });

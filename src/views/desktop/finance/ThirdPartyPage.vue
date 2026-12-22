@@ -29,7 +29,12 @@
 
                             <EmptyState v-if="!loading && data && !data.entries.length" illustration="receipt"
                                         :title="data.tagFound ? tt('thirdPartyEmpty') : tt('thirdPartyNoTag', { tag: data.tagName })"
-                                        :hint="tt('thirdPartyEmptyHint', { tag: data.tagName })" />
+                                        :hint="tt(data.tagFound ? 'thirdPartyEmptyTaggedHint' : 'thirdPartyEmptyHint', { tag: data.tagName })" />
+
+                            <div class="d-flex justify-center mb-4" v-if="!loading && data && !data.tagFound">
+                                <v-btn color="primary" variant="flat" :loading="creatingTag" :disabled="creatingTag"
+                                       @click="createTag">{{ tt('format.misc.createTag', { tag: data.tagName }) }}</v-btn>
+                            </div>
 
                             <v-table density="comfortable" v-if="data?.entries.length">
                                 <thead>
@@ -63,10 +68,12 @@ import { useI18n } from '@/locales/helpers.ts';
 
 import { useUserStore } from '@/stores/user.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
 
 import type { ThirdPartyPendingResponse } from '@/models/finance_thirdparty.ts';
 
 import services from '@/lib/services.ts';
+import { TransactionTag } from '@/models/transaction_tag.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 
@@ -77,7 +84,10 @@ const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToShortDa
 const userStore = useUserStore();
 const desktopPageStore = useDesktopPageStore();
 
+const tagsStore = useTransactionTagsStore();
+
 const loading = ref<boolean>(true);
+const creatingTag = ref<boolean>(false);
 const data = ref<ThirdPartyPendingResponse | null>(null);
 
 function formatCents(cents: number): string {
@@ -103,6 +113,26 @@ function reload(): void {
         }
     }).finally(() => {
         loading.value = false;
+    });
+}
+
+function createTag(): void {
+    const name = data.value?.tagName;
+
+    if (!name) {
+        return;
+    }
+
+    creatingTag.value = true;
+
+    tagsStore.saveTag({ tag: TransactionTag.createNewTag(name) }).then(() => {
+        reload();
+    }).catch(error => {
+        if (!error.processed) {
+            desktopPageStore.addErrorToast(error);
+        }
+    }).finally(() => {
+        creatingTag.value = false;
     });
 }
 

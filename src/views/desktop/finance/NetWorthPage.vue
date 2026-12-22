@@ -33,7 +33,7 @@
                                 </v-col>
                                 <v-col cols="12" sm="4">
                                     <div class="text-caption text-medium-emphasis">{{ tt('netWorthLiabilities') }}</div>
-                                    <div class="text-h6">{{ formatCents(data.liabilities) }}</div>
+                                    <div class="text-h6">{{ formatCents(Math.abs(data.liabilities)) }}</div>
                                 </v-col>
                             </v-row>
 

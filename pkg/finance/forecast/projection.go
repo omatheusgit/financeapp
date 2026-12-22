@@ -11,6 +11,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
+	"github.com/mayswind/ezbookkeeping/pkg/utils"
 )
 
 const (
@@ -18,6 +19,7 @@ const (
 	DefaultProjectionMonths = 6
 	MaxProjectionMonths     = 12
 	historyMonths           = 3
+	adjustmentPageSize      = 1000
 )
 
 // MonthTotals is what came in and went out of the default-currency accounts in a month.
@@ -171,6 +173,20 @@ func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, 
 		}
 	}
 
+	// The statistics query above leaves balance modifications out, so read them apart.
+	// RelatedAccountAmount is the signed change of the balance.
+	adjustments, err := services.Transactions.GetAllSpecifiedTransactions(c, uid, utils.GetMaxTransactionTimeFromUnixTime(end), utils.GetMinTransactionTimeFromUnixTime(start.Unix()),
+		models.TRANSACTION_TYPE_MODIFY_BALANCE, nil, nil, exclude, false, "", "", core.MATCH_MODE_DEFAULT, false, adjustmentPageSize, true)
+	if err != nil {
+		return MonthTotals{}, err
+	}
+
+	for _, t := range adjustments {
+		if inCurrency[t.AccountId] {
+			result.Adjustment += t.RelatedAccountAmount
+		}
+	}
+
 	return result, nil
 }
 
@@ -263,6 +279,13 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 		}
 
 		in.IncomeSoFar = current.Income
+
+		// A first month of use has no past income: the one already received stands for the
+		// monthly income, otherwise every future month would look like it has none.
+		if in.AvgIncome == 0 && current.Income > 0 {
+			in.AvgIncome = current.Income
+			in.HasHistory = true
+		}
 	}
 
 	result, variable := BuildProjection(in)

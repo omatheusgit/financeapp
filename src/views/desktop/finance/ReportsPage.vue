@@ -116,9 +116,9 @@
                                             <span class="text-truncate ms-2">{{ getCategory(row.categoryId)?.name ?? '-' }}</span>
                                         </div>
                                     </td>
-                                    <td class="text-right">{{ formatAmount(row.first) }}</td>
-                                    <td class="text-right">{{ formatAmount(row.second) }}</td>
-                                    <td class="text-right" :class="{ 'text-error': row.difference.isPositive(), 'text-success': row.difference.isNegative() }">
+                                    <td class="text-right text-no-wrap">{{ formatAmount(row.first) }}</td>
+                                    <td class="text-right text-no-wrap">{{ formatAmount(row.second) }}</td>
+                                    <td class="text-right text-no-wrap" :class="{ 'text-error': row.difference.isPositive(), 'text-success': row.difference.isNegative() }">
                                         {{ row.difference.isPositive() ? '+' : '' }}{{ formatAmount(row.difference) }}
                                     </td>
                                 </tr>
@@ -158,9 +158,9 @@
                             <tbody>
                             <tr :key="month.month" v-for="month in reversedMonthlyTotals">
                                 <td>{{ formatMonth(month.month) }}</td>
-                                <td class="text-right">{{ formatAmount(month.income) }}</td>
-                                <td class="text-right">{{ formatAmount(month.expense) }}</td>
-                                <td class="text-right" :class="{ 'text-error': month.net.isNegative() }">{{ formatAmount(month.net) }}</td>
+                                <td class="text-right text-no-wrap">{{ formatAmount(month.income) }}</td>
+                                <td class="text-right text-no-wrap">{{ formatAmount(month.expense) }}</td>
+                                <td class="text-right text-no-wrap" :class="{ 'text-error': month.net.isNegative() }">{{ formatAmount(month.net) }}</td>
                                 <td class="text-right" :class="changeClass(month.expenseChangePercent)">{{ formatChange(month.expenseChangePercent) }}</td>
                             </tr>
                             </tbody>

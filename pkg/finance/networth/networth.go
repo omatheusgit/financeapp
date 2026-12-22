@@ -111,6 +111,21 @@ func BuildHistory(current int64, first time.Time, months []forecast.MonthTotals)
 	return history
 }
 
+// TrimEmptyStart drops the oldest points that come before the user had anything: net worth
+// zero and no movement in the month. months is the input of BuildHistory.
+func TrimEmptyStart(history []Point, months []forecast.MonthTotals) []Point {
+	for len(history) > 1 && history[0].NetWorth == 0 {
+		// history[0] is len(history)-1 months before the current one.
+		if i := len(history) - 1; i < len(months) && months[i] != (forecast.MonthTotals{}) {
+			break
+		}
+
+		history = history[1:]
+	}
+
+	return history
+}
+
 // Service builds the summary.
 type Service struct {
 	Accounts forecast.Accounts
@@ -154,7 +169,7 @@ func (s *Service) Summary(ctx context.Context, uid int64, months int, now time.T
 		totals = append(totals, t)
 	}
 
-	history := BuildHistory(current, first, totals)
+	history := TrimEmptyStart(BuildHistory(current, first, totals), totals)
 
 	return &Summary{
 		Currency:          currency,
