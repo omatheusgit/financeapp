@@ -439,6 +439,8 @@
                 <option :key="goal.id" :value="goal.id" v-for="goal in activeGoals">{{ goal.name }}</option>
             </f7-list-input>
 
+            <f7-list-button v-if="suggestion" @click="applySuggestion">{{ tt('format.misc.useSuggestedCategory', { name: suggestion.name }) }}</f7-list-button>
+
             <f7-list-input
                 type="textarea"
                 class="transaction-edit-comment"
@@ -543,6 +545,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -669,6 +672,9 @@ const {
     getDisplayAmount,
     getTransactionPictureUrl
 } = useTransactionEditPageBase(pageTypeAndMode?.type || TransactionEditPageType.Transaction, pageTypeAndMode?.mode, query['type'] ? parseInt(query['type']) : undefined);
+
+const { suggestion, applySuggestion } = useCategorySuggestion(() => transaction.value,
+    () => pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add);
 
 const isSupportClipboard = !!navigator.clipboard;
 
