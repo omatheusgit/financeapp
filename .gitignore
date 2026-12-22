@@ -214,3 +214,7 @@ backups/
 /deploy/data/
 __pycache__/
 *.pyc
+
+# Browser tests (e2e/)
+test-results/
+playwright-report/

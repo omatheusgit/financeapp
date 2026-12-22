@@ -67,7 +67,7 @@ jobs:
             case "$f" in
               docs/*|*.md|LICENSE|NOTICE|.github/ISSUE_TEMPLATE/*|.github/CODEOWNERS|.github/rulesets/*) ;;
               .github/workflows/ci.yml) backend=true; frontend=true ;;
-              src/*|public/*|package.json|package-lock.json|vite.config.ts|vitest.config.ts|tsconfig.json|eslint.config.mjs|postcss.config.js) frontend=true ;;
+              src/*|public/*|e2e/*|playwright.config.ts|package.json|package-lock.json|vite.config.ts|vitest.config.ts|tsconfig.json|eslint.config.mjs|postcss.config.js) frontend=true ;;
               *) backend=true ;;
             esac
           done <<< "$files"
@@ -139,9 +139,47 @@ jobs:
       - name: Build
         run: npm run build
 
+  # Real browser against the built app and an empty database (docs/runbooks/e2e.md).
+  e2e:
+    name: Browser tests (desktop and mobile)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build the app
+        run: |
+          npm run build
+          CGO_ENABLED=1 go build -o ezbookkeeping .
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: Test
+        run: npm run test:e2e
+      - name: Keep the screenshots of what failed
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   result:
     name: CI result
-    needs: [changes, backend, frontend]
+    needs: [changes, backend, frontend, e2e]
     if: always() && needs.changes.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -154,6 +192,7 @@ jobs:
           NEED_FRONTEND: ${{ needs.changes.outputs.frontend }}
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
+          E2E: ${{ needs.e2e.result }}
         run: |
           [ "$CHANGES" = "success" ] || { echo "::error::Quick checks failed"; exit 1; }
           if [ "$NEED_BACKEND" != "true" ] && [ "$NEED_FRONTEND" != "true" ]; then
@@ -165,4 +204,5 @@ jobs:
               *) echo "::error::Heavy job did not succeed ($pair)"; exit 1 ;;
             esac
           done
+          [ "$E2E" = "success" ] || { echo "::error::Browser tests did not succeed ($E2E)"; exit 1; }
           echo "All required jobs passed."

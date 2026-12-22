@@ -12,3 +12,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-20 | #145 | Claude | merged | 0 | 0 | Closes #144 (Gemini finding on #137). Gemini: 0 findings. |
 | 2026-12-20 | #141 | Claude | merged | 1 | 1 | Closes #89. Gemini: 1 real bug (deposit rollback), fixed with a real-base test; a migration version clash with main fixed after merge. |
 | 2026-12-20 | #174 | Claude | merged | 2 | 3 | Closes #90 and #91 in one PR to save review rounds. Gemini: 3 real findings (IOF-free date, redemption total without estimate, out-of-order migration), all fixed. |
+| 2026-12-22 | #315 | Claude | merged | 0 | 1 | Browser tests (desktop and mobile). Found 4 app bugs, fixed in #310 and #312. |
