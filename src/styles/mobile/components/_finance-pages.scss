@@ -50,6 +50,12 @@
     }
 }
 
+.finance-page-hint {
+    opacity: 0.7;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
 .finance-empty-state {
     width: 100%;
 }
@@ -63,4 +69,14 @@
 .bills-toggle-row {
     display: flex;
     justify-content: center;
+}
+
+/* Portuguese titles do not fit between the two navbar buttons on narrow phones: wrap to two lines. */
+@media (max-width: 420px) {
+    .navbar .navbar-inner .title {
+        font-size: 15px;
+        line-height: 1.15;
+        white-space: normal;
+        text-align: center;
+    }
 }

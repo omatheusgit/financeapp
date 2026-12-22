@@ -67,7 +67,7 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('savingsPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('savingsPageHint') }}</f7-block>
 
         <f7-actions :opened="showActions" @actions:closed="showActions = false">
             <f7-actions-group>
@@ -96,7 +96,10 @@
                                    :value="form.accountId" @change="form.accountId = $event.target.value">
                         <option value="">-</option>
                         <option :key="account.id" :value="account.id" v-for="account in formAccountOptions">{{ account.name }}</option>
+                        <option :value="NEW_SAVINGS_ACCOUNT" v-if="!form.editing">{{ tt('savingsNewAccountOption') }}</option>
                     </f7-list-input>
+                    <f7-list-input type="text" maxlength="64" :label="tt('onboarding.accountName')" v-if="form.accountId === NEW_SAVINGS_ACCOUNT"
+                                   :value="newAccountName" @input="newAccountName = $event.target.value" />
                     <f7-list-input type="select" :label="tt('How it yields')"
                                    :value="form.yieldKind" @change="form.yieldKind = $event.target.value">
                         <option value="cdi_percent">{{ tt('Percent of CDI') }}</option>
@@ -226,6 +229,7 @@ import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useMobileFinancePage } from './financePageHelpers.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
+import { NEW_SAVINGS_ACCOUNT, createSavingsAccount } from '@/views/base/finance/savingsNewAccount.ts';
 
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
@@ -340,8 +344,13 @@ const initialParsed = computed<number | null>(() => form.value.initialText.trim(
 const initialCents = computed<number>(() => initialParsed.value ?? 0);
 const initialError = computed<boolean>(() => !form.value.editing && initialParsed.value === null);
 
+const newAccountName = ref<string>('');
+
 const canSubmitForm = computed<boolean>(() => {
     const f = form.value;
+    if (f.accountId === NEW_SAVINGS_ACCOUNT && !newAccountName.value.trim()) {
+        return false;
+    }
     if (initialError.value || initialCents.value > TRANSACTION_MAX_AMOUNT) {
         return false;
     }
@@ -486,7 +495,11 @@ function submitForm(): void {
 
     submitting.value = true;
 
-    services.saveSavingsBox({
+    const accountReady = f.accountId === NEW_SAVINGS_ACCOUNT
+        ? createSavingsAccount(newAccountName.value, defaultCurrency.value).then(id => { f.accountId = id; })
+        : Promise.resolve();
+
+    accountReady.then(() => services.saveSavingsBox({
         accountId: f.accountId,
         yieldKind: f.yieldKind,
         yieldRateBp: rateBp.value,
@@ -496,8 +509,9 @@ function submitForm(): void {
         goalId: f.goalId,
         initialBalance: f.editing ? 0 : initialCents.value,
         initialUnixTime: f.editing ? 0 : initialUnixTime(f)
-    }).then(() => {
+    })).then(() => {
         showForm.value = false;
+        newAccountName.value = '';
         showToast('Savings box saved');
         accountsStore.updateAccountListInvalidState(true);
         reload();

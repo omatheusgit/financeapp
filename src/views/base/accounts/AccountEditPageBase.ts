@@ -20,6 +20,7 @@ import {
     parseDateTimeFromUnixTimeWithBrowserTimezone,
     getCurrentUnixTime
 } from '@/lib/datetime.ts';
+import { getDefaultOpeningBalanceTime } from '@/lib/finance/opening_balance.ts';
 
 export function useAccountEditPageBase() {
     const {
@@ -98,7 +99,7 @@ export function useAccountEditPageBase() {
     });
 
     function getCurrentUnixTimeForNewAccount(): number {
-        return getSameDateTimeWithCurrentTimezone(parseDateTimeFromUnixTimeWithBrowserTimezone(getCurrentUnixTime())).getUnixTime();
+        return getSameDateTimeWithCurrentTimezone(parseDateTimeFromUnixTimeWithBrowserTimezone(getDefaultOpeningBalanceTime())).getUnixTime();
     }
 
     function getDefaultTimezoneOffsetMinutes(unixTime?: number): number {

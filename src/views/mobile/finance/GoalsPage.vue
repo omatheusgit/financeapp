@@ -43,7 +43,7 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('goalsPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('goalsPageHint') }}</f7-block>
 
         <f7-popup push swipe-to-close :opened="showForm" @popup:closed="showForm = false">
             <f7-page>
@@ -62,8 +62,10 @@
                                        :value="challengeBaseText" @input="challengeBaseText = $event.target.value" />
                         <f7-list-item>
                             <template #inner>
-                                <f7-button small tonal :disabled="!challengeBaseCents" :text="tt('challengeUse')" @click="applyChallenge"></f7-button>
-                                <div class="text-color-gray margin-top-half">{{ challengeHint }}</div>
+                                <div class="width-100">
+                                    <f7-button small tonal :disabled="!challengeBaseCents" :text="tt('challengeUse')" @click="applyChallenge"></f7-button>
+                                    <div class="text-color-gray margin-top-half finance-page-hint">{{ challengeHint }}</div>
+                                </div>
                             </template>
                         </f7-list-item>
                     </template>

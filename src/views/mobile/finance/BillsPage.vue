@@ -85,7 +85,7 @@
 
         </template>
 
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('billsPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('billsPageHint') }}</f7-block>
 
         <f7-popup push swipe-to-close :opened="showStatementCheck" @popup:closed="showStatementCheck = false">
             <f7-page>

@@ -1,0 +1,110 @@
+// Planning screens: what is typed on one of them must show up on the others.
+import { expect, money, test } from '../fixtures.ts';
+import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
+import type { Page } from '@playwright/test';
+
+const CARD = 'Cartão de teste';
+
+test.beforeEach(async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+});
+
+async function addCard(page: Page): Promise<void> {
+    await open(page, 'account/list');
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
+    await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
+    await select(page, form, 'Data do Extrato', 'dia 10');
+    await form.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(form).toBeHidden();
+}
+
+async function buyInInstallments(page: Page): Promise<void> {
+    await addCard(page);
+    await open(page, 'finance/installments');
+    await page.getByRole('button', { name: 'Nova compra parcelada' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'O que você comprou?' }).fill('Geladeira de teste');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor total' }), '1200');
+    await select(page, form, 'Cartão ou conta', CARD);
+    await selectCategory(page, form, 'Categoria', 'Moradia', 'Manutenção');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+}
+
+test('an installment purchase shows its schedule and what is still to pay', async ({ page }) => {
+    await buyInInstallments(page);
+    const main = page.getByRole('main');
+    await expect(main).toContainText('Geladeira de teste');
+    await expect(main).toContainText(/Ainda faltam R\$\s1\.200,00/);
+    await expect(main).toContainText(/Próxima parcela\s*1\/12 · R\$\s100,00/);
+});
+
+test('an installment purchase can be corrected and deleted', async ({ page }) => {
+    await buyInInstallments(page);
+    const main = page.getByRole('main');
+
+    await main.getByRole('button', { name: 'Editar' }).click();
+    const form = page.getByRole('dialog');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor total' }), '600');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+    await expect(main).toContainText(/Ainda faltam R\$\s600,00/);
+
+    await main.getByRole('button', { name: 'Excluir' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^(OK|Excluir|Confirmar)$/ }).click();
+    await expect(main).toContainText('Nenhuma compra parcelada ainda');
+});
+
+test('a card purchase reaches the statement and can be marked as paid', async ({ page }) => {
+    await addCard(page);
+    await open(page, 'finance/bills');
+    await page.getByRole('button', { name: 'Definir dias' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('28');
+    await form.getByRole('spinbutton', { name: 'Dia do vencimento' }).fill('10');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    await addMovement(page, { type: 'Saída', amount: '80', description: 'Compra no cartão', account: CARD });
+
+    await open(page, 'finance/bills');
+    const main = page.getByRole('main');
+    // A purchase made today is due this month or in one of the next two, depending on the closing day.
+    await expect(async () => {
+        if (!(await main.getByText(money('80,00')).count())) {
+            await main.getByRole('button', { name: 'Próximo mês' }).click();
+        }
+        await expect(main.getByText(money('80,00')).first()).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
+    const paid = main.getByRole('checkbox', { name: /Pago/ }).first();
+    await paid.click();
+    await expect(paid).toBeChecked();
+});
+
+test('a new savings box shows the money already in the account', async ({ page }) => {
+    await open(page, 'finance/savings');
+    await page.getByRole('button', { name: 'Nova caixinha' }).click();
+    const form = page.getByRole('dialog');
+    await select(page, form, 'Conta', 'Conta do banco');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+    await expect(page.getByRole('main')).toContainText(/Guardado\s*R\$\s1\.000,00/);
+});
+
+test('a goal shows how much is saved and how much is missing', async ({ page }) => {
+    await open(page, 'finance/goals');
+    await page.getByRole('button', { name: 'Nova meta' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Viagem de teste');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
+    await typeAmount(form.getByRole('textbox', { name: 'Já guardado' }), '500');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    const main = page.getByRole('main');
+    await expect(main).toContainText('25%');
+    await expect(main).toContainText(/Falta\s*R\$\s1\.500,00/);
+});

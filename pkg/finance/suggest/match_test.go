@@ -5,16 +5,16 @@ import "testing"
 func TestMatch(t *testing.T) {
 	allowed := map[int64]bool{1: true, 2: true, 3: true}
 	entries := []Entry{
-		{"Padaria do Zé", 1, 100},
-		{"padaria do zé 12/03", 1, 200},
-		{"PADARIA DO ZÉ", 2, 300},
-		{"Uber", 2, 100},
-		{"Uber Eats", 3, 200},
-		{"Uber Eats", 3, 300},
-		{"Cinema", 9, 100},
-		{"Feira", 1, 100},
-		{"Feira", 2, 200},
-		{"Pé", 1, 100},
+		{Comment: "Padaria do Zé", CategoryId: 1, Time: 100},
+		{Comment: "padaria do zé 12/03", CategoryId: 1, Time: 200},
+		{Comment: "PADARIA DO ZÉ", CategoryId: 2, Time: 300},
+		{Comment: "Uber", CategoryId: 2, Time: 100},
+		{Comment: "Uber Eats", CategoryId: 3, Time: 200},
+		{Comment: "Uber Eats", CategoryId: 3, Time: 300},
+		{Comment: "Cinema", CategoryId: 9, Time: 100},
+		{Comment: "Feira", CategoryId: 1, Time: 100},
+		{Comment: "Feira", CategoryId: 2, Time: 200},
+		{Comment: "Pé", CategoryId: 1, Time: 100},
 	}
 
 	cases := []struct {

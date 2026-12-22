@@ -66,6 +66,7 @@ import { getCurrencyFraction } from '@/lib/currency.ts';
 import { getFirstVisibleCategoryId } from '@/lib/category.ts';
 import { clearTransactionPictureCache, deleteTransactionPictureCacheEntries } from '@/lib/cache.ts';
 import { isTransactionsEquals } from '@/lib/transaction.ts';
+import { rememberLastAccount } from '@/lib/last_account.ts';
 import services, { type ApiResponsePromise } from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
 
@@ -1281,6 +1282,10 @@ export const useTransactionsStore = defineStore('transactions', () => {
                 const transaction = Transaction.of(data.result);
 
                 if (!isEdit) {
+                    if (transaction.type === TransactionType.Expense || transaction.type === TransactionType.Income) {
+                        rememberLastAccount(transaction.sourceAccountId);
+                    }
+
                     if (!transactionListStateInvalid.value) {
                         updateTransactionListInvalidState(true);
                     }

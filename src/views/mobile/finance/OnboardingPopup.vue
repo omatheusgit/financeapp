@@ -4,6 +4,7 @@
         <f7-page>
             <f7-navbar>
                 <f7-nav-left>
+                    <f7-link icon-f7="chevron_left" :aria-label="tt('Back')" v-if="wizard.canGoBack.value" @click="wizard.back"></f7-link>
                     <span class="onboarding-step-count">
                         {{ tt('onboarding.stepCount', { current: wizard.stepIndex.value + 1, total: wizard.steps.value.length }) }}
                     </span>
@@ -15,42 +16,46 @@
 
             <empty-state class="onboarding-art" :illustration="illustration" :title="stepTitle" :hint="stepHint" />
 
-            <f7-list strong inset dividers class="margin-top-half" v-if="wizard.currentStep.value === 'account'">
-                <f7-list-input type="text" :label="tt('onboarding.accountName')" maxlength="64"
-                               :placeholder="tt('onboarding.accountNamePlaceholder')"
-                               :value="wizard.accountName.value" @input="wizard.accountName.value = $event.target.value" />
-                <f7-list-input type="select" :label="tt('onboarding.accountType')"
-                               :value="wizard.accountCategory.value" @change="wizard.accountCategory.value = Number($event.target.value)">
-                    <option :key="item.type" :value="item.type" v-for="item in accountTypes">{{ item.title }}</option>
-                </f7-list-input>
-                <f7-list-input type="text" inputmode="decimal" placeholder="0,00"
-                               :label="`${tt('onboarding.openingBalance')} (${wizard.defaultCurrency.value})`"
-                               :value="wizard.accountBalanceText.value" @input="wizard.accountBalanceText.value = $event.target.value" />
-            </f7-list>
+            <f7-block class="text-align-center margin-bottom-half finance-page-hint" v-if="wizard.isStepSaved.value">{{ tt('onboarding.alreadySaved') }}</f7-block>
 
-            <f7-list strong inset dividers class="margin-top-half" v-else-if="wizard.currentStep.value === 'categories'">
-                <f7-list-item checkbox :key="name" :title="name" :value="name"
-                              :checked="wizard.selectedCategoryNames.value.includes(name)"
-                              v-for="name in wizard.starterNames"
-                              @change="toggleCategory(name, $event.target.checked)" />
-            </f7-list>
+            <div :inert="wizard.isStepSaved.value" :class="{ 'onboarding-locked': wizard.isStepSaved.value }">
+                <f7-list strong inset dividers class="margin-top-half" v-if="wizard.currentStep.value === 'account'">
+                    <f7-list-input type="text" :label="tt('onboarding.accountName')" maxlength="64"
+                                   :placeholder="tt('onboarding.accountNamePlaceholder')"
+                                   :value="wizard.accountName.value" @input="wizard.accountName.value = $event.target.value" />
+                    <f7-list-input type="select" :label="tt('onboarding.accountType')"
+                                   :value="wizard.accountCategory.value" @change="wizard.accountCategory.value = Number($event.target.value)">
+                        <option :key="item.type" :value="item.type" v-for="item in accountTypes">{{ item.title }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="text" inputmode="decimal" placeholder="0,00"
+                                   :label="`${tt('onboarding.openingBalance')} (${wizard.defaultCurrency.value})`"
+                                   :value="wizard.accountBalanceText.value" @input="wizard.accountBalanceText.value = $event.target.value" />
+                </f7-list>
 
-            <f7-list strong inset dividers class="margin-top-half" v-else>
-                <f7-list-input type="select" :label="tt('onboarding.limitCategory')"
-                               :value="wizard.limitCategoryId.value" @change="wizard.limitCategoryId.value = $event.target.value">
-                    <option value="">-</option>
-                    <option :key="category.id" :value="category.id" v-for="category in wizard.expenseCategories.value">{{ category.name }}</option>
-                </f7-list-input>
-                <f7-list-input type="text" inputmode="decimal" placeholder="0,00"
-                               :label="`${tt('onboarding.limitAmount')} (${wizard.defaultCurrency.value})`"
-                               :value="wizard.limitText.value" @input="wizard.limitText.value = $event.target.value" />
-                <f7-list-input type="text" maxlength="64" :label="tt('onboarding.goalName')"
-                               :placeholder="tt('onboarding.goalNamePlaceholder')"
-                               :value="wizard.goalName.value" @input="wizard.goalName.value = $event.target.value" />
-                <f7-list-input type="text" inputmode="decimal" placeholder="0,00"
-                               :label="`${tt('onboarding.goalTarget')} (${wizard.defaultCurrency.value})`"
-                               :value="wizard.goalTargetText.value" @input="wizard.goalTargetText.value = $event.target.value" />
-            </f7-list>
+                <f7-list strong inset dividers class="margin-top-half" v-else-if="wizard.currentStep.value === 'categories'">
+                    <f7-list-item checkbox :key="name" :title="name" :value="name"
+                                  :checked="wizard.selectedCategoryNames.value.includes(name)"
+                                  v-for="name in wizard.starterNames"
+                                  @change="toggleCategory(name, $event.target.checked)" />
+                </f7-list>
+
+                <f7-list strong inset dividers class="margin-top-half" v-else>
+                    <f7-list-input type="select" :label="tt('onboarding.limitCategory')"
+                                   :value="wizard.limitCategoryId.value" @change="wizard.limitCategoryId.value = $event.target.value">
+                        <option value="">-</option>
+                        <option :key="category.id" :value="category.id" v-for="category in wizard.expenseCategories.value">{{ category.name }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="text" inputmode="decimal" placeholder="0,00"
+                                   :label="`${tt('onboarding.limitAmount')} (${wizard.defaultCurrency.value})`"
+                                   :value="wizard.limitText.value" @input="wizard.limitText.value = $event.target.value" />
+                    <f7-list-input type="text" maxlength="64" :label="tt('onboarding.goalName')"
+                                   :placeholder="tt('onboarding.goalNamePlaceholder')"
+                                   :value="wizard.goalName.value" @input="wizard.goalName.value = $event.target.value" />
+                    <f7-list-input type="text" inputmode="decimal" placeholder="0,00"
+                                   :label="`${tt('onboarding.goalTarget')} (${wizard.defaultCurrency.value})`"
+                                   :value="wizard.goalTargetText.value" @input="wizard.goalTargetText.value = $event.target.value" />
+                </f7-list>
+            </div>
 
             <f7-block class="text-color-red text-align-center" v-if="errorText">{{ errorText }}</f7-block>
 
@@ -122,6 +127,10 @@ onMounted(() => {
 </script>
 
 <style>
+.onboarding-popup .onboarding-locked {
+    opacity: 0.6;
+}
+
 .onboarding-popup .onboarding-step-count {
     padding-inline: 16px;
     font-size: 13px;

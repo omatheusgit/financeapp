@@ -38,3 +38,22 @@ describe('onboarding wizard skip', () => {
         expect(wizard.stepIndex.value).toBe(1);
     });
 });
+
+describe('onboarding wizard back', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        setActivePinia(createPinia());
+    });
+
+    it('returns to the previous step and stops at the first one', () => {
+        const wizard = useOnboardingWizard();
+        wizard.skip();
+
+        wizard.back();
+
+        expect(wizard.stepIndex.value).toBe(0);
+        expect(wizard.canGoBack.value).toBe(false);
+        wizard.back();
+        expect(wizard.stepIndex.value).toBe(0);
+    });
+});

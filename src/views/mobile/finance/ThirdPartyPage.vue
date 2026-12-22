@@ -22,7 +22,7 @@
                           :footer="e.comment ? formatDate(e.time) : ''" v-for="(e, index) in data?.entries ?? []"></f7-list-item>
         </f7-list>
 
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('thirdPartyPageHint', { tag: data?.tagName ?? '' }) }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('thirdPartyPageHint', { tag: data?.tagName ?? '' }) }}</f7-block>
     </f7-page>
 </template>
 

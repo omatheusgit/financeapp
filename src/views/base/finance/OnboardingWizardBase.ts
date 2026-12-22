@@ -16,7 +16,6 @@ import type { TransactionCategory } from '@/models/transaction_category.ts';
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCurrentUserInfo } from '@/lib/userstate.ts';
-import { getCurrentUnixTime } from '@/lib/datetime.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import {
     isOnboardingDone,
@@ -27,6 +26,7 @@ import {
     buildStarterIncomeAndTransferRequest,
     getStarterExpenseCategories
 } from '@/lib/onboarding.ts';
+import { getDefaultOpeningBalanceTime } from '@/lib/finance/opening_balance.ts';
 
 export type OnboardingStepId = 'account' | 'categories' | 'targets';
 
@@ -49,6 +49,9 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
     // Error banner of the current step; the views set it, skip() and submit() of the next step clear it.
     const errorText = ref<string>('');
 
+    // Steps whose data is already stored: going back shows them locked so nothing is created twice.
+    const savedSteps = ref<OnboardingStepId[]>([]);
+
     const accountName = ref<string>('');
     const accountCategory = ref<number>(AccountCategory.CheckingAccount.type);
     const accountBalanceText = ref<string>('');
@@ -64,6 +67,8 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
     const steps = computed<OnboardingStepId[]>(() => offerCategories.value ? ['account', 'categories', 'targets'] : ['account', 'targets']);
     const currentStep = computed<OnboardingStepId>(() => steps.value[Math.min(stepIndex.value, steps.value.length - 1)]!);
     const isLastStep = computed<boolean>(() => stepIndex.value >= steps.value.length - 1);
+    const isStepSaved = computed<boolean>(() => savedSteps.value.includes(currentStep.value));
+    const canGoBack = computed<boolean>(() => stepIndex.value > 0 && !submitting.value);
     const expenseCategories = computed<TransactionCategory[]>(() => (categoriesStore.allTransactionCategories[CategoryType.Expense] ?? []).filter(category => category.visible));
     const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 
@@ -109,6 +114,7 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
             if (show) {
                 offerCategories.value = shouldOfferCategoryStep((categories[CategoryType.Expense] ?? []).length);
                 stepIndex.value = 0;
+                savedSteps.value = [];
                 visible.value = true;
             }
 
@@ -147,6 +153,13 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         stepIndex.value++;
     }
 
+    function back(): void {
+        if (canGoBack.value) {
+            errorText.value = '';
+            stepIndex.value--;
+        }
+    }
+
     async function saveAccount(): Promise<void> {
         const balance = accountBalanceCents.value;
 
@@ -155,13 +168,14 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         }
 
         const category = AccountCategory.valueOf(accountCategory.value) ?? AccountCategory.CheckingAccount;
-        const account = Account.createNewAccount(category, defaultCurrency.value, getCurrentUnixTime());
+        const account = Account.createNewAccount(category, defaultCurrency.value, getDefaultOpeningBalanceTime());
         account.name = accountName.value.trim();
         account.numericBalance = balance;
 
         const saved = await accountsStore.saveAccount({ account, subAccounts: [], isEdit: false, clientSessionId: generateRandomUUID() });
         createdAccountId.value = saved.id;
         createdData = true;
+        savedSteps.value.push('account');
         stepIndex.value++;
     }
 
@@ -175,6 +189,7 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
 
         await categoriesStore.addCategories({ categories: [...buildStarterCategoryRequest(selectedCategoryNames.value), ...others] });
         await categoriesStore.loadAllCategories({ force: true });
+        savedSteps.value.push('categories');
         stepIndex.value++;
     }
 
@@ -215,6 +230,11 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
 
     // Runs the action of the current step ("Continuar" / "Concluir").
     async function submit(): Promise<void> {
+        if (isStepSaved.value) {
+            stepIndex.value++;
+            return;
+        }
+
         submitting.value = true;
 
         try {
@@ -235,6 +255,10 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
             return false;
         }
 
+        if (isStepSaved.value) {
+            return true;
+        }
+
         switch (currentStep.value) {
             case 'account':
                 return canSaveAccount.value;
@@ -250,6 +274,6 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         accountName, accountCategory, accountBalanceText, defaultCurrency,
         starterNames, selectedCategoryNames,
         expenseCategories, limitCategoryId, limitText, goalName, goalTargetText,
-        checkAndOpen, skip, submit, finish
+        checkAndOpen, skip, back, submit, finish, isStepSaved, canGoBack
     };
 }
