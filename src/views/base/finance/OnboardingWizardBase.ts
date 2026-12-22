@@ -24,6 +24,7 @@ import {
     shouldShowOnboarding,
     shouldOfferCategoryStep,
     buildStarterCategoryRequest,
+    buildStarterIncomeAndTransferRequest,
     getStarterExpenseCategories
 } from '@/lib/onboarding.ts';
 
@@ -169,7 +170,10 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
             return;
         }
 
-        await categoriesStore.addCategories({ categories: buildStarterCategoryRequest(selectedCategoryNames.value) });
+        const all = categoriesStore.allTransactionCategories;
+        const others = buildStarterIncomeAndTransferRequest((all[CategoryType.Income] ?? []).length, (all[CategoryType.Transfer] ?? []).length);
+
+        await categoriesStore.addCategories({ categories: [...buildStarterCategoryRequest(selectedCategoryNames.value), ...others] });
         await categoriesStore.loadAllCategories({ force: true });
         stepIndex.value++;
     }

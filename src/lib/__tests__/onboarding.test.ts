@@ -10,6 +10,7 @@ import {
     shouldOfferCategoryStep,
     getStarterExpenseCategories,
     buildStarterCategoryRequest,
+    buildStarterIncomeAndTransferRequest,
     ONBOARDING_STARTER_CATEGORY_NAMES
 } from '@/lib/onboarding.ts';
 
@@ -87,5 +88,19 @@ describe('starter categories', () => {
 
     it('builds nothing when nothing is chosen', () => {
         expect(buildStarterCategoryRequest([])).toEqual([]);
+    });
+});
+
+describe('onboarding income and transfer categories', () => {
+    it('creates the missing types, each with subcategories', () => {
+        const request = buildStarterIncomeAndTransferRequest(0, 0);
+
+        expect(request.some(category => category.type === CategoryType.Income && category.name === 'Salário')).toBe(true);
+        expect(request.some(category => category.type === CategoryType.Transfer)).toBe(true);
+        expect(request.every(category => category.subCategories.length > 0)).toBe(true);
+    });
+
+    it('creates nothing when the user already has them', () => {
+        expect(buildStarterIncomeAndTransferRequest(1, 1)).toEqual([]);
     });
 });

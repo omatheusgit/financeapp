@@ -5,7 +5,7 @@
 import { CategoryType, type PresetCategory } from '@/core/category.ts';
 import { IconType } from '@/core/icon.ts';
 import type { TransactionCategoryCreateWithSubCategories } from '@/models/transaction_category.ts';
-import { FINANCEAPP_EXPENSE_CATEGORIES } from '@/consts/finance_category.ts';
+import { FINANCEAPP_EXPENSE_CATEGORIES, FINANCEAPP_INCOME_CATEGORIES } from '@/consts/finance_category.ts';
 
 export const ONBOARDING_STORAGE_KEY_PREFIX: string = 'financeapp_onboarding_done_';
 
@@ -81,21 +81,44 @@ export function getStarterExpenseCategories(): PresetCategory[] {
 export function buildStarterCategoryRequest(selectedNames: readonly string[]): TransactionCategoryCreateWithSubCategories[] {
     return getStarterExpenseCategories()
         .filter(category => selectedNames.includes(category.name))
-        .map(category => ({
-            name: category.name,
-            type: CategoryType.Expense,
-            icon: category.categoryIconId,
+        .map(category => toCreateRequest(category, CategoryType.Expense));
+}
+
+const STARTER_TRANSFER_CATEGORY: PresetCategory = {
+    name: 'Transferências',
+    categoryIconId: '900',
+    color: '8e8e93',
+    subCategories: [
+        { name: 'Entre contas', categoryIconId: '900', color: '8e8e93' },
+        { name: 'Pagamento de fatura', categoryIconId: '900', color: '8e8e93' }
+    ]
+};
+
+// The wizard only asks about expenses, but without income and transfer categories a new user cannot
+// record a salary or pay a card, so the missing ones are created along with the chosen expenses.
+export function buildStarterIncomeAndTransferRequest(incomeCount: number, transferCount: number): TransactionCategoryCreateWithSubCategories[] {
+    const income = incomeCount < 1 ? FINANCEAPP_INCOME_CATEGORIES.map(category => toCreateRequest(category, CategoryType.Income)) : [];
+    const transfer = transferCount < 1 ? [toCreateRequest(STARTER_TRANSFER_CATEGORY, CategoryType.Transfer)] : [];
+
+    return [...income, ...transfer];
+}
+
+function toCreateRequest(category: PresetCategory, type: CategoryType): TransactionCategoryCreateWithSubCategories {
+    return {
+        name: category.name,
+        type: type,
+        icon: category.categoryIconId,
+        iconType: IconType.System,
+        color: category.color,
+        subCategories: category.subCategories.map(sub => ({
+            name: sub.name,
+            type: type,
+            parentId: '0',
+            icon: sub.categoryIconId,
             iconType: IconType.System,
-            color: category.color,
-            subCategories: category.subCategories.map(sub => ({
-                name: sub.name,
-                type: CategoryType.Expense,
-                parentId: '0',
-                icon: sub.categoryIconId,
-                iconType: IconType.System,
-                color: sub.color,
-                comment: '',
-                clientSessionId: ''
-            }))
-        }));
+            color: sub.color,
+            comment: '',
+            clientSessionId: ''
+        }))
+    };
 }
