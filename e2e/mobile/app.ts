@@ -39,11 +39,9 @@ export async function onboard(page: Page, accountName: string, openingBalance: s
     await page.waitForTimeout(1100);
 }
 
-// The bottom bar button, the number pad, then the check mark.
-export async function addExpense(page: Page, digits: string, description: string): Promise<void> {
-    await page.getByRole('link', { name: 'Nova movimentação' }).click();
-    const form = page.locator('.page-current');
-    await form.getByRole('link', { name: /Valor da Saída/ }).click();
+// Amounts are typed on the app's own number pad.
+export async function typeOnPad(page: Page, field: Locator, digits: string): Promise<void> {
+    await field.click();
     const pad = page.locator('.sheet-modal.modal-in');
 
     for (const key of digits) {
@@ -52,9 +50,25 @@ export async function addExpense(page: Page, digits: string, description: string
 
     await pad.getByRole('link', { name: 'OK' }).click();
     await expect(pad).toBeHidden();
+}
+
+// The bottom bar button, the number pad, then the check mark.
+export async function addMovement(page: Page, type: 'Saída' | 'Entrada', digits: string, description: string): Promise<void> {
+    await page.getByRole('link', { name: 'Nova movimentação' }).click();
+    const form = page.locator('.page-current');
+
+    if (type === 'Entrada') {
+        await form.getByRole('link', { name: type, exact: true }).click();
+    }
+
+    await typeOnPad(page, form.getByRole('link', { name: new RegExp(`Valor da ${type}`) }), digits);
     await form.getByRole('textbox', { name: /descrição/i }).fill(description);
     await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
     await expect(page).not.toHaveURL(/transaction\/add/);
+}
+
+export function addExpense(page: Page, digits: string, description: string): Promise<void> {
+    return addMovement(page, 'Saída', digits, description);
 }
 
 // A finger swipe to the left, which is how a row shows "Editar" and the trash button.

@@ -22,6 +22,7 @@ Every test also fails on an uncaught page error or an HTTP 5xx answer.
 ## Writing tests
 
 - Page actions live in `e2e/desktop/app.ts` and `e2e/mobile/app.ts`; tests read like what the person does.
+- `routine-*.e2e.ts` are whole routines: stages chained with `test.step`, each building on the one before. A new feature joins the routine where a person would use it.
 - Sign up a new user in each test. Use invented names and amounts only.
 - Check the effect on another screen (balance, limit, report), not only the message of the form.
 - One worker: parallel users make SQLite answer "database table is locked".
