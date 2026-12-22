@@ -1,0 +1,55 @@
+// Page actions of the mobile app, written the way a person taps through it.
+import type { Page } from '@playwright/test';
+import { PASSWORD, expect, newUsername } from '../fixtures.ts';
+
+export async function signUp(page: Page): Promise<void> {
+    const username = newUsername();
+    await page.goto('/mobile');
+    await page.getByRole('link', { name: 'Criar uma conta' }).click();
+    const form = page.locator('.page-current');
+    await form.locator('input[type=text]').first().fill(username);
+    await form.locator('input[type=password]').nth(0).fill(PASSWORD);
+    await form.locator('input[type=password]').nth(1).fill(PASSWORD);
+    await form.locator('input[type=email]').fill(`${username}@example.com`);
+    await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
+    await expect(page.getByText('Crie sua primeira conta').first()).toBeVisible();
+}
+
+export async function onboard(page: Page, accountName: string, openingBalance: string): Promise<void> {
+    await page.getByRole('textbox', { name: 'Ex.: Conta do banco' }).fill(accountName);
+    const balance = page.getByRole('textbox', { name: '0,00' });
+    await balance.fill(openingBalance);
+    await balance.press('Tab');
+    await page.getByRole('link', { name: 'Continuar' }).click();
+
+    // The categories step only shows to a user who has none yet.
+    const categories = page.getByText('Escolha suas categorias de gasto').first();
+    const limitAndGoal = page.getByText('Um limite e uma meta').first();
+    await expect(categories.or(limitAndGoal).first()).toBeVisible();
+
+    if (await categories.isVisible()) {
+        await page.getByRole('link', { name: 'Continuar' }).click();
+        await expect(limitAndGoal).toBeVisible();
+    }
+
+    await page.getByRole('link', { name: 'Pular' }).click();
+    await expect(limitAndGoal).toBeHidden();
+}
+
+// The bottom bar button, the number pad, then the check mark.
+export async function addExpense(page: Page, digits: string, description: string): Promise<void> {
+    await page.getByRole('link', { name: 'Nova movimentação' }).click();
+    const form = page.locator('.page-current');
+    await form.getByRole('link', { name: /Valor da Saída/ }).click();
+    const pad = page.locator('.sheet-modal.modal-in');
+
+    for (const key of digits) {
+        await pad.getByRole('link', { name: key, exact: true }).click();
+    }
+
+    await pad.getByRole('link', { name: 'OK' }).click();
+    await expect(pad).toBeHidden();
+    await form.getByRole('textbox', { name: /descrição/i }).fill(description);
+    await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
+    await expect(page).not.toHaveURL(/transaction\/add/);
+}
