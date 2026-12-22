@@ -3578,7 +3578,7 @@
     "onboarding.stepCount": "Step {current} of {total}",
     "onboarding.alreadySaved": "Already saved. You can change it later in the app.",
     "onboarding.accountTitle": "Create your first account",
-    "onboarding.accountHint": "It can be your bank account, wallet or savings. The opening balance is what it holds today.",
+    "onboarding.accountHint": "It can be a bank account, a wallet or savings. Enter the balance it had at the start of last month: newer entries change it.",
     "onboarding.accountName": "Account name",
     "onboarding.accountNamePlaceholder": "E.g. Bank account",
     "onboarding.accountType": "Type",

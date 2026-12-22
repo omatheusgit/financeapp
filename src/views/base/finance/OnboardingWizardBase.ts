@@ -16,7 +16,6 @@ import type { TransactionCategory } from '@/models/transaction_category.ts';
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCurrentUserInfo } from '@/lib/userstate.ts';
-import { getCurrentUnixTime } from '@/lib/datetime.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import {
     isOnboardingDone,
@@ -27,6 +26,7 @@ import {
     buildStarterIncomeAndTransferRequest,
     getStarterExpenseCategories
 } from '@/lib/onboarding.ts';
+import { getDefaultOpeningBalanceTime } from '@/lib/finance/opening_balance.ts';
 
 export type OnboardingStepId = 'account' | 'categories' | 'targets';
 
@@ -168,7 +168,7 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         }
 
         const category = AccountCategory.valueOf(accountCategory.value) ?? AccountCategory.CheckingAccount;
-        const account = Account.createNewAccount(category, defaultCurrency.value, getCurrentUnixTime());
+        const account = Account.createNewAccount(category, defaultCurrency.value, getDefaultOpeningBalanceTime());
         account.name = accountName.value.trim();
         account.numericBalance = balance;
 
