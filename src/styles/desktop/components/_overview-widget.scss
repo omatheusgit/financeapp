@@ -102,7 +102,7 @@
         gap: 12px;
         min-height: 120px;
         height: 100%;
-        color: rgba(var(--v-theme-on-surface), 0.55);
+        color: rgba(var(--v-theme-on-surface), 0.7);
 
         .v-icon {
             color: rgba(var(--v-theme-primary), 0.45);
@@ -561,7 +561,7 @@
     }
 
     .overview-monthly-chart-overlay {
-        color: rgba(var(--v-theme-on-surface), 0.55);
+        color: rgba(var(--v-theme-on-surface), 0.7);
     }
 }
 

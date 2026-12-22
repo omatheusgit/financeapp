@@ -71,7 +71,8 @@
             <template #inner>
                 <div class="display-flex no-padding-horizontal">
                     <div class="item-media">
-                        <div class="transaction-icon display-flex align-items-center">
+                        <div class="transaction-icon display-flex align-items-center ebk-tone-badge"
+                             :class="`ebk-tone--${getCategoryTone(getTransactionCategory(transaction)?.id ?? transaction.id)}`">
                             <ItemIcon :icon-type="getCategoryIconType(getTransactionCategory(transaction)?.iconType)"
                                       :icon-id="getTransactionCategory(transaction)?.icon ?? ''"
                                       :color="getTransactionCategory(transaction)?.color"
@@ -121,6 +122,7 @@
 </template>
 
 <script setup lang="ts">
+import { getCategoryTone } from '@/lib/tone.ts';
 import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
