@@ -1,6 +1,7 @@
 .nested-list-item {
     .item-title {
         width: 100%;
+        white-space: normal;
     }
 
     .nested-list-item-inner {
@@ -12,7 +13,9 @@
         flex-shrink: 1;
         margin-inline-end: var(--f7-list-item-media-margin);
         overflow: hidden;
-        text-overflow: ellipsis;
+        /* Long names wrap to a second line instead of turning into "Corrente (te…" next to the amount. */
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .nested-list-item-after {
