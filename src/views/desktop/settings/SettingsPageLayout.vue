@@ -166,3 +166,11 @@ const { tt } = useI18n();
 
 const currentRoutePath = computed<string>(() => route.path);
 </script>
+
+<style scoped>
+/* Portuguese names are longer than the side menu: wrap them instead of cutting. */
+.nav-item-title {
+    white-space: normal !important;
+    line-height: 1.2;
+}
+</style>
