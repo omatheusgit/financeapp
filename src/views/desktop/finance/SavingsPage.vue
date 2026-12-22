@@ -27,6 +27,17 @@
                             <EmptyState illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('emptyStateSavingsHint')"
                                         v-if="!loading && boxes.length < 1" />
 
+                            <v-card variant="tonal" class="mb-4" v-if="reserve">
+                                <v-card-item :title="tt('Emergency reserve')" />
+                                <v-card-text>
+                                    <div class="text-h6 mb-2">{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</div>
+                                    <v-progress-linear height="10" rounded color="primary" class="mb-2" :model-value="reserve.progress" />
+                                    <div class="text-medium-emphasis">
+                                        {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total, defaultCurrency), average: formatCents(reserve.averageExpense, defaultCurrency), target: RESERVE_TARGET_MONTHS }) }}
+                                    </div>
+                                </v-card-text>
+                            </v-card>
+
                             <v-card variant="tonal" class="mb-4" v-if="yieldByClass.months.length">
                                 <v-card-item :title="tt('Yield by month')" :subtitle="tt('savingsYieldChartHint')" />
                                 <v-card-text>
@@ -314,6 +325,7 @@ import type {
 } from '@/models/finance_savings.ts';
 
 import services from '@/lib/services.ts';
+import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
 import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
@@ -352,6 +364,8 @@ const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const boxes = ref<SavingsBoxResponse[]>([]);
+const averageExpense = ref<number>(0);
+const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(boxes.value, averageExpense.value, defaultCurrency.value));
 const closedMonths = ref<SavingsMonthResponse[]>([]);
 
 const showBoxDialog = ref<boolean>(false);
@@ -591,7 +605,21 @@ const yieldChartOptions = computed<object>(() => {
     };
 });
 
+function formatMonths(months: number): string {
+    return String(months).replace('.', ',');
+}
+
+// The reserve card is extra: without the average the page works as before.
+function loadAverageExpense(): void {
+    services.getProjection(3).then(response => {
+        averageExpense.value = response.data?.result?.averageExpense ?? 0;
+    }).catch(() => {
+        averageExpense.value = 0;
+    });
+}
+
 function reload(): Promise<void> {
+    loadAverageExpense();
     loading.value = true;
 
     return Promise.all([
