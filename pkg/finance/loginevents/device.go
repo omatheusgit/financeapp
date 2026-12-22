@@ -5,8 +5,6 @@ import (
 	"strings"
 )
 
-const unknownFamily = "Outro"
-
 // BrowserFamily returns a coarse browser name from a user agent string.
 func BrowserFamily(userAgent string) string {
 	ua := userAgent
@@ -27,7 +25,7 @@ func BrowserFamily(userAgent string) string {
 	case strings.Contains(ua, "okhttp") || strings.Contains(ua, "Dart/"):
 		return "App"
 	default:
-		return unknownFamily
+		return "Outro"
 	}
 }
 
@@ -49,27 +47,25 @@ func SystemFamily(userAgent string) string {
 	case strings.Contains(ua, "Linux") || strings.Contains(ua, "X11"):
 		return "Linux"
 	default:
-		return unknownFamily
+		return "Outro"
 	}
 }
 
 // DeviceFamily is the readable "browser em sistema" name shown in the notice.
 func DeviceFamily(userAgent string) string {
 	browser, system := BrowserFamily(userAgent), SystemFamily(userAgent)
+	unknownBrowser := browser == "Outro" || browser == "Desconhecido"
 
-	if browser == unknownFamily && system == unknownFamily {
-		return "aparelho desconhecido"
+	switch {
+	case unknownBrowser && system == "Outro":
+		return "Aparelho não reconhecido"
+	case unknownBrowser:
+		return system
+	case system == "Outro":
+		return browser
+	default:
+		return browser + " em " + system
 	}
-
-	if browser == unknownFamily {
-		browser = "navegador desconhecido"
-	}
-
-	if system == unknownFamily {
-		system = "sistema desconhecido"
-	}
-
-	return browser + " em " + system
 }
 
 // IPPrefix returns the network prefix used to compare addresses: /24 for IPv4 and /64 for IPv6.

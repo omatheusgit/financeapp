@@ -36,6 +36,7 @@ import {
 
 import { deleteUserAvatarCacheEntry } from '@/lib/cache.ts';
 
+import { lastAccountId } from '@/lib/last_account.ts';
 import logger from '@/lib/logger.ts';
 import services from '@/lib/services.ts';
 
@@ -55,7 +56,8 @@ export const useUserStore = defineStore('user', () => {
 
     const currentUserDefaultAccountId = computed<string>(() => {
         const userInfo = currentUserBasicInfo.value || EMPTY_USER_BASIC_INFO;
-        return userInfo.defaultAccountId;
+        const chosen = userInfo.defaultAccountId;
+        return chosen && chosen !== '0' ? chosen : lastAccountId.value;
     });
 
     const currentUserLanguage = computed<string>(() => {
