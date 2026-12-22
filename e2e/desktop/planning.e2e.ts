@@ -16,7 +16,7 @@ async function addCard(page: Page): Promise<void> {
     const form = page.getByRole('dialog');
     await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
     await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
-    await select(page, form, 'Data do Extrato', '10 dia');
+    await select(page, form, 'Data do Extrato', 'dia 10');
     await form.getByRole('button', { name: 'Adicionar' }).click();
     await expect(form).toBeHidden();
 }
