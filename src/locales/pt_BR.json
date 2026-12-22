@@ -3576,6 +3576,7 @@
     "overviewWidgetHelp.safeToSpend": "Quanto sobra para gastar até o fim do mês, depois das contas a pagar.",
     "onboarding.title": "Vamos começar",
     "onboarding.stepCount": "Passo {current} de {total}",
+    "onboarding.alreadySaved": "Já está salvo. Dá para mudar depois no app.",
     "onboarding.accountTitle": "Crie sua primeira conta",
     "onboarding.accountHint": "Pode ser a conta do banco, a carteira ou a poupança. O saldo inicial é o que tem nela hoje.",
     "onboarding.accountName": "Nome da conta",
