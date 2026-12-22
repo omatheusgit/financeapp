@@ -194,4 +194,8 @@ app.component('AIImageRecognitionSheet', AIImageRecognitionSheet);
 
 app.directive('TextareaAutoSize', TextareaAutoSize);
 
+import { startAutoLock } from '@/lib/autolock.ts';
+
+startAutoLock();
+
 app.mount('#app');

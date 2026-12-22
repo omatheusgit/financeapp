@@ -636,4 +636,8 @@ app.component('SwitchToMobileDialog', SwitchToMobileDialog);
 
 app.directive('TextFieldAutoWidth', TextFieldAutoWidth);
 
+import { startAutoLock } from '@/lib/autolock.ts';
+
+startAutoLock();
+
 app.mount('#app');
