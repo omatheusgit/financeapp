@@ -10,11 +10,13 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"time"
 
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
 
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/categoryrepair"
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
 )
 
@@ -112,6 +114,11 @@ func RunAll(ctx context.Context) ([]int64, error) {
 		}
 
 		applied = append(applied, versions...)
+
+		// One-time data fix of the categories saved with the food icon by mistake.
+		if _, err := categoryrepair.Run(ctx, sqlDB, time.Now()); err != nil {
+			return nil, err
+		}
 	}
 
 	return applied, nil

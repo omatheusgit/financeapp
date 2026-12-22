@@ -265,6 +265,7 @@
 }
 
 .monthly-expense-widget {
+    container: monthly-expense / inline-size;
     background:
         radial-gradient(circle at 100% 100%, rgba(var(--v-theme-primary), 0.075), transparent 11rem),
         linear-gradient(145deg, rgba(var(--v-theme-primary), 0.035), transparent 56%),
@@ -443,6 +444,17 @@
     }
 }
 
+// In a narrow card the illustration only takes room away from the amounts.
+@container monthly-expense (max-width: 420px) {
+    .monthly-expense-widget .monthly-expense-widget__content {
+        width: 100%;
+    }
+
+    .monthly-expense-widget .monthly-expense-widget__illustration {
+        display: none;
+    }
+}
+
 .period-income-expense-widget__body {
     .period-income-expense-widget__content {
         display: grid;
@@ -546,6 +558,14 @@
 .overview-widget--accounts .overview-widget__list-item {
     min-height: 40px;
     padding-block: 4px;
+
+    .v-list-item-title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-height: 18px;
+        white-space: normal;
+    }
 
     .overview-widget__item-icon {
         width: 34px;

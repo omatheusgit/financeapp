@@ -78,6 +78,7 @@ var expectedTables = []string{
 	"finance_schedule_override",
 	"finance_schedule_occurrence",
 	"finance_audit_event",
+	"finance_data_repair",
 	"finance_idempotency_key",
 }
 
@@ -322,7 +323,7 @@ func TestNewProviderRejectsMySQL(t *testing.T) {
 }
 
 var (
-	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|audit|cards|installments|bills|limits|goals|savings|schedules|loginevents|idempotency)_[a-z0-9_]+\.sql$`)
+	fileNamePattern = regexp.MustCompile(`^\d{14}_(accounts|audit|cards|installments|bills|limits|goals|savings|schedules|loginevents|idempotency|categoryrepair)_[a-z0-9_]+\.sql$`)
 	destructiveUp   = regexp.MustCompile(`(?i)\b(DROP|RENAME|TRUNCATE|DELETE\s+FROM)\b|ALTER\s+TABLE\s+\S+\s+ALTER\b`)
 	allowMarker     = regexp.MustCompile(`-- finance:allow-destructive ADR-\d{4}`)
 	addColumn       = regexp.MustCompile(`(?is)^\s*ALTER\s+TABLE\s+\S+\s+ADD\b`)

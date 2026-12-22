@@ -60,6 +60,33 @@ func StatusHandler(c *core.WebContext) (any, *errs.Error) {
 	return status, nil
 }
 
+// AverageRequest is the query of average.json. Year and month are the current month.
+type AverageRequest struct {
+	CategoryId int64 `form:"categoryId" binding:"required,min=1"`
+	Year       int   `form:"year" binding:"required"`
+	Month      int   `form:"month" binding:"required,min=1,max=12"`
+}
+
+// AverageHandler returns what a category usually costs per month.
+func AverageHandler(c *core.WebContext) (any, *errs.Error) {
+	var req AverageRequest
+	if err := c.ShouldBindQuery(&req); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	loc, err := c.GetClientTimezone()
+	if err != nil {
+		return nil, errs.ErrClientTimezoneOffsetInvalid
+	}
+
+	average, err := Default.Average(c, c.GetCurrentUid(), req.CategoryId, req.Year, req.Month, loc)
+	if err != nil {
+		return nil, toApiError(c, "AverageHandler", err)
+	}
+
+	return average, nil
+}
+
 // AddHandler sets the limit of a category from a month on.
 func AddHandler(c *core.WebContext) (any, *errs.Error) {
 	var req SaveRequest

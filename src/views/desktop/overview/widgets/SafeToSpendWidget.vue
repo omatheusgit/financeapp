@@ -103,7 +103,8 @@ function formatCents(cents: number): string {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    justify-content: center;
+    /* "safe": when the card is too short the overflow goes to the bottom, never above the amount. */
+    justify-content: safe center;
 }
 
 .safe-to-spend-widget__amount {
@@ -141,5 +142,29 @@ function formatCents(cents: number): string {
     width: 8px;
     height: 8px;
     border-radius: 50%;
+}
+
+/* The dashboard rows follow the window height, so short windows get a tighter card. */
+@media (min-width: 1280px) and (max-height: 880px) {
+    .safe-to-spend-widget__body {
+        gap: 1px;
+        padding-block-end: 8px;
+    }
+
+    .safe-to-spend-widget__amount {
+        flex: 0 0 auto;
+        font-size: 1.5rem;
+    }
+
+    .safe-to-spend-widget__per-day,
+    .safe-to-spend-widget__line {
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
+    .safe-to-spend-widget__bar {
+        flex: 0 0 auto;
+        margin-block: 4px 3px;
+    }
 }
 </style>
