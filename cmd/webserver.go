@@ -518,6 +518,7 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/cards/statement-check.json", bindApi(statementcheck.CheckHandler, config))
 
 			// Finance: category suggestion from past descriptions
+			apiV1Route.GET("/finance/suggest/frequent.json", bindApi(suggest.FrequentHandler, config))
 			apiV1Route.GET("/finance/suggest/category.json", bindApi(suggest.CategoryHandler, config))
 
 			// Finance: recurring bills (issue #69)

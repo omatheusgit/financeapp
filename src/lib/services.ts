@@ -275,6 +275,7 @@ import type {
     RecurringBillMarkPaidRequest,
     RecurringBillUnmarkPaidRequest
 } from '@/models/finance_bills.ts';
+import type { FrequentEntryResponse } from '@/models/finance_suggest.ts';
 import type {
     CategoryLimitAverageResponse,
     CategoryLimitResponse,
@@ -987,6 +988,9 @@ export default {
     },
     getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
         return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);
+    },
+    getFrequentEntries: (type: number): ApiResponsePromise<FrequentEntryResponse[]> => {
+        return axios.get<ApiResponse<FrequentEntryResponse[]>>(`v1/finance/suggest/frequent.json?type=${type}`);
     },
     getSuggestedCategory: ({ comment, type }: { comment: string, type: number }): ApiResponsePromise<{ categoryId: string }> => {
         return axios.get<ApiResponse<{ categoryId: string }>>(`v1/finance/suggest/category.json?type=${type}&comment=${encodeURIComponent(comment)}`);

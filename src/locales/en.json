@@ -3307,6 +3307,7 @@
     "Add due dates to calendar": "Add due dates to calendar",
     "There are no fixed bills or cards to add": "There are no fixed bills or cards to add",
     "Calendar file downloaded": "Calendar file downloaded. Open it to add the reminders.",
+    "Repeat a frequent entry": "Repeat a frequent entry",
     "limitsPageHint": "Set how much you want to spend per category each month. A limit on a main category counts all its subcategories.",
     "limitsReferenceAbove": "{share} of your spending, {points} above the reference ({reference})",
     "limitsReferenceBelow": "{share} of your spending, {points} below the reference ({reference})",
