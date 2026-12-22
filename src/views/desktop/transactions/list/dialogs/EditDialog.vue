@@ -117,6 +117,13 @@
                                         v-model="transaction.name"
                                     />
                                 </v-col>
+                                <v-col cols="12" v-if="frequentEntries.length">
+                                    <div class="text-medium-emphasis mb-1">{{ tt('Repeat a frequent entry') }}</div>
+                                    <div class="d-flex flex-wrap ga-2">
+                                        <v-chip link :key="entry.comment" v-for="entry in frequentEntries" :disabled="submitting"
+                                                @click="applyFrequentEntry(entry)">{{ entry.label }}</v-chip>
+                                    </div>
+                                </v-col>
                                 <v-col cols="12" :md="transaction.type === TransactionType.Transfer ? 6 : 12">
                                     <amount-input class="transaction-edit-amount font-weight-bold"
                                                   :color="sourceAmountColor"
@@ -536,6 +543,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
@@ -761,6 +769,9 @@ const noTransactionDraft = ref<boolean>(false);
 const geoMenuState = ref<boolean>(false);
 const removingPictureId = ref<string>('');
 const pastedText = ref<string>('');
+
+const { frequentEntries, applyFrequentEntry } = useFrequentEntries(() => transaction.value,
+    () => showState.value && !loading.value && props.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add);
 
 const initOptions = ref<TransactionEditOptions | undefined>(undefined);
 

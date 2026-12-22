@@ -12,6 +12,8 @@ type Entry struct {
 	Comment    string
 	CategoryId int64
 	Time       int64 // unix seconds
+	AccountId  int64
+	Amount     int64 // centavos
 }
 
 // minLetters is the shortest description worth matching.
