@@ -28,7 +28,7 @@
                     v-model="queryType"
                 />
             </div>
-            <div class="my-2" v-if="pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type">
+            <div class="my-2" v-if="showMoreFilters && (pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type)">
                 <span class="mx-3 text-body-medium">{{ tt('Transactions Per Page') }}</span>
                 <v-select class="mt-1" density="compact"
                           item-title="name"
@@ -38,11 +38,17 @@
                           v-model="countPerPage"
                 />
             </div>
-            <li class="nav-link" :key="idx" v-for="(recentDateRange, idx) in recentMonthDateRanges">
+            <li class="nav-link" :key="idx" v-for="(recentDateRange, idx) in recentMonthDateRanges"
+                v-show="showMoreFilters || idx < 8 || idx === recentMonthDateRanges.length - 1 || recentDateRangeIndex === idx">
                 <a class="d-flex align-center cursor-pointer my-1"
                    :class="{ 'router-link-active router-link-exact-active': recentDateRangeIndex === idx, 'disabled': loading }"
                    @click="changeDateFilter(recentDateRange)">
                     <span class="nav-item-title text-truncate">{{ recentDateRange.displayName }}</span>
+                </a>
+            </li>
+            <li class="nav-link">
+                <a class="d-flex align-center cursor-pointer my-1" @click="showMoreFilters = !showMoreFilters">
+                    <span class="nav-item-title text-truncate">{{ showMoreFilters ? tt('Fewer options') : tt('More options') }}</span>
                 </a>
             </li>
         </template>
@@ -579,11 +585,13 @@
                                     </td>
                                     <td class="transaction-table-column-category">
                                         <div class="d-flex align-center">
-                                            <ItemIcon size="24px" :icon-type="getCategoryIconType(transaction.category.iconType)"
+                                            <span class="ebk-tone-badge me-2" :class="`ebk-tone--${getCategoryTone(transaction.category?.id ?? transaction.id)}`" style="width: 32px; height: 32px;">
+                                            <ItemIcon size="20px" :icon-type="getCategoryIconType(transaction.category.iconType)"
                                                       :icon-id="transaction.category.icon"
                                                       :color="transaction.category.color"
                                                       v-if="transaction.category && transaction.category.color"></ItemIcon>
                                             <v-icon size="24" :icon="mdiPencilBoxOutline" v-else-if="!transaction.category || !transaction.category.color" />
+                                            </span>
                                             <span class="ms-1" v-if="transaction.type === TransactionType.ModifyBalance">
                                                 {{ tt('Modify Balance') }}
                                             </span>
@@ -720,6 +728,7 @@
 </template>
 
 <script setup lang="ts">
+import { getCategoryTone } from '@/lib/tone.ts';
 import { VMenu } from 'vuetify/components/VMenu';
 import PaginationButtons from '@/components/desktop/PaginationButtons.vue';
 import EditDialog from './list/dialogs/EditDialog.vue';
@@ -964,6 +973,7 @@ const showFilterTagDialog = ref<boolean>(false);
 const isDarkMode = computed<boolean>(() => theme.global.name.value === ThemeType.Dark);
 const allNormalTransactionTemplates = computed<TransactionTemplate[]>(() => transactionTemplatesStore.allVisibleNormalTemplates);
 const allPageCounts = computed<NameNumeralValue[]>(() => getTablePageOptions(DEFAULT_PAGE_COUNTS, undefined, false, true));
+const showMoreFilters = ref<boolean>(false);
 const recentMonthDateRanges = computed<LocalizedRecentMonthDateRange[]>(() => getAllRecentMonthDateRanges(pageType.value === TransactionListPageType.List.type || pageType.value === TransactionListPageType.Gallery.type, true));
 
 const allowCategoryTypes = computed<string>(() => {

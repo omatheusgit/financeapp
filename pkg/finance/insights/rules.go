@@ -20,6 +20,10 @@ const (
 	KindLimitNear      = "limit_near"
 	KindLimitOver      = "limit_over"
 	KindNoEntriesDays  = "no_entries_days"
+	// Savings boxes: a yield box whose value was not checked for a long time, and money that stops
+	// paying IOF within days (waiting a little can save tax).
+	KindSavingsCheckStale = "savings_check_stale"
+	KindSavingsIofSoon    = "savings_iof_soon"
 )
 
 // Severities.
@@ -51,6 +55,10 @@ const (
 	NoEntriesDays = 3
 	// limitNearPercent is the share of a limit that fires limit_near. limit_over needs spending strictly above the limit.
 	limitNearPercent = 80
+	// savingsCheckDays is the time without a value check after which a box with money and yield is reported.
+	savingsCheckDays = 30
+	// savingsIofDays is how close (in days) the end of the IOF period must be to report it.
+	savingsIofDays = 7
 )
 
 const day = 24 * time.Hour
@@ -79,6 +87,21 @@ type LimitItem struct {
 	Limit        int64
 }
 
+// SavingsItem is the part of a savings box the rules read. Amounts are in centavos.
+type SavingsItem struct {
+	AccountId int64
+	Name      string
+	// Yields and HasMoney: the box has a yield setup and money in it (only those are checked).
+	Yields   bool
+	HasMoney bool
+	// LastCheckUnix is the time of the last value check, 0 when there was none; CreatedUnix is when the box was set up.
+	LastCheckUnix int64
+	CreatedUnix   int64
+	// UnderIof is the money still inside the IOF days; IofFreeDate ("2006-01-02") is when all of it is free.
+	UnderIof    int64
+	IofFreeDate string
+}
+
 // Input holds everything the rules read.
 type Input struct {
 	Now   time.Time
@@ -88,6 +111,8 @@ type Input struct {
 	Limits           []LimitItem
 	// RecentTransactions counts transactions in the last NoEntriesDays days.
 	RecentTransactions int64
+	// Savings are the user's savings boxes (only the fields the rules read).
+	Savings []SavingsItem
 	// TotalTransactions counts every transaction of the user (only needed when RecentTransactions is 0).
 	TotalTransactions int64
 }
@@ -107,6 +132,7 @@ func Compute(in Input) Daily {
 	all = append(all, goalInsights(in)...)
 	all = append(all, limitInsights(in)...)
 	all = append(all, entryInsights(in)...)
+	all = append(all, savingsInsights(in)...)
 
 	hasData := len(in.Goals) > 0 || len(in.Limits) > 0 || in.TotalTransactions > 0 || in.RecentTransactions > 0
 	result := Daily{Mood: MoodNeutral, Insights: []Insight{}}
@@ -160,7 +186,9 @@ const (
 	prioLimitNear
 	prioGoalOffTrack
 	prioGoalNoDeposits
+	prioSavingsIof
 	prioNoEntries
+	prioSavingsCheck
 	prioGoalsStale
 	prioGoalReached
 )
@@ -308,4 +336,62 @@ func entryInsights(in Input) []Insight {
 		Params:   map[string]any{"days": NoEntriesDays},
 		priority: prioNoEntries,
 	}}
+}
+
+// savingsInsights reports at most one box for each rule: the one closest to losing IOF, and the
+// one unchecked for the longest time.
+func savingsInsights(in Input) []Insight {
+	var out []Insight
+
+	today := time.Date(in.Now.Year(), in.Now.Month(), in.Now.Day(), 0, 0, 0, 0, time.UTC)
+	var iof *Insight
+	iofDays := 0
+	var stale *Insight
+	staleDays := 0
+
+	for _, b := range in.Savings {
+		accountId := strconv.FormatInt(b.AccountId, 10)
+
+		if b.UnderIof > 0 && b.IofFreeDate != "" {
+			if free, err := time.Parse("2006-01-02", b.IofFreeDate); err == nil {
+				days := int(free.Sub(today) / day)
+				if days >= 1 && days <= savingsIofDays && (iof == nil || days < iofDays) {
+					iofDays = days
+					iof = &Insight{
+						Id: idOf(KindSavingsIofSoon, b.AccountId), Kind: KindSavingsIofSoon, Severity: SeverityInfo,
+						Params:   map[string]any{"accountId": accountId, "boxName": b.Name, "days": days, "amount": b.UnderIof},
+						priority: prioSavingsIof,
+					}
+				}
+			}
+		}
+
+		if b.Yields && b.HasMoney {
+			since := b.CreatedUnix
+			if b.LastCheckUnix > 0 {
+				since = b.LastCheckUnix
+			}
+			if since <= 0 {
+				continue
+			}
+			idle := daysBetween(time.Unix(since, 0), in.Now)
+			if idle >= savingsCheckDays && idle > staleDays {
+				staleDays = idle
+				stale = &Insight{
+					Id: idOf(KindSavingsCheckStale, b.AccountId), Kind: KindSavingsCheckStale, Severity: SeverityInfo,
+					Params:   map[string]any{"accountId": accountId, "boxName": b.Name, "days": idle},
+					priority: prioSavingsCheck,
+				}
+			}
+		}
+	}
+
+	if iof != nil {
+		out = append(out, *iof)
+	}
+	if stale != nil {
+		out = append(out, *stale)
+	}
+
+	return out
 }

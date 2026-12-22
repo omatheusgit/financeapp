@@ -7,6 +7,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -134,7 +135,12 @@ func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, 
 	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc)
 	end := start.AddDate(0, 1, 0).Unix() - 1
 
-	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, start.Unix(), end, nil, false, "", core.MATCH_MODE_DEFAULT, loc, false)
+	exclude, err := thirdparty.ExcludeFilter(ctx, uid)
+	if err != nil {
+		return MonthTotals{}, err
+	}
+
+	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, start.Unix(), end, exclude, false, "", core.MATCH_MODE_DEFAULT, loc, false)
 	if err != nil {
 		return MonthTotals{}, err
 	}

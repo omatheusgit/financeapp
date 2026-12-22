@@ -91,6 +91,7 @@ import TextareaAutoSize from '@/directives/mobile/textareaAutoSize.ts';
 
 import '@/styles/mobile/index.scss';
 import '@/styles/brand-icons.scss';
+import '@/styles/tone-badge.scss';
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import '@/styles/mobile/font-size-default.scss';
 import '@/styles/mobile/font-size-small.scss';

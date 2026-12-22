@@ -91,11 +91,11 @@ onMounted(() => {
 }
 
 .new-login-banner-mobile {
-    left: 8px;
-    right: 8px;
-    bottom: calc(var(--f7-toolbar-height, 56px) + env(safe-area-inset-bottom, 0px) + 8px);
+    /* In the page flow (top of the home), so it never covers the dashboard or the tab bar. */
+    position: static;
+    margin: 8px;
     width: auto;
-    max-width: calc(100vw - 16px);
+    max-width: none;
     /* Text on its own line, buttons below it, so a narrow screen never squeezes the text into a thin column. */
     flex-wrap: wrap;
 }

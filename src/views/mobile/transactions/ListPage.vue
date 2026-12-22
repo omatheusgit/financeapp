@@ -237,7 +237,8 @@
                             <template #inner>
                                 <div class="display-flex no-padding-horizontal">
                                     <div class="item-media">
-                                        <div class="transaction-icon display-flex align-items-center">
+                                        <div class="transaction-icon display-flex align-items-center ebk-tone-badge"
+                                             :class="`ebk-tone--${getCategoryTone(transaction.category?.id ?? transaction.id)}`">
                                             <ItemIcon :icon-type="getCategoryIconType(transaction.category.iconType)"
                                                       :icon-id="transaction.category.icon"
                                                       :color="transaction.category.color"
@@ -648,6 +649,7 @@
 </template>
 
 <script setup lang="ts">
+import { getCategoryTone } from '@/lib/tone.ts';
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import type { Router } from 'framework7/types';
 
