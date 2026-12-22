@@ -495,6 +495,8 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: installments (prototype, issue #11)
 			apiV1Route.GET("/finance/installments/list.json", bindApi(installments.ListHandler, config))
 			apiV1Route.POST("/finance/installments/add.json", bindApi(installments.AddHandler, config))
+			apiV1Route.POST("/finance/installments/modify.json", bindApi(installments.ModifyHandler, config))
+			apiV1Route.POST("/finance/installments/delete.json", bindApi(installments.DeleteHandler, config))
 			apiV1Route.POST("/finance/installments/generate.json", bindApi(installments.GenerateHandler, config))
 			apiV1Route.GET("/finance/installments/outlook.json", bindApi(installments.OutlookHandler, config))
 

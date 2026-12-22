@@ -58,6 +58,18 @@
                                 <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
                                     <v-card variant="tonal" class="h-100">
                                         <v-card-item>
+                                            <template #append>
+                                                <v-btn density="compact" color="default" variant="text" :icon="true" :aria-label="tt('Edit')"
+                                                       :disabled="loading || submitting" @click="openEditDialog(plan)">
+                                                    <v-icon :icon="mdiPencilOutline" size="20" />
+                                                    <v-tooltip activator="parent">{{ tt('Edit') }}</v-tooltip>
+                                                </v-btn>
+                                                <v-btn density="compact" color="default" variant="text" class="ms-1" :icon="true" :aria-label="tt('Delete')"
+                                                       :disabled="loading || submitting" @click="remove(plan)">
+                                                    <v-icon :icon="mdiDeleteOutline" size="20" />
+                                                    <v-tooltip activator="parent">{{ tt('Delete') }}</v-tooltip>
+                                                </v-btn>
+                                            </template>
                                             <v-card-title class="text-wrap">{{ plan.description }}</v-card-title>
                                             <v-card-subtitle>{{ getAccountName(plan.accountId) }} · {{ getCategoryName(plan.categoryId) }}</v-card-subtitle>
                                             <v-chip size="small" class="mt-2" :prepend-icon="mdiTarget" v-if="getPlanGoalName(plan)">{{ tt('Goal (installment)', { name: getPlanGoalName(plan) }) }}</v-chip>
@@ -97,7 +109,7 @@
 
             <v-dialog width="560" v-model="showAddDialog">
                 <v-card class="pa-2">
-                    <template #title>{{ tt('New installment purchase') }}</template>
+                    <template #title>{{ editing ? tt('Edit installment purchase') : tt('New installment purchase') }}</template>
                     <v-card-text>
                         <v-form>
                             <v-row>
@@ -106,14 +118,14 @@
                                                   :counter="maxDescriptionLength" v-model="form.description" />
                                 </v-col>
                                 <v-col cols="12" sm="6">
-                                    <amount-input :label="tt('Total amount')" :currency="selectedCurrency" :show-currency="true"
+                                    <amount-input :label="tt('Total amount')" :currency="selectedCurrency" :show-currency="true" :disabled="locked"
                                                   :persistent-placeholder="true" v-model="form.totalAmount" />
                                 </v-col>
                                 <v-col cols="6" sm="3">
-                                    <v-text-field :label="tt('Installments')" type="number" min="1" max="360" v-model.number="form.count" />
+                                    <v-text-field :label="tt('Installments')" type="number" min="1" max="360" :disabled="locked" v-model.number="form.count" />
                                 </v-col>
                                 <v-col cols="6" sm="3">
-                                    <v-text-field :label="tt('Already paid')" type="number" min="0" v-model.number="form.alreadyPaid" />
+                                    <v-text-field :label="tt('Already paid')" type="number" min="0" :disabled="locked" v-model.number="form.alreadyPaid" />
                                 </v-col>
                                 <v-col cols="12">
                                     <v-select :label="tt('Card or account')" item-title="name" item-value="id"
@@ -139,14 +151,15 @@
                                               :items="goalOptions" v-model="form.goalId" />
                                 </v-col>
                                 <v-col cols="6">
-                                    <v-text-field :label="tt('Next due date')" type="month" v-model="form.nextDueMonth" />
+                                    <v-text-field :label="tt('Next due date')" type="month" :disabled="locked" v-model="form.nextDueMonth" />
                                 </v-col>
                                 <v-col cols="6">
                                     <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="form.dueDay" />
                                 </v-col>
                             </v-row>
                         </v-form>
-                        <div class="text-medium-emphasis" v-if="previewText">{{ previewText }}</div>
+                        <div class="text-medium-emphasis" v-if="locked">{{ tt('installmentsLockedHint') }}</div>
+                        <div class="text-medium-emphasis" v-else-if="previewText">{{ previewText }}</div>
                     </v-card-text>
                     <v-card-actions class="justify-end">
                         <v-btn variant="text" :disabled="submitting" @click="showAddDialog = false">{{ tt('Cancel') }}</v-btn>
@@ -154,13 +167,15 @@
                     </v-card-actions>
                 </v-card>
             </v-dialog>
+            <confirm-dialog ref="confirmDialog" />
         </template>
     </main-page-layout>
 </template>
 
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
-import { ref, computed, onMounted } from 'vue';
+import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -185,7 +200,7 @@ import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
-import { mdiPlus, mdiRefresh, mdiTarget } from '@mdi/js';
+import { mdiPlus, mdiRefresh, mdiTarget, mdiPencilOutline, mdiDeleteOutline } from '@mdi/js';
 
 interface InstallmentForm {
     description: string;
@@ -218,6 +233,8 @@ const plans = ref<InstallmentPlanResponse[]>([]);
 const outlook = ref<InstallmentOutlookResponse | null>(null);
 const goals = ref<GoalResponse[]>([]);
 const showAddDialog = ref<boolean>(false);
+const editing = ref<InstallmentPlanResponse | null>(null);
+const confirmDialog = useTemplateRef<InstanceType<typeof ConfirmDialog>>('confirmDialog');
 const form = ref<InstallmentForm>(emptyForm());
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
@@ -227,6 +244,9 @@ const goalOptions = computed(() => [
     { id: '', name: tt('None') },
     ...goals.value.filter(goal => goal.status === 'active').map(goal => ({ id: goal.id, name: goal.name }))
 ]);
+
+// after the first posted installment the amounts and months cannot change (the past stays as it is)
+const locked = computed<boolean>(() => !!editing.value?.progress?.createdNumbers?.length);
 
 const selectedCurrency = computed<string>(() => accountsStore.allAccountsMap[form.value.accountId]?.currency ?? '');
 
@@ -383,8 +403,40 @@ let idempotencyKey = generateRandomUUID();
 
 function openAddDialog(): void {
     idempotencyKey = generateRandomUUID();
+    editing.value = null;
     form.value = emptyForm();
     showAddDialog.value = true;
+}
+
+function openEditDialog(plan: InstallmentPlanResponse): void {
+    editing.value = plan;
+    form.value = {
+        description: plan.description,
+        totalAmount: plan.totalAmount,
+        count: plan.count,
+        alreadyPaid: plan.alreadyPaid,
+        accountId: plan.accountId,
+        categoryId: plan.categoryId,
+        goalId: plan.goalId && plan.goalId !== '0' ? plan.goalId : '',
+        nextDueMonth: `${plan.nextDueYear}-${String(plan.nextDueMonth).padStart(2, '0')}`,
+        dueDay: plan.dueDay
+    };
+    showAddDialog.value = true;
+}
+
+function remove(plan: InstallmentPlanResponse): void {
+    confirmDialog.value?.open('installmentsDeleteConfirm').then(() => {
+        submitting.value = true;
+
+        services.deleteInstallmentPlan(plan.id).then(() => {
+            desktopPageStore.addToast('Installment purchase deleted');
+            return reload();
+        }).catch(error => {
+            handleError(error, 'Unable to delete installment purchase');
+        }).finally(() => {
+            submitting.value = false;
+        });
+    });
 }
 
 function submit(): void {
@@ -411,12 +463,15 @@ function submit(): void {
         nextDueYear: due.year,
         nextDueMonth: due.month,
         dueDay: f.dueDay,
-        timezoneUtcOffset: getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
+        timezoneUtcOffset: editing.value ? editing.value.timezoneUtcOffset : getBrowserTimezoneOffsetMinutes(getCurrentUnixTime())
     };
+    const plan = editing.value;
 
     submitting.value = true;
 
-    services.addInstallmentPlan(req, idempotencyKey).then(() => {
+    const save = plan ? services.modifyInstallmentPlan({ ...req, id: plan.id, goalName: plan.goalName }) : services.addInstallmentPlan(req, idempotencyKey);
+
+    save.then(() => {
         showAddDialog.value = false;
         desktopPageStore.addToast('Installment purchase saved');
         return reload();

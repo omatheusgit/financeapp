@@ -952,6 +952,12 @@ export default {
     addInstallmentPlan: (req: InstallmentPlanCreateRequest, idempotencyKey?: string): ApiResponsePromise<InstallmentPlanResponse> => {
         return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/add.json', req, idempotencyHeaders(idempotencyKey));
     },
+    modifyInstallmentPlan: (req: InstallmentPlanCreateRequest & { readonly id: string }): ApiResponsePromise<InstallmentPlanResponse> => {
+        return axios.post<ApiResponse<InstallmentPlanResponse>>('v1/finance/installments/modify.json', req);
+    },
+    deleteInstallmentPlan: (id: string): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/installments/delete.json', { id });
+    },
     generateDueInstallments: (): ApiResponsePromise<InstallmentGenerateResponse> => {
         return axios.post<ApiResponse<InstallmentGenerateResponse>>('v1/finance/installments/generate.json', {});
     },
