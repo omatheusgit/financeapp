@@ -657,8 +657,8 @@ init();
     font-size: 1.5em;
 }
 
-.account-overview-info {
-    opacity: 0.6;
+.account-overview-info > span:not(.text-income):not(.text-expense) {
+    opacity: 0.72;
 }
 
 .account-overview-info > span {
