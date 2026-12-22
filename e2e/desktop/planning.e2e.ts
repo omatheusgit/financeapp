@@ -21,7 +21,7 @@ async function addCard(page: Page): Promise<void> {
     await expect(form).toBeHidden();
 }
 
-test('an installment purchase shows its schedule and what is still to pay', async ({ page }) => {
+async function buyInInstallments(page: Page): Promise<void> {
     await addCard(page);
     await open(page, 'finance/installments');
     await page.getByRole('button', { name: 'Nova compra parcelada' }).click();
@@ -32,11 +32,30 @@ test('an installment purchase shows its schedule and what is still to pay', asyn
     await selectCategory(page, form, 'Categoria', 'Moradia', 'Manutenção');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
+}
 
+test('an installment purchase shows its schedule and what is still to pay', async ({ page }) => {
+    await buyInInstallments(page);
     const main = page.getByRole('main');
     await expect(main).toContainText('Geladeira de teste');
     await expect(main).toContainText(/Ainda faltam R\$\s1\.200,00/);
     await expect(main).toContainText(/Próxima parcela\s*1\/12 · R\$\s100,00/);
+});
+
+test('an installment purchase can be corrected and deleted', async ({ page }) => {
+    await buyInInstallments(page);
+    const main = page.getByRole('main');
+
+    await main.getByRole('button', { name: 'Editar' }).click();
+    const form = page.getByRole('dialog');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor total' }), '600');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+    await expect(main).toContainText(/Ainda faltam R\$\s600,00/);
+
+    await main.getByRole('button', { name: 'Excluir' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^(OK|Excluir|Confirmar)$/ }).click();
+    await expect(main).toContainText('Nenhuma compra parcelada ainda');
 });
 
 test('a card purchase reaches the statement and can be marked as paid', async ({ page }) => {

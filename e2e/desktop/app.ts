@@ -55,6 +55,9 @@ export async function onboard(page: Page, data: Onboarding): Promise<void> {
 
     await wizard.getByRole('button', { name: data.limit || data.goal ? 'Concluir' : 'Pular' }).click();
     await expect(wizard).toBeHidden();
+    // The opening balance is dated "now" and the server refuses an entry dated before it, so an
+    // entry typed within the same second fails.
+    await page.waitForTimeout(1100);
 }
 
 // Amount fields format on blur.
@@ -119,13 +122,15 @@ export async function selectCategory(page: Page, scope: Locator, label: string, 
 }
 
 // The account picker is also two columns: the kind of account, then the account.
-export async function selectAccount(page: Page, scope: Locator, account: string): Promise<void> {
-    await openSelect(page, scope, 'Conta');
+export async function selectAccount(page: Page, scope: Locator, account: string, label = 'Conta', kind = 'Cartão de Crédito'): Promise<void> {
+    await openSelect(page, scope, label);
     const picker = page.locator('.two-column-select-menu');
     const item = picker.locator('.secondary-list-container .v-list-item').filter({ hasText: account });
 
+    await expect(picker.locator('.secondary-list-container .v-list-item').first()).toBeVisible();
+
     if (!(await item.isVisible())) {
-        await picker.locator('.primary-list-container .v-list-item').filter({ hasText: 'Cartão de Crédito' }).click();
+        await picker.locator('.primary-list-container .v-list-item').filter({ hasText: kind }).click();
     }
 
     await item.click();
