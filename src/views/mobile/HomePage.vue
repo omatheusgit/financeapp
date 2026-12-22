@@ -184,7 +184,7 @@ const allNormalTransactionTemplates = computed<TransactionTemplate[]>(() => tran
 
 const layout = computed<MobileOverviewLayout>(() => {
     try {
-        return withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut());
+        return withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut('mobile'));
     } catch (error) {
         logger.warn('failed to parse mobile overview page layout, fallback to default layout', error);
         return DEFAULT_MOBILE_OVERVIEW_LAYOUT;

@@ -221,7 +221,7 @@ function getInitialLayout(): MobileOverviewLayout {
     let initialLayout: MobileOverviewLayout;
 
     try {
-        initialLayout = withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut());
+        initialLayout = withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut('mobile'));
     } catch (error) {
         logger.warn('failed to parse mobile overview page layout in editor', error);
         initialLayout = cloneMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
@@ -425,7 +425,7 @@ function save(): void {
         return;
     }
 
-    setDailyInsightsOptOut(draftLayout.value);
+    setDailyInsightsOptOut(draftLayout.value, 'mobile');
     settingsStore.setMobileOverviewPageLayout(isDefaultMobileOverviewLayout(draftLayout.value) ? '' : serializeMobileOverviewLayout(draftLayout.value));
     initialJson.value = serializeMobileOverviewLayout(draftLayout.value);
     props.f7router.back();

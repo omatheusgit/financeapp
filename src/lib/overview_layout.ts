@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 
 import { type PartialRecord, entries } from '@/core/base.ts';
 import {
@@ -529,37 +529,47 @@ export function serializeMobileOverviewLayout(layout: MobileOverviewLayout, pret
     return JSON.stringify(normalized, null, pretty ? 2 : undefined);
 }
 
-export const DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY = 'financeapp.insights.optOut';
+export type DailyInsightsPlatform = 'desktop' | 'mobile';
+
+// One flag per platform: the desktop and mobile layouts are saved separately.
+export const DAILY_INSIGHTS_OPT_OUT_STORAGE_KEYS: Record<DailyInsightsPlatform, string> = {
+    desktop: 'financeapp.insights.optOut.desktop',
+    mobile: 'financeapp.insights.optOut.mobile'
+};
 const DAILY_INSIGHTS_WIDGET_ROWS = 2;
 
-function readDailyInsightsOptOut(): boolean {
+function readDailyInsightsOptOut(platform: DailyInsightsPlatform): boolean {
     try {
-        return typeof localStorage !== 'undefined' && !!localStorage.getItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY);
+        return typeof localStorage !== 'undefined' && !!localStorage.getItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEYS[platform]);
     } catch {
         return false;
     }
 }
 
-// Reactive copy of the flag, so a home page that stays mounted recomputes its layout after the editor saves.
-const dailyInsightsOptedOut = ref<boolean>(readDailyInsightsOptOut());
+// Reactive copies of the flags, so a home page that stays mounted recomputes its layout after the editor saves.
+const dailyInsightsOptedOut: Record<DailyInsightsPlatform, Ref<boolean>> = {
+    desktop: ref<boolean>(readDailyInsightsOptOut('desktop')),
+    mobile: ref<boolean>(readDailyInsightsOptOut('mobile'))
+};
 
-export function isDailyInsightsOptedOut(): boolean {
-    return dailyInsightsOptedOut.value;
+export function isDailyInsightsOptedOut(platform: DailyInsightsPlatform): boolean {
+    return dailyInsightsOptedOut[platform].value;
 }
 
 // remember whether the user saved a layout without the daily insights widget on purpose
-export function setDailyInsightsOptOut(layout: OverviewLayoutBase): void {
+export function setDailyInsightsOptOut(layout: OverviewLayoutBase, platform: DailyInsightsPlatform): void {
+    const optOut = !layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights);
+    dailyInsightsOptedOut[platform].value = optOut;
+
     try {
         if (typeof localStorage === 'undefined') {
             return;
         }
 
-        if (layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
-            localStorage.removeItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY);
-            dailyInsightsOptedOut.value = false;
+        if (optOut) {
+            localStorage.setItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEYS[platform], '1');
         } else {
-            localStorage.setItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEY, '1');
-            dailyInsightsOptedOut.value = true;
+            localStorage.removeItem(DAILY_INSIGHTS_OPT_OUT_STORAGE_KEYS[platform]);
         }
     } catch {
         // ignore storage errors

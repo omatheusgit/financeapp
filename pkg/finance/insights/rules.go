@@ -53,9 +53,8 @@ const (
 	staleGoalsDays = 7
 	// NoEntriesDays is the window without any transaction that fires no_entries_days.
 	NoEntriesDays = 3
-	// limitNearPercent and limitOverPercent are the shares of a limit that fire limit_near and limit_over.
+	// limitNearPercent is the share of a limit that fires limit_near. limit_over needs spending strictly above the limit.
 	limitNearPercent = 80
-	limitOverPercent = 100
 	// savingsCheckDays is the time without a value check after which a box with money and yield is reported.
 	savingsCheckDays = 30
 	// savingsIofDays is how close (in days) the end of the IOF period must be to report it.
@@ -301,7 +300,8 @@ func limitInsights(in Input) []Insight {
 		params := map[string]any{"categoryName": l.CategoryName, "percent": percent}
 
 		switch {
-		case percent >= limitOverPercent:
+		// Same rule as limits.ComputeLevel: over means strictly above the limit, exactly 100% is still near.
+		case l.Spent > l.Limit:
 			out = append(out, Insight{
 				Id: idOf(KindLimitOver, l.CategoryId), Kind: KindLimitOver, Severity: SeverityWarning,
 				Params: params, priority: prioLimitOver,

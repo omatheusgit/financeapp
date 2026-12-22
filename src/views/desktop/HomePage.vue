@@ -89,7 +89,7 @@ const loadingOverview = ref<boolean>(true);
 
 const layout = computed<DesktopOverviewLayout>(() => {
     try {
-        return withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut());
+        return withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut('desktop'));
     } catch (error) {
         logger.warn('failed to parse desktop overview page layout, fallback to default layout', error);
         return DEFAULT_DESKTOP_OVERVIEW_LAYOUT;

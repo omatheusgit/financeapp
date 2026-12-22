@@ -30,6 +30,8 @@ import {
     parseMobileOverviewLayout,
     serializeMobileOverviewLayout,
     withDailyInsightsWidgetDesktop,
+    isDailyInsightsOptedOut,
+    setDailyInsightsOptOut,
     withDailyInsightsWidgetMobile
 } from '../overview_layout.ts';
 
@@ -315,5 +317,16 @@ describe('withDailyInsightsWidget', () => {
         expect(withDailyInsightsWidgetMobile(customMobile as never, true)).toBe(customMobile);
         const injected = withDailyInsightsWidgetMobile(customMobile as never, false);
         expect(withDailyInsightsWidgetMobile(injected, false)).toBe(injected);
+    });
+});
+
+describe('daily insights opt-out flags', () => {
+    test('desktop and mobile keep separate flags', () => {
+        const without = { widgets: [] };
+        setDailyInsightsOptOut(without, 'desktop');
+        expect(isDailyInsightsOptedOut('desktop')).toBe(true);
+        expect(isDailyInsightsOptedOut('mobile')).toBe(false);
+        setDailyInsightsOptOut({ widgets: [{ type: OverviewWidgetType.DailyInsights }] } as never, 'desktop');
+        expect(isDailyInsightsOptedOut('desktop')).toBe(false);
     });
 });
