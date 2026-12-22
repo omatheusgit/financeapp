@@ -37,6 +37,8 @@ describe('solid icons', () => {
     it('never uses the food icon as the fallback category icon', () => {
         expect(DEFAULT_SOLID_CATEGORY_ICON_PATH).toBeTruthy();
         expect(DEFAULT_SOLID_CATEGORY_ICON_PATH).not.toBe(SOLID_CATEGORY_ICON_PATHS['1']);
+        expect(SOLID_CATEGORY_ICON_PATHS['561']).toBeTruthy();
+        expect(SOLID_CATEGORY_ICON_PATHS['561']).not.toBe(SOLID_CATEGORY_ICON_PATHS['1']);
         expect(DEFAULT_SOLID_ACCOUNT_ICON_PATH).toBeTruthy();
     });
 });

@@ -202,8 +202,10 @@
                                                             </v-btn>
                                                             <template :key="subAccount.id" v-for="subAccount in element.subAccounts">
                                                                 <v-btn :value="subAccount.id" v-if="showHidden || !subAccount.hidden">
-                                                                    <ItemIcon size="1.5rem" :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon"
-                                                                              :color="subAccount.color" :hidden-status="subAccount.hidden" />
+                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(subAccount.id)}`">
+                                                                        <ItemIcon size="16px" :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon"
+                                                                                  :color="subAccount.color" :hidden-status="subAccount.hidden" />
+                                                                    </span>
                                                                     <span class="ms-2">{{ subAccount.name }}</span>
                                                                 </v-btn>
                                                             </template>
