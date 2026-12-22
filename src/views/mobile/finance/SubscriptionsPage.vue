@@ -37,10 +37,10 @@
                               v-for="item in endedItems">
                 </f7-list-item>
             </f7-list>
-            <f7-block class="margin-vertical-half text-color-gray">{{ tt('subscriptionsEndedHint') }}</f7-block>
+            <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('subscriptionsEndedHint') }}</f7-block>
         </template>
 
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('subscriptionsPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('subscriptionsPageHint') }}</f7-block>
     </f7-page>
 </template>
 

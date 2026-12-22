@@ -14,7 +14,7 @@
             <f7-link icon-f7="chevron_right" :aria-label="tt('Next month')" @click="changeMonth(1)"></f7-link>
         </f7-block>
 
-        <f7-block class="margin-vertical-half text-color-gray" v-if="otherCurrencyExcluded">{{ tt('limitsOtherCurrencyExcluded') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="otherCurrencyExcluded">{{ tt('limitsOtherCurrencyExcluded') }}</f7-block>
 
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !items.length }">
             <f7-list-item v-if="!loading && !items.length">
@@ -48,8 +48,8 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-block class="margin-vertical-half text-color-gray" v-if="referenceSource">{{ tt('limitsReferenceSource', { source: referenceSource, date: referenceDate }) }}</f7-block>
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('limitsPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="referenceSource">{{ tt('limitsReferenceSource', { source: referenceSource, date: referenceDate }) }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('limitsPageHint') }}</f7-block>
 
         <f7-popup push swipe-to-close :opened="showForm" @popup:closed="showForm = false">
             <f7-page>

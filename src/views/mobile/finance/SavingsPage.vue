@@ -67,7 +67,7 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('savingsPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('savingsPageHint') }}</f7-block>
 
         <f7-actions :opened="showActions" @actions:closed="showActions = false">
             <f7-actions-group>
