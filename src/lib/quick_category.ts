@@ -1,13 +1,16 @@
 import { type CategoryType } from '@/core/category.ts';
 import { TransactionCategory } from '@/models/transaction_category.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
-import { QUICK_DEFAULT_SUBCATEGORY_NAME, findCategoryByName } from '@/lib/finance_category.ts';
+import { QUICK_DEFAULT_SUBCATEGORY_NAME, findCategoryByName, suggestQuickCategoryStyle } from '@/lib/finance_category.ts';
 
 type SaveCategory = (req: { category: TransactionCategory, isEdit: boolean, clientSessionId: string }) => Promise<TransactionCategory>;
 
-async function create(save: SaveCategory, type: CategoryType, name: string, parentId: string): Promise<TransactionCategory> {
-    const category = TransactionCategory.createNewCategory(type, parentId);
+async function create(save: SaveCategory, type: CategoryType, name: string, parent?: TransactionCategory): Promise<TransactionCategory> {
+    const category = TransactionCategory.createNewCategory(type, parent?.id);
+    const style = suggestQuickCategoryStyle(type, name, parent);
     category.name = name;
+    category.icon = style.icon;
+    category.color = style.color;
     return save({ category, isEdit: false, clientSessionId: generateRandomUUID() });
 }
 
@@ -21,7 +24,7 @@ export async function quickCreateSubCategory(save: SaveCategory, type: CategoryT
         return existing.id;
     }
 
-    return (await create(save, type, name, parent.id)).id;
+    return (await create(save, type, name, parent)).id;
 }
 
 // Creates a primary category with a default subcategory (transactions are always
@@ -30,12 +33,12 @@ export async function quickCreateSubCategory(save: SaveCategory, type: CategoryT
 export async function quickCreatePrimaryCategory(save: SaveCategory, type: CategoryType, all: TransactionCategory[], rawName: string): Promise<string> {
     const name = rawName.trim();
     const existing = findCategoryByName(all, name) as TransactionCategory | undefined;
-    const primary = existing ?? await create(save, type, name, '0');
+    const primary = existing ?? await create(save, type, name);
     const firstSub = primary.subCategories?.find(sub => !sub.hidden);
 
     if (firstSub) {
         return firstSub.id;
     }
 
-    return (await create(save, type, QUICK_DEFAULT_SUBCATEGORY_NAME, primary.id)).id;
+    return (await create(save, type, QUICK_DEFAULT_SUBCATEGORY_NAME, primary)).id;
 }

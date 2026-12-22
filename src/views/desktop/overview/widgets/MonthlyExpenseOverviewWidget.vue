@@ -21,7 +21,7 @@
         <v-card-text class="pt-2">
             <div class="monthly-expense-widget__content">
                 <div class="mt-2 d-flex align-end">
-                    <span class="text-headline-small font-weight-medium text-primary text-no-wrap">
+                    <span class="text-headline-small font-weight-medium text-expense text-no-wrap">
                         <span v-if="!loading || (transactionOverview && transactionOverview.thisMonth && transactionOverview.thisMonth.valid)">{{ transactionOverview && transactionOverview.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
                         <v-skeleton-loader class="d-inline-block skeleton-no-margin mt-3 pb-1" width="120px" type="text" :loading="true" v-else-if="loading && (!transactionOverview || !transactionOverview.thisMonth || !transactionOverview.thisMonth.valid)"></v-skeleton-loader>
                     </span>

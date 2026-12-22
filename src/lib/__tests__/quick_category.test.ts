@@ -47,4 +47,20 @@ describe('quick category helpers', () => {
         expect(await quickCreateSubCategory(save, CategoryType.Expense, parent, 'Padaria')).toBe('101');
         expect(save).toHaveBeenCalledTimes(1);
     });
+
+    it('never gives a typed category the generic food icon', async () => {
+        const save = makeSave();
+        await quickCreatePrimaryCategory(save, CategoryType.Expense, [], 'Xyzzy');
+        const first = save.mock.calls[0]![0].category;
+        const second = save.mock.calls[1]![0].category;
+        expect(first.icon).toBe('561');
+        expect(first.color).not.toBe('000000');
+        expect(second.icon).toBe(first.icon);
+    });
+
+    it('uses the preset icon when the typed name matches a preset', async () => {
+        const save = makeSave();
+        await quickCreateSubCategory(save, CategoryType.Expense, primary('1', 'Alimentação', []), 'Padaria e café');
+        expect(save.mock.calls[0]![0].category.icon).toBe('31');
+    });
 });

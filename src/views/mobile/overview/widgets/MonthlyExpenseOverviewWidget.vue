@@ -14,8 +14,8 @@
                 </span>
             </p>
             <p class="no-margin">
-                <span class="month-expense" v-if="loading">0.00 USD</span>
-                <span class="month-expense" v-else>{{ transactionOverview?.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
+                <span class="month-expense text-expense" v-if="loading">0.00 USD</span>
+                <span class="month-expense text-expense" v-else>{{ transactionOverview?.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
             </p>
             <p class="no-margin">
                 <small class="home-summary-misc" v-if="loading">Monthly income 0.00 USD</small>
