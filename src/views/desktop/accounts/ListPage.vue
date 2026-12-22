@@ -440,6 +440,24 @@ const showCustomDateRangeDialog = ref<boolean>(false);
 
 const hideAccountCategoriesWithoutAccounts = computed<boolean>(() => settingsStore.appSettings.hideCategoriesWithoutAccounts);
 const hasAnyVisibleAccount = computed<boolean>(() => accountsStore.allVisibleAccountsCount > 0);
+watch(allCategorizedAccountsMap, () => {
+    if (!hideAccountCategoriesWithoutAccounts.value) {
+        return;
+    }
+
+    const hasAccounts = (type: number): boolean => !!allCategorizedAccountsMap.value[type]?.accounts?.length;
+
+    if (hasAccounts(activeAccountCategoryType.value)) {
+        return;
+    }
+
+    const first = AccountCategory.values(customAccountCategoryOrder.value).find(category => hasAccounts(category.type));
+
+    if (first) {
+        activeAccountCategoryType.value = first.type;
+    }
+}, { immediate: true });
+
 const activeAccountCategory = computed<AccountCategory | undefined>(() => AccountCategory.valueOf(activeAccountCategoryType.value));
 const activeAccountCategoryTotalBalance = computed<string>(() => accountCategoryTotalBalance(activeAccountCategory.value, false));
 const activeCreditCardTotalAvailabeCredit = computed<string>(() => accountCategoryTotalBalance(activeAccountCategory.value, true));
