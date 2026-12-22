@@ -71,7 +71,7 @@
                                 title: 'Custom Icons',
                                 count: displayDataStatistics ? displayDataStatistics.totalCustomIconCount : '-',
                                 icon: mdiShapePlusOutline,
-                                color: 'purple'
+                                color: 'warning'
                             },
                             {
                                 title: 'Import Presets',

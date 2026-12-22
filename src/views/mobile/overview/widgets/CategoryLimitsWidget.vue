@@ -16,7 +16,7 @@
         <f7-list-item class="statistics-list-item item-no-divider" link="#" @click="openCategory(item)" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
                 <div class="display-flex no-padding-horizontal">
-                    <div class="display-flex align-items-center statistics-icon">
+                    <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(item.categoryId)}`">
                         <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                                   :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color"
                                   v-if="getCategory(item.categoryId)?.icon" />
@@ -34,7 +34,7 @@
                             {{ getLimitAlertLevel(item) === 'exceeded' ? tt('Limit exceeded') : tt('Close to the limit') }}
                         </span>
                     </span>
-                    <small class="category-limits-widget-amounts">{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</small>
+                    <small class="category-limits-widget-amounts"><span class="text-expense">{{ formatCents(item.spent) }}</span> / {{ formatCents(item.limit) }}</small>
                 </div>
             </template>
 
@@ -75,6 +75,7 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import {
     getLimitProgressValue,
     sortLimitItemsByUrgency

@@ -14,14 +14,14 @@
                 </span>
             </p>
             <p class="no-margin">
-                <span class="month-expense" v-if="loading">0.00 USD</span>
-                <span class="month-expense" v-else>{{ transactionOverview?.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
+                <span class="month-expense text-expense" v-if="loading">0.00 USD</span>
+                <span class="month-expense text-expense" v-else>{{ transactionOverview?.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
             </p>
             <p class="no-margin">
                 <small class="home-summary-misc" v-if="loading">Monthly income 0.00 USD</small>
                 <small class="home-summary-misc" v-else>
                     <span>{{ tt('Monthly income') }}</span>
-                    <span>{{ transactionOverview?.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
+                    <span class="text-income font-weight-bold">{{ transactionOverview?.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
                 </small>
             </p>
         </f7-card-header>

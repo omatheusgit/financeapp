@@ -1,8 +1,40 @@
 :root {
-    --ebk-amount-color-green: 0, 150, 136;
-    --ebk-amount-color-red: 212, 63, 63;
-    --ebk-amount-color-yellow: 226, 182, 10;
-    --ebk-amount-color-blue: 56, 115, 191;
+    --ebk-amount-color-green: 4, 120, 87;
+    --ebk-amount-color-red: 198, 42, 47;
+    --ebk-amount-color-yellow: 161, 98, 7;
+    --ebk-amount-color-blue: 11, 122, 143;
+}
+
+.v-theme--dark {
+    --ebk-amount-color-green: 47, 193, 143;
+    --ebk-amount-color-red: 255, 99, 105;
+    --ebk-amount-color-yellow: 242, 177, 52;
+    --ebk-amount-color-blue: 76, 195, 217;
+}
+
+// Default semantic colors: expenses are always red, incomes are always green.
+.v-theme--light,
+.v-theme--dark {
+    --v-theme-expense: var(--ebk-amount-color-red);
+    --v-theme-income: var(--ebk-amount-color-green);
+}
+
+.text-expense {
+    color: rgb(var(--ebk-amount-color-red)) !important;
+}
+
+.bg-expense {
+    color: rgb(var(--v-theme-on-error)) !important;
+    background-color: rgb(var(--ebk-amount-color-red));
+}
+
+.text-income {
+    color: rgb(var(--ebk-amount-color-green)) !important;
+}
+
+.bg-income {
+    color: rgb(var(--v-theme-on-success)) !important;
+    background-color: rgb(var(--ebk-amount-color-green));
 }
 
 :root.expense-amount-color-green {
@@ -12,7 +44,7 @@
     }
 
     .text-expense {
-        color: rgb(var(--ebk-amount-color-green));
+        color: rgb(var(--ebk-amount-color-green)) !important;
     }
 
     .bg-expense {
@@ -28,7 +60,7 @@
     }
 
     .text-income {
-        color: rgb(var(--ebk-amount-color-green));
+        color: rgb(var(--ebk-amount-color-green)) !important;
     }
 
     .bg-income {
@@ -44,7 +76,7 @@
     }
 
     .text-expense {
-        color: rgb(var(--ebk-amount-color-red));
+        color: rgb(var(--ebk-amount-color-red)) !important;
     }
 
     .bg-expense {
@@ -60,7 +92,7 @@
     }
 
     .text-income {
-        color: rgb(var(--ebk-amount-color-red));
+        color: rgb(var(--ebk-amount-color-red)) !important;
     }
 
     .bg-income {
@@ -76,7 +108,7 @@
     }
 
     .text-expense {
-        color: rgb(var(--ebk-amount-color-yellow));
+        color: rgb(var(--ebk-amount-color-yellow)) !important;
     }
 
     .bg-expense {
@@ -92,7 +124,7 @@
     }
 
     .text-income {
-        color: rgb(var(--ebk-amount-color-yellow));
+        color: rgb(var(--ebk-amount-color-yellow)) !important;
     }
 
     .bg-income {
@@ -108,7 +140,7 @@
     }
 
     .text-expense {
-        color: rgb(var(--ebk-amount-color-blue));
+        color: rgb(var(--ebk-amount-color-blue)) !important;
     }
 
     .bg-expense {
@@ -124,7 +156,7 @@
     }
 
     .text-income {
-        color: rgb(var(--ebk-amount-color-blue));
+        color: rgb(var(--ebk-amount-color-blue)) !important;
     }
 
     .bg-income {
@@ -133,18 +165,19 @@
     }
 }
 
+// Expenses are always red in financeapp, never neutral black/white.
 :root.expense-amount-color-blackorwhite {
     .v-theme--light,
     .v-theme--dark {
-        --v-theme-expense: var(--v-theme-on-surface);
+        --v-theme-expense: var(--ebk-amount-color-red);
 
         .text-expense {
-            color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+            color: rgb(var(--ebk-amount-color-red)) !important;
         }
 
         .bg-expense {
-            color: rgb(var(--v-theme-surface)) !important;
-            background-color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+            color: rgb(var(--v-theme-on-error)) !important;
+            background-color: rgb(var(--ebk-amount-color-red));
         }
     }
 }
@@ -152,15 +185,15 @@
 :root.income-amount-color-blackorwhite {
     .v-theme--light,
     .v-theme--dark {
-        --v-theme-income: var(--v-theme-on-surface);
+        --v-theme-income: var(--ebk-amount-color-green);
 
         .text-income {
-            color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+            color: rgb(var(--ebk-amount-color-green)) !important;
         }
 
         .bg-income {
-            color: rgb(var(--v-theme-surface)) !important;
-            background-color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+            color: rgb(var(--v-theme-on-success)) !important;
+            background-color: rgb(var(--ebk-amount-color-green));
         }
     }
 }

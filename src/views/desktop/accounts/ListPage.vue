@@ -17,7 +17,7 @@
                     </span>
                 </div>
                 <span class="text-body-medium">{{ tt('Total assets') }}</span>
-                <div class="text-body-large mt-1">
+                <div class="text-body-large text-income mt-1">
                     <span v-if="!loading || allAccountCount > 0">{{ totalAssets }}</span>
                     <span v-else-if="loading && allAccountCount <= 0">
                         <v-skeleton-loader class="skeleton-no-margin mt-3 mb-2 pb-1" type="text" :loading="true"></v-skeleton-loader>
@@ -34,9 +34,11 @@
                 <a class="d-flex align-center cursor-pointer"
                    :class="{ 'router-link-active router-link-exact-active': activeAccountCategoryType === accountCategory.type, 'disabled': loading }"
                    @click="activeAccountCategoryType = accountCategory.type">
-                    <ItemIcon icon-type="account" :icon-id="accountCategory.defaultAccountIconId" />
+                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(accountCategory.type)}`">
+                        <ItemIcon size="16px" icon-type="account" :icon-id="accountCategory.defaultAccountIconId" />
+                    </span>
                     <div class="nav-item-title d-flex flex-column text-truncate">
-                        <small class="text-truncate text-start smaller" v-if="!loading || allAccountCount > 0">{{ accountCategoryTotalBalance(accountCategory, false) }}</small>
+                        <small class="text-truncate text-start smaller" :class="{ 'text-expense': accountCategory.isLiability }" v-if="!loading || allAccountCount > 0">{{ accountCategoryTotalBalance(accountCategory, false) }}</small>
                         <small class="text-truncate text-start smaller mb-1" v-else-if="loading && allAccountCount <= 0">
                             <v-skeleton-loader class="skeleton-no-margin"
                                                width="100px" height="16" type="text" :loading="true"></v-skeleton-loader>
@@ -94,7 +96,7 @@
                                 <span class="accounts-overview-subtitle">{{ activeAccountCategory?.isLiability ? tt('Outstanding Balance') : tt('Balance') }}</span>
                                 <v-skeleton-loader class="skeleton-no-margin ms-3" width="120px" type="text" :loading="true" v-if="loading && activeAccountCategory && !hasAccount(activeAccountCategory)"></v-skeleton-loader>
                                 <template v-else-if="!loading || !activeAccountCategory || hasAccount(activeAccountCategory)">
-                                    <span class="accounts-overview-amount ms-3">{{ activeAccountCategoryTotalBalance }}</span>
+                                    <span class="accounts-overview-amount ms-3" :class="{ 'text-expense': activeAccountCategory?.isLiability }">{{ activeAccountCategoryTotalBalance }}</span>
                                     <template v-if="activeAccountCategory?.type === AccountCategory.CreditCard.type && activeCreditCardTotalAvailabeCredit">
                                         <v-divider vertical class="mx-3 my-1" />
                                         <span class="accounts-overview-subtitle">{{ tt('Available Credit') }}</span>
@@ -168,8 +170,10 @@
                                             <v-card border class="card-title-with-bg account-card mb-4 h-auto" v-if="showHidden || !element.hidden">
                                                 <template #title>
                                                     <div class="account-title d-flex align-center">
-                                                        <ItemIcon size="1.5rem" :icon-type="getAccountIconType(element.iconType)" :icon-id="element.icon"
-                                                                  :color="element.color" :hidden-status="element.hidden" />
+                                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(element.id)}`">
+                                                            <ItemIcon size="1.25rem" :icon-type="getAccountIconType(element.iconType)" :icon-id="element.icon"
+                                                                      :color="element.color" :hidden-status="element.hidden" />
+                                                        </span>
                                                         <span class="account-name text-truncate ms-2">{{ element.name }}</span>
                                                         <small class="account-currency text-truncate ms-2 align-self-end">
                                                             {{ accountCurrency(element) }}
@@ -292,7 +296,7 @@
                                                         <div class="d-flex align-center ms-2" v-if="element.category === AccountCategory.CreditCard.type">
                                                             <div class="d-flex align-center">
                                                                 <span class="text-medium-emphasis me-3 pt-h1">{{ tt('pageSpecific.accountListPage.outstandingBalance') }}</span>
-                                                                <span class="account-balance">{{ accountBalance(element, activeSubAccount[element.id], showAccountBalance) }}</span>
+                                                                <span class="account-balance text-expense">{{ accountBalance(element, activeSubAccount[element.id], showAccountBalance) }}</span>
                                                             </div>
                                                             <template v-if="!activeSubAccount[element.id] && canShowAvailableCredit(element) && accountAvailableCredit(element, showAccountBalance)">
                                                                 <v-divider vertical class="mx-3 my-1"/>
@@ -302,7 +306,7 @@
                                                                 </div>
                                                             </template>
                                                         </div>
-                                                        <span class="account-balance ms-2" v-else-if="element.category !== AccountCategory.CreditCard.type">{{ accountBalance(element, activeSubAccount[element.id], showAccountBalance) }}</span>
+                                                        <span class="account-balance ms-2" :class="{ 'text-expense': element.isLiability }" v-else-if="element.category !== AccountCategory.CreditCard.type">{{ accountBalance(element, activeSubAccount[element.id], showAccountBalance) }}</span>
                                                     </div>
                                                 </v-card-text>
                                             </v-card>
@@ -367,6 +371,7 @@ import {
     getDateRangeByLastReconciledTimeRangeDateType
 } from '@/lib/datetime.ts';
 import { getAccountIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 
 import {
     mdiEyeOutline,

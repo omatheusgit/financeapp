@@ -21,7 +21,7 @@
         <v-card-text class="pt-2">
             <div class="monthly-expense-widget__content">
                 <div class="mt-2 d-flex align-end">
-                    <span class="text-headline-small font-weight-medium text-primary text-no-wrap">
+                    <span class="text-headline-small font-weight-bold text-expense text-no-wrap">
                         <span v-if="!loading || (transactionOverview && transactionOverview.thisMonth && transactionOverview.thisMonth.valid)">{{ transactionOverview && transactionOverview.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
                         <v-skeleton-loader class="d-inline-block skeleton-no-margin mt-3 pb-1" width="120px" type="text" :loading="true" v-else-if="loading && (!transactionOverview || !transactionOverview.thisMonth || !transactionOverview.thisMonth.valid)"></v-skeleton-loader>
                     </span>
@@ -30,7 +30,7 @@
                 <div class="monthly-expense-widget__income mt-2">
                     <span class="monthly-expense-widget__income-dot"></span>
                     <span class="text-medium-emphasis text-truncate">{{ tt('Monthly income') }}</span>
-                    <span class="font-weight-bold text-body-medium text-truncate" v-if="!loading || (transactionOverview && transactionOverview.thisMonth && transactionOverview.thisMonth.valid)">{{ transactionOverview && transactionOverview.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
+                    <span class="font-weight-bold text-body-medium text-income text-truncate" v-if="!loading || (transactionOverview && transactionOverview.thisMonth && transactionOverview.thisMonth.valid)">{{ transactionOverview && transactionOverview.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
                     <v-skeleton-loader class="d-inline-block skeleton-no-margin mt-1 pb-1" width="100px" type="text" :loading="true" v-else-if="loading && (!transactionOverview || !transactionOverview.thisMonth || !transactionOverview.thisMonth.valid)"></v-skeleton-loader>
                 </div>
 

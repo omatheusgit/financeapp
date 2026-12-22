@@ -18,8 +18,10 @@
                  :aria-label="tt('format.misc.drillOpenCategory', { category: getCategoryName(item.categoryId) })"
                  @click="openCategory(item)" @keydown.enter.prevent="openCategory(item)" @keydown.space.prevent="openCategory(item)"
                  v-for="item in visibleItems">
-                <ItemIcon size="28px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
-                          :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color" />
+                <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(item.categoryId)}`">
+                    <ItemIcon size="22px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
+                              :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color" />
+                </span>
                 <div class="category-limits-widget__content">
                     <div class="category-limits-widget__label-row">
                         <span class="text-truncate" :title="getCategoryName(item.categoryId)">{{ getCategoryName(item.categoryId) }}</span>
@@ -35,7 +37,7 @@
                                        :color="getLimitAlertColor(getLimitAlertLevel(item))"
                                        :model-value="getLimitProgressValue(item.percent)" />
                     <div class="category-limits-widget__detail text-caption">
-                        <span>{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</span>
+                        <span><span class="text-expense">{{ formatCents(item.spent) }}</span> / {{ formatCents(item.limit) }}</span>
                         <span class="text-error" v-if="item.remaining < 0">{{ tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) }}</span>
                         <span v-else>{{ tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}</span>
                     </div>
@@ -83,6 +85,7 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import {
     getLimitProgressValue,
     sortLimitItemsByUrgency

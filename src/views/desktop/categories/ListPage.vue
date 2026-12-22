@@ -102,12 +102,14 @@
                                     <div class="d-flex align-center">
                                         <div class="d-flex align-center" :class="{ 'cursor-pointer': isCategorySupportSwitch(element) }"
                                              @click="switchPrimaryCategory(element)">
-                                            <ItemIcon :icon-type="getCategoryIconType(element.iconType)"
-                                                      :icon-id="element.icon" :color="element.color"
-                                                      :hidden-status="element.hidden" />
+                                            <span class="ebk-tone-badge ebk-tone-badge--sm me-2" :class="`ebk-tone--${getCategoryTone(element.id)}`">
+                                                <ItemIcon size="20px" :icon-type="getCategoryIconType(element.iconType)"
+                                                          :icon-id="element.icon" :color="element.color"
+                                                          :hidden-status="element.hidden" />
+                                            </span>
                                             <div class="d-flex flex-column py-2">
-                                                <span class="ms-2">{{ element.name }}</span>
-                                                <span class="transaction-category-comment ms-2">{{ element.comment }}</span>
+                                                <span class="ms-1">{{ element.name }}</span>
+                                                <span class="transaction-category-comment ms-1">{{ element.comment }}</span>
                                             </div>
                                         </div>
 
@@ -185,6 +187,7 @@ import { CategoryType } from '@/core/category.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import {
     isNoAvailableCategory,
     getAvailableCategoryCount

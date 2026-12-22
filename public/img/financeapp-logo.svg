@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0e8ba1"/>
+      <stop offset="100%" stop-color="#086071"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffcf61"/>
+      <stop offset="100%" stop-color="#e59e1b"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square badge -->
+  <rect x="0" y="0" width="512" height="512" rx="124" fill="url(#bg)"/>
+
+  <!-- Back top fold of wallet (behind the coin) -->
+  <path d="M116 174 C116 148 136 130 162 130 L348 130 C366 130 380 144 380 162 L380 186 L116 186 Z" fill="#ffffff" opacity="0.26"/>
+
+  <!-- Amber gold coin peeking cleanly from inside the wallet pocket -->
+  <circle cx="256" cy="148" r="64" fill="url(#coin)"/>
+
+  <!-- Main solid white wallet body -->
+  <rect x="92" y="162" width="320" height="238" rx="44" fill="#ffffff"/>
+
+  <!-- Rising chart bars cut cleanly inside the wallet -->
+  <rect x="142" y="294" width="38" height="62" rx="11" fill="#0b7a8f"/>
+  <rect x="196" y="256" width="38" height="100" rx="11" fill="#0b7a8f"/>
+  <rect x="250" y="216" width="38" height="140" rx="11" fill="#0b7a8f"/>
+
+  <!-- Right wallet clasp tab -->
+  <rect x="330" y="242" width="94" height="78" rx="39" fill="#086779"/>
+  <rect x="342" y="254" width="74" height="54" rx="27" fill="#ffffff"/>
+  <circle cx="372" cy="281" r="14" fill="#f2b134"/>
+</svg>

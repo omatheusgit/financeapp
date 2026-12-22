@@ -63,12 +63,12 @@ const insightsStore = useFinanceInsightsStore();
 const daily = computed<DailyInsightsResponse | null>(() => insightsStore.daily);
 const loadFailed = computed<boolean>(() => insightsStore.loadFailed);
 
-// Framework7 text color classes, which follow the app theme, for each Vuetify color name used by the helpers.
+// Palette-aligned text color classes for each Vuetify color name used by the helpers.
 const COLOR_CLASSES: Record<string, string> = {
-    success: 'text-color-green',
-    error: 'text-color-red',
-    warning: 'text-color-orange',
-    info: 'text-color-blue',
+    success: 'text-income',
+    error: 'text-expense',
+    warning: 'daily-insights-widget__color-amber',
+    info: 'text-color-theme',
     primary: 'text-color-theme'
 };
 
@@ -171,5 +171,13 @@ function getInsightIcon(severity: InsightSeverity): string {
 .daily-insights-widget .daily-insights-widget__empty {
     font-size: 13px;
     opacity: 0.7;
+}
+
+.daily-insights-widget .daily-insights-widget__color-amber {
+    color: #b45309;
+}
+
+.dark .daily-insights-widget .daily-insights-widget__color-amber {
+    color: #f2b134;
 }
 </style>

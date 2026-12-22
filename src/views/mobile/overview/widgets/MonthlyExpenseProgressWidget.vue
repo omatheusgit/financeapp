@@ -22,12 +22,12 @@
                 <div class="overview-transaction-footer default-text-color display-flex justify-content-space-between">
                     <span>{{ tt('Estimated month-end expense') }}</span>
                     <div class="margin-left-half text-truncate skeleton-text" v-if="loading">0.00 USD</div>
-                    <span class="margin-left-half text-truncate" v-else-if="!loading">{{ displayEstimatedExpense }}</span>
+                    <span class="margin-left-half text-truncate text-expense" v-else-if="!loading">{{ displayEstimatedExpense }}</span>
                 </div>
                 <div class="overview-transaction-footer display-flex justify-content-space-between">
                     <span>{{ tt('Last month total') }}</span>
                     <div class="margin-left-half text-truncate skeleton-text" v-if="loading">0.00 USD</div>
-                    <span class="margin-left-half text-truncate" v-else-if="!loading">{{ displayLastMonthExpense }}</span>
+                    <span class="margin-left-half text-truncate text-expense" v-else-if="!loading">{{ displayLastMonthExpense }}</span>
                 </div>
             </template>
         </f7-list-item>
