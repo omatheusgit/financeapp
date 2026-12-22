@@ -28,7 +28,7 @@ The owner records his own company's entries in his personal login; there is no s
 |---|---|
 | Keep company money apart | Company accounts in their own account group (PJ checking, PJ card) |
 | Classify company spending | Expense category tree "Empresa" (DAS, pró-labore, fornecedores, ferramentas) |
-| Report personal vs company | Statistics filtered by account or by the "Empresa" category tree |
+| Report personal vs company | "Empresa" section of the Reports page (12 months: revenue, DAS, other expenses, pro-labore; `src/lib/finance_business.ts`), or statistics filtered by account or category |
 | Pró-labore to personal | Transfer from the PJ account to the personal account |
 
 After the MVP, a `business` module can add DAS, pró-labore and 12-month revenue on top of this tagging without a second user.

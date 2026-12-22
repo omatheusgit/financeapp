@@ -149,6 +149,28 @@
         </f7-block>
         <category-drill-sheet-mobile ref="drillSheet" />
 
+        <template v-if="hasBusiness">
+            <f7-block-title>{{ tt('Business (last 12 months)') }}</f7-block-title>
+            <f7-block strong inset class="margin-vertical-half" v-if="businessFailed">{{ tt('Could not load the business summary.') }}</f7-block>
+            <f7-list strong inset dividers class="margin-vertical-half" v-else-if="business">
+                <f7-list-item class="list-item-with-header-and-title" :header="tt('Business revenue')">
+                    <template #title><span :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(business.revenue) }}</span></template>
+                </f7-list-item>
+                <f7-list-item class="list-item-with-header-and-title" :header="tt('DAS paid')">
+                    <template #title><span :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.das) }}</span></template>
+                </f7-list-item>
+                <f7-list-item class="list-item-with-header-and-title" :header="tt('Other business expenses')">
+                    <template #title><span :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.otherExpense) }}</span></template>
+                </f7-list-item>
+                <f7-list-item class="list-item-with-header-and-title" :header="tt('Business result')">
+                    <template #title><span>{{ formatCentavos(business.result) }}</span></template>
+                </f7-list-item>
+                <f7-list-item class="list-item-with-header-and-title" :header="tt('Pro-labore received')"
+                              :title="formatCentavos(business.proLabore)" v-if="business.proLabore" />
+            </f7-list>
+            <f7-block class="margin-vertical-half"><small>{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</small></f7-block>
+        </template>
+
         <f7-block-title>{{ tt('Cards') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half">
             <f7-list-item :title="tt('No credit cards yet')" v-if="!cards.length" />
@@ -231,6 +253,9 @@ const {
     flow,
     flowLoading,
     flowFailed,
+    business,
+    businessFailed,
+    hasBusiness,
     getFlowName,
     getFlowListRoute,
     getFlowDrillRequest,

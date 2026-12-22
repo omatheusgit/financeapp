@@ -65,6 +65,12 @@ import {
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor, startDownloadFile } from '@/lib/ui/common.ts';
 import { buildMonthlyCsv } from '@/lib/finance/reportCsv.ts';
+import {
+    type BusinessCategoryLookup,
+    type BusinessSummary,
+    getBusinessKind,
+    summarizeBusiness
+} from '@/lib/finance_business.ts';
 import services from '@/lib/services.ts';
 import { shiftMonthWithin } from '@/lib/category_drill.ts';
 import type { CategoryDrillRequest } from '@/views/base/finance/CategoryDrillBase.ts';
@@ -478,6 +484,64 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         loadFlow();
     });
 
+    // ---- "Empresa": business entries of the last 12 months (issue #97) ----
+    const business = ref<BusinessSummary | null>(null);
+    const businessFailed = ref<boolean>(false);
+
+    const businessLookup: BusinessCategoryLookup = {
+        getCategory: (categoryId: string) => {
+            const category = transactionCategoriesStore.allTransactionCategoriesMap[categoryId];
+
+            if (!category) {
+                return null;
+            }
+
+            const parent = category.parentId && category.parentId !== '0' ? transactionCategoriesStore.allTransactionCategoriesMap[category.parentId] : undefined;
+            return { type: category.type, name: category.name, primaryName: parent?.name ?? category.name };
+        },
+        getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null
+    };
+
+    // the section only shows for who has a business category; pro-labore alone is not one
+    const hasBusiness = computed<boolean>(() => Object.keys(transactionCategoriesStore.allTransactionCategoriesMap).some(categoryId => {
+        const category = businessLookup.getCategory(categoryId);
+        const kind = category ? getBusinessKind(category) : null;
+        return !!kind && kind !== 'proLabore';
+    }));
+
+    function loadBusiness(): Promise<void> {
+        const first = getDateUnixTimeRange(`${addMonths(today.substring(0, 7), -(REPORTS_CHART_MONTHS - 1))}-01`);
+
+        if (!first) {
+            return Promise.resolve();
+        }
+
+        return Promise.all([
+            transactionCategoriesStore.loadAllCategories({ force: false }),
+            accountsStore.loadAllAccounts({ force: false }),
+            services.getTransactionStatistics({
+                startTime: first.minTime,
+                endTime: getTodayLastUnixTime(),
+                tagFilter: '',
+                keyword: '',
+                matchMode: 0,
+                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+            })
+        ]).then(([ , , response ]) => {
+            if (!response.data || !response.data.success || !response.data.result) {
+                throw new Error('Unable to retrieve transaction statistics');
+            }
+
+            const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
+            business.value = summarizeBusiness(response.data.result.items, businessLookup, defaultCurrency.value, convert);
+            businessFailed.value = false;
+        }).catch(error => {
+            logger.error('failed to load the business summary', error);
+            business.value = null;
+            businessFailed.value = true;
+        });
+    }
+
     function formatAmount(value: BigDecimal, currency?: string): string {
         return formatAmountToLocalizedNumeralsWithCurrency(value, currency || defaultCurrency.value);
     }
@@ -586,6 +650,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             dailyAmounts.value = data.result;
             loadCategoryComparison();
             loadFlow();
+            loadBusiness();
             return Promise.all([ accountsPromise, statementsPromise ]);
         }).then(() => undefined).catch(error => {
             logger.error('failed to load reports data', error);
@@ -641,6 +706,9 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         flowSankeyItems,
         flowLoading,
         flowFailed,
+        business,
+        businessFailed,
+        hasBusiness,
         // functions
         getFlowName,
         getFlowListRoute,
