@@ -212,7 +212,8 @@ export function summarizeBills(items: readonly BillsCalendarItem[], year: number
     let overdueCount = 0;
 
     for (const item of items) {
-        if (item.kind === 'installment' || item.paid) {
+        // A statement with nothing to charge has nothing to pay, even when its due date passed.
+        if (item.kind === 'installment' || item.paid || item.amount <= 0 && item.kind === 'statement') {
             continue;
         }
 

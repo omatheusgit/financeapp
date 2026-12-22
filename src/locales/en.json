@@ -3308,7 +3308,7 @@
     "installmentsOutlookTitle": "Next months",
     "installmentsOutlookSummary": "{total} still to pay in installments. The heaviest month is {month}, with {amount}.",
     "installmentsOutlookEnds": "{name} ends in {month}",
-    "installmentsOutlookItems": "{count} installments",
+    "installmentsOutlookItems": "Installments: {count}",
     "installmentsOutlookPeakTag": "Heaviest",
     "installmentsOutlookHint": "Only purchases on accounts in your default currency are counted. Installments already posted are not included.",
     "limitsOtherCurrencyExcluded": "Expenses in accounts with a currency other than your default currency are not counted.",

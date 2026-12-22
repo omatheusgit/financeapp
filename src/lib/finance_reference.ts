@@ -2,8 +2,9 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
-function formatPoints(value: number): string {
-    return `${value.toFixed(1)} p.p.`;
+// The difference is in percentage points: formatted like a percentage, for the decimal mark, without the sign.
+function formatPoints(value: number, formatPercent: (v: number) => string): string {
+    return `${formatPercent(value).replace('%', '').trim()} p.p.`;
 }
 
 // Text comparing a category's share of the month's spending with its reference group (issue #94),
@@ -17,7 +18,7 @@ export function getReferenceText(item: CategoryLimitStatusItem, tt: Translate, f
     const reference = formatPercent(item.referencePercent);
     const diff = Math.abs(item.sharePercent - item.referencePercent);
     const key = item.comparison === 'above' ? 'limitsReferenceAbove' : item.comparison === 'below' ? 'limitsReferenceBelow' : 'limitsReferenceAligned';
-    let text = tt(key, { share, reference, points: formatPoints(diff) });
+    let text = tt(key, { share, reference, points: formatPoints(diff, formatPercent) });
 
     if (item.limitSharePercent) {
         text += ' ' + tt('limitsReferenceLimitShare', { limitShare: formatPercent(item.limitSharePercent) });
