@@ -231,3 +231,9 @@ func TestTruncateKeepsValidUTF8(t *testing.T) {
 		t.Fatal("short strings must be unchanged")
 	}
 }
+
+func TestDeviceFamilyUnknown(t *testing.T) {
+	if got := DeviceFamily("curl/8.0"); got != "aparelho desconhecido" {
+		t.Fatalf("unknown device = %q", got)
+	}
+}

@@ -3575,6 +3575,7 @@
     "overviewWidgetHelp.safeToSpend": "How much is left to spend until the end of the month, after bills to pay.",
     "onboarding.title": "Let's get started",
     "onboarding.stepCount": "Step {current} of {total}",
+    "onboarding.alreadySaved": "Already saved. You can change it later in the app.",
     "onboarding.accountTitle": "Create your first account",
     "onboarding.accountHint": "It can be your bank account, wallet or savings. The opening balance is what it holds today.",
     "onboarding.accountName": "Account name",
