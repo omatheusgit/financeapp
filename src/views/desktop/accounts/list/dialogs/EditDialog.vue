@@ -144,6 +144,9 @@
                                         v-model="account.creditCardStatementDate"
                                     ></v-autocomplete>
                                 </v-col>
+                                <v-col class="pt-0" cols="12" v-if="currentAccountIndex < 0 && account.category === AccountCategory.CreditCard.type">
+                                    <span class="text-caption text-medium-emphasis">{{ tt('cardDaysInBillsHint') }}</span>
+                                </v-col>
                                 <v-col cols="12" :md="((canShowBalanceTime && selectedAccount.numericBalance) || canShowLastReconciledTime) ? 6 : 12"
                                        v-if="account.type === AccountType.SingleAccount.type || currentAccountIndex >= 0">
                                     <amount-input :disabled="loading || submitting || (!!editAccountId && !isNewAccount(selectedAccount))"
