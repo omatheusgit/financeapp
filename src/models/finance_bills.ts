@@ -125,6 +125,7 @@ export interface RecurringBillOccurrenceResponse {
     readonly paid: boolean;
     readonly paidAmount: number;
     readonly paidUnixTime: number;
+    readonly hasExpense: boolean;
     readonly overdue: boolean;
 }
 
@@ -132,6 +133,9 @@ export interface RecurringBillMarkPaidRequest {
     readonly id: string;
     readonly paidAmount: number;
     readonly paidUnixTime: number;
+    readonly createExpense?: boolean;
+    readonly accountId?: string;
+    readonly categoryId?: string;
 }
 
 export interface RecurringBillUnmarkPaidRequest {

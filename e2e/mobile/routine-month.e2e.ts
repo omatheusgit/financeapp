@@ -107,8 +107,16 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
         await expect(page).not.toHaveURL(/account\/add/);
     });
 
-    // The statement days and the fixed bills can only be set on the desktop app today, so the
-    // phone routine stops at the card purchase.
+    await test.step('sets the closing and due days of the card', async () => {
+        await goHome(page);
+        await plan(page, 'Contas e faturas');
+        await current(page).getByRole('button', { name: 'Definir dias' }).or(current(page).getByText('Definir dias')).first().click();
+        await popup(page).locator('input').nth(0).fill('28');
+        await popup(page).locator('input').nth(1).fill('10');
+        await popup(page).getByRole('link', { name: 'Salvar' }).click();
+        await expect(current(page)).toContainText('Fecha dia 28');
+    });
+
     await test.step('buys on the card: the limit counts it, the bank does not', async () => {
         await goHome(page);
         await page.getByRole('link', { name: 'Nova movimentação' }).click();

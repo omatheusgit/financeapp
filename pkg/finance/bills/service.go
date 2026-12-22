@@ -2,6 +2,7 @@ package bills
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"time"
 
@@ -29,6 +30,8 @@ type Store interface {
 	ClaimOccurrence(ctx context.Context, occ *Occurrence) (bool, error)
 	// UpdateOccurrence stores the schedule (due date, expected amount) and payment fields.
 	UpdateOccurrence(ctx context.Context, occ *Occurrence) error
+	// ClaimPayment marks an unpaid occurrence as paid and reports whether this call did it.
+	ClaimPayment(ctx context.Context, uid, occurrenceId int64) (bool, error)
 	DeleteOccurrence(ctx context.Context, uid, occurrenceId int64) error
 }
 
@@ -42,6 +45,7 @@ type References interface {
 type Service struct {
 	Store      Store
 	References References
+	Expenses   Expenses
 }
 
 // BillInput is what the user sends to add or edit a bill. Account and category are optional (0).
@@ -72,7 +76,9 @@ type OccurrenceView struct {
 	Paid           bool   `json:"paid"`
 	PaidAmount     int64  `json:"paidAmount"`
 	PaidUnixTime   int64  `json:"paidUnixTime"`
-	Overdue        bool   `json:"overdue"`
+	// HasExpense tells that paying created an entry, which unmarking deletes.
+	HasExpense bool `json:"hasExpense"`
+	Overdue    bool `json:"overdue"`
 }
 
 var errBillNotFound = errInvalid("bill not found")
@@ -307,6 +313,7 @@ func view(bill *Bill, occ *Occurrence, now time.Time, loc *time.Location) *Occur
 		Paid:           occ.Paid,
 		PaidAmount:     occ.PaidAmount,
 		PaidUnixTime:   occ.PaidUnixTime,
+		HasExpense:     occ.TransactionId > 0,
 		Overdue:        Overdue(occ.Paid, occ.DueUnixTime, now, loc),
 	}
 }
@@ -317,20 +324,20 @@ func (s *Service) SetPaid(ctx context.Context, uid, occurrenceId int64, paid boo
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("paid amount and date are required"))
 	}
 
-	occ, err := s.Store.GetOccurrence(ctx, uid, occurrenceId)
-	if err != nil {
-		return nil, errs.ErrOperationFailed
-	}
-	if occ == nil {
-		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errOccurrenceNotFound)
+	occ, bill, e := s.occurrenceWithBill(ctx, uid, occurrenceId)
+	if e != nil {
+		return nil, e
 	}
 
-	bill, err := s.Store.GetBill(ctx, uid, occ.BillId)
-	if err != nil {
-		return nil, errs.ErrOperationFailed
-	}
-	if bill == nil {
-		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errBillNotFound)
+	// Unmarking takes back the expense the payment created.
+	if !paid && occ.TransactionId > 0 {
+		if err := s.Expenses.DeleteExpense(ctx, uid, occ.TransactionId); err != nil && !errors.Is(err, errs.ErrTransactionNotFound) {
+			var apiErr *errs.Error
+			if errors.As(err, &apiErr) {
+				return nil, apiErr
+			}
+			return nil, errs.ErrOperationFailed
+		}
 	}
 
 	occ.Paid = paid
@@ -348,4 +355,24 @@ func (s *Service) SetPaid(ctx context.Context, uid, occurrenceId int64, paid boo
 	}
 
 	return view(bill, occ, now, loc), nil
+}
+
+func (s *Service) occurrenceWithBill(ctx context.Context, uid, occurrenceId int64) (*Occurrence, *Bill, *errs.Error) {
+	occ, err := s.Store.GetOccurrence(ctx, uid, occurrenceId)
+	if err != nil {
+		return nil, nil, errs.ErrOperationFailed
+	}
+	if occ == nil {
+		return nil, nil, errs.NewIncompleteOrIncorrectSubmissionError(errOccurrenceNotFound)
+	}
+
+	bill, err := s.Store.GetBill(ctx, uid, occ.BillId)
+	if err != nil {
+		return nil, nil, errs.ErrOperationFailed
+	}
+	if bill == nil {
+		return nil, nil, errs.NewIncompleteOrIncorrectSubmissionError(errBillNotFound)
+	}
+
+	return occ, bill, nil
 }

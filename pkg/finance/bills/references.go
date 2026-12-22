@@ -64,4 +64,4 @@ func CheckCategory(category *models.TransactionCategory, uid int64) *errs.Error 
 }
 
 // Default wires the service to the base database and services.
-var Default = &Service{Store: XormStore{}, References: BaseReferences{}}
+var Default = &Service{Store: XormStore{}, References: BaseReferences{}, Expenses: BaseExpenses{}}
