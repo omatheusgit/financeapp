@@ -36,75 +36,75 @@ var fallback = style{561, "8e8e93"}
 // Same names, icons and colors as src/consts/finance_category.ts.
 var presets = map[int]map[string]style{
 	expenseType: {
-		"Alimentação":            {1, "ff6b22"},
-		"Mercado":                {5102, "ff6b22"},
-		"Restaurante":            {2, "ff6b22"},
-		"Delivery":               {10, "ff6b22"},
-		"Padaria e café":         {31, "ff6b22"},
-		"Moradia":                {200, "673ab7"},
-		"Aluguel":                {950, "673ab7"},
-		"Condomínio":             {290, "673ab7"},
-		"Manutenção":             {250, "673ab7"},
-		"Contas da casa":         {231, "ffcc00"},
-		"Luz":                    {231, "ffcc00"},
-		"Água":                   {270, "ffcc00"},
-		"Gás":                    {271, "ffcc00"},
-		"Internet":               {440, "ffcc00"},
-		"Celular":                {420, "ffcc00"},
-		"Transporte":             {330, "2196f3"},
-		"Combustível":            {341, "2196f3"},
-		"App de transporte":      {320, "2196f3"},
-		"Transporte público":     {310, "2196f3"},
-		"Estacionamento":         {300, "2196f3"},
-		"Manutenção do veículo":  {251, "2196f3"},
-		"Saúde e beleza":         {500, "ff3b30"},
-		"Farmácia":               {862, "ff3b30"},
-		"Consultas":              {840, "ff3b30"},
-		"Academia":               {510, "ff3b30"},
-		"Salão e cosméticos":     {190, "ff3b30"},
-		"Assinaturas":            {450, "9c27b0"},
-		"Streaming":              {550, "9c27b0"},
-		"Apps e serviços":        {1022, "9c27b0"},
-		"Compras":                {5100, "ff9500"},
-		"Roupas":                 {110, "ff9500"},
-		"Eletrônicos":            {431, "ff9500"},
-		"Eletrodomésticos":       {232, "ff9500"},
-		"Móveis e decoração":     {220, "ff9500"},
-		"Presentes":              {710, "ff9500"},
-		"Lazer":                  {560, "5ac8fa"},
-		"Cinema e shows":         {552, "5ac8fa"},
-		"Jogos":                  {560, "5ac8fa"},
-		"Bares e festas":         {32, "5ac8fa"},
-		"Viagens":                {390, "2196f3"},
-		"Passagens":              {390, "2196f3"},
-		"Hospedagem":             {597, "2196f3"},
-		"Passeios":               {590, "2196f3"},
-		"Educação":               {640, "673ab7"},
-		"Cursos":                 {660, "673ab7"},
-		"Livros":                 {611, "673ab7"},
-		"Mensalidade":            {640, "673ab7"},
-		"Pets":                   {580, "ff6b22"},
-		"Ração":                  {589, "ff6b22"},
-		"Veterinário":            {840, "ff6b22"},
-		"Banho e tosa":           {580, "ff6b22"},
-		"Impostos e taxas":       {970, "8e8e93"},
-		"IPTU/IPVA":              {950, "8e8e93"},
-		"Taxas bancárias":        {900, "8e8e93"},
-		"Imposto de renda":       {970, "8e8e93"},
-		"Empresa":                {2000, "ff2d55"},
-		"DAS (MEI/Simples)":      {290, "ff2d55"},
-		"Fornecedores":           {471, "ff2d55"},
-		"Ferramentas e sistemas": {1021, "ff2d55"},
-		"Imprevistos":            {211, "000000"},
-		"Emergências":            {811, "000000"},
-		"Outros":                 {211, "000000"},
+		"Alimentação":            {1, "0b7a8f"},
+		"Mercado":                {5102, "0b7a8f"},
+		"Restaurante":            {2, "0b7a8f"},
+		"Delivery":               {10, "0b7a8f"},
+		"Padaria e café":         {31, "0b7a8f"},
+		"Moradia":                {200, "3d5a6c"},
+		"Aluguel":                {950, "3d5a6c"},
+		"Condomínio":             {290, "3d5a6c"},
+		"Manutenção":             {250, "3d5a6c"},
+		"Contas da casa":         {231, "f2b134"},
+		"Luz":                    {231, "f2b134"},
+		"Água":                   {270, "f2b134"},
+		"Gás":                    {271, "f2b134"},
+		"Internet":               {440, "f2b134"},
+		"Celular":                {420, "f2b134"},
+		"Transporte":             {330, "0b7a8f"},
+		"Combustível":            {341, "0b7a8f"},
+		"App de transporte":      {320, "0b7a8f"},
+		"Transporte público":     {310, "0b7a8f"},
+		"Estacionamento":         {300, "0b7a8f"},
+		"Manutenção do veículo":  {251, "0b7a8f"},
+		"Saúde e beleza":         {500, "3d5a6c"},
+		"Farmácia":               {862, "3d5a6c"},
+		"Consultas":              {840, "3d5a6c"},
+		"Academia":               {510, "3d5a6c"},
+		"Salão e cosméticos":     {190, "3d5a6c"},
+		"Assinaturas":            {450, "0b7a8f"},
+		"Streaming":              {550, "0b7a8f"},
+		"Apps e serviços":        {1022, "0b7a8f"},
+		"Compras":                {5100, "f2b134"},
+		"Roupas":                 {110, "f2b134"},
+		"Eletrônicos":            {431, "f2b134"},
+		"Eletrodomésticos":       {232, "f2b134"},
+		"Móveis e decoração":     {220, "f2b134"},
+		"Presentes":              {710, "f2b134"},
+		"Lazer":                  {560, "0b7a8f"},
+		"Cinema e shows":         {552, "0b7a8f"},
+		"Jogos":                  {560, "0b7a8f"},
+		"Bares e festas":         {32, "0b7a8f"},
+		"Viagens":                {390, "0b7a8f"},
+		"Passagens":              {390, "0b7a8f"},
+		"Hospedagem":             {597, "0b7a8f"},
+		"Passeios":               {590, "0b7a8f"},
+		"Educação":               {640, "3d5a6c"},
+		"Cursos":                 {660, "3d5a6c"},
+		"Livros":                 {611, "3d5a6c"},
+		"Mensalidade":            {640, "3d5a6c"},
+		"Pets":                   {580, "f2b134"},
+		"Ração":                  {589, "f2b134"},
+		"Veterinário":            {840, "f2b134"},
+		"Banho e tosa":           {580, "f2b134"},
+		"Impostos e taxas":       {970, "3d5a6c"},
+		"IPTU/IPVA":              {950, "3d5a6c"},
+		"Taxas bancárias":        {900, "3d5a6c"},
+		"Imposto de renda":       {970, "3d5a6c"},
+		"Empresa":                {2000, "0b7a8f"},
+		"DAS (MEI/Simples)":      {290, "0b7a8f"},
+		"Fornecedores":           {471, "0b7a8f"},
+		"Ferramentas e sistemas": {1021, "0b7a8f"},
+		"Imprevistos":            {211, "3d5a6c"},
+		"Emergências":            {811, "3d5a6c"},
+		"Outros":                 {211, "3d5a6c"},
 	},
 	incomeType: {
-		"Salário":         {2010, "4cd964"},
-		"Pró-labore":      {2000, "009688"},
-		"Rendimentos":     {2101, "4cd964"},
-		"Reembolsos":      {920, "009688"},
-		"Outras entradas": {3010, "4cd964"},
+		"Salário":         {2010, "0b7a8f"},
+		"Pró-labore":      {2000, "3d5a6c"},
+		"Rendimentos":     {2101, "0b7a8f"},
+		"Reembolsos":      {920, "3d5a6c"},
+		"Outras entradas": {3010, "f2b134"},
 	},
 }
 
@@ -149,13 +149,9 @@ func normalize(name string) string {
 }
 
 func presetStyle(kind int, name string) (style, bool) {
-	wanted := normalize(name)
-
 	for _, styles := range []map[string]style{presets[kind], extras} {
-		for presetName, s := range styles {
-			if normalize(presetName) == wanted {
-				return s, true
-			}
+		if s, ok := lookup(styles, name); ok {
+			return s, true
 		}
 	}
 
@@ -167,9 +163,22 @@ func unstyled(s style) bool {
 	return s.icon == defaultIcon && (s.color == defaultColor || s.color == seedColor)
 }
 
-// Run repairs the categories of one user data database and records the marker, in one transaction.
-// It returns how many categories changed; after the first successful run it does nothing.
-func Run(ctx context.Context, db *sql.DB, now time.Time) (int, error) {
+// lookup finds a style by name, ignoring case and accents.
+func lookup(styles map[string]style, name string) (style, bool) {
+	wanted := normalize(name)
+
+	for presetName, s := range styles {
+		if normalize(presetName) == wanted {
+			return s, true
+		}
+	}
+
+	return style{}, false
+}
+
+// once runs a repair on one user data database and records its marker, in one transaction.
+// After the first successful run it does nothing.
+func once(ctx context.Context, db *sql.DB, marker string, now time.Time, repair func(*sql.Tx, map[int64]*category) (int, error)) (int, error) {
 	// The finance migrations also run on databases without the base tables (module tests).
 	probe, err := db.QueryContext(ctx, "SELECT category_id FROM transaction_category LIMIT 1")
 	if err != nil {
@@ -187,7 +196,7 @@ func Run(ctx context.Context, db *sql.DB, now time.Time) (int, error) {
 
 	var done int
 	// $1 works on PostgreSQL and SQLite.
-	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM finance_data_repair WHERE name = $1", Name).Scan(&done); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM finance_data_repair WHERE name = $1", marker).Scan(&done); err != nil {
 		return 0, fmt.Errorf("category repair: %w", err)
 	}
 
@@ -200,40 +209,53 @@ func Run(ctx context.Context, db *sql.DB, now time.Time) (int, error) {
 		return 0, fmt.Errorf("category repair: %w", err)
 	}
 
-	changed := 0
-
-	// Primaries first, so a subcategory can inherit the repaired style of its parent.
-	for _, primaries := range []bool{true, false} {
-		for _, c := range all {
-			if (c.parentID == 0) != primaries || !unstyled(c.style) {
-				continue
-			}
-
-			next, ok := presetStyle(c.kind, c.name)
-
-			if !ok {
-				next = fallback
-
-				if parent, found := all[c.parentID]; found && !unstyled(parent.style) {
-					next = parent.style
-				}
-			}
-
-			c.style = next
-
-			if _, err := tx.ExecContext(ctx, "UPDATE transaction_category SET icon = $1, color = $2, updated_unix_time = $3 WHERE category_id = $4", next.icon, next.color, now.Unix(), c.id); err != nil {
-				return 0, fmt.Errorf("category repair: %w", err)
-			}
-
-			changed++
-		}
+	changed, err := repair(tx, all)
+	if err != nil {
+		return 0, err
 	}
 
-	if _, err := tx.ExecContext(ctx, "INSERT INTO finance_data_repair (name, applied_unix_time) VALUES ($1, $2)", Name, now.Unix()); err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO finance_data_repair (name, applied_unix_time) VALUES ($1, $2)", marker, now.Unix()); err != nil {
 		return 0, fmt.Errorf("category repair: %w", err)
 	}
 
 	return changed, tx.Commit()
+}
+
+// Run gives an icon and a color to the categories nobody chose a look for.
+// It returns how many categories changed; after the first successful run it does nothing.
+func Run(ctx context.Context, db *sql.DB, now time.Time) (int, error) {
+	return once(ctx, db, Name, now, func(tx *sql.Tx, all map[int64]*category) (int, error) {
+		changed := 0
+
+		// Primaries first, so a subcategory can inherit the repaired style of its parent.
+		for _, primaries := range []bool{true, false} {
+			for _, c := range all {
+				if (c.parentID == 0) != primaries || !unstyled(c.style) {
+					continue
+				}
+
+				next, ok := presetStyle(c.kind, c.name)
+
+				if !ok {
+					next = fallback
+
+					if parent, found := all[c.parentID]; found && !unstyled(parent.style) {
+						next = parent.style
+					}
+				}
+
+				c.style = next
+
+				if _, err := tx.ExecContext(ctx, "UPDATE transaction_category SET icon = $1, color = $2, updated_unix_time = $3 WHERE category_id = $4", next.icon, next.color, now.Unix(), c.id); err != nil {
+					return 0, fmt.Errorf("category repair: %w", err)
+				}
+
+				changed++
+			}
+		}
+
+		return changed, nil
+	})
 }
 
 // load returns every live category with a system icon, by id.
