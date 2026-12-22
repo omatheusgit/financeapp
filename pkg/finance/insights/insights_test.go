@@ -79,6 +79,20 @@ func TestCompute(t *testing.T) {
 		{"limit exactly at 100%", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 100, 100}}}, []string{KindLimitOver}, MoodWorried},
 		{"no entries lately", Input{Now: now, TotalTransactions: 50}, []string{KindNoEntriesDays}, MoodGood},
 		{"never had entries is not reported", Input{Now: now, Goals: []goals.GoalWithProgress{goal(1, "Trip", 3, goals.Progress{})}}, []string{}, MoodGood},
+		{"yield box unchecked for 30 days", Input{Now: now, RecentTransactions: 1,
+			Savings: []SavingsItem{{AccountId: 5, Name: "Reserva", Yields: true, HasMoney: true, LastCheckUnix: ago(30), CreatedUnix: ago(90)}}}, []string{KindSavingsCheckStale}, MoodGood},
+		{"29 days is fine", Input{Now: now, RecentTransactions: 1,
+			Savings: []SavingsItem{{AccountId: 5, Name: "Reserva", Yields: true, HasMoney: true, LastCheckUnix: ago(29), CreatedUnix: ago(90)}}}, []string{}, MoodGood},
+		{"never checked counts from the creation", Input{Now: now, RecentTransactions: 1,
+			Savings: []SavingsItem{{AccountId: 5, Name: "Reserva", Yields: true, HasMoney: true, CreatedUnix: ago(45)}}}, []string{KindSavingsCheckStale}, MoodGood},
+		{"empty or non-yield boxes are left alone", Input{Now: now, RecentTransactions: 1, Savings: []SavingsItem{
+			{AccountId: 5, Name: "Empty", Yields: true, HasMoney: false, CreatedUnix: ago(90)},
+			{AccountId: 6, Name: "Cash", Yields: false, HasMoney: true, CreatedUnix: ago(90)}}}, []string{}, MoodGood},
+		{"IOF ends in 3 days", Input{Now: now, RecentTransactions: 1,
+			Savings: []SavingsItem{{AccountId: 5, Name: "Reserva", UnderIof: 100000, IofFreeDate: "2026-12-24"}}}, []string{KindSavingsIofSoon}, MoodGood},
+		{"IOF ends in 8 days or today is not reported", Input{Now: now, RecentTransactions: 1, Savings: []SavingsItem{
+			{AccountId: 5, Name: "Far", UnderIof: 100000, IofFreeDate: "2026-12-29"},
+			{AccountId: 6, Name: "Today", UnderIof: 100000, IofFreeDate: "2026-12-21"}}}, []string{}, MoodGood},
 		{"limit over comes first, cut to three", Input{Now: now, TotalTransactions: 9,
 			Goals:            []goals.GoalWithProgress{goal(1, "Trip", 90, goals.Progress{}), goal(2, "Car", 20, goals.Progress{HasTargetDate: true})},
 			LastContribution: map[int64]int64{1: ago(50), 2: ago(1)},
@@ -114,6 +128,27 @@ func TestComputeParams(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got.Insights, want) {
 		t.Errorf("insights = %+v, want %+v", got.Insights, want)
+	}
+}
+
+func TestSavingsParams(t *testing.T) {
+	got := Compute(Input{Now: now, RecentTransactions: 1, Savings: []SavingsItem{
+		{AccountId: 5, Name: "Far", UnderIof: 100, IofFreeDate: "2026-12-27", Yields: true, HasMoney: true, LastCheckUnix: ago(31)},
+		{AccountId: 6, Name: "Near", UnderIof: 90000, IofFreeDate: "2026-12-23"},
+		{AccountId: 7, Name: "Older", Yields: true, HasMoney: true, LastCheckUnix: ago(50)},
+	}})
+
+	if len(got.Insights) != 2 {
+		t.Fatalf("insights %+v", got.Insights)
+	}
+	// One tip per rule: the soonest IOF end (box 6, 2 days, not box 5 at 6 days) and the longest
+	// unchecked box (7, 50 days, not box 5 at 31).
+	first, second := got.Insights[0], got.Insights[1]
+	if first.Id != "savings_iof_soon:6" || first.Params["days"] != 2 || first.Params["amount"] != int64(90000) || first.Params["boxName"] != "Near" {
+		t.Errorf("iof tip %+v", first)
+	}
+	if second.Id != "savings_check_stale:7" || second.Params["days"] != 50 {
+		t.Errorf("stale tip %+v", second)
 	}
 }
 

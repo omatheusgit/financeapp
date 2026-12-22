@@ -3597,6 +3597,8 @@
     "insights.limitNear": "{categoryName} is at {percent}% of its monthly limit.",
     "insights.limitOver": "{categoryName} passed its monthly limit ({percent}%).",
     "insights.noEntriesDays": "No entries in the last {days} days.",
+    "insights.savingsCheckStale": "It has been {days} days since you checked the value of the {boxName} box.",
+    "insights.savingsIofSoon": "In {days} days the {amount} of the {boxName} box stop paying IOF. If you can, wait before withdrawing.",
     "Check statement PDF": "Check statement PDF",
     "statementCheckHint": "Choose the PDF of the card statement. It is read on the server, compared with the entries of this card and never stored. Scanned PDFs without text are not supported.",
     "Choose the statement PDF": "Choose the statement PDF",

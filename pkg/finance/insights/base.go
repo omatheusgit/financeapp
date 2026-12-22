@@ -9,6 +9,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
@@ -71,7 +72,7 @@ func (BaseTransactions) Count(ctx context.Context, uid int64, minUnix, maxUnix i
 }
 
 // Default wires the service to the finance modules and the base.
-var Default = &Service{Goals: goals.Default, Limits: LimitsModule{}, Transactions: BaseTransactions{}}
+var Default = &Service{Goals: goals.Default, Limits: LimitsModule{}, Transactions: BaseTransactions{}, Savings: savings.Default}
 
 // clientNow returns the current time in the client's time zone, or UTC when the client sent none.
 func clientNow(c *core.WebContext) time.Time {

@@ -3597,6 +3597,8 @@
     "insights.limitNear": "{categoryName} está em {percent}% do limite do mês.",
     "insights.limitOver": "{categoryName} passou do limite do mês ({percent}%).",
     "insights.noEntriesDays": "Nenhum lançamento nos últimos {days} dias.",
+    "insights.savingsCheckStale": "Faz {days} dias que você não confere o valor da caixinha {boxName}.",
+    "insights.savingsIofSoon": "Em {days} dias, os {amount} da caixinha {boxName} deixam de pagar IOF. Se der, espere para resgatar.",
     "Check statement PDF": "Conferir fatura em PDF",
     "statementCheckHint": "Escolha o PDF da fatura do cartão. Ele é lido no servidor, comparado com os lançamentos deste cartão e nunca é guardado. PDFs escaneados, sem texto, não são aceitos.",
     "Choose the statement PDF": "Escolher o PDF da fatura",
