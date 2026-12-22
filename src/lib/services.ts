@@ -282,6 +282,7 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
+import type { CashBasisResponse } from '@/models/finance_cashbasis.ts';
 import type { ThirdPartyPendingResponse } from '@/models/finance_thirdparty.ts';
 import type { NetWorthResponse } from '@/models/finance_networth.ts';
 import type { ProjectionResponse, SafeToSpendResponse } from '@/models/finance_forecast.ts';
@@ -967,6 +968,9 @@ export default {
     },
     getThirdPartyPending: (): ApiResponsePromise<ThirdPartyPendingResponse> => {
         return axios.get<ApiResponse<ThirdPartyPendingResponse>>('v1/finance/thirdparty/pending.json');
+    },
+    getCashBasis: (months: number): ApiResponsePromise<CashBasisResponse> => {
+        return axios.get<ApiResponse<CashBasisResponse>>(`v1/finance/cashbasis/compare.json?months=${months}`);
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');

@@ -212,6 +212,7 @@ import {
     mdiReceiptTextOutline,
     mdiSpeedometer,
     mdiAutorenew,
+    mdiCashClock,
     mdiHandCoin,
     mdiScaleBalance,
     mdiChartTimelineVariant,
@@ -374,6 +375,7 @@ const mainMenuGroups = computed<MainMenuGroup[]>(() => [
         items: [
             buildMainMenuItem('projection', 'Projection', '/finance/projection', mdiChartTimelineVariant, mdiChartTimelineVariant, route.path === '/finance/projection'),
             buildMainMenuItem('networth', 'Net worth', '/finance/net-worth', mdiScaleBalance, mdiScaleBalance, route.path === '/finance/net-worth'),
+            buildMainMenuItem('cashbasis', 'Cash and accrual', '/finance/cash-basis', mdiCashClock, mdiCashClock, route.path === '/finance/cash-basis'),
             buildMainMenuItem('reports', 'Reports', '/finance/reports', mdiChartBoxOutline, mdiChartBox, route.path === '/finance/reports'),
             buildMainMenuItem('statistics', 'Statistics', '/statistics/transaction', mdiChartPieOutline, mdiChartPie, route.path.startsWith('/statistics/')),
             buildMainMenuItem('explorer', 'Explorer', '/insights/explorer', mdiCompassOutline, mdiCompass, route.path.startsWith('/insights/'))
