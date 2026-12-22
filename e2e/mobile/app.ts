@@ -1,5 +1,5 @@
 // Page actions of the mobile app, written the way a person taps through it.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { PASSWORD, expect, newUsername } from '../fixtures.ts';
 
 export async function signUp(page: Page): Promise<void> {
@@ -55,4 +55,27 @@ export async function addExpense(page: Page, digits: string, description: string
     await form.getByRole('textbox', { name: /descrição/i }).fill(description);
     await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
     await expect(page).not.toHaveURL(/transaction\/add/);
+}
+
+// A finger swipe to the left, which is how a row shows "Editar" and the trash button.
+export async function swipeLeft(page: Page, row: Locator): Promise<void> {
+    await row.scrollIntoViewIfNeeded();
+    const box = await row.boundingBox();
+
+    if (!box) {
+        throw new Error('the row to swipe is not on screen');
+    }
+
+    const touch = await page.context().newCDPSession(page);
+    const y = box.y + box.height / 2;
+    const start = box.x + box.width * 0.9;
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start, y }] });
+
+    for (let step = 1; step <= 10; step++) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start - step * box.width * 0.07, y }] });
+        await page.waitForTimeout(16);
+    }
+
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await touch.detach();
 }
