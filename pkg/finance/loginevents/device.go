@@ -53,7 +53,19 @@ func SystemFamily(userAgent string) string {
 
 // DeviceFamily is the readable "browser em sistema" name shown in the notice.
 func DeviceFamily(userAgent string) string {
-	return BrowserFamily(userAgent) + " em " + SystemFamily(userAgent)
+	browser, system := BrowserFamily(userAgent), SystemFamily(userAgent)
+	unknownBrowser := browser == "Outro" || browser == "Desconhecido"
+
+	switch {
+	case unknownBrowser && system == "Outro":
+		return "Aparelho não reconhecido"
+	case unknownBrowser:
+		return system
+	case system == "Outro":
+		return browser
+	default:
+		return browser + " em " + system
+	}
 }
 
 // IPPrefix returns the network prefix used to compare addresses: /24 for IPv4 and /64 for IPv6.
