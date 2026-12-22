@@ -5,7 +5,7 @@
             <f7-nav-title :title="tt('Projection')"></f7-nav-title>
         </f7-navbar>
 
-        <f7-block class="margin-vertical-half text-color-gray" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</f7-block>
         <f7-block class="margin-vertical-half finance-text-over" v-if="firstNegative >= 0">
             {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
         </f7-block>
@@ -30,11 +30,11 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-block class="margin-vertical-half text-color-gray" v-if="data">{{ tt('projectionVariableHint', { amount: formatCents(data.variableEstimate) }) }}</f7-block>
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('projectionPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="data">{{ tt('projectionVariableHint', { amount: formatCents(data.variableEstimate) }) }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('projectionPageHint') }}</f7-block>
 
         <f7-block-title>{{ tt('projectionWhatIf') }}</f7-block-title>
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('projectionWhatIfHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('projectionWhatIfHint') }}</f7-block>
         <f7-list strong inset dividers class="margin-vertical-half">
             <f7-list-input type="text" :label="tt('Description')" :value="form.label" @input="form.label = $event.target.value" />
             <f7-list-input type="select" :value="form.direction" @change="form.direction = Number($event.target.value)">

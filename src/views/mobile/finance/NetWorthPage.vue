@@ -27,8 +27,8 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-block class="margin-vertical-half text-color-gray" v-if="data?.skippedCurrencies?.length">{{ tt('limitsOtherCurrencyExcluded') }}</f7-block>
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('netWorthPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="data?.skippedCurrencies?.length">{{ tt('limitsOtherCurrencyExcluded') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('netWorthPageHint') }}</f7-block>
     </f7-page>
 </template>
 

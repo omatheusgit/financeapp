@@ -53,12 +53,12 @@
             </f7-list-item>
             <f7-list-item :key="e.planId" :title="tt('installmentsOutlookEnds', { name: e.description, month: getOutlookMonthLabel({ year: e.lastYear, month: e.lastMonth }) })" v-for="e in outlook.endings"></f7-list-item>
         </f7-list>
-        <f7-block class="margin-vertical-half text-color-gray" v-if="outlook && outlook.peak">{{ tt('installmentsOutlookHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="outlook && outlook.peak">{{ tt('installmentsOutlookHint') }}</f7-block>
 
         <f7-block class="margin-vertical-half">
             <f7-button large round tonal :class="{ disabled: loading || submitting }" @click="generateNow">{{ tt('Post due installments now') }}</f7-button>
         </f7-block>
-        <f7-block class="margin-vertical-half text-color-gray">{{ tt('installmentsPageHint') }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('installmentsPageHint') }}</f7-block>
 
         <f7-actions :opened="showActions" @actions:closed="showActions = false">
             <f7-actions-group>
