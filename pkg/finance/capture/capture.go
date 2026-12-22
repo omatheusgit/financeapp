@@ -16,6 +16,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/suggest"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -151,6 +152,20 @@ func Add(c *core.WebContext, uid int64, req *Request, loc *time.Location, now ti
 	categoryId := PickCategory(categories, kind)
 	if categoryId == 0 {
 		return nil, errs.ErrTransactionCategoryNotFound
+	}
+
+	// A shop already filed by the user keeps its category; a failed lookup keeps the generic one.
+	if parsed.Merchant != "" {
+		suggestType := models.TRANSACTION_TYPE_EXPENSE
+		if parsed.Income {
+			suggestType = models.TRANSACTION_TYPE_INCOME
+		}
+
+		if id, ok, err := suggest.Category(c, uid, parsed.Merchant, suggestType, now); err != nil {
+			log.Warnf(c, "[capture.Add] category suggestion failed: %s", err.Error())
+		} else if ok {
+			categoryId = id
+		}
 	}
 
 	comment := parsed.Merchant

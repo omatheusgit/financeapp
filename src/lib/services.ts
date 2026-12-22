@@ -982,6 +982,9 @@ export default {
     getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
         return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);
     },
+    getSuggestedCategory: ({ comment, type }: { comment: string, type: number }): ApiResponsePromise<{ categoryId: string }> => {
+        return axios.get<ApiResponse<{ categoryId: string }>>(`v1/finance/suggest/category.json?type=${type}&comment=${encodeURIComponent(comment)}`);
+    },
     getCategoryLimitAverage: ({ categoryId, year, month }: { categoryId: string, year: number, month: number }): ApiResponsePromise<CategoryLimitAverageResponse> => {
         return axios.get<ApiResponse<CategoryLimitAverageResponse>>(`v1/finance/limits/average.json?categoryId=${categoryId}&year=${year}&month=${month}`);
     },

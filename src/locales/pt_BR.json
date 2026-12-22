@@ -216,6 +216,7 @@
             "sinceMonth": "Desde {start}",
             "deleteFixedBillConfirm": "Excluir a conta fixa \"{name}\"? Os meses já marcados como pagos continuam guardados.",
             "limitAverage": "Média dos últimos meses ({months}): {amount}",
+            "useSuggestedCategory": "Usar categoria: {name}",
             "limitValidFrom": "Desde {month}",
             "safePerDay": "{amount} por dia até o fim do mês",
             "safeSkippedCurrencies": "Contas em {currencies} não entram na conta.",

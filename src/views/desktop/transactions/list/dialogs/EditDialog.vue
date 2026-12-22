@@ -376,6 +376,10 @@
                                         :placeholder="tt('Your transaction description (optional)')"
                                         v-model="transaction.comment"
                                     />
+                                    <v-btn size="small" variant="tonal" color="primary" class="mt-2" v-if="suggestion"
+                                           :disabled="loading || submitting" @click="applySuggestion">
+                                        {{ tt('format.misc.useSuggestedCategory', { name: suggestion.name }) }}
+                                    </v-btn>
                                 </v-col>
                             </v-row>
                         </v-form>
@@ -532,6 +536,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -673,6 +678,9 @@ const {
     swapTransactionData,
     getTransactionPictureUrl
 } = useTransactionEditPageBase(props.type);
+
+const { suggestion, applySuggestion } = useCategorySuggestion(() => transaction.value,
+    () => props.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add);
 
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();

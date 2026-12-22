@@ -216,6 +216,7 @@
             "sinceMonth": "Since {start}",
             "deleteFixedBillConfirm": "Delete the fixed bill \"{name}\"? Months already marked as paid are kept.",
             "limitAverage": "Average of the last {months} months: {amount}",
+            "useSuggestedCategory": "Use category: {name}",
             "limitValidFrom": "Since {month}",
             "safePerDay": "{amount} a day until the end of the month",
             "safeSkippedCurrencies": "Accounts in {currencies} are not included.",
