@@ -220,6 +220,8 @@
                 </list-item-selection-popup>
             </f7-list-item>
 
+            <f7-list-item :footer="tt('cardDaysInBillsHint')" v-if="account.category === AccountCategory.CreditCard.type"></f7-list-item>
+
             <f7-list-item
                 link="#" no-chevron
                 class="list-item-with-header-and-title"

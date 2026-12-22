@@ -135,6 +135,9 @@
                                           :disabled="boxForm.editing" :no-data-text="tt('No accounts available')"
                                           :items="boxForm.editing ? allAccountOptions : freeAccountOptions" v-model="boxForm.accountId" />
                             </v-col>
+                            <v-col cols="12" v-if="boxForm.accountId === NEW_SAVINGS_ACCOUNT">
+                                <v-text-field maxlength="64" :label="tt('onboarding.accountName')" v-model="newAccountName" />
+                            </v-col>
                             <v-col cols="12" sm="6">
                                 <v-select :label="tt('How it yields')" item-title="title" item-value="value"
                                           :items="yieldKindOptions" v-model="boxForm.yieldKind" />
@@ -309,6 +312,7 @@ import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
+import { NEW_SAVINGS_ACCOUNT, createSavingsAccount } from '@/views/base/finance/savingsNewAccount.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
@@ -394,9 +398,10 @@ const allAccountOptions = computed(() => accountsStore.allPlainAccounts.map(acco
 
 const freeAccountOptions = computed(() => {
     const used = new Set(boxes.value.map(box => box.accountId));
-    return accountsStore.allVisiblePlainAccounts
+    const options = accountsStore.allVisiblePlainAccounts
         .filter(account => account.isAsset && !used.has(account.id))
         .map(account => ({ id: account.id, name: account.name }));
+    return [...options, { id: NEW_SAVINGS_ACCOUNT, name: tt('savingsNewAccountOption') }];
 });
 
 const otherAccountOptions = computed(() => {
@@ -428,8 +433,14 @@ const assetClassOptions = computed(() => [
 const rateBp = computed<number>(() => boxForm.value.yieldKind === 'none' ? 0 : percentToBasisPoints(boxForm.value.rate));
 const rateError = computed<boolean>(() => boxForm.value.yieldKind !== 'none' && boxForm.value.rate.trim() !== '' && rateBp.value < 0);
 
+const newAccountName = ref<string>('');
+
 const canSubmitBox = computed<boolean>(() => {
     const f = boxForm.value;
+    if (f.accountId === NEW_SAVINGS_ACCOUNT && !newAccountName.value.trim()) {
+        return false;
+    }
+
     const days = f.liquidityDays;
     return !!f.accountId
         && (f.yieldKind === 'none' || (rateBp.value > 0 && rateBp.value <= 100000))
@@ -667,7 +678,11 @@ function submitBox(): void {
     const f = boxForm.value;
     submitting.value = true;
 
-    services.saveSavingsBox({
+    const accountReady = f.accountId === NEW_SAVINGS_ACCOUNT
+        ? createSavingsAccount(newAccountName.value, defaultCurrency.value).then(id => { f.accountId = id; })
+        : Promise.resolve();
+
+    accountReady.then(() => services.saveSavingsBox({
         accountId: f.accountId as string,
         yieldKind: f.yieldKind,
         yieldRateBp: rateBp.value,
@@ -677,8 +692,9 @@ function submitBox(): void {
         goalId: f.goalId,
         initialBalance: f.editing ? 0 : Math.max(0, Math.round(f.initialBalance || 0)),
         initialUnixTime: f.editing ? 0 : initialUnixTime(f)
-    }).then(() => {
+    })).then(() => {
         showBoxDialog.value = false;
+        newAccountName.value = '';
         desktopPageStore.addToast('Savings box saved');
         accountsStore.updateAccountListInvalidState(true);
         return reload();

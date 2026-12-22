@@ -70,3 +70,13 @@
     display: flex;
     justify-content: center;
 }
+
+/* Portuguese titles do not fit between the two navbar buttons on narrow phones: wrap to two lines. */
+@media (max-width: 420px) {
+    .navbar .navbar-inner .title {
+        font-size: 15px;
+        line-height: 1.15;
+        white-space: normal;
+        text-align: center;
+    }
+}
