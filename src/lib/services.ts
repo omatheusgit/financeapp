@@ -276,6 +276,7 @@ import type {
     RecurringBillUnmarkPaidRequest
 } from '@/models/finance_bills.ts';
 import type {
+    CategoryLimitAverageResponse,
     CategoryLimitResponse,
     CategoryLimitSaveRequest,
     CategoryLimitModifyRequest,
@@ -980,6 +981,9 @@ export default {
     },
     getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
         return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);
+    },
+    getCategoryLimitAverage: ({ categoryId, year, month }: { categoryId: string, year: number, month: number }): ApiResponsePromise<CategoryLimitAverageResponse> => {
+        return axios.get<ApiResponse<CategoryLimitAverageResponse>>(`v1/finance/limits/average.json?categoryId=${categoryId}&year=${year}&month=${month}`);
     },
     saveCategoryLimit: (req: CategoryLimitSaveRequest): ApiResponsePromise<CategoryLimitResponse> => {
         return axios.post<ApiResponse<CategoryLimitResponse>>('v1/finance/limits/add.json', req);
