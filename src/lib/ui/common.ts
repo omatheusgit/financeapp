@@ -74,11 +74,11 @@ export function getExpenseAndIncomeAmountColor(expenseAmountColorType: number, i
     let expenseAmountColor = expenseAmountColorType ? PresetAmountColor.valueOf(expenseAmountColorType) : null;
     let incomeAmountColor = incomeAmountColorType ? PresetAmountColor.valueOf(incomeAmountColorType) : null;
 
-    if (!expenseAmountColor) {
+    if (!expenseAmountColor || expenseAmountColor === PresetAmountColor.BlackOrWhite) {
         expenseAmountColor = PresetAmountColor.DefaultExpenseColor;
     }
 
-    if (!incomeAmountColor) {
+    if (!incomeAmountColor || incomeAmountColor === PresetAmountColor.BlackOrWhite) {
         incomeAmountColor = PresetAmountColor.DefaultIncomeColor;
     }
 
@@ -99,11 +99,11 @@ export function setExpenseAndIncomeAmountColor(expenseAmountColorType: number, i
     let expenseAmountColor = expenseAmountColorType ? PresetAmountColor.valueOf(expenseAmountColorType) : null;
     let incomeAmountColor = incomeAmountColorType ? PresetAmountColor.valueOf(incomeAmountColorType) : null;
 
-    if (!expenseAmountColor) {
+    if (!expenseAmountColor || expenseAmountColor === PresetAmountColor.BlackOrWhite) {
         expenseAmountColor = PresetAmountColor.DefaultExpenseColor;
     }
 
-    if (!incomeAmountColor) {
+    if (!incomeAmountColor || incomeAmountColor === PresetAmountColor.BlackOrWhite) {
         incomeAmountColor = PresetAmountColor.DefaultIncomeColor;
     }
 

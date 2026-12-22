@@ -1,7 +1,7 @@
 <template>
     <v-card class="overview-widget asset-summary-widget h-100" :class="{ disabled: loading }">
         <template #title>
-            <overview-widget-header :title="title || tt('Asset Summary')" :icon="mdiBankOutline" />
+            <overview-widget-header :title="title || tt('Asset Summary')" :icon="mdiBank" />
         </template>
 
         <v-card-text class="overview-widget__body mt-3">
@@ -18,7 +18,7 @@
                     </v-avatar>
                     <div class="d-flex flex-column gap-1 text-truncate">
                         <span class="overview-widget__caption text-body-medium">{{ tt(item.title) }}</span>
-                        <span class="overview-widget__amount text-title-large text-truncate" :class="{ 'text-primary': item.color === 'primary' }" v-if="!loading || (allAccounts && allAccounts.length)">{{ item.value }}</span>
+                        <span class="overview-widget__amount text-title-large text-truncate" :class="item.amountClass" v-if="!loading || (allAccounts && allAccounts.length)">{{ item.value }}</span>
                         <v-skeleton-loader class="skeleton-no-margin pb-2" style="margin-top: 6px" width="120px" type="text" :loading="true" v-else-if="loading && (!allAccounts || !allAccounts.length)"></v-skeleton-loader>
                     </div>
                 </div>
@@ -36,9 +36,9 @@ import { useI18n } from '@/locales/helpers.ts';
 import { useAssetSummaryWidgetBase } from '@/views/base/overview/AssetSummaryWidgetBase.ts';
 
 import {
-    mdiBankOutline,
-    mdiCreditCardOutline,
-    mdiPiggyBankOutline
+    mdiBank,
+    mdiCreditCard,
+    mdiPiggyBank
 } from '@mdi/js';
 
 interface SummaryItem {
@@ -46,6 +46,7 @@ interface SummaryItem {
     value: string;
     icon: string;
     color: string;
+    amountClass?: string;
 }
 
 defineProps<{
@@ -68,20 +69,23 @@ const summaryItems = computed<SummaryItem[]>(() => [
     {
         title: 'Total assets',
         value: totalAssets.value,
-        icon: mdiBankOutline,
-        color: 'grey'
+        icon: mdiBank,
+        color: 'secondary',
+        amountClass: 'text-income'
     },
     {
         title: 'Total liabilities',
         value: totalLiabilities.value,
-        icon: mdiCreditCardOutline,
-        color: 'expense'
+        icon: mdiCreditCard,
+        color: 'warning',
+        amountClass: 'text-expense'
     },
     {
         title: 'Net assets',
         value: netAssets.value,
-        icon: mdiPiggyBankOutline,
-        color: 'primary'
+        icon: mdiPiggyBank,
+        color: 'primary',
+        amountClass: 'text-primary'
     }
 ]);
 </script>

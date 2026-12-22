@@ -119,6 +119,6 @@ function openCategory(item: RankingItem): void {
 
 .ranking-amount {
     flex: 0 0 auto;
-    opacity: 0.8;
+    font-weight: 600;
 }
 </style>

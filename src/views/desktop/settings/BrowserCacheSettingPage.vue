@@ -59,7 +59,7 @@
                                 title: 'Custom Icons',
                                 count: fileCacheStatistics ? formatVolumeToLocalizedNumerals(fileCacheStatistics.customIconCacheSize, 2) : '-',
                                 icon: mdiShapePlusOutline,
-                                color: 'purple'
+                                color: 'warning'
                             }
                         ]">
                             <div class="d-flex align-center">

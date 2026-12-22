@@ -119,6 +119,11 @@ func RunAll(ctx context.Context) ([]int64, error) {
 		if _, err := categoryrepair.Run(ctx, sqlDB, time.Now()); err != nil {
 			return nil, err
 		}
+
+		// Then the one-time move of the stored category colors to the palette.
+		if _, err := categoryrepair.RecolorRun(ctx, sqlDB, time.Now()); err != nil {
+			return nil, err
+		}
 	}
 
 	return applied, nil

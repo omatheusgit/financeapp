@@ -4,7 +4,7 @@
             <div class="safe-to-spend-widget__title" v-if="showTitle">{{ title || tt('Safe to spend') }}</div>
 
             <template v-if="forecast">
-                <div class="safe-to-spend-widget__amount" :class="{ 'safe-to-spend-widget__negative': forecast.safeToSpend < 0 }">
+                <div class="safe-to-spend-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
                     {{ formatCents(forecast.safeToSpend) }}
                 </div>
                 <div class="safe-to-spend-widget__per-day">
@@ -141,15 +141,23 @@ function formatCents(cents: number): string {
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__bg-bills {
-    background: #f59e0b;
+    background: #f2b134;
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__bg-statements {
-    background: #e5484d;
+    background: #3d5a6c;
+}
+
+.dark .safe-to-spend-widget .safe-to-spend-widget__bg-statements {
+    background: #4a6578;
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__bg-installments {
-    background: #3b82f6;
+    background: #085d6e;
+}
+
+.dark .safe-to-spend-widget .safe-to-spend-widget__bg-installments {
+    background: #38aec4;
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__line {

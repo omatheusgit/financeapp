@@ -1,10 +1,27 @@
 :root {
-    --ebk-amount-color-green: 0, 150, 136;
-    --ebk-amount-color-red: 212, 63, 63;
-    --ebk-amount-color-yellow: 226, 182, 10;
-    --ebk-amount-color-blue: 56, 115, 191;
-    --ebk-amount-color-black: 65, 57, 53;
-    --ebk-amount-color-white: 250, 240, 237;
+    --ebk-amount-color-green: 4, 120, 87;
+    --ebk-amount-color-red: 198, 42, 47;
+    --ebk-amount-color-yellow: 161, 98, 7;
+    --ebk-amount-color-blue: 11, 122, 143;
+    --ebk-amount-color-black: 22, 34, 42;
+    --ebk-amount-color-white: 242, 242, 243;
+    --ebk-amount-color-expense: var(--ebk-amount-color-red);
+    --ebk-amount-color-income: var(--ebk-amount-color-green);
+}
+
+:root.dark {
+    --ebk-amount-color-green: 47, 193, 143;
+    --ebk-amount-color-red: 255, 99, 105;
+    --ebk-amount-color-yellow: 242, 177, 52;
+    --ebk-amount-color-blue: 76, 195, 217;
+}
+
+.text-expense {
+    color: rgb(var(--ebk-amount-color-red)) !important;
+}
+
+.text-income {
+    color: rgb(var(--ebk-amount-color-green)) !important;
 }
 
 :root.expense-amount-color-green {
@@ -71,34 +88,21 @@
     }
 }
 
-:root.expense-amount-color-blackorwhite {
-    --ebk-amount-color-expense: var(--ebk-amount-color-black);
-
-    .text-expense {
-        color: rgb(var(--ebk-amount-color-black)) !important;
-    }
-}
-
+// Expenses are always red and incomes always green in financeapp, never neutral black/white.
+:root.expense-amount-color-blackorwhite,
 :root.dark.expense-amount-color-blackorwhite {
-    --ebk-amount-color-expense: var(--ebk-amount-color-white);
+    --ebk-amount-color-expense: var(--ebk-amount-color-red);
 
     .text-expense {
-        color: rgb(var(--ebk-amount-color-white)) !important;
+        color: rgb(var(--ebk-amount-color-red)) !important;
     }
 }
 
-:root.income-amount-color-blackorwhite {
-    --ebk-amount-color-income: var(--ebk-amount-color-black);
-
-    .text-income {
-        color: rgb(var(--ebk-amount-color-black)) !important;
-    }
-}
-
+:root.income-amount-color-blackorwhite,
 :root.dark.income-amount-color-blackorwhite {
-    --ebk-amount-color-income: var(--ebk-amount-color-white);
+    --ebk-amount-color-income: var(--ebk-amount-color-green);
 
     .text-income {
-        color: rgb(var(--ebk-amount-color-white)) !important;
+        color: rgb(var(--ebk-amount-color-green)) !important;
     }
 }

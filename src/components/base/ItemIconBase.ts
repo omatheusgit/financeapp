@@ -4,7 +4,13 @@ import { useUserCustomIconsStore } from '@/stores/userCustomIcon.ts';
 
 import type { CommonIconItemType } from '@/core/icon.ts';
 import type { ColorStyleValue, ColorValue } from '@/core/color.ts';
-import { ALL_ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON, ALL_CATEGORY_ICONS, DEFAULT_CATEGORY_ICON } from '@/consts/icon.ts';
+import { ALL_ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON, ALL_CATEGORY_ICONS, AUTOMATICALLY_CREATED_CATEGORY_ICON_ID } from '@/consts/icon.ts';
+import {
+    DEFAULT_SOLID_ACCOUNT_ICON_PATH,
+    DEFAULT_SOLID_CATEGORY_ICON_PATH,
+    SOLID_ACCOUNT_ICON_PATHS,
+    SOLID_CATEGORY_ICON_PATHS
+} from '@/consts/solid_icon.ts';
 import { DEFAULT_ICON_COLOR, DEFAULT_ACCOUNT_COLOR, AUTO_ACCOUNT_COLORS, DEFAULT_CATEGORY_COLOR, DEFAULT_COLOR_STYLE_VARIABLE } from '@/consts/color.ts';
 
 import { isNumber } from '@/lib/common.ts';
@@ -49,6 +55,38 @@ export function useItemIconBase(props: CommonIconProps) {
         }
     });
 
+    const solidSvgPath = computed<string | undefined>(() => {
+        if (props.iconType === 'account') {
+            const id = String(props.iconId ?? '');
+
+            if (SOLID_ACCOUNT_ICON_PATHS[id]) {
+                return SOLID_ACCOUNT_ICON_PATHS[id];
+            }
+
+            if (!ALL_ACCOUNT_ICONS[id]) {
+                return DEFAULT_SOLID_ACCOUNT_ICON_PATH;
+            }
+
+            return undefined;
+        }
+
+        if (props.iconType === 'category') {
+            const id = String(props.iconId ?? '');
+
+            if (SOLID_CATEGORY_ICON_PATHS[id]) {
+                return SOLID_CATEGORY_ICON_PATHS[id];
+            }
+
+            if (!ALL_CATEGORY_ICONS[id]) {
+                return DEFAULT_SOLID_CATEGORY_ICON_PATH;
+            }
+
+            return undefined;
+        }
+
+        return undefined;
+    });
+
     function getAccountIcon(iconId: string | number): string {
         if (isNumber(iconId)) {
             iconId = iconId.toString();
@@ -71,7 +109,7 @@ export function useItemIconBase(props: CommonIconProps) {
         const iconInfo = ALL_CATEGORY_ICONS[iconId];
 
         if (!iconInfo) {
-            return DEFAULT_CATEGORY_ICON.icon;
+            return ALL_CATEGORY_ICONS[AUTOMATICALLY_CREATED_CATEGORY_ICON_ID]!.icon;
         }
 
         return iconInfo.icon;
@@ -155,6 +193,7 @@ export function useItemIconBase(props: CommonIconProps) {
     return {
         style,
         customIconUrl,
+        solidSvgPath,
         getAccountIcon,
         getCategoryIcon
     }

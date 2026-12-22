@@ -21,10 +21,10 @@
                 </small>
                 <small class="account-overview-info" v-else-if="!loading">
                     <span>{{ tt('Total assets') }}</span>
-                    <span>{{ totalAssets }}</span>
+                    <span class="text-income font-weight-bold">{{ totalAssets }}</span>
                     <span>|</span>
                     <span>{{ tt('Total liabilities') }}</span>
-                    <span>{{ totalLiabilities }}</span>
+                    <span class="text-expense font-weight-bold">{{ totalLiabilities }}</span>
                 </small>
             </p>
         </f7-card-header>

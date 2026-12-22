@@ -16,7 +16,7 @@
         <f7-list-item class="statistics-list-item item-no-divider" link="#" @click="openCategory(item)" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
                 <div class="display-flex no-padding-horizontal">
-                    <div class="display-flex align-items-center statistics-icon">
+                    <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(item.categoryId)}`">
                         <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                                   :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color"
                                   v-if="getCategory(item.categoryId)?.icon" />
@@ -34,7 +34,7 @@
                             {{ getLimitAlertLevel(item) === 'exceeded' ? tt('Limit exceeded') : tt('Close to the limit') }}
                         </span>
                     </span>
-                    <small class="category-limits-widget-amounts">{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</small>
+                    <small class="category-limits-widget-amounts"><span class="text-expense">{{ formatCents(item.spent) }}</span> / {{ formatCents(item.limit) }}</small>
                 </div>
             </template>
 
@@ -75,6 +75,7 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import {
     getLimitProgressValue,
     sortLimitItemsByUrgency
@@ -140,8 +141,8 @@ function formatPercent(percent: number): string {
 }
 
 .category-limits-widget .category-limits-widget-badge-warning {
-    background: #fbbf24;
-    color: #16222a;
+    background: #f2b134;
+    color: #2c1f00;
 }
 
 .category-limits-widget .category-limits-widget-badge-exceeded {
@@ -182,7 +183,7 @@ function formatPercent(percent: number): string {
 }
 
 .dark .category-limits-widget .category-limits-widget-level-warning {
-    color: #fbbf24;
+    color: #f2b134;
 }
 
 .dark .category-limits-widget .category-limits-widget-level-over {
@@ -190,14 +191,22 @@ function formatPercent(percent: number): string {
 }
 
 .category-limits-widget .category-limits-widget-bar-ok {
-    --f7-progressbar-progress-color: #12a378;
+    --f7-progressbar-progress-color: #0b7a8f;
+}
+
+.dark .category-limits-widget .category-limits-widget-bar-ok {
+    --f7-progressbar-progress-color: #4cc3d9;
 }
 
 .category-limits-widget .category-limits-widget-bar-warning {
-    --f7-progressbar-progress-color: #f59e0b;
+    --f7-progressbar-progress-color: #f2b134;
 }
 
 .category-limits-widget .category-limits-widget-bar-over {
-    --f7-progressbar-progress-color: #e5484d;
+    --f7-progressbar-progress-color: #c62a2f;
+}
+
+.dark .category-limits-widget .category-limits-widget-bar-over {
+    --f7-progressbar-progress-color: #ff6369;
 }
 </style>

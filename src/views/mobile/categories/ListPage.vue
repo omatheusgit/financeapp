@@ -45,11 +45,13 @@
                           v-show="showHidden || !category.hidden"
                           @taphold="setSortable()">
                 <template #media>
-                    <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color">
-                        <f7-badge color="gray" class="right-bottom-icon" v-if="category.hidden">
-                            <f7-icon f7="eye_slash_fill"></f7-icon>
-                        </f7-badge>
-                    </ItemIcon>
+                    <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(category.id)}`">
+                        <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color">
+                            <f7-badge color="gray" class="right-bottom-icon" v-if="category.hidden">
+                                <f7-icon f7="eye_slash_fill"></f7-icon>
+                            </f7-badge>
+                        </ItemIcon>
+                    </span>
                 </template>
                 <f7-swipeout-actions :left="textDirection === TextDirection.LTR"
                                      :right="textDirection === TextDirection.RTL"
@@ -110,6 +112,7 @@ import { CategoryType } from '@/core/category.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import {
     isNoAvailableCategory,
     getFirstShowingId,

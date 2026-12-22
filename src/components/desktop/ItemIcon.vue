@@ -2,6 +2,10 @@
     <div class="item-img-icon-container" :class="classes" :style="style" v-if="!hiddenStatus && customIconUrl">
         <img class="item-img-icon" :src="customIconUrl" />
     </div>
+    <svg class="item-icon item-svg-icon" :class="props.class" :style="style" viewBox="0 0 24 24" aria-hidden="true"
+         v-else-if="!hiddenStatus && !customIconUrl && solidSvgPath">
+        <path :d="solidSvgPath" fill="currentColor" />
+    </svg>
     <i class="item-icon" :class="classes" :style="style" v-else-if="!hiddenStatus && !customIconUrl"></i>
     <v-badge class="right-bottom-icon" color="secondary" offset-y="4"
              :aria-label="tt('Hidden')"
@@ -10,6 +14,10 @@
         <div class="item-img-icon-container" :class="classes" :style="style" v-if="customIconUrl">
             <img class="item-img-icon" :src="customIconUrl" />
         </div>
+        <svg class="item-icon item-svg-icon" :class="props.class" :style="style" viewBox="0 0 24 24" aria-hidden="true"
+             v-else-if="!customIconUrl && solidSvgPath">
+            <path :d="solidSvgPath" fill="currentColor" />
+        </svg>
         <i class="item-icon" :class="classes" :style="style" v-else-if="!customIconUrl"></i>
     </v-badge>
 </template>
@@ -34,7 +42,7 @@ interface DesktopItemIconProps extends CommonIconProps {
 const props = defineProps<DesktopItemIconProps>();
 
 const { tt, getCurrentLanguageTextDirection } = useI18n();
-const { style, customIconUrl, getAccountIcon, getCategoryIcon } = useItemIconBase(props);
+const { style, customIconUrl, solidSvgPath, getAccountIcon, getCategoryIcon } = useItemIconBase(props);
 
 const textDirection = computed<TextDirection>(() => getCurrentLanguageTextDirection());
 
@@ -68,6 +76,12 @@ const classes = computed<string>(() => {
 
 .item-icon {
     font-size: var(--ebk-icon-font-size);
+}
+
+.item-svg-icon {
+    width: var(--ebk-icon-font-size);
+    height: var(--ebk-icon-font-size);
+    flex: 0 0 auto;
 }
 
 .item-img-icon {
