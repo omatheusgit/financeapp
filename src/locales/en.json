@@ -2531,6 +2531,7 @@
     "Transaction category cannot be blank": "Transaction category cannot be blank",
     "Transaction account cannot be blank": "Transaction account cannot be blank",
     "Source account cannot be blank": "Source account cannot be blank",
+    "Source and destination accounts must be different": "Source and destination accounts must be different",
     "Destination account cannot be blank": "Destination account cannot be blank",
     "Are you sure you want to save this transaction with a zero amount?": "Are you sure you want to save this transaction with a zero amount?",
     "You have set this time range to prevent editing transactions. Would you like to change the editable transaction range to All?": "You have set this time range to prevent editing transactions. Would you like to change the editable transaction range to All?",

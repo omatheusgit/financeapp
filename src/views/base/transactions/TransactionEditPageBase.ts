@@ -25,6 +25,7 @@ import type { TransactionTag } from '@/models/transaction_tag.ts';
 import type { TransactionPictureInfoBasicResponse } from '@/models/transaction_picture_info.ts';
 import { Transaction } from '@/models/transaction.ts';
 import { TransactionTemplate } from '@/models/transaction_template.ts';
+import { separateTransferAccounts } from '@/lib/transfer_accounts.ts';
 import type { RecognizedTransactionResponse } from '@/models/large_language_model.ts';
 
 import {
@@ -379,6 +380,10 @@ export function useTransactionEditPageBase(type: TransactionEditPageType, initMo
             if (!transaction.value.destinationAccountId || transaction.value.destinationAccountId === '') {
                 return 'Destination account cannot be blank';
             }
+
+            if (transaction.value.sourceAccountId === transaction.value.destinationAccountId) {
+                return 'Source and destination accounts must be different';
+            }
         }
 
         if (type === TransactionEditPageType.Template && transaction.value instanceof TransactionTemplate) {
@@ -553,6 +558,17 @@ export function useTransactionEditPageBase(type: TransactionEditPageType, initMo
 
         if (transaction.value.type === TransactionType.Expense || transaction.value.type === TransactionType.Income) {
             transaction.value.sourceAmount = newValue;
+        }
+    });
+
+    // A new transfer starts with both sides on the last used account, which cannot be saved.
+    watch(() => [transaction.value.type, loading.value], () => {
+        if (mode.value !== TransactionEditPageMode.Add || loading.value || type !== TransactionEditPageType.Transaction) {
+            return;
+        }
+
+        if (transaction.value.type === TransactionType.Transfer) {
+            separateTransferAccounts(transaction.value, allVisibleAccounts.value);
         }
     });
 

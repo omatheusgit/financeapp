@@ -2531,6 +2531,7 @@
     "Transaction category cannot be blank": "A categoria da movimentação não pode estar em branco",
     "Transaction account cannot be blank": "A conta da movimentação não pode estar em branco",
     "Source account cannot be blank": "A conta de origem não pode estar em branco",
+    "Source and destination accounts must be different": "A conta de origem e a de destino precisam ser diferentes",
     "Destination account cannot be blank": "A conta de destino não pode estar em branco",
     "Are you sure you want to save this transaction with a zero amount?": "Tem certeza de que deseja salvar esta movimentação com valor zero?",
     "You have set this time range to prevent editing transactions. Would you like to change the editable transaction range to All?": "Você configurou este intervalo de tempo para impedir a edição de movimentações. Gostaria de mudar o período editável de movimentações para Todos?",
