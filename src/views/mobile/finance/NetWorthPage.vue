@@ -9,7 +9,7 @@
             <div class="text-color-gray">{{ tt('Net worth') }}</div>
             <div class="text-h5" :class="{ 'finance-text-over': data.netWorth < 0 }">{{ formatCents(data.netWorth) }}</div>
             <div class="text-color-gray margin-top-half">{{ tt('netWorthAssets') }}: {{ formatCents(data.assets) }}</div>
-            <div class="text-color-gray">{{ tt('netWorthLiabilities') }}: {{ formatCents(data.liabilities) }}</div>
+            <div class="text-color-gray">{{ tt('netWorthLiabilities') }}: {{ formatCents(Math.abs(data.liabilities)) }}</div>
         </f7-block>
 
         <f7-block-title>{{ tt('netWorthByKind') }}</f7-block-title>

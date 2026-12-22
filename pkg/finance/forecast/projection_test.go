@@ -84,3 +84,21 @@ func TestProjectionService(t *testing.T) {
 		t.Fatalf("months: %+v", got.Months)
 	}
 }
+
+func TestProjectionFirstMonthUsesIncomeReceived(t *testing.T) {
+	svc := &Service{
+		Accounts: fakeAccounts{},
+		Bills:    fakePayables{},
+		Cards:    fakePayables{},
+		History:  fakeHistory{byMonth: map[int]MonthTotals{202612: {Income: 520000}}},
+	}
+
+	got, err := svc.Projection(context.Background(), 7, 2, time.Date(2026, time.December, 21, 9, 0, 0, 0, brt), brt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.AverageIncome != 520000 || got.Months[0].Income != 0 || got.Months[1].Income != 520000 {
+		t.Fatalf("unexpected projection %+v", got)
+	}
+}

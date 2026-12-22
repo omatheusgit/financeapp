@@ -119,6 +119,7 @@
             "720p": "720p (approx. {size} KiB)"
         },
         "misc": {
+            "createTag": "Criar a tag \"{tag}\"",
             "nHour": "{n} hora",
             "nHours": "{n} horas",
             "nDay": "{n} dia",
@@ -3192,7 +3193,8 @@
     "thirdPartyTotal": "A receber (últimos 12 meses)",
     "thirdPartyEmpty": "Nada a receber",
     "thirdPartyNoTag": "Ainda não existe a tag \"{tag}\"",
-    "thirdPartyEmptyHint": "Crie uma tag chamada \"{tag}\" em Tags e coloque nos lançamentos pagos por outra pessoa.",
+    "thirdPartyEmptyTaggedHint": "Coloque a tag \"{tag}\" nos lançamentos pagos por outra pessoa e eles aparecem aqui.",
+    "thirdPartyEmptyHint": "Crie a tag \"{tag}\" e coloque nos lançamentos pagos por outra pessoa.",
     "Cash and accrual": "Caixa e competência",
     "cashBasisPageHint": "Seus gastos pelo mês da compra (competência) e pelo mês em que você paga (caixa). Só mudam nas compras no cartão: no caixa, a compra conta no mês em que a fatura vence.",
     "cashBasisAccrual": "Pelo mês da compra",
@@ -3201,7 +3203,7 @@
     "cashBasisUnconfigured": "{count} compras no cartão sem dia de fechamento e vencimento; contam no mês da compra. Ajuste em Contas e faturas.",
     "cashBasisNextMonth": "A última linha é o mês que vem: só tem compras já feitas e que vencem nele.",
     "Projection": "Projeção",
-    "projectionPageHint": "Saldo estimado no fim de cada mês: o dinheiro de hoje, mais a renda média dos últimos 3 meses, menos contas, faturas, parcelas e uma estimativa do resto. É uma estimativa, não uma promessa.",
+    "projectionPageHint": "Saldo estimado no fim de cada mês: o dinheiro de hoje, mais a renda média dos últimos 3 meses (ou a deste mês, se for o primeiro), menos contas, faturas, parcelas e uma estimativa do resto. É uma estimativa, não uma promessa.",
     "projectionNoHistory": "Ainda não há entradas nem gastos nos últimos 3 meses, então só entram contas, faturas e parcelas.",
     "projectionNegative": "O saldo pode ficar negativo em {month}.",
     "projectionStart": "Dinheiro hoje",

@@ -82,3 +82,20 @@ func TestServiceSummary(t *testing.T) {
 		t.Fatalf("oldest point %+v", got.History[0])
 	}
 }
+
+func TestTrimEmptyStart(t *testing.T) {
+	first := time.Date(2026, time.December, 1, 0, 0, 0, 0, brt)
+	months := []forecast.MonthTotals{
+		{Income: 500000},     // December
+		{Adjustment: 750000}, // November: opening balance
+		{},                   // October: nothing yet
+		{},                   // September: nothing yet
+	}
+
+	got := TrimEmptyStart(BuildHistory(1250000, first, months), months)
+	want := []Point{{2026, 11, 750000}, {2026, 12, 1250000}}
+
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("got %+v want %+v", got, want)
+	}
+}
