@@ -57,6 +57,16 @@
                 <f7-list strong inset dividers>
                     <f7-list-input type="text" :label="tt('Goal name')" :placeholder="tt('e.g. Trip')" maxlength="255"
                                    :value="form.name" @input="form.name = $event.target.value" />
+                    <template v-if="!form.id">
+                        <f7-list-input type="text" inputmode="decimal" :label="tt('challengeBase')"
+                                       :value="challengeBaseText" @input="challengeBaseText = $event.target.value" />
+                        <f7-list-item>
+                            <template #inner>
+                                <f7-button small tonal :disabled="!challengeBaseCents" :text="tt('challengeUse')" @click="applyChallenge"></f7-button>
+                                <div class="text-color-gray margin-top-half">{{ challengeHint }}</div>
+                            </template>
+                        </f7-list-item>
+                    </template>
                     <f7-list-input type="text" inputmode="decimal" :label="tt('Target amount')"
                                    :value="form.targetText" @input="form.targetText = $event.target.value" />
                     <f7-list-input type="text" inputmode="decimal" :label="tt('Already saved')"
@@ -166,6 +176,7 @@ import type { GoalResponse, GoalStatus, GoalContributionResponse } from '@/model
 
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { CHALLENGE_WEEKS, getChallengeEndDate, getChallengeTarget, getChallengeWeekAmount } from '@/lib/finance/challenge52.ts';
 import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 interface GoalForm {
@@ -314,6 +325,37 @@ const canSubmit = computed<boolean>(() => {
         && initial !== null && initial <= TRANSACTION_MAX_AMOUNT
         && (!f.targetDate || targetDateToUnixTime(f.targetDate) > 0);
 });
+
+const challengeBaseText = ref<string>('');
+const challengeBaseCents = computed<number | null>(() => {
+    const cents = parseAmountTextToCents(challengeBaseText.value);
+    return cents && cents > 0 ? cents : null;
+});
+const challengeHint = computed<string>(() => {
+    const base = challengeBaseCents.value;
+
+    return base ? tt('challengeHint', {
+        first: formatCents(getChallengeWeekAmount(base, 1)),
+        last: formatCents(getChallengeWeekAmount(base, CHALLENGE_WEEKS)),
+        total: formatCents(getChallengeTarget(base))
+    }) : tt('challengeHintEmpty');
+});
+
+// Fills the new goal with the 52-week challenge: name, target amount and a date 52 weeks away.
+function applyChallenge(): void {
+    const base = challengeBaseCents.value;
+
+    if (!base) {
+        return;
+    }
+
+    form.value = {
+        ...form.value,
+        name: tt('challengeGoalName'),
+        targetText: centsToText(getChallengeTarget(base)),
+        targetDate: getChallengeEndDate(new Date())
+    };
+}
 
 function emptyForm(): GoalForm {
     return { id: '', name: '', icon: DEFAULT_ACCOUNT_ICON_ID, color: DEFAULT_ACCOUNT_COLOR, targetText: '', initialText: '', targetDate: '', accountId: '', status: 'active', displayOrder: 0 };

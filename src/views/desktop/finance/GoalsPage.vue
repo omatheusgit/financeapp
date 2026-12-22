@@ -103,6 +103,14 @@
                                     <v-text-field :label="tt('Goal name')" :placeholder="tt('e.g. Trip')"
                                                   :counter="255" v-model="goalForm.name" />
                                 </v-col>
+                                <v-col cols="12" v-if="!goalForm.id">
+                                    <div class="d-flex align-center flex-wrap ga-2">
+                                        <v-text-field class="challenge-base" density="compact" variant="outlined" hide-details inputmode="decimal"
+                                                      :label="tt('challengeBase')" v-model="challengeBaseText" />
+                                        <v-btn variant="tonal" :disabled="!challengeBaseCents" @click="applyChallenge">{{ tt('challengeUse') }}</v-btn>
+                                    </div>
+                                    <div class="text-caption text-medium-emphasis mt-1">{{ challengeHint }}</div>
+                                </v-col>
                                 <v-col cols="12" sm="6">
                                     <amount-input :label="tt('Target amount')" :currency="defaultCurrency" :show-currency="true"
                                                   :persistent-placeholder="true" v-model="goalForm.targetAmount" />
@@ -261,6 +269,8 @@ import type { TransactionInfoResponse } from '@/models/transaction.ts';
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { CHALLENGE_WEEKS, getChallengeEndDate, getChallengeTarget, getChallengeWeekAmount } from '@/lib/finance/challenge52.ts';
 import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose } from '@mdi/js';
@@ -366,6 +376,37 @@ const canSubmitContribution = computed<boolean>(() => {
 
 function emptyContributionForm(): ContributionForm {
     return { destination: 'account', accountId: null, transactionId: null, amount: 0, withdraw: false };
+}
+
+const challengeBaseText = ref<string>('');
+const challengeBaseCents = computed<number | null>(() => {
+    const cents = parseAmountTextToCents(challengeBaseText.value);
+    return cents && cents > 0 ? cents : null;
+});
+const challengeHint = computed<string>(() => {
+    const base = challengeBaseCents.value;
+
+    return base ? tt('challengeHint', {
+        first: formatCents(getChallengeWeekAmount(base, 1)),
+        last: formatCents(getChallengeWeekAmount(base, CHALLENGE_WEEKS)),
+        total: formatCents(getChallengeTarget(base))
+    }) : tt('challengeHintEmpty');
+});
+
+// Fills the new goal with the 52-week challenge: name, target amount and a date 52 weeks away.
+function applyChallenge(): void {
+    const base = challengeBaseCents.value;
+
+    if (!base) {
+        return;
+    }
+
+    goalForm.value = {
+        ...goalForm.value,
+        name: tt('challengeGoalName'),
+        targetAmount: getChallengeTarget(base),
+        targetDate: getChallengeEndDate(new Date())
+    };
 }
 
 function emptyGoalForm(): GoalForm {
@@ -670,3 +711,9 @@ onMounted(() => {
     reload();
 });
 </script>
+
+<style>
+.challenge-base {
+    max-width: 220px;
+}
+</style>
