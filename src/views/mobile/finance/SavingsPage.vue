@@ -8,6 +8,15 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <f7-block strong inset class="margin-vertical-half" v-if="reserve">
+            <div class="text-color-gray">{{ tt('Emergency reserve') }}</div>
+            <strong>{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</strong>
+            <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
+            <div class="text-color-gray">
+                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total), average: formatCents(reserve.averageExpense), target: RESERVE_TARGET_MONTHS }) }}
+            </div>
+        </f7-block>
+
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !boxes.length }">
             <f7-list-item v-if="!loading && !boxes.length">
                 <template #inner>
@@ -235,6 +244,7 @@ import type {
 
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
 import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 interface BoxForm {
@@ -251,13 +261,15 @@ interface BoxForm {
 }
 
 const { showConfirm } = useI18nUIComponents();
-const { tt, showToast, formatCents, formatDate, formatDateString, handleError } = useMobileFinancePage();
+const { tt, showToast, defaultCurrency, formatCents, formatDate, formatDateString, handleError } = useMobileFinancePage();
 
 const accountsStore = useAccountsStore();
 
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const boxes = ref<SavingsBoxResponse[]>([]);
+const averageExpense = ref<number>(0);
+const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(boxes.value, averageExpense.value, defaultCurrency.value));
 
 const showActions = ref<boolean>(false);
 const actionBox = ref<SavingsBoxResponse | null>(null);
@@ -594,7 +606,21 @@ function openDetail(box: SavingsBoxResponse | null): void {
     });
 }
 
+function formatMonths(months: number): string {
+    return String(months).replace('.', ',');
+}
+
+// The reserve block is extra: without the average the page works as before.
+function loadAverageExpense(): void {
+    services.getProjection(3).then(response => {
+        averageExpense.value = response.data?.result?.averageExpense ?? 0;
+    }).catch(() => {
+        averageExpense.value = 0;
+    });
+}
+
 function reload(done?: () => void): Promise<void> {
+    loadAverageExpense();
     loading.value = true;
 
     return Promise.all([
