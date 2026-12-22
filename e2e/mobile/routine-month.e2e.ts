@@ -1,0 +1,137 @@
+// A month on the phone: salary, spending, a monthly limit, a goal fed from the bank, an installment
+// purchase, a purchase on a credit card, then the reports and the net worth. Each stage is checked on the screens it affects.
+import type { Page } from '@playwright/test';
+import { expect, money, test } from '../fixtures.ts';
+import { addMovement, onboard, signUp, swipeLeft, typeOnPad } from './app.ts';
+
+const BANK = 'Conta do banco';
+const CARD = 'Cartão de teste';
+
+const current = (page: Page) => page.locator('.page-current');
+const popup = (page: Page) => page.locator('.popup.modal-in');
+// A labelled row of a popup form, whatever kind of control it holds.
+const field = (page: Page, label: string) => popup(page).locator('li').filter({ hasText: label }).locator('input, select').first();
+
+async function arrive(page: Page, title: string): Promise<void> {
+    await expect(current(page).locator('.navbar .title').first()).toContainText(title);
+}
+
+async function goHome(page: Page): Promise<void> {
+    await page.goto('/mobile');
+    await expect(current(page)).toContainText('Saldo das contas');
+}
+
+async function plan(page: Page, name: string): Promise<void> {
+    await goHome(page);
+    await page.getByRole('link', { name: 'Planejar', exact: true }).click();
+    await arrive(page, 'Planejamento');
+    await current(page).getByRole('link', { name }).first().click();
+    await arrive(page, name);
+}
+
+async function expectBankBalance(page: Page, value: string): Promise<void> {
+    await goHome(page);
+    await expect(current(page).getByRole('link', { name: new RegExp(BANK) })).toContainText(money(value));
+}
+
+async function save(page: Page): Promise<void> {
+    await popup(page).getByRole('link', { name: 'Salvar' }).click();
+    await expect(popup(page)).toHaveCount(0);
+}
+
+test('a month on the phone: salary, spending, limit, goal, installments, card and reports', async ({ page }) => {
+    test.setTimeout(240_000);
+
+    await test.step('signs up and does the first run', async () => {
+        await signUp(page);
+        await onboard(page, BANK, '1000');
+    });
+
+    await test.step('receives the salary and buys groceries', async () => {
+        await addMovement(page, 'Entrada', '3000', 'Salário de teste');
+        await addMovement(page, 'Saída', '200', 'Mercado de teste');
+        await expectBankBalance(page, '3.800,00');
+    });
+
+    await test.step('sets a limit that already counts the groceries', async () => {
+        await plan(page, 'Limites');
+        await page.getByRole('link', { name: 'Novo limite' }).click();
+        await field(page, 'Categoria').selectOption({ label: 'Alimentação' });
+        await field(page, 'Limite por mês').fill('600');
+        await save(page);
+        await expect(current(page)).toContainText(money('400,00'));
+    });
+
+    await test.step('creates a goal and puts money in it', async () => {
+        await plan(page, 'Metas');
+        await page.getByRole('link', { name: 'Nova meta' }).click();
+        await field(page, 'Nome da meta').fill('Viagem de teste');
+        await field(page, 'Valor da meta').fill('2000');
+        await save(page);
+
+        await swipeLeft(page, current(page).locator('li.swipeout').filter({ hasText: 'Viagem de teste' }));
+        await page.waitForTimeout(600);
+        await current(page).locator('.swipeout-actions-right').getByText('Guardar dinheiro', { exact: true }).tap();
+        await field(page, 'Valor').fill('400');
+        await field(page, 'Onde está o dinheiro?').selectOption({ label: BANK });
+        await save(page);
+        await expect(current(page)).toContainText(/Guardado\s*R\$\s400,00/);
+    });
+
+    await test.step('buys a fridge in installments', async () => {
+        await plan(page, 'Parcelas');
+        await page.getByRole('link', { name: 'Nova compra parcelada' }).click();
+        await field(page, 'O que você comprou?').fill('Geladeira de teste');
+        await field(page, 'Valor total').fill('1200');
+        await field(page, 'Cartão ou conta').selectOption({ label: BANK });
+        await popup(page).locator('li').filter({ hasText: 'Categoria' }).getByText('Nenhum').click();
+        const picker = page.locator('.sheet-modal.modal-in, .popover.modal-in').last();
+        await picker.getByText('Moradia', { exact: true }).click();
+        await picker.getByText('Manutenção', { exact: true }).click();
+        await expect(picker).toBeHidden();
+        await save(page);
+        await expect(current(page)).toContainText('Geladeira de teste');
+        await expect(current(page)).toContainText(money('1.200,00'));
+    });
+
+    await test.step('adds a credit card', async () => {
+        await goHome(page);
+        await page.getByRole('link', { name: 'Planejar', exact: true }).click();
+        await arrive(page, 'Planejamento');
+        await current(page).locator('a[href="/account/list"]').click();
+        await page.getByRole('link', { name: 'Adicionar', exact: true }).click();
+        await current(page).getByText('Categoria da Conta').click();
+        await page.locator('.sheet-modal.modal-in').getByText('Cartão de Crédito', { exact: true }).click();
+        await current(page).getByPlaceholder('Nome da sua conta').fill(CARD);
+        await current(page).locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
+        await expect(page).not.toHaveURL(/account\/add/);
+    });
+
+    // The statement days and the fixed bills can only be set on the desktop app today, so the
+    // phone routine stops at the card purchase.
+    await test.step('buys on the card: the limit counts it, the bank does not', async () => {
+        await goHome(page);
+        await page.getByRole('link', { name: 'Nova movimentação' }).click();
+        const form = page.locator('.page-current');
+        await typeOnPad(page, form.getByRole('link', { name: /Valor da Saída/ }), '300');
+        await form.getByRole('link', { name: new RegExp(`^Conta ?${BANK}`) }).or(form.locator('a').filter({ hasText: new RegExp(`^\\s*Conta\\s*${BANK}`) })).first().click();
+        const picker = page.locator('.sheet-modal.modal-in, .popover.modal-in');
+        await picker.locator('li').filter({ hasText: 'Cartão de Crédito' }).first().click();
+        await picker.locator('li').filter({ hasText: CARD }).click();
+        await expect(picker).toBeHidden();
+        await form.getByRole('textbox', { name: /descrição/i }).fill('Jantar de teste');
+        await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
+        await expect(page).not.toHaveURL(/transaction\/add/);
+        await expectBankBalance(page, '3.800,00');
+
+        await plan(page, 'Limites');
+        await expect(current(page)).toContainText(money('100,00'));
+    });
+
+    await test.step('the month adds up in the reports and the net worth', async () => {
+        await plan(page, 'Relatórios');
+        await expect(current(page)).toContainText(money('500,00'));
+        await plan(page, 'Patrimônio');
+        await expect(current(page)).toContainText(money('3.500,00'));
+    });
+});

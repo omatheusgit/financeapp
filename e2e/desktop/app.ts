@@ -86,6 +86,8 @@ export interface Movement {
     newCategory?: string;
     // Defaults to the account the form starts on.
     account?: string;
+    // A tag typed in the tag field and created on the spot.
+    newTag?: string;
 }
 
 // From the home screen: the "Adicionar gasto" button, then the form.
@@ -105,6 +107,12 @@ export async function addMovement(page: Page, movement: Movement): Promise<void>
 
     if (movement.account) {
         await selectAccount(page, form, movement.account);
+    }
+
+    if (movement.newTag) {
+        await form.getByRole('combobox', { name: 'Tags' }).fill(movement.newTag);
+        await page.locator('.v-overlay--active .v-list-item').filter({ hasText: movement.newTag }).click();
+        await expect(form.locator('.v-chip').filter({ hasText: movement.newTag })).toBeVisible();
     }
 
     await form.getByRole('textbox', { name: 'Descrição' }).fill(movement.description);
