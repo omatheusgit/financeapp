@@ -148,18 +148,12 @@ export interface OverviewWidgetLayoutBase {
     settings: Record<string, OverviewWidgetSettingValue>;
 }
 
-export interface DesktopOverviewWidgetDefinition extends OverviewWidgetDefinitionBase{
-    type: OverviewWidgetType;
-    name: string;
-    supportsSettings: OverviewWidgetSettingItem[];
-    defaultWidth: number;
-    defaultHeight: number;
-    minWidth: number;
-    minHeight: number;
-    maxWidth?: number;
-    maxHeight?: number;
-    defaultSettings: Record<string, OverviewWidgetSettingValue>;
-    dataRequirements: OverviewWidgetDataRequirement[];
+// A desktop block takes 1 (normal) or 2 (wide) of the 3 places of a row.
+export type DesktopOverviewWidgetSize = 'normal' | 'wide';
+
+export interface DesktopOverviewWidgetDefinition extends OverviewWidgetDefinitionBase {
+    wideAllowed?: boolean;
+    defaultSize?: DesktopOverviewWidgetSize;
 }
 
 export interface DesktopOverviewLayout extends OverviewLayoutBase {
@@ -169,10 +163,7 @@ export interface DesktopOverviewLayout extends OverviewLayoutBase {
 export interface DesktopOverviewWidgetLayout extends OverviewWidgetLayoutBase {
     id: string;
     type: OverviewWidgetType;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
+    size: DesktopOverviewWidgetSize;
     settings: Record<string, OverviewWidgetSettingValue>;
 }
 

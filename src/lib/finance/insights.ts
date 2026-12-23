@@ -16,6 +16,17 @@ export function getGreetingKey(hour: number): string {
     return 'insights.greetingEvening';
 }
 
+export function getMoodTextKey(mood: InsightMood): string {
+    const keys: Record<InsightMood, string> = {
+        great: 'insights.moodGreat',
+        good: 'insights.moodGood',
+        neutral: 'insights.moodNeutral',
+        worried: 'insights.moodWorried'
+    };
+
+    return keys[mood];
+}
+
 // Vuetify theme color names only, never fixed hex values, so the palette can change.
 export function getMoodColor(mood: InsightMood | undefined): string {
     switch (mood) {

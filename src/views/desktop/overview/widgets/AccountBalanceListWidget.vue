@@ -46,6 +46,7 @@ import type { Account } from '@/models/account.ts';
 
 import { getAccountIconType } from '@/lib/icon.ts';
 import { getAccountTone } from '@/lib/tone.ts';
+import { useOverviewItemLimit } from '@/lib/overview_fit.ts';
 
 import {
     mdiCreditCardOutline
@@ -70,5 +71,6 @@ const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
 
 const showAmount = computed<boolean>(() => !!props.alwaysShowAmount || settingsStore.appSettings.showAmountInHomePage);
-const displayAccounts = computed<Account[]>(() => accountsStore.getSortedAccounts(props.accountIds, props.sortBy, props.itemCount));
+const limit = useOverviewItemLimit(() => props.itemCount, 48, 72);
+const displayAccounts = computed<Account[]>(() => accountsStore.getSortedAccounts(props.accountIds, props.sortBy, limit.value));
 </script>

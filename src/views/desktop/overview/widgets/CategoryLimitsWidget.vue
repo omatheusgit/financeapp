@@ -8,12 +8,6 @@
         </template>
 
         <v-card-text class="overview-widget__body">
-            <div class="category-limits-widget__summary text-caption mb-2" v-if="items.length">
-                <span class="text-error" v-if="overCount">{{ tt('format.misc.limitsOverCount', { count: overCount }) }}</span>
-                <span class="text-warning" v-else-if="warningCount">{{ tt('format.misc.limitsWarningCount', { count: warningCount }) }}</span>
-                <span class="text-medium-emphasis" v-else>{{ tt('All limits under control') }}</span>
-            </div>
-
             <div class="category-limits-widget__item link-no-color" role="button" :tabindex="editing ? -1 : 0" :key="item.limitId"
                  :aria-label="tt('format.misc.drillOpenCategory', { category: getCategoryName(item.categoryId) })"
                  @click="openCategory(item)" @keydown.enter.prevent="openCategory(item)" @keydown.space.prevent="openCategory(item)"
@@ -25,21 +19,18 @@
                 <div class="category-limits-widget__content">
                     <div class="category-limits-widget__label-row">
                         <span class="text-truncate" :title="getCategoryName(item.categoryId)">{{ getCategoryName(item.categoryId) }}</span>
-                        <span class="category-limits-widget__badge" :class="`category-limits-widget__badge-${getLimitAlertLevel(item)}`"
-                              v-if="getLimitAlertLevel(item)">
-                            {{ getLimitAlertLevel(item) === 'exceeded' ? tt('Limit exceeded') : tt('Close to the limit') }}
-                        </span>
-                        <span class="overview-widget__amount category-limits-widget__percent" :class="`text-${getLimitAlertColor(getLimitAlertLevel(item))}`">
-                            {{ formatPercent(item.percent) }}
+                        <span class="category-limits-widget__state text-caption" :class="`category-limits-widget__state-${getLimitAlertLevel(item) ?? 'ok'}`">
+                            <v-icon class="category-limits-widget__attention" size="14" :icon="mdiAlertOutline"
+                                    :aria-label="tt('Close to the limit')" v-if="getLimitAlertLevel(item) === 'warning'" />
+                            <span v-if="item.remaining < 0">{{ tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) }}</span>
+                            <span v-else>{{ tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}</span>
                         </span>
                     </div>
-                    <v-progress-linear rounded :height="5" :bg-opacity="0.12" :aria-label="getCategoryName(item.categoryId)"
-                                       :color="getLimitAlertLevel(item) ? getLimitAlertColor(getLimitAlertLevel(item)) : 'primary'"
-                                       :model-value="getLimitProgressValue(item.percent)" />
+                    <v-progress-linear class="category-limits-widget__bar" rounded :height="6" :bg-opacity="1"
+                                       :aria-label="getCategoryName(item.categoryId)" :aria-valuetext="formatPercent(item.percent)"
+                                       :color="getBarColor(item)" :model-value="getLimitProgressValue(item.percent)" />
                     <div class="category-limits-widget__detail text-caption">
-                        <span><span class="text-expense">{{ formatCents(item.spent) }}</span> / {{ formatCents(item.limit) }}</span>
-                        <span class="text-error" v-if="item.remaining < 0">{{ tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) }}</span>
-                        <span v-else>{{ tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}</span>
+                        {{ tt('format.misc.limitSpentOf', { spent: formatCents(item.spent), limit: formatCents(item.limit) }) }}
                     </div>
                 </div>
             </div>
@@ -92,8 +83,9 @@ import {
     sortLimitItemsByUrgency
 } from '@/lib/finance/limits.ts';
 import { getLimitAlertColor, getLimitAlertLevel } from '@/lib/finance_limit_alerts.ts';
+import { useOverviewItemLimit } from '@/lib/overview_fit.ts';
 
-import { mdiSpeedometer } from '@mdi/js';
+import { mdiAlertOutline, mdiSpeedometer } from '@mdi/js';
 
 const props = defineProps<{
     loading: boolean;
@@ -131,9 +123,13 @@ const items = computed<CategoryLimitStatusItem[]>(() => limitStatusStore.current
 const loaded = computed<boolean>(() => limitStatusStore.loaded);
 const loadFailed = computed<boolean>(() => limitStatusStore.loadFailed);
 
-const visibleItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByUrgency(items.value).slice(0, props.itemCount || 4));
-const overCount = computed<number>(() => items.value.filter(item => item.level === 'over').length);
-const warningCount = computed<number>(() => items.value.filter(item => item.level === 'warning').length);
+const limit = useOverviewItemLimit(() => props.itemCount || 4, 52, 72);
+const visibleItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByUrgency(items.value).slice(0, limit.value));
+
+function getBarColor(item: CategoryLimitStatusItem): string {
+    const level = getLimitAlertLevel(item);
+    return level ? getLimitAlertColor(level) : 'primary';
+}
 
 function getCategory(categoryId: string): TransactionCategory | undefined {
     return categoriesStore.allTransactionCategoriesMap[categoryId];
@@ -158,7 +154,8 @@ function formatPercent(percent: number): string {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding-block: 6px;
+    padding-block: 2px;
+    min-height: 52px;
     text-decoration: none;
     cursor: pointer;
 }
@@ -173,80 +170,57 @@ function formatPercent(percent: number): string {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-}
-
-.category-limits-widget__label-row,
-.category-limits-widget__detail {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 2px;
     min-width: 0;
 }
 
 .category-limits-widget__label-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
     font-weight: 500;
+    line-height: 1.25rem;
 }
 
-.category-limits-widget__label-row > .text-truncate {
-    flex: 1 1 auto;
-}
-
-.category-limits-widget__badge {
+.category-limits-widget__state {
+    display: flex;
     flex: 0 0 auto;
-    padding: 0 8px;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    line-height: 1.4rem;
-}
-
-.category-limits-widget__badge-warning {
-    background: #f2b134;
-    color: #2c1f00;
-}
-
-.category-limits-widget__badge-exceeded {
-    background: #c62a2f;
-    color: #fff;
-}
-
-.category-limits-widget__percent {
-    flex: 0 0 auto;
-    font-weight: 700;
-}
-
-.category-limits-widget__detail {
-    opacity: 0.7;
-}
-
-/* Amounts are never cut: when both do not fit on one line, the second one goes below. */
-.category-limits-widget__detail {
-    flex-wrap: wrap;
-    column-gap: 8px;
-    row-gap: 0;
-}
-
-.category-limits-widget__detail > span {
+    align-items: center;
+    gap: 4px;
     white-space: nowrap;
 }
 
-.category-limits-widget__detail > :last-child {
-    margin-inline-start: auto;
+.category-limits-widget__state-ok,
+.category-limits-widget__state-warning,
+.category-limits-widget__detail {
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-@media (min-width: 1280px) and (max-height: 880px) {
-    .category-limits-widget__item {
-        padding-block: 2px;
-    }
+.category-limits-widget__state-exceeded {
+    color: rgb(var(--v-theme-error));
+}
 
-    .category-limits-widget__content {
-        gap: 1px;
-    }
+.category-limits-widget__attention {
+    color: #8a5a00;
+}
 
-    .category-limits-widget__badge {
-        line-height: 1.15rem;
-    }
+.v-theme--dark .category-limits-widget__attention {
+    color: #f2b134;
+}
+
+.category-limits-widget__bar :deep(.v-progress-linear__background) {
+    background: #e1eef1 !important;
+}
+
+.v-theme--dark .category-limits-widget__bar :deep(.v-progress-linear__background) {
+    background: #26343a !important;
+}
+
+.category-limits-widget__detail {
+    overflow: hidden;
+    line-height: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>

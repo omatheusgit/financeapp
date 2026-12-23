@@ -19,8 +19,7 @@ import {
 
 import {
     DESKTOP_OVERVIEW_LAYOUT_COLUMNS,
-    DESKTOP_OVERVIEW_LAYOUT_MAX_WIDGETS,
-    DESKTOP_OVERVIEW_LAYOUT_MAX_ROWS,
+    DESKTOP_OVERVIEW_SLOTS_PER_ROW,
     DESKTOP_OVERVIEW_WIDGET_DEFINITIONS,
     DEFAULT_DESKTOP_OVERVIEW_LAYOUT,
     MOBILE_OVERVIEW_LAYOUT_MAX_WIDGETS,
@@ -143,10 +142,6 @@ function getMaximumWidgetMonths(layout: OverviewLayoutBase, type: OverviewWidget
     }
 
     return months;
-}
-
-function isDesktopWidgetsOverlap(first: DesktopOverviewWidgetLayout, second: DesktopOverviewWidgetLayout): boolean {
-    return first.x < second.x + second.w && first.x + first.w > second.x && first.y < second.y + second.h && first.y + first.h > second.y;
 }
 
 export function cloneWidget<T extends OverviewWidgetLayoutBase>(widget: T): T {
@@ -283,105 +278,74 @@ export function getOverviewTransactionCategoryStatisticDateTypes(layout: Overvie
     return dateTypes;
 }
 
-export function resolveDesktopOverviewWidgetCollisions(widgets: DesktopOverviewWidgetLayout[], activeId?: string): DesktopOverviewWidgetLayout[] {
-    const sorted: DesktopOverviewWidgetLayout[] = widgets.map(cloneWidget).sort((a, b) => {
-        if (a.id === activeId) {
-            return -1;
-        } else if (b.id === activeId) {
-            return 1;
-        } else {
-            return a.y - b.y || a.x - b.x || a.id.localeCompare(b.id);
+export interface DesktopOverviewRowItem {
+    readonly widget: DesktopOverviewWidgetLayout;
+    readonly span: number; // of DESKTOP_OVERVIEW_LAYOUT_COLUMNS
+}
+
+export function isDesktopOverviewWidgetResizable(type: OverviewWidgetType): boolean {
+    return !!DESKTOP_OVERVIEW_WIDGET_DEFINITIONS[type]?.wideAllowed;
+}
+
+/**
+ * Splits the blocks, in order, into rows of slotsPerRow places (a wide block takes two). The widths
+ * of a row always add up to the 12 columns, so no combination leaves a hole.
+ */
+export function arrangeDesktopOverviewWidgets(widgets: readonly DesktopOverviewWidgetLayout[], slotsPerRow: number = DESKTOP_OVERVIEW_SLOTS_PER_ROW): DesktopOverviewRowItem[][] {
+    const slots = (widget: DesktopOverviewWidgetLayout): number => Math.min(slotsPerRow, widget.size === 'wide' ? 2 : 1);
+    const rows: DesktopOverviewWidgetLayout[][] = [];
+    let used: number = 0;
+
+    for (const widget of widgets) {
+        if (!rows.length || used + slots(widget) > slotsPerRow) {
+            rows.push([]);
+            used = 0;
         }
+
+        rows[rows.length - 1]!.push(widget);
+        used += slots(widget);
+    }
+
+    const last = rows[rows.length - 1];
+    const previous = rows[rows.length - 2];
+
+    // A lone normal block after three normal ones: two rows of two look better than 3 + a full width one.
+    if (slotsPerRow === 3 && last?.length === 1 && slots(last[0]!) === 1 && previous?.length === 3) {
+        last.unshift(previous.pop()!);
+    }
+
+    return rows.map(row => {
+        const total: number = row.reduce((sum, widget) => sum + slots(widget), 0);
+        return row.map(widget => ({ widget, span: DESKTOP_OVERVIEW_LAYOUT_COLUMNS * slots(widget) / total }));
     });
-    const placed: DesktopOverviewWidgetLayout[] = [];
-
-    for (const widget of sorted) {
-        let overlapping: DesktopOverviewWidgetLayout[] = placed.filter(other => isDesktopWidgetsOverlap(widget, other));
-
-        while (overlapping.length > 0) {
-            widget.y = Math.max(...overlapping.map(other => other.y + other.h));
-            overlapping = placed.filter(other => isDesktopWidgetsOverlap(widget, other));
-        }
-
-        placed.push(widget);
-    }
-
-    return placed;
 }
 
-export function compactDesktopOverviewWidgets(widgets: DesktopOverviewWidgetLayout[], fixedId?: string): DesktopOverviewWidgetLayout[] {
-    const result: DesktopOverviewWidgetLayout[] = widgets.map(cloneWidget).sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id));
+/** Moves a block to a position of the list; an unknown id changes nothing. */
+export function moveDesktopOverviewWidget(widgets: readonly DesktopOverviewWidgetLayout[], id: string, index: number): DesktopOverviewWidgetLayout[] {
+    const current = widgets.find(widget => widget.id === id);
 
-    for (const widget of result) {
-        if (widget.id === fixedId) {
-            continue;
-        }
-
-        if (fixedId) {
-            for (let y = 0; y < widget.y; y++) {
-                const candidate = { ...widget, y };
-
-                if (!result.some(other => other.id !== widget.id && isDesktopWidgetsOverlap(candidate, other))) {
-                    widget.y = y;
-                    break;
-                }
-            }
-
-            continue;
-        }
-
-        while (widget.y > 0) {
-            const candidate = { ...widget, y: widget.y - 1 };
-
-            if (result.some(other => other.id !== widget.id && isDesktopWidgetsOverlap(candidate, other))) {
-                break;
-            }
-
-            widget.y--;
-        }
+    if (!current) {
+        return [...widgets];
     }
 
-    return result.sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id));
-}
-
-export function findDesktopOverviewWidgetPosition(widgets: DesktopOverviewWidgetLayout[], width: number, height: number): { x: number; y: number } {
-    for (let y = 0; y < DESKTOP_OVERVIEW_LAYOUT_MAX_ROWS - height; y++) {
-        for (let x = 0; x <= DESKTOP_OVERVIEW_LAYOUT_COLUMNS - width; x++) {
-            const candidate: DesktopOverviewWidgetLayout = {
-                id: '',
-                type: OverviewWidgetType.CurrentMonthOverview,
-                x,
-                y,
-                w: width,
-                h: height,
-                settings: {}
-            };
-
-            if (!widgets.some(widget => isDesktopWidgetsOverlap(candidate, widget))) {
-                return { x, y };
-            }
-        }
-    }
-
-    return { x: 0, y: Math.max(0, ...widgets.map(widget => widget.y + widget.h)) };
-}
-
-export function findDesktopOverviewWidgetDuplicatePosition(widgets: DesktopOverviewWidgetLayout[], widget: DesktopOverviewWidgetLayout): { x: number; y: number } {
-    const rightPosition = { x: widget.x + widget.w, y: widget.y };
-    const rightCandidate = { ...widget, ...rightPosition };
-
-    if (rightCandidate.x + rightCandidate.w <= DESKTOP_OVERVIEW_LAYOUT_COLUMNS &&
-        !widgets.some(currentWidget => isDesktopWidgetsOverlap(rightCandidate, currentWidget))) {
-        return rightPosition;
-    }
-
-    return { x: widget.x, y: widget.y + widget.h };
+    const others = widgets.filter(widget => widget.id !== id);
+    others.splice(Math.max(0, Math.min(others.length, index)), 0, current);
+    return others;
 }
 
 export function isDefaultDesktopOverviewLayout(layout: DesktopOverviewLayout): boolean {
     return serializeDesktopOverviewLayout(layout) === serializeDesktopOverviewLayout(DEFAULT_DESKTOP_OVERVIEW_LAYOUT);
 }
 
+// Layouts saved before the row grid have a position and a size in cells.
+function getLegacyPosition(widget: Record<string, unknown>): number {
+    return normalizeInteger(widget['y'], 0, 0, 100000) * 100 + normalizeInteger(widget['x'], 0, 0, 99);
+}
+
+/**
+ * Reads a saved layout, the old cell based format included: blocks keep their reading order, one of
+ * 8 or more columns becomes wide, and only the first block of each type stays.
+ */
 export function normalizeDesktopOverviewLayout(input: unknown): DesktopOverviewLayout {
     if (!isObject(input)) {
         throw new Error('input is not an object');
@@ -394,49 +358,40 @@ export function normalizeDesktopOverviewLayout(input: unknown): DesktopOverviewL
         throw new Error('widgets is not an array');
     }
 
+    const items = (sourceWidgets.filter(item => isObject(item)) as unknown as Record<string, unknown>[])
+        .map((widget, index) => ({ widget, index }));
+
+    if (items.some(item => isDefined(item.widget['y']))) {
+        items.sort((a, b) => getLegacyPosition(a.widget) - getLegacyPosition(b.widget) || a.index - b.index);
+    }
+
     const finalWidgets: DesktopOverviewWidgetLayout[] = [];
     const existsIds: Record<string, boolean> = {};
+    const existsTypes: PartialRecord<OverviewWidgetType, boolean> = {};
 
-    for (const item of sourceWidgets) {
-        if (!isObject(item)) {
-            continue;
-        }
-
-        if (finalWidgets.length >= DESKTOP_OVERVIEW_LAYOUT_MAX_WIDGETS) {
-            break;
-        }
-
-        const sourceWidget = item as Record<string, unknown>;
+    for (const { widget: sourceWidget } of items) {
         const type = sourceWidget['type'] as OverviewWidgetType;
         const definition = DESKTOP_OVERVIEW_WIDGET_DEFINITIONS[type];
         const widgetId = sourceWidget['id'];
 
-        if (!definition || !widgetId || !isString(widgetId) || widgetId.length > 100 || existsIds[widgetId]) {
+        if (!definition || !widgetId || !isString(widgetId) || widgetId.length > 100 || existsIds[widgetId] || existsTypes[type]) {
             continue;
         }
 
-        const w: number = normalizeInteger(sourceWidget['w'], definition.defaultWidth, definition.minWidth, Math.min(DESKTOP_OVERVIEW_LAYOUT_COLUMNS, definition.maxWidth ?? DESKTOP_OVERVIEW_LAYOUT_COLUMNS));
-        const h: number = normalizeInteger(sourceWidget['h'], definition.defaultHeight, definition.minHeight, Math.min(DESKTOP_OVERVIEW_LAYOUT_MAX_ROWS, definition.maxHeight ?? DESKTOP_OVERVIEW_LAYOUT_MAX_ROWS));
-        const x: number = normalizeInteger(sourceWidget['x'], 0, 0, DESKTOP_OVERVIEW_LAYOUT_COLUMNS - w);
-        const y: number = normalizeInteger(sourceWidget['y'], 0, 0, DESKTOP_OVERVIEW_LAYOUT_MAX_ROWS - h);
-
-        const finalWidget: DesktopOverviewWidgetLayout = {
-            id: widgetId,
-            type: type,
-            x: x,
-            y: y,
-            w: w,
-            h: h,
-            settings: normalizeOverviewWidgetSettings(definition, sourceWidget['settings'])
-        };
+        const size = sourceWidget['size'];
+        const wide: boolean = size === 'wide' || (!isDefined(size) && isInteger(sourceWidget['w']) && (sourceWidget['w'] as number) >= 8);
 
         existsIds[widgetId] = true;
-        finalWidgets.push(finalWidget);
+        existsTypes[type] = true;
+        finalWidgets.push({
+            id: widgetId,
+            type: type,
+            size: wide && definition.wideAllowed ? 'wide' : 'normal',
+            settings: normalizeOverviewWidgetSettings(definition, sourceWidget['settings'])
+        });
     }
 
-    return {
-        widgets: compactDesktopOverviewWidgets(resolveDesktopOverviewWidgetCollisions(finalWidgets))
-    };
+    return { widgets: finalWidgets };
 }
 
 export function cloneDesktopOverviewLayout(original: DesktopOverviewLayout): DesktopOverviewLayout {
@@ -536,7 +491,6 @@ export const DAILY_INSIGHTS_OPT_OUT_STORAGE_KEYS: Record<DailyInsightsPlatform, 
     desktop: 'financeapp.insights.optOut.desktop',
     mobile: 'financeapp.insights.optOut.mobile'
 };
-const DAILY_INSIGHTS_WIDGET_ROWS = 2;
 
 function readDailyInsightsOptOut(platform: DailyInsightsPlatform): boolean {
     try {
@@ -576,22 +530,6 @@ export function setDailyInsightsOptOut(layout: OverviewLayoutBase, platform: Dai
     }
 }
 
-export function withDailyInsightsWidgetDesktop(layout: DesktopOverviewLayout, optedOut: boolean): DesktopOverviewLayout {
-    if (optedOut || isDefaultDesktopOverviewLayout(layout) || layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
-        return layout;
-    }
-
-    const template = DEFAULT_DESKTOP_OVERVIEW_LAYOUT.widgets.find(widget => widget.type === OverviewWidgetType.DailyInsights);
-
-    if (!template) {
-        return layout;
-    }
-
-    const widgets = layout.widgets.map(widget => ({ ...cloneWidget(widget), y: widget.y + DAILY_INSIGHTS_WIDGET_ROWS }));
-    widgets.unshift({ ...cloneWidget(template), x: 0, y: 0, w: DESKTOP_OVERVIEW_LAYOUT_COLUMNS, h: DAILY_INSIGHTS_WIDGET_ROWS });
-    return { widgets };
-}
-
 export function withDailyInsightsWidgetMobile(layout: MobileOverviewLayout, optedOut: boolean): MobileOverviewLayout {
     if (optedOut || isDefaultMobileOverviewLayout(layout) || layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
         return layout;
@@ -604,32 +542,4 @@ export function withDailyInsightsWidgetMobile(layout: MobileOverviewLayout, opte
     }
 
     return { widgets: [cloneWidget(template), ...layout.widgets] };
-}
-
-// Places the widgets in the given order, each one in the first free spot (scanning rows, then columns).
-// Sizes never change and there are no gaps that a later widget could fill, so the result is stable.
-export function packDesktopOverviewWidgets(ordered: DesktopOverviewWidgetLayout[]): DesktopOverviewWidgetLayout[] {
-    const placed: DesktopOverviewWidgetLayout[] = [];
-
-    for (const source of ordered) {
-        const widget = cloneWidget(source);
-        const maxX: number = Math.max(0, DESKTOP_OVERVIEW_LAYOUT_COLUMNS - widget.w);
-        let found = false;
-
-        for (let y = 0; !found; y++) {
-            for (let x = 0; x <= maxX; x++) {
-                widget.x = x;
-                widget.y = y;
-
-                if (!placed.some(other => isDesktopWidgetsOverlap(widget, other))) {
-                    found = true;
-                    break;
-                }
-            }
-        }
-
-        placed.push(widget);
-    }
-
-    return placed;
 }

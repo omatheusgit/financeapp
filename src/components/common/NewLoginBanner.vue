@@ -1,5 +1,5 @@
 <template>
-    <div class="new-login-banner" :class="{ 'new-login-banner-mobile': mobile }" role="alert"
+    <div class="new-login-banner" :class="{ 'new-login-banner-mobile': mobile, 'new-login-banner-in-flow': inFlow }" role="alert"
          v-if="pendingEvent && !hidden">
         <span class="new-login-banner-text">
             {{ tt('New login on {device}, {time}. Was it not you? End the other sessions.', { device: pendingEvent.device, time: formatTime(pendingEvent.createdUnixTime) }) }}
@@ -23,6 +23,8 @@ import logger from '@/lib/logger.ts';
 
 defineProps<{
     mobile?: boolean;
+    // At the top of the page content, pushing it down instead of floating over it.
+    inFlow?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -88,6 +90,13 @@ onMounted(() => {
     color: #5f2c00;
     background: #fff3cd;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.new-login-banner-in-flow {
+    position: static;
+    margin-block-end: 16px;
+    max-width: none;
+    box-shadow: none;
 }
 
 .new-login-banner-mobile {

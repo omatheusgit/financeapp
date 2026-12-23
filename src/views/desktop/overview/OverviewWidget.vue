@@ -2,7 +2,7 @@
     <asset-summary-widget :loading="loading" :title="widgetTitle"
                           v-if="widget.type === OverviewWidgetType.AssetSummary" />
 
-    <account-balance-list-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <account-balance-list-widget :loading="loading" :title="widgetTitle"
                                  :account-ids="widget.settings['accountIds'] as string[]"
                                  :item-count="widget.settings['itemCount'] as number"
                                  :sort-by="widget.settings['sortBy'] as string"
@@ -10,7 +10,7 @@
                                  :show-available-credit-for-credit-card="widget.settings['showAvailableCreditForCreditCard'] as boolean"
                                  v-else-if="widget.type === OverviewWidgetType.AccountBalanceList" />
 
-    <account-unreconciled-transactions-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <account-unreconciled-transactions-widget :loading="loading" :title="widgetTitle"
                                               :account-ids="widget.settings['accountIds'] as string[]"
                                               :item-count="widget.settings['itemCount'] as number"
                                               :sort-by="widget.settings['sortBy'] as string"
@@ -24,11 +24,11 @@
     <monthly-expense-progress-widget :loading="loading" :title="widgetTitle"
                                      v-else-if="widget.type === OverviewWidgetType.CurrentMonthExpenseProgress" />
 
-    <period-income-expense-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <period-income-expense-widget :loading="loading" :title="widgetTitle"
                                   :date-type="widget.settings['dateRange'] as number"
                                   v-else-if="widget.type === OverviewWidgetType.PeriodIncomeExpense" />
 
-    <period-net-income-and-savings-rate-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <period-net-income-and-savings-rate-widget :loading="loading" :title="widgetTitle"
                                                :date-type="widget.settings['dateRange'] as number"
                                                v-else-if="widget.type === OverviewWidgetType.PeriodNetIncomeAndSavingsRate" />
 
@@ -53,7 +53,7 @@
                                       :item-count="widget.settings['itemCount'] as number"
                                       v-else-if="widget.type === OverviewWidgetType.ExpenseCategoryRanking" />
 
-    <recent-transactions-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <recent-transactions-widget :loading="loading" :title="widgetTitle"
                                 :item-count="widget.settings['itemCount'] as number"
                                 :account-ids="widget.settings['accountIds'] as string[]"
                                 :category-ids="widget.settings['categoryIds'] as string[]"
@@ -63,14 +63,14 @@
                                 @refresh="emit('refresh', false)"
                                 v-else-if="widget.type === OverviewWidgetType.RecentTransactions" />
 
-    <transaction-calendar-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <transaction-calendar-widget :loading="loading" :title="widgetTitle"
                                  :total-amount-type="widget.settings['totalAmountType'] as number"
                                  :transaction-types="widget.settings['transactionTypes'] as number[]"
                                  :show-alternate-date="widget.settings['showAlternateDate'] as boolean"
                                  :show-amount="widget.settings['showAmount'] as boolean"
                                  v-else-if="widget.type === OverviewWidgetType.TransactionCalendar" />
 
-    <transaction-calendar-heatmap-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <transaction-calendar-heatmap-widget :loading="loading" :title="widgetTitle"
                                          :transaction-type="widget.settings['transactionType'] as TransactionType"
                                          :months="widget.settings['months'] as number"
                                          :outlier-color-mode="widget.settings['outlierColorMode'] as TransactionCalendarHeatmapOutlierColorMode"
@@ -78,15 +78,12 @@
                                          :outlier-amount-threshold="widget.settings['outlierAmountThreshold'] as number"
                                          v-else-if="widget.type === OverviewWidgetType.TransactionCalendarHeatmap" />
 
-    <category-limits-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <category-limits-widget :loading="loading" :title="widgetTitle"
                             :item-count="widget.settings['itemCount'] as number"
                             v-else-if="widget.type === OverviewWidgetType.CategoryLimits" />
 
-    <safe-to-spend-widget :loading="loading" :editing="editing" :title="widgetTitle"
+    <safe-to-spend-widget :loading="loading" :title="widgetTitle"
                           v-else-if="widget.type === OverviewWidgetType.SafeToSpend" />
-
-    <daily-insights-widget :loading="loading" :editing="editing" :title="widgetTitle"
-                           v-else-if="widget.type === OverviewWidgetType.DailyInsights" />
 </template>
 
 <script setup lang="ts">
@@ -107,7 +104,6 @@ import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import TransactionCalendarHeatmapWidget from './widgets/TransactionCalendarHeatmapWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
 import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
-import DailyInsightsWidget from './widgets/DailyInsightsWidget.vue';
 
 import { TransactionType } from '@/core/transaction.ts';
 import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';
@@ -119,7 +115,6 @@ import {
 const props = defineProps<{
     widget: DesktopOverviewWidgetLayout;
     loading: boolean;
-    editing?: boolean
 }>();
 
 const emit = defineEmits<{
