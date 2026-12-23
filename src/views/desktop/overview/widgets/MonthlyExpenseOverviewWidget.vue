@@ -37,36 +37,6 @@
                 <v-btn class="monthly-expense-widget__details mt-4" variant="tonal" :to="currentDetailsUrl">{{ tt('View Details') }}</v-btn>
             </div>
 
-            <div class="monthly-expense-widget__illustration img-with-direction" aria-hidden="true">
-                <svg viewBox="0 0 168 132" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle class="monthly-expense-widget__illustration-halo" cx="112" cy="73" r="52" />
-                    <circle class="monthly-expense-widget__illustration-dot" cx="151" cy="25" r="4" />
-                    <circle class="monthly-expense-widget__illustration-dot monthly-expense-widget__illustration-dot--muted" cx="18" cy="108" r="3" />
-
-                    <g class="monthly-expense-widget__illustration-paper">
-                        <rect x="28" y="16" width="78" height="101" rx="12" />
-                        <path d="M85 16H94C100.627 16 106 21.3726 106 28V38L85 16Z" />
-                        <rect class="monthly-expense-widget__illustration-line" x="43" y="39" width="34" height="6" rx="3" />
-                        <rect class="monthly-expense-widget__illustration-line monthly-expense-widget__illustration-line--short" x="43" y="53" width="49" height="4" rx="2" />
-                        <rect class="monthly-expense-widget__illustration-line monthly-expense-widget__illustration-line--short" x="43" y="64" width="39" height="4" rx="2" />
-                        <rect class="monthly-expense-widget__illustration-total" x="42" y="84" width="49" height="18" rx="6" />
-                        <path class="monthly-expense-widget__illustration-total-line" d="M50 93H68" />
-                    </g>
-
-                    <g class="monthly-expense-widget__illustration-chart">
-                        <circle cx="117" cy="82" r="29" />
-                        <circle class="monthly-expense-widget__illustration-chart-track" cx="117" cy="82" r="18" />
-                        <circle class="monthly-expense-widget__illustration-chart-value" cx="117" cy="82" r="18" pathLength="100" />
-                        <circle class="monthly-expense-widget__illustration-chart-center" cx="117" cy="82" r="8" />
-                    </g>
-
-                    <g class="monthly-expense-widget__illustration-coins">
-                        <ellipse cx="139" cy="111" rx="15" ry="5" />
-                        <path d="M124 104V111C124 113.761 130.716 116 139 116C147.284 116 154 113.761 154 111V104" />
-                        <ellipse cx="139" cy="104" rx="15" ry="5" />
-                    </g>
-                </svg>
-            </div>
         </v-card-text>
     </v-card>
 </template>

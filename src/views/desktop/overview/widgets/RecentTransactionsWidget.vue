@@ -68,6 +68,7 @@ import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getTransactionTone } from '@/lib/tone.ts';
 import { getOverviewRecentTransactionsQuery } from '@/lib/overview_layout.ts';
+import { useOverviewItemLimit } from '@/lib/overview_fit.ts';
 
 import {
     mdiHistory,
@@ -103,6 +104,7 @@ const desktopPageStore = useDesktopPageStore();
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
 
 const showAmountInHomePage = computed<boolean>(() => settingsStore.appSettings.showAmountInHomePage);
+const limit = useOverviewItemLimit(() => props.itemCount, 52, 72);
 const recentTransactionsQuery = computed<OverviewRecentTransactionsQuery>(() => getOverviewRecentTransactionsQuery({
     itemCount: props.itemCount,
     accountIds: props.accountIds ?? [],
@@ -111,7 +113,7 @@ const recentTransactionsQuery = computed<OverviewRecentTransactionsQuery>(() => 
     amountFilter: props.amountFilter ?? '',
     keyword: props.keyword ?? ''
 }));
-const transactions = computed<TransactionInfoResponse[]>(() => overviewStore.getRecentTransactions(recentTransactionsQuery.value).slice(0, props.itemCount));
+const transactions = computed<TransactionInfoResponse[]>(() => overviewStore.getRecentTransactions(recentTransactionsQuery.value).slice(0, limit.value));
 
 function getDisplayDescription(transaction: TransactionInfoResponse): string {
     const accountName = accountsStore.allAccountsMap[transaction.sourceAccountId]?.name ?? '';

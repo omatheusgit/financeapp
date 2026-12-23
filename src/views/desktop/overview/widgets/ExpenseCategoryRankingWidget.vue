@@ -6,7 +6,7 @@
 
         <v-card-text class="overview-widget__body">
             <v-list class="py-0" lines="two" v-if="rankingItems.length">
-                <template :key="item.id" v-for="item in rankingItems">
+                <template :key="item.id" v-for="item in visibleItems">
                     <v-list-item class="px-0 py-1 mb-1 no-min-height" density="compact">
                         <template #prepend>
                             <div class="overview-widget__item-icon" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
@@ -49,7 +49,7 @@
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
 
-import { useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -62,6 +62,7 @@ import {
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { CategoryType } from '@/core/category.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
+import { useOverviewItemLimit } from '@/lib/overview_fit.ts';
 
 
 import {
@@ -79,6 +80,9 @@ const {
     getDrillRequest,
     getTransactionItemLinkUrl
 } = useExpenseCategoryRankingWidgetBase(props);
+
+const limit = useOverviewItemLimit(() => props.itemCount, 52, 72);
+const visibleItems = computed<RankingItem[]>(() => rankingItems.value.slice(0, limit.value));
 
 const router = useRouter();
 const drillDialog = useTemplateRef<InstanceType<typeof CategoryDrillDialog>>('drillDialog');

@@ -259,15 +259,10 @@
 }
 
 .monthly-expense-widget {
-    container: monthly-expense / inline-size;
     background: rgb(var(--v-theme-surface));
 
     .monthly-expense-widget__content {
-        position: relative;
-        z-index: 2;
         display: flex;
-        width: calc(100% - 7.5rem);
-        min-width: 10rem;
         flex-direction: column;
         align-items: flex-start;
     }
@@ -301,134 +296,6 @@
 
     .monthly-expense-widget__details {
         border-radius: var(--ebk-radius-md);
-    }
-
-    .monthly-expense-widget__illustration {
-        position: absolute;
-        z-index: 1;
-        width: clamp(7.25rem, 28%, 9.25rem);
-        color: rgb(var(--v-theme-primary));
-        inset-block-end: 0.3rem;
-        inset-inline-end: 1rem;
-        opacity: 0.9;
-
-        svg {
-            display: block;
-            width: 100%;
-            height: auto;
-            overflow: visible;
-            filter: drop-shadow(0 0.55rem 0.8rem rgba(var(--ebk-shadow-color), 0.08));
-        }
-
-        .monthly-expense-widget__illustration-halo {
-            fill: currentColor;
-            opacity: 0.055;
-        }
-
-        .monthly-expense-widget__illustration-dot {
-            fill: currentColor;
-            opacity: 0.32;
-        }
-
-        .monthly-expense-widget__illustration-dot--muted {
-            opacity: 0.16;
-        }
-
-        .monthly-expense-widget__illustration-paper {
-            fill: rgb(var(--v-theme-surface));
-            stroke: currentColor;
-            stroke-width: 2;
-            stroke-linejoin: round;
-
-            > path {
-                fill: currentColor;
-                opacity: 0.1;
-            }
-        }
-
-        .monthly-expense-widget__illustration-line {
-            fill: currentColor;
-            stroke: none;
-            opacity: 0.34;
-        }
-
-        .monthly-expense-widget__illustration-line--short {
-            opacity: 0.15;
-        }
-
-        .monthly-expense-widget__illustration-total {
-            fill: currentColor;
-            stroke: none;
-            opacity: 0.1;
-        }
-
-        .monthly-expense-widget__illustration-total-line {
-            fill: none !important;
-            stroke: currentColor;
-            stroke-linecap: round;
-            stroke-width: 3;
-            opacity: 0.5 !important;
-        }
-
-        .monthly-expense-widget__illustration-chart {
-            fill: rgb(var(--v-theme-surface));
-            stroke: currentColor;
-            stroke-width: 2;
-        }
-
-        .monthly-expense-widget__illustration-chart-track,
-        .monthly-expense-widget__illustration-chart-value {
-            fill: none;
-            stroke-width: 6;
-        }
-
-        .monthly-expense-widget__illustration-chart-track {
-            opacity: 0.12;
-        }
-
-        .monthly-expense-widget__illustration-chart-value {
-            stroke-dasharray: 58 42;
-            stroke-linecap: round;
-            transform: rotate(-90deg);
-            transform-origin: 117px 82px;
-            opacity: 0.65;
-        }
-
-        .monthly-expense-widget__illustration-chart-center {
-            fill: currentColor;
-            stroke: none;
-            opacity: 0.12;
-        }
-
-        .monthly-expense-widget__illustration-coins {
-            fill: rgb(var(--v-theme-surface));
-            stroke: currentColor;
-            stroke-width: 2;
-        }
-    }
-
-    @media (max-width: 1199px) {
-        .monthly-expense-widget__content {
-            width: calc(100% - 6.25rem);
-        }
-
-        .monthly-expense-widget__illustration {
-            width: 7.25rem;
-            inset-block-end: 1.8rem;
-            inset-inline-end: 0.75rem;
-            opacity: 0.78;
-        }
-    }
-}
-
-// In a narrow card the illustration only takes room away from the amounts.
-@container monthly-expense (max-width: 420px) {
-    .monthly-expense-widget .monthly-expense-widget__content {
-        width: 100%;
-    }
-
-    .monthly-expense-widget .monthly-expense-widget__illustration {
-        display: none;
     }
 }
 

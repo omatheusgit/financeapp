@@ -8,7 +8,7 @@
             <v-list class="py-0" density="compact" v-if="displayAccounts.length">
                 <v-list-item class="overview-widget__list-item" :key="item.account.id" :title="item.account.name"
                              @click="showReconciliationStatementDialog(item.account.id)"
-                             v-for="item in displayAccounts">
+                             v-for="item in visibleAccounts">
                     <template #prepend>
                         <span class="overview-widget__item-icon" :class="`ebk-tone--${getAccountTone()}`">
                             <ItemIcon size="22px" :icon-type="getAccountIconType(item.account.iconType)" :icon-id="item.account.icon" :color="item.account.color" />
@@ -38,7 +38,7 @@
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 import ReconciliationStatementDialog from '@/views/desktop/accounts/list/dialogs/ReconciliationStatementDialog.vue';
 
-import { useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -51,6 +51,7 @@ import {
 
 import { getAccountIconType } from '@/lib/icon.ts';
 import { getAccountTone } from '@/lib/tone.ts';
+import { useOverviewItemLimit } from '@/lib/overview_fit.ts';
 
 import {
     mdiCreditCardOutline
@@ -73,6 +74,9 @@ const { tt, formatNumberToLocalizedNumerals } = useI18n();
 const { noDataText, displayAccounts, getTransactionListDateRange } = useAccountUnreconciledTransactionsWidgetBase(props);
 
 const desktopPageStore = useDesktopPageStore();
+
+const limit = useOverviewItemLimit(() => props.itemCount, 48, 72);
+const visibleAccounts = computed(() => displayAccounts.value.slice(0, limit.value));
 
 const reconciliationStatementDialog = useTemplateRef<ReconciliationStatementDialogType>('reconciliationStatementDialog');
 

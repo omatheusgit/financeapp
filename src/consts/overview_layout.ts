@@ -24,8 +24,7 @@ import {
 } from '@/consts/color.ts';
 
 export const DESKTOP_OVERVIEW_LAYOUT_COLUMNS: number = 12;
-export const DESKTOP_OVERVIEW_LAYOUT_MAX_WIDGETS: number = 100;
-export const DESKTOP_OVERVIEW_LAYOUT_MAX_ROWS: number = 1000;
+export const DESKTOP_OVERVIEW_SLOTS_PER_ROW: number = 3;
 export const MOBILE_OVERVIEW_LAYOUT_MAX_WIDGETS: number = 100;
 export const RECENT_TRANSACTIONS_WIDGET_DEFAULT_ITEM_COUNT: number = 3;
 
@@ -58,15 +57,12 @@ const WIDGET_BACKGROUND_COLOR_SETTINGS: OverviewWidgetColorSettingItem[] = [
 export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetType, DesktopOverviewWidgetDefinition> = {
     [OverviewWidgetType.AssetSummary]: {
         type: OverviewWidgetType.AssetSummary,
+        wideAllowed: true,
         name: 'Asset Summary',
         supportsSettings: [
             WIDGET_TITLE_SETTING
         ],
         defaultSettings: {},
-        defaultWidth: 8,
-        defaultHeight: 3,
-        minWidth: 3,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts
         ]
@@ -121,10 +117,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             alwaysShowAmount: false,
             showAvailableCreditForCreditCard: false
         },
-        defaultWidth: 3,
-        defaultHeight: 3,
-        minWidth: 2,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts
         ]
@@ -167,10 +159,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             itemCount: 4,
             sortBy: 'displayOrder'
         },
-        defaultWidth: 3,
-        defaultHeight: 3,
-        minWidth: 2,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts,
             OverviewWidgetDataRequirement.AccountUnreconciledTransactionCounts
@@ -178,13 +166,10 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
     },
     [OverviewWidgetType.CurrentMonthOverview]: {
         type: OverviewWidgetType.CurrentMonthOverview,
+        wideAllowed: true,
         name: 'This Month\'s Income and Expense Overview',
         supportsSettings: [],
         defaultSettings: {},
-        defaultWidth: 4,
-        defaultHeight: 3,
-        minWidth: 3,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.TransactionOverview
         ]
@@ -196,10 +181,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             WIDGET_TITLE_SETTING
         ],
         defaultSettings: {},
-        defaultWidth: 3,
-        defaultHeight: 3,
-        minWidth: 2,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.TransactionOverviewLast2Months
         ]
@@ -227,10 +208,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         defaultSettings: {
             dateRange: DateRange.Today.type
         },
-        defaultWidth: 3,
-        defaultHeight: 3,
-        minWidth: 2,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.TransactionOverview
         ]
@@ -258,16 +235,13 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         defaultSettings: {
             dateRange: DateRange.ThisMonth.type
         },
-        defaultWidth: 3,
-        defaultHeight: 3,
-        minWidth: 2,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.TransactionOverview
         ]
     },
     [OverviewWidgetType.IncomeExpenseTrend]: {
         type: OverviewWidgetType.IncomeExpenseTrend,
+        wideAllowed: true,
         name: 'Income and Expense Trends',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
@@ -339,16 +313,13 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             showXAxisLabels: true,
             showLegend: true
         },
-        defaultWidth: 6,
-        defaultHeight: 6,
-        minWidth: 3,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.TransactionOverviewLast12Months
         ]
     },
     [OverviewWidgetType.NetAssetsTrend]: {
         type: OverviewWidgetType.NetAssetsTrend,
+        wideAllowed: true,
         name: 'Net Assets Trends',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
@@ -380,10 +351,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             showXAxisLabels: true,
             showLegend: true
         },
-        defaultWidth: 6,
-        defaultHeight: 6,
-        minWidth: 3,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts,
             OverviewWidgetDataRequirement.AssetTrends
@@ -433,10 +400,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             categoryLevel: 'primary',
             itemCount: 3
         },
-        defaultWidth: 3,
-        defaultHeight: 3,
-        minWidth: 2,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts,
             OverviewWidgetDataRequirement.TransactionCategories,
@@ -445,6 +408,7 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
     },
     [OverviewWidgetType.RecentTransactions]: {
         type: OverviewWidgetType.RecentTransactions,
+        wideAllowed: true,
         name: 'Recent Transactions',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
@@ -490,16 +454,14 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             amountFilter: '',
             keyword: ''
         },
-        defaultWidth: 3,
-        defaultHeight: 3,
-        minWidth: 2,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.RecentTransactions
         ]
     },
     [OverviewWidgetType.TransactionCalendar]: {
         type: OverviewWidgetType.TransactionCalendar,
+        wideAllowed: true,
+        defaultSize: 'wide',
         name: 'Transaction Calendar',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
@@ -572,16 +534,14 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             showAlternateDate: true,
             showAmount: true
         },
-        defaultWidth: 6,
-        defaultHeight: 6,
-        minWidth: 3,
-        minHeight: 6,
         dataRequirements: [
             OverviewWidgetDataRequirement.CurrentMonthTransactions
         ]
     },
     [OverviewWidgetType.TransactionCalendarHeatmap]: {
         type: OverviewWidgetType.TransactionCalendarHeatmap,
+        wideAllowed: true,
+        defaultSize: 'wide',
         name: 'Transaction Calendar Heatmap',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
@@ -650,10 +610,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             outlierTopCount: 1,
             outlierAmountThreshold: 0
         },
-        defaultWidth: 6,
-        defaultHeight: 3,
-        minWidth: 3,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.DailyTransactionAmounts
         ]
@@ -665,31 +621,13 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             WIDGET_TITLE_SETTING
         ],
         defaultSettings: {},
-        defaultWidth: 4,
-        defaultHeight: 3,
-        minWidth: 3,
-        minHeight: 2,
         dataRequirements: [
             OverviewWidgetDataRequirement.SafeToSpend
         ]
     },
-    [OverviewWidgetType.DailyInsights]: {
-        type: OverviewWidgetType.DailyInsights,
-        name: 'Daily Insights',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING
-        ],
-        defaultSettings: {},
-        defaultWidth: 6,
-        defaultHeight: 2,
-        minWidth: 3,
-        minHeight: 2,
-        dataRequirements: [
-            OverviewWidgetDataRequirement.DailyInsights
-        ]
-    },
     [OverviewWidgetType.CategoryLimits]: {
         type: OverviewWidgetType.CategoryLimits,
+        wideAllowed: true,
         name: 'Category Limits',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
@@ -703,10 +641,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         defaultSettings: {
             itemCount: 4
         },
-        defaultWidth: 4,
-        defaultHeight: 4,
-        minWidth: 3,
-        minHeight: 3,
         dataRequirements: [
             OverviewWidgetDataRequirement.TransactionCategories,
             OverviewWidgetDataRequirement.CategoryLimitStatus
@@ -714,72 +648,19 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
     }
 };
 
-// Fits one screen (8 rows): what is left in the month, the month and the quick numbers on top, then limits, where the
-// money goes and the latest entries. OverviewDashboard stretches the rows to the window height.
+// Two rows of three places that fit a 1366x768 window without scrolling.
 export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
     widgets: [
         {
             id: 'default-safe-to-spend',
             type: OverviewWidgetType.SafeToSpend,
-            x: 0,
-            y: 0,
-            w: 3,
-            h: 3,
+            size: 'normal',
             settings: {}
-        },
-        {
-            id: 'default-current-month-overview',
-            type: OverviewWidgetType.CurrentMonthOverview,
-            x: 3,
-            y: 0,
-            w: 4,
-            h: 3,
-            settings: {}
-        },
-        {
-            id: 'default-today-income-expense',
-            type: OverviewWidgetType.PeriodIncomeExpense,
-            x: 7,
-            y: 0,
-            w: 2,
-            h: 3,
-            settings: {
-                dateRange: DateRange.Today.type
-            }
-        },
-        {
-            id: 'default-account-balance-list',
-            type: OverviewWidgetType.AccountBalanceList,
-            x: 9,
-            y: 0,
-            w: 3,
-            h: 3,
-            settings: {
-                accountIds: [],
-                itemCount: 3,
-                sortBy: 'displayOrder',
-                alwaysShowAmount: false,
-                showAvailableCreditForCreditCard: false
-            }
-        },
-        {
-            id: 'default-category-limits',
-            type: OverviewWidgetType.CategoryLimits,
-            x: 0,
-            y: 3,
-            w: 4,
-            h: 5,
-            settings: {
-                itemCount: 4
-            }
         },
         {
             id: 'default-expense-category-ranking',
             type: OverviewWidgetType.ExpenseCategoryRanking,
-            x: 4,
-            y: 3,
-            w: 4,
-            h: 5,
+            size: 'normal',
             settings: {
                 dateRange: DateRange.ThisMonth.type,
                 categoryLevel: 'primary',
@@ -787,24 +668,38 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             }
         },
         {
-            id: 'default-recent-transactions',
-            type: OverviewWidgetType.RecentTransactions,
-            x: 8,
-            y: 3,
-            w: 4,
-            h: 5,
+            id: 'default-category-limits',
+            type: OverviewWidgetType.CategoryLimits,
+            size: 'normal',
             settings: {
                 itemCount: 5
             }
         },
         {
-            id: 'default-daily-insights',
-            type: OverviewWidgetType.DailyInsights,
-            x: 0,
-            y: 8,
-            w: 12,
-            h: 2,
+            id: 'default-current-month-overview',
+            type: OverviewWidgetType.CurrentMonthOverview,
+            size: 'normal',
             settings: {}
+        },
+        {
+            id: 'default-account-balance-list',
+            type: OverviewWidgetType.AccountBalanceList,
+            size: 'normal',
+            settings: {
+                accountIds: [],
+                itemCount: 5,
+                sortBy: 'displayOrder',
+                alwaysShowAmount: false,
+                showAvailableCreditForCreditCard: false
+            }
+        },
+        {
+            id: 'default-recent-transactions',
+            type: OverviewWidgetType.RecentTransactions,
+            size: 'normal',
+            settings: {
+                itemCount: 5
+            }
         }
     ]
 };

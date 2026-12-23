@@ -1,20 +1,9 @@
 <template>
     <main-page-layout no-navbar>
         <template #content>
-            <overview-dashboard class="home-dashboard-with-fab" :layout="layout" :loading="loadingOverview"
-                                fit-viewport :fit-viewport-bottom-offset="FAB_SPACE" @refresh="reload" />
-            <div class="home-fab-bar">
-                <v-btn class="customize-home-button" color="primary" variant="tonal" size="large" rounded="pill"
-                       :prepend-icon="mdiTuneVariant" :aria-label="tt('Customize')" @click="router.push('/overview/edit')">
-                    {{ tt('Customize') }}
-                </v-btn>
-                <v-btn class="add-expense-fab" color="primary" size="x-large" rounded="pill" elevation="6"
-                       :prepend-icon="mdiPlus" :aria-label="tt('Add Expense')"
-                       @click="addExpense">
-                    {{ tt('Add Expense') }}
-                </v-btn>
-            </div>
-            <new-login-banner @error="desktopPageStore.addErrorToast" />
+            <new-login-banner in-flow @error="desktopPageStore.addErrorToast" />
+            <daily-strip @add-expense="addExpense" />
+            <overview-dashboard :layout="layout" :loading="loadingOverview" @refresh="reload($event)" />
         </template>
     </main-page-layout>
 
@@ -25,11 +14,11 @@
 <script setup lang="ts">
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
+import DailyStrip from './overview/DailyStrip.vue';
 import OnboardingDialog from './finance/OnboardingDialog.vue';
 import EditDialog from './transactions/list/dialogs/EditDialog.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
-import { useRouter } from 'vue-router';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -59,21 +48,13 @@ import {
     getOverviewAssetTrendMonths,
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
-    parseDesktopOverviewLayout,
-    isDailyInsightsOptedOut,
-    withDailyInsightsWidgetDesktop
+    parseDesktopOverviewLayout
 } from '@/lib/overview_layout.ts';
 import logger from '@/lib/logger.ts';
 
-import { mdiPlus, mdiTuneVariant } from '@mdi/js';
-
 type EditDialogType = InstanceType<typeof EditDialog>;
 
-// Room kept under the dashboard for the floating "Add Expense" button (see .home-dashboard-with-fab).
-const FAB_SPACE: number = 88;
-
-const router = useRouter();
-const { tt, formatPercentToLocalizedNumerals } = useI18n();
+const { formatPercentToLocalizedNumerals } = useI18n();
 
 const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
@@ -91,7 +72,7 @@ const loadingOverview = ref<boolean>(true);
 
 const layout = computed<DesktopOverviewLayout>(() => {
     try {
-        return withDailyInsightsWidgetDesktop(parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout), isDailyInsightsOptedOut('desktop'));
+        return parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout);
     } catch (error) {
         logger.warn('failed to parse desktop overview page layout, fallback to default layout', error);
         return DEFAULT_DESKTOP_OVERVIEW_LAYOUT;
@@ -118,7 +99,7 @@ function announceLimitAlerts(): void {
     }
 }
 
-function reload(force: boolean): void {
+function reload(force: boolean, announce?: boolean): void {
     loadingOverview.value = true;
 
     const requirements: PartialRecord<OverviewWidgetDataRequirement, boolean> = getOverviewDataRequirements(layout.value, DESKTOP_OVERVIEW_WIDGET_DEFINITIONS);
@@ -179,9 +160,7 @@ function reload(force: boolean): void {
         promises.push(financeCompanyStore.loadCompanyAccounts());
     }
 
-    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
-        promises.push(financeInsightsStore.loadDailyInsights());
-    }
+    promises.push(financeInsightsStore.loadDailyInsights());
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
         promises.push(overviewStore.loadTransactionDailyAmounts({
@@ -192,7 +171,13 @@ function reload(force: boolean): void {
 
     Promise.all(promises).then(() => {
         loadingOverview.value = false;
-        announceLimitAlerts();
+
+        if (announce) {
+            announceLimitAlerts();
+        } else {
+            // opening the home says nothing: the limits block already shows what is over
+            financeLimitStatusStore.consumeNewAlerts();
+        }
 
         if (force) {
             desktopPageStore.addToast('Data has been updated');
@@ -214,7 +199,7 @@ function addExpense(): void {
             desktopPageStore.addToast(result.message);
         }
 
-        reload(false);
+        reload(false, true);
     }).catch(error => {
         if (error) {
             desktopPageStore.addErrorToast(error);
@@ -244,29 +229,4 @@ if (isUserLogined() && isUserUnlocked()) {
     inset-inline-end: 1rem;
 }
 
-.home-dashboard-with-fab {
-    padding-bottom: 88px;
-}
-
-.home-fab-bar {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    z-index: 1004;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.customize-home-button.v-btn {
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-.add-expense-fab.v-btn {
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-}
 </style>
