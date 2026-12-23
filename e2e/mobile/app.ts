@@ -39,32 +39,33 @@ export async function onboard(page: Page, accountName: string, openingBalance: s
     await page.waitForTimeout(1100);
 }
 
-// Amounts are typed on the app's own number pad.
-export async function typeOnPad(page: Page, field: Locator, digits: string): Promise<void> {
-    await field.click();
-    const pad = page.locator('.sheet-modal.modal-in');
+// Amounts are typed on the app's own number pad, which a new movement shows right away.
+export async function typeOnPad(page: Page, digits: string): Promise<void> {
+    const pad = page.locator('.page-current .amount-pad');
 
     for (const key of digits) {
-        await pad.getByRole('link', { name: key, exact: true }).click();
+        await pad.getByRole('button', { name: key, exact: true }).click();
     }
-
-    await pad.getByRole('link', { name: 'OK' }).click();
-    await expect(pad).toBeHidden();
 }
 
-// The bottom bar button, the number pad, then the check mark.
+export async function saveMovement(page: Page): Promise<void> {
+    await page.locator('.page-current .quick-entry-save').click();
+    await expect(page).not.toHaveURL(/transaction\/(add|edit)/);
+}
+
+// The bottom bar button, the amount, the category, then "Salvar".
 export async function addMovement(page: Page, type: 'Saída' | 'Entrada', digits: string, description: string): Promise<void> {
     await page.locator('.page-current').getByRole('link', { name: 'Nova movimentação' }).click();
     const form = page.locator('.page-current');
 
     if (type === 'Entrada') {
-        await form.getByRole('link', { name: type, exact: true }).click();
+        await form.locator('.quick-entry-type').getByText(type, { exact: true }).click();
     }
 
-    await typeOnPad(page, form.getByRole('link', { name: new RegExp(`Valor da ${type}`) }), digits);
+    await typeOnPad(page, digits);
+    await form.locator('.quick-entry-category').filter({ hasText: type === 'Entrada' ? 'Salário' : 'Mercado' }).first().click();
     await form.getByRole('textbox', { name: /descrição/i }).fill(description);
-    await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
-    await expect(page).not.toHaveURL(/transaction\/add/);
+    await saveMovement(page);
 }
 
 export function addExpense(page: Page, digits: string, description: string): Promise<void> {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addExpense, onboard, openPlanned, signUp } from './app.ts';
+import { addExpense, onboard, openPlanned, saveMovement, signUp, typeOnPad } from './app.ts';
 
 test.beforeEach(async ({ page }) => {
     await signUp(page);
@@ -92,6 +92,19 @@ test('every section screen opens with the bar and returns one step', async ({ pa
             await arrive(page, group);
         });
     }
+});
+
+test('a movement is not saved until a category is picked', async ({ page }) => {
+    await bar(page, 'Nova movimentação').click();
+    // Everything needed to save is on the screen, without scrolling.
+    await expect(current(page).locator('.quick-entry-save')).toBeInViewport({ ratio: 1 });
+    await expect(current(page).locator('.quick-entry-category').filter({ hasText: 'Mercado' })).toBeInViewport({ ratio: 1 });
+    await typeOnPad(page, '10+5');
+    await current(page).locator('.quick-entry-save').click();
+    await expect(current(page)).toContainText('Escolha uma categoria');
+    await current(page).locator('.quick-entry-category').filter({ hasText: 'Mercado' }).click();
+    await saveMovement(page);
+    await expect(current(page).getByRole('link', { name: /Conta do banco/ })).toContainText(money('985,00'));
 });
 
 test('the movement tabs switch between list, calendar and review', async ({ page }) => {

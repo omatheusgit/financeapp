@@ -2,7 +2,7 @@
 // purchase, a purchase on a credit card, then the reports and the net worth. Each stage is checked on the screens it affects.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, openPlanned, signUp, swipeLeft, typeOnPad } from './app.ts';
+import { addMovement, onboard, openPlanned, saveMovement, signUp, swipeLeft, typeOnPad } from './app.ts';
 
 const BANK = 'Conta do banco';
 const CARD = 'Cartão de teste';
@@ -124,15 +124,17 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
         await goHome(page);
         await page.locator('.page-current').getByRole('link', { name: 'Nova movimentação' }).click();
         const form = page.locator('.page-current');
-        await typeOnPad(page, form.getByRole('link', { name: /Valor da Saída/ }), '300');
-        await form.getByRole('link', { name: new RegExp(`^Conta ?${BANK}`) }).or(form.locator('a').filter({ hasText: new RegExp(`^\\s*Conta\\s*${BANK}`) })).first().click();
+        await typeOnPad(page, '300');
+        await form.locator('.quick-entry-category').filter({ hasText: 'Mercado' }).first().click();
+        // The limit of the month is shown before saving.
+        await expect(form.locator('.quick-entry-effect')).toContainText(/Sobram R\$\s100,00 em Alimentação/);
+        await form.locator('.quick-entry-button').first().click();
         const picker = page.locator('.sheet-modal.modal-in, .popover.modal-in');
         await picker.locator('li').filter({ hasText: 'Cartão de Crédito' }).first().click();
         await picker.locator('li').filter({ hasText: CARD }).click();
         await expect(picker).toBeHidden();
         await form.getByRole('textbox', { name: /descrição/i }).fill('Jantar de teste');
-        await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
-        await expect(page).not.toHaveURL(/transaction\/add/);
+        await saveMovement(page);
         await expectBankBalance(page, '3.800,00');
 
         await plan(page, 'Limites');

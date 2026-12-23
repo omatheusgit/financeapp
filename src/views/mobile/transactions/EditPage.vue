@@ -1,15 +1,18 @@
 <template>
-    <f7-page @page:afterin="onPageAfterIn" @page:beforeout="onPageBeforeOut">
+    <f7-page :class="{ 'quick-entry-page': isQuickEntry }" @page:afterin="onPageAfterIn" @page:beforeout="onPageBeforeOut">
         <f7-navbar>
-            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-left :class="{ 'disabled': loading }" v-if="isQuickEntry">
+                <f7-link icon-f7="xmark" :aria-label="tt('Close')" @click="f7router.back()"></f7-link>
+            </f7-nav-left>
+            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-else></f7-nav-left>
             <f7-nav-title :title="tt(title)"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }" v-if="mode !== TransactionEditPageMode.View || transaction.type !== TransactionType.ModifyBalance">
                 <f7-link icon-f7="ellipsis" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
-                <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': inputIsEmpty || submitting || recognizing }" :aria-label="tt('Save')" @click="save(AfterSaveAction.GoBack)" v-if="mode !== TransactionEditPageMode.View"></f7-link>
+                <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': inputIsEmpty || submitting || recognizing }" :aria-label="tt('Save')" @click="save(AfterSaveAction.GoBack)" v-if="mode !== TransactionEditPageMode.View && !isQuickEntry"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 
-        <f7-block :class="{ 'subnav-segmented-bar': true, 'disabled': loading }">
+        <f7-block :class="{ 'subnav-segmented-bar': true, 'disabled': loading }" v-if="!isQuickEntry">
             <f7-segmented strong round :class="{ 'readonly': pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode !== TransactionEditPageMode.Add && mode !== TransactionEditPageMode.Edit }">
                 <f7-button round :text="tt('Expense')" :active="transaction.type === TransactionType.Expense"
                            :disabled="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode !== TransactionEditPageMode.Add && mode !== TransactionEditPageMode.Edit && transaction.type !== TransactionType.Expense"
@@ -28,7 +31,7 @@
             </f7-segmented>
         </f7-block>
 
-        <f7-block class="margin-vertical-half" v-if="!loading && frequentEntries.length">
+        <f7-block class="margin-vertical-half" v-if="!isQuickEntry && !loading && frequentEntries.length">
             <div class="text-color-gray">{{ tt('Repeat a frequent entry') }}</div>
             <div>
                 <f7-chip class="margin-right-half margin-top-half" :key="entry.comment" :text="entry.label"
@@ -63,7 +66,33 @@
             <f7-list-input type="textarea" label="Description" placeholder="Your transaction description (optional)"></f7-list-input>
         </f7-list>
 
-        <f7-list form strong inset dividers class="margin-vertical-half" v-else-if="!loading">
+        <quick-entry v-model="transaction" v-else-if="isQuickEntry"
+                     :is-add="mode === TransactionEditPageMode.Add"
+                     :saving="submitting || recognizing"
+                     :frequent-entries="frequentEntries"
+                     :suggestion="suggestion?.name"
+                     :source-account-name="sourceAccountName"
+                     :destination-account-name="destinationAccountName"
+                     :date-text="quickEntryDate"
+                     @save="save(AfterSaveAction.GoBack)"
+                     @frequent="applyFrequentEntry"
+                     @suggestion="applySuggestion"
+                     @categories="showCategorySheet = true"
+                     @source-account="showSourceAccountSheet = true"
+                     @destination-account="showDestinationAccountSheet = true"
+                     @destination-amount="showDestinationAmountSheet = true"
+                     @date="showDateTimeDialog('date')"
+                     @details="showDetails = true" />
+
+        <div class="quick-details-backdrop" v-if="isQuickEntry && showDetails" @click="showDetails = false"></div>
+
+        <!-- With the quick entry, this form is the "Details" panel; its pickers keep working while it is hidden. -->
+        <f7-list form strong inset dividers class="margin-vertical-half"
+                 :class="{ 'quick-details': isQuickEntry, 'quick-details-open': showDetails }" v-if="!loading">
+            <li class="quick-details-header" v-if="isQuickEntry">
+                <strong>{{ tt('Details') }}</strong>
+                <f7-link :text="tt('Done')" @click="showDetails = false"></f7-link>
+            </li>
             <f7-list-input
                 type="text"
                 autocomplete="off"
@@ -74,7 +103,7 @@
                 v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate"
             ></f7-list-input>
 
-            <f7-list-item
+            <f7-list-item :data-quick="isQuickEntry ? 'hidden' : undefined"
                 class="transaction-edit-amount"
                 link="#" no-chevron
                 :class="sourceAmountClass"
@@ -90,7 +119,7 @@
                 ></number-pad-sheet>
             </f7-list-item>
 
-            <f7-list-item
+            <f7-list-item :data-quick="isQuickEntry ? 'hidden' : undefined"
                 class="transaction-edit-amount text-color-primary"
                 link="#" no-chevron
                 :class="destinationAmountClass"
@@ -107,7 +136,7 @@
                 ></number-pad-sheet>
             </f7-list-item>
 
-            <f7-list-item
+            <f7-list-item :data-quick="isQuickEntry ? 'hidden' : undefined"
                 class="list-item-with-header-and-title list-item-title-hide-overflow"
                 key="expenseCategorySelection"
                 link="#" no-chevron
@@ -141,7 +170,7 @@
                 </tree-view-selection-sheet>
             </f7-list-item>
 
-            <f7-list-item
+            <f7-list-item :data-quick="isQuickEntry ? 'hidden' : undefined"
                 class="list-item-with-header-and-title list-item-title-hide-overflow"
                 key="incomeCategorySelection"
                 link="#" no-chevron
@@ -207,7 +236,7 @@
                 </tree-view-selection-sheet>
             </f7-list-item>
 
-            <f7-list-item
+            <f7-list-item :data-quick="isQuickEntry ? 'hidden' : undefined"
                 class="list-item-with-header-and-title"
                 link="#" no-chevron
                 :class="{ 'disabled': !allVisibleAccounts.length || (mode === TransactionEditPageMode.Edit && transaction.type === TransactionType.ModifyBalance), 'readonly': mode === TransactionEditPageMode.View }"
@@ -230,7 +259,7 @@
                 </two-column-list-item-selection-sheet>
             </f7-list-item>
 
-            <f7-list-item
+            <f7-list-item :data-quick="isQuickEntry ? 'hidden' : undefined"
                 class="list-item-with-header-and-title"
                 link="#" no-chevron
                 :class="{ 'disabled': !allVisibleAccounts.length, 'readonly': mode === TransactionEditPageMode.View }"
@@ -447,11 +476,12 @@
                 <option :key="goal.id" :value="goal.id" v-for="goal in activeGoals">{{ goal.name }}</option>
             </f7-list-input>
 
-            <f7-list-button v-if="suggestion" @click="applySuggestion">{{ tt('format.misc.useSuggestedCategory', { name: suggestion.name }) }}</f7-list-button>
+            <f7-list-button v-if="suggestion && !isQuickEntry" @click="applySuggestion">{{ tt('format.misc.useSuggestedCategory', { name: suggestion.name }) }}</f7-list-button>
 
             <f7-list-input
                 type="textarea"
                 class="transaction-edit-comment"
+                :data-quick="isQuickEntry ? 'hidden' : undefined"
                 style="height: auto"
                 autocomplete="off"
                 :class="{ 'readonly': mode === TransactionEditPageMode.View }"
@@ -504,14 +534,14 @@
             </f7-actions-group>
         </f7-actions>
 
-        <template #fixed v-if="quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomLeftFloating.type || quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomCenterFloating.type || quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomRightFloating.type">
+        <template #fixed v-if="!isQuickEntry && (quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomLeftFloating.type || quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomCenterFloating.type || quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomRightFloating.type)">
             <f7-fab id="quick-save-button" :class="{ 'disabled': inputIsEmpty || submitting || recognizing }" :position="quickSaveButtonFloatingPosition"
                     :text="tt(quickSaveButtonTitle)"
                     @click="quickSave" v-if="mode !== TransactionEditPageMode.View">
             </f7-fab>
         </template>
 
-        <f7-toolbar id="quick-save-button" class="compact-tabbar" tabbar bottom v-if="quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomFixed.type && mode !== TransactionEditPageMode.View">
+        <f7-toolbar id="quick-save-button" class="compact-tabbar" tabbar bottom v-if="!isQuickEntry && quickSaveButtonStyleType === TransactionQuickSaveButtonStyle.BottomFixed.type && mode !== TransactionEditPageMode.View">
             <f7-link :class="{ 'disabled': inputIsEmpty || submitting || recognizing }" @click="quickSave">
                 <span class="tabbar-primary-link">{{ tt(quickSaveButtonTitle) }}</span>
             </f7-link>
@@ -541,7 +571,9 @@
 </template>
 
 <script setup lang="ts">
+import QuickEntry from '@/components/mobile/QuickEntry.vue';
 import { ref, computed, useTemplateRef } from 'vue';
+import { f7 } from 'framework7-vue';
 import type { PhotoBrowser, Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -621,6 +653,7 @@ const {
     getMultiMonthdayShortNames,
     getMultiWeekdayLongNames,
     formatDateTimeToLongDate,
+    formatDateTimeToShortDate,
     formatDateTimeToLongTime,
     formatGregorianTextualYearMonthDayToLongDate,
     parseAmountFromLocalizedNumerals,
@@ -698,6 +731,22 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTagsStore = useTransactionTagsStore();
 const transactionsStore = useTransactionsStore();
 const transactionTemplatesStore = useTransactionTemplatesStore();
+
+// Adding and editing a movement use the quick entry; viewing, templates and balance changes keep the form.
+const isQuickEntry = computed<boolean>(() => pageTypeAndMode?.type === TransactionEditPageType.Transaction
+    && (mode.value === TransactionEditPageMode.Add || mode.value === TransactionEditPageMode.Edit)
+    && transaction.value.type !== TransactionType.ModifyBalance);
+const showDetails = ref<boolean>(false);
+const quickEntryDate = computed<string>(() => {
+    const date = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, transaction.value.utcOffset);
+    const today = new Date();
+
+    if (date.getGregorianCalendarYear() === today.getFullYear() && date.getGregorianCalendarMonth() === today.getMonth() + 1 && date.getGregorianCalendarDay() === today.getDate()) {
+        return tt('Today');
+    }
+
+    return formatDateTimeToShortDate(date);
+});
 
 const goals = ref<GoalResponse[]>([]);
 const goalId = ref<string>('');
@@ -1127,6 +1176,12 @@ function init(): void {
             pageTypeAndMode.type === TransactionEditPageType.Transaction && (mode.value === TransactionEditPageMode.Edit || mode.value === TransactionEditPageMode.View)
         );
 
+        // Nothing is chosen for the person, so that an entry is not saved in the wrong category.
+        if (isQuickEntry.value && mode.value === TransactionEditPageMode.Add && !fromTransaction && !query['categoryId'] && !props.autoRecognizeClipboardText) {
+            transaction.value.expenseCategoryId = '';
+            transaction.value.incomeCategoryId = '';
+        }
+
         if (pageTypeAndMode.type === TransactionEditPageType.Transaction && query['id'] && responses[4] instanceof Transaction) {
             if (fromTransaction && query['withTime'] && query['withTime'] === 'true') {
                 transaction.value.time = fromTransaction.time;
@@ -1225,7 +1280,9 @@ function save(afterAction: AfterSaveAction): void {
                     updateTransactionModelByAfterSaveAction(afterAction, getQueryTransactionOptions());
                     clientSessionId.value = generateRandomUUID();
                 } else {
-                    if (mode.value === TransactionEditPageMode.Add) {
+                    if (mode.value === TransactionEditPageMode.Add && isQuickEntry.value) {
+                        showSavedToast(offlineQueueStore.isQueued(savedTransaction) ? addedMessage : savedMessage(savedTransaction.type));
+                    } else if (mode.value === TransactionEditPageMode.Add) {
                         showToast(addedMessage);
                     } else if (mode.value === TransactionEditPageMode.Edit) {
                         showToast('You have saved this transaction');
@@ -1300,6 +1357,28 @@ function save(afterAction: AfterSaveAction): void {
             }
         });
     }
+}
+
+function savedMessage(type: TransactionType): string {
+    if (type === TransactionType.Expense) {
+        return 'Expense saved';
+    }
+
+    return type === TransactionType.Income ? 'Income saved' : 'Transfer saved';
+}
+
+function showSavedToast(message: string): void {
+    f7.toast.create({
+        text: tt(message),
+        position: 'center',
+        closeTimeout: 2500,
+        closeButton: true,
+        closeButtonText: tt('Add another'),
+        cssClass: 'quick-entry-toast',
+        on: {
+            closeButtonClick: () => f7.views.main.router.navigate('/transaction/add')
+        }
+    }).open();
 }
 
 function quickSave(): void {
@@ -1690,5 +1769,50 @@ init();
     height: calc(var(--ebk-transaction-picture-size) - 4px);
     border: 2px dashed #ccc;
     border-radius: 8px;
+}
+
+/* The quick entry fills the screen; only its upper part scrolls. */
+.quick-entry-page > .page-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.quick-entry-page .list.quick-details {
+    display: none;
+}
+
+.quick-entry-page .list.quick-details.quick-details-open {
+    display: block;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    max-height: 75%;
+    margin: 0;
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: var(--f7-safe-area-bottom);
+    background: var(--f7-page-bg-color);
+    z-index: 1100;
+}
+
+.quick-details [data-quick="hidden"] {
+    display: none;
+}
+
+.quick-details-header {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px 4px;
+}
+
+.quick-details-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 1099;
+}
+
+.quick-entry-toast .toast-text {
+    white-space: nowrap;
 }
 </style>

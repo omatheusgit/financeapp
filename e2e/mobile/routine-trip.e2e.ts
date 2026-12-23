@@ -1,7 +1,7 @@
 // A trip on the phone: create it, spend on it, check the month limit is untouched, then delete it.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { onboard, openPlanned, signUp, typeOnPad } from './app.ts';
+import { onboard, openPlanned, saveMovement, signUp, typeOnPad } from './app.ts';
 
 const TRIP = 'Praia de teste';
 
@@ -46,10 +46,10 @@ test('a trip on the phone: budget, expense apart from the month, delete', async 
         await expect(page).toHaveURL(/transaction\/add/);
         const form = current(page);
         await expect(form).toContainText(TRIP);
-        await typeOnPad(page, form.getByRole('link', { name: /Valor da Saída/ }), '300');
+        await typeOnPad(page, '300');
+        await form.locator('.quick-entry-category').filter({ hasText: 'Mercado' }).first().click();
         await form.getByRole('textbox', { name: /descrição/i }).fill('Hotel de teste');
-        await form.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
-        await expect(page).not.toHaveURL(/transaction\/add/);
+        await saveMovement(page);
         await expect(current(page)).toContainText(money('200,00'));
         await current(page).getByRole('link', { name: new RegExp(TRIP) }).click();
         await expect(popup(page)).toContainText('Hotel de teste');

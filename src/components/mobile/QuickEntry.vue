@@ -1,0 +1,571 @@
+<template>
+    <div class="quick-entry" :class="{ 'quick-entry-typing-text': descriptionFocused }">
+        <div class="quick-entry-top">
+            <f7-segmented strong round class="quick-entry-type">
+                <f7-button round :text="tt(item.name)" :active="transaction.type === item.type" :key="item.type"
+                           :disabled="!isAdd && transaction.type !== item.type"
+                           v-for="item in types" @click="transaction.type = item.type"></f7-button>
+            </f7-segmented>
+
+            <a href="#" class="quick-entry-amount" :class="amountClass" :aria-label="`${tt(amountTitle)} ${amountText}`"
+               @click.prevent="openPad">{{ amountText }}</a>
+            <a href="#" class="quick-entry-second-amount" v-if="secondAmountText"
+               @click.prevent="emit('destination-amount')">{{ tt(secondAmountTitle) }}: {{ secondAmountText }}</a>
+
+            <div class="quick-entry-line" v-if="transaction.type !== TransactionType.Transfer">
+                <div class="quick-entry-frequent" v-if="!transaction.sourceAmount && frequentEntries.length">
+                    <f7-chip :key="entry.comment" :text="entry.label"
+                             v-for="entry in frequentEntries" @click="useFrequentEntry(entry)"></f7-chip>
+                </div>
+                <div class="quick-entry-effect quick-entry-effect-warning" role="status" v-else-if="categoryMissing">
+                    {{ tt('Choose a category') }}
+                </div>
+                <div class="quick-entry-effect" :class="`quick-entry-effect-${effect.level}`" role="status" v-else-if="effect">
+                    <f7-icon f7="exclamationmark_triangle_fill" aria-hidden="true" v-if="effect.level !== 'ok'"></f7-icon>
+                    <span>{{ effect.text }}</span>
+                </div>
+            </div>
+
+            <div class="quick-entry-categories" :class="{ 'quick-entry-categories-missing': categoryMissing }"
+                 v-if="transaction.type !== TransactionType.Transfer">
+                <a href="#" class="quick-entry-category" :class="{ 'quick-entry-category-selected': tile.id === selectedCategoryId }"
+                   :aria-pressed="tile.id === selectedCategoryId" :key="tile.id"
+                   v-for="tile in tiles" @click.prevent="selectCategory(tile.id)">
+                    <span class="quick-entry-badge ebk-tone-badge ebk-tone--primary">
+                        <ItemIcon :icon-type="getCategoryIconType(tile.iconType)" :icon-id="tile.icon" :color="tile.color"></ItemIcon>
+                    </span>
+                    <span class="quick-entry-category-name">{{ tile.name }}</span>
+                </a>
+                <a href="#" class="quick-entry-category quick-entry-all" @click.prevent="emit('categories')">
+                    <span class="quick-entry-badge"><f7-icon f7="square_grid_2x2" aria-hidden="true"></f7-icon></span>
+                    <span class="quick-entry-category-name">{{ tt('All categories short') }}</span>
+                </a>
+            </div>
+
+            <div class="quick-entry-transfer" v-else>
+                <a href="#" class="quick-entry-field" @click.prevent="emit('source-account')">
+                    <span class="quick-entry-field-label">{{ tt('Leaves') }}</span>
+                    <span class="quick-entry-field-value">{{ sourceAccountName }}</span>
+                    <span class="quick-entry-field-note">{{ sourceBalance }}</span>
+                </a>
+                <a href="#" class="quick-entry-field" @click.prevent="emit('destination-account')">
+                    <span class="quick-entry-field-label">{{ tt('Goes to') }}</span>
+                    <span class="quick-entry-field-value">{{ destinationAccountName }}</span>
+                    <span class="quick-entry-field-note">{{ destinationBalance }}</span>
+                </a>
+            </div>
+
+            <label class="quick-entry-description">
+                <f7-icon f7="pencil" aria-hidden="true"></f7-icon>
+                <input type="text" autocomplete="off" enterkeyhint="done" :aria-label="tt('Description')"
+                       :placeholder="tt('Description (optional)')" :value="transaction.comment"
+                       @input="transaction.comment = ($event.target as HTMLInputElement).value"
+                       @focus="descriptionFocused = true" @blur="descriptionFocused = false"
+                       @keydown.enter="($event.target as HTMLInputElement).blur()" />
+            </label>
+            <a href="#" class="quick-entry-suggestion" v-if="suggestion" @click.prevent="emit('suggestion')">
+                {{ tt('format.misc.useSuggestedCategory', { name: suggestion }) }}
+            </a>
+
+            <div class="quick-entry-buttons">
+                <f7-button round class="quick-entry-button" v-if="transaction.type !== TransactionType.Transfer"
+                           icon-f7="creditcard" :text="sourceAccountName" @click="emit('source-account')"></f7-button>
+                <f7-button round class="quick-entry-button" icon-f7="calendar" :text="dateText" @click="emit('date')"></f7-button>
+                <f7-button round class="quick-entry-button" icon-f7="chevron_down" :text="tt('Details')" @click="emit('details')"></f7-button>
+            </div>
+        </div>
+
+        <div class="quick-entry-bottom">
+            <amount-pad ref="pad" v-model="transaction.sourceAmount" :currency="currency"
+                        :min-value="TRANSACTION_MIN_AMOUNT" :max-value="TRANSACTION_MAX_AMOUNT"
+                        @display="padDisplay = $event" v-if="padOpen" />
+            <f7-button large fill round class="quick-entry-save" :class="{ 'quick-entry-save-empty': !transaction.sourceAmount && !padDisplay }"
+                       :disabled="saving" :text="tt('Save')" @click="trySave"></f7-button>
+        </div>
+    </div>
+</template>
+
+<script setup lang="ts">
+import AmountPad from './AmountPad.vue';
+
+import { ref, computed, watch, nextTick, useTemplateRef } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
+
+import { CategoryType } from '@/core/category.ts';
+import { TransactionType } from '@/core/transaction.ts';
+import { TRANSACTION_MAX_AMOUNT, TRANSACTION_MIN_AMOUNT } from '@/consts/transaction.ts';
+import type { Transaction } from '@/models/transaction.ts';
+import type { TransactionCategory } from '@/models/transaction_category.ts';
+
+import { getCategoryIconType } from '@/lib/icon.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
+import { parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
+import { getLimitEffect } from '@/lib/finance_limit_effect.ts';
+import type { FrequentEntry } from '@/lib/finance_frequent_entries.ts';
+
+const props = defineProps<{
+    isAdd: boolean;
+    saving: boolean;
+    frequentEntries: FrequentEntry[];
+    suggestion?: string;
+    sourceAccountName: string;
+    destinationAccountName: string;
+    dateText: string;
+}>();
+
+const emit = defineEmits<{
+    (e: 'save'): void;
+    (e: 'frequent', entry: FrequentEntry): void;
+    (e: 'suggestion'): void;
+    (e: 'categories'): void;
+    (e: 'source-account'): void;
+    (e: 'destination-account'): void;
+    (e: 'destination-amount'): void;
+    (e: 'date'): void;
+    (e: 'details'): void;
+}>();
+
+const transaction = defineModel<Transaction>({ required: true });
+
+const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+
+const accountsStore = useAccountsStore();
+const categoriesStore = useTransactionCategoriesStore();
+const limitStatusStore = useFinanceLimitStatusStore();
+
+const pad = useTemplateRef<InstanceType<typeof AmountPad>>('pad');
+
+const types = [
+    { type: TransactionType.Expense, name: 'Expense' },
+    { type: TransactionType.Income, name: 'Income' },
+    { type: TransactionType.Transfer, name: 'Transfer' }
+];
+
+// A new entry is typed right away; an existing one opens with the pad closed.
+const padOpen = ref<boolean>(props.isAdd);
+// the sum being typed, such as "10 + 5"
+const padDisplay = ref<string>('');
+const descriptionFocused = ref<boolean>(false);
+const triedWithoutCategory = ref<boolean>(false);
+const pickedCategoryId = ref<string>('');
+
+// What the month already counts of the expense being edited.
+const originalAmount = props.isAdd ? 0 : transaction.value.sourceAmount;
+const originalCategoryId = props.isAdd ? '' : transaction.value.expenseCategoryId;
+
+const currency = computed<string>(() => accountsStore.allAccountsMap[transaction.value.sourceAccountId]?.currency ?? '');
+const destinationCurrency = computed<string>(() => accountsStore.allAccountsMap[transaction.value.destinationAccountId]?.currency ?? '');
+
+function format(amount: number, currencyCode: string): string {
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(amount), currencyCode || undefined);
+}
+
+const amountText = computed<string>(() => padDisplay.value || format(transaction.value.sourceAmount, currency.value));
+const amountTitle = computed<string>(() => transaction.value.type === TransactionType.Income ? 'Income Amount' : (transaction.value.type === TransactionType.Transfer ? 'Transfer Out Amount' : 'Expense Amount'));
+const amountClass = computed<string>(() => transaction.value.type === TransactionType.Expense ? 'text-expense' : (transaction.value.type === TransactionType.Income ? 'text-income' : ''));
+const secondAmountTitle = 'Transfer In Amount';
+const secondAmountText = computed<string>(() => transaction.value.type === TransactionType.Transfer && destinationCurrency.value && destinationCurrency.value !== currency.value
+    ? format(transaction.value.destinationAmount, destinationCurrency.value) : '');
+
+function balanceOf(accountId: string): string {
+    const account = accountsStore.allAccountsMap[accountId];
+    return account ? formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(account.balance), account.currency) : '';
+}
+
+const sourceBalance = computed<string>(() => balanceOf(transaction.value.sourceAccountId));
+const destinationBalance = computed<string>(() => balanceOf(transaction.value.destinationAccountId));
+
+const categoryType = computed<CategoryType>(() => transaction.value.type === TransactionType.Income ? CategoryType.Income : CategoryType.Expense);
+
+const selectedCategoryId = computed<string>(() => transaction.value.type === TransactionType.Income ? transaction.value.incomeCategoryId : transaction.value.expenseCategoryId);
+
+// Entries are saved in subcategories.
+const pickableCategories = computed<TransactionCategory[]>(() => (categoriesStore.allTransactionCategories[categoryType.value] ?? [])
+    .filter(primary => !primary.hidden)
+    .flatMap(primary => (primary.subCategories ?? []).filter(sub => !sub.hidden)));
+
+// Seven tiles: the categories of the frequent entries first, then the person's own order. One chosen
+// in "All" takes the first place; tapping a tile does not move it.
+const tiles = computed<TransactionCategory[]>(() => {
+    const byId = new Map(pickableCategories.value.map(category => [category.id, category]));
+    const ordered = new Set<TransactionCategory>();
+
+    for (const id of [...props.frequentEntries.map(entry => entry.categoryId), ...byId.keys()]) {
+        const category = byId.get(id);
+
+        if (category) {
+            ordered.add(category);
+        }
+    }
+
+    let result = [...ordered].slice(0, 7);
+    const chosen = byId.get(pickedCategoryId.value) ?? byId.get(selectedCategoryId.value);
+
+    if (chosen && !result.includes(chosen)) {
+        result = [chosen, ...result.slice(0, 6)];
+    }
+
+    return result;
+});
+
+const categoryMissing = computed<boolean>(() => triedWithoutCategory.value && !selectedCategoryId.value && transaction.value.type !== TransactionType.Transfer);
+
+const effect = computed<{ level: string, text: string } | null>(() => {
+    if (transaction.value.type !== TransactionType.Expense || !selectedCategoryId.value || !transaction.value.sourceAmount) {
+        return null;
+    }
+
+    const date = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, transaction.value.utcOffset);
+    const now = new Date();
+
+    // The limit status is the one of the current month.
+    if (date.getGregorianCalendarYear() !== now.getFullYear() || date.getGregorianCalendarMonth() !== now.getMonth() + 1) {
+        return null;
+    }
+
+    const categories = categoriesStore.allTransactionCategoriesMap;
+    const result = getLimitEffect(limitStatusStore.currentMonthItems, selectedCategoryId.value,
+        categories[selectedCategoryId.value]?.parentId, transaction.value.sourceAmount,
+        selectedCategoryId.value === originalCategoryId ? originalAmount : 0);
+
+    if (!result) {
+        return null;
+    }
+
+    const category = categories[result.categoryId]?.name ?? '';
+    const amount = format(result.amount, currency.value);
+
+    return {
+        level: result.level,
+        text: tt(result.level === 'over' ? 'format.misc.entryPassesLimit' : 'format.misc.entryLeavesInLimit', { category, amount })
+    };
+});
+
+function selectCategory(id: string): void {
+    if (transaction.value.type === TransactionType.Income) {
+        transaction.value.incomeCategoryId = id;
+    } else {
+        transaction.value.expenseCategoryId = id;
+    }
+}
+
+function openPad(): void {
+    padOpen.value = true;
+}
+
+function useFrequentEntry(entry: FrequentEntry): void {
+    emit('frequent', entry);
+    nextTick(() => pad.value?.reset());
+}
+
+function trySave(): void {
+    if (pad.value && !pad.value.finish()) {
+        return;
+    }
+
+    if (!transaction.value.sourceAmount) {
+        padOpen.value = true;
+        return;
+    }
+
+    if (transaction.value.type !== TransactionType.Transfer && !selectedCategoryId.value) {
+        triedWithoutCategory.value = true;
+        return;
+    }
+
+    nextTick(() => emit('save'));
+}
+
+// A category picked in the full list takes the first tile.
+watch(selectedCategoryId, id => {
+    if (id && !tiles.value.some(tile => tile.id === id)) {
+        pickedCategoryId.value = id;
+    }
+}, { flush: 'pre' });
+
+limitStatusStore.loadCurrentMonthStatus();
+</script>
+
+<style>
+.quick-entry {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.quick-entry-top {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px calc(16px + var(--f7-safe-area-right)) 8px calc(16px + var(--f7-safe-area-left));
+}
+
+.quick-entry-top > * {
+    flex: 0 0 auto;
+}
+
+.quick-entry-amount {
+    display: block;
+    text-align: center;
+    font-size: 44px;
+    line-height: 52px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--f7-text-color);
+}
+
+.quick-entry-second-amount {
+    text-align: center;
+}
+
+.quick-entry-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+}
+
+.quick-entry-frequent {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.quick-entry-frequent .chip {
+    flex: 0 0 auto;
+    height: 32px;
+    background: var(--f7-list-strong-bg-color);
+}
+
+.quick-entry-effect {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.quick-entry-effect i {
+    font-size: 16px;
+}
+
+.quick-entry-effect span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.quick-entry-effect-over {
+    color: var(--f7-color-red);
+}
+
+.quick-entry-effect-warning {
+    color: #8a5a00;
+}
+
+.dark .quick-entry-effect-warning {
+    color: #f2b134;
+}
+
+.quick-entry-categories {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.quick-entry-category {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    color: var(--f7-text-color);
+    font-size: 12px;
+}
+
+.quick-entry-categories-missing .quick-entry-category {
+    border-color: #f2b134;
+}
+
+.quick-entry-category-selected {
+    border-color: var(--f7-theme-color);
+    background: rgba(var(--f7-theme-color-rgb), 0.12);
+    font-weight: 700;
+}
+
+.quick-entry-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+}
+
+.quick-entry-all .quick-entry-badge {
+    background: rgba(var(--f7-theme-color-rgb), 0.12);
+    color: var(--f7-theme-color);
+}
+
+.quick-entry-category-name {
+    max-width: 100%;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 15px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.quick-entry-transfer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.quick-entry-field {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: var(--f7-list-strong-bg-color);
+    color: var(--f7-text-color);
+}
+
+.quick-entry-field-label,
+.quick-entry-field-note {
+    font-size: 13px;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.quick-entry-field-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.quick-entry-description {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: var(--f7-list-strong-bg-color);
+}
+
+.quick-entry-description i {
+    font-size: 18px;
+    opacity: 0.6;
+}
+
+.quick-entry-description input {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    color: var(--f7-text-color);
+}
+
+.quick-entry-suggestion {
+    font-size: 13px;
+}
+
+.quick-entry-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.quick-entry-top .quick-entry-type {
+    align-self: stretch;
+}
+
+.quick-entry-type .button {
+    padding: 0 6px;
+}
+
+.quick-entry-buttons .quick-entry-button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    background: var(--f7-list-strong-bg-color);
+    color: var(--f7-text-color);
+    text-transform: none;
+}
+
+.quick-entry-buttons .quick-entry-button:first-child {
+    flex: 0 1 auto;
+}
+
+.quick-entry-button i {
+    font-size: 16px;
+}
+
+.quick-entry-button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.quick-entry-bottom {
+    padding: 0 calc(16px + var(--f7-safe-area-right)) calc(8px + var(--f7-safe-area-bottom)) calc(16px + var(--f7-safe-area-left));
+}
+
+.quick-entry-bottom .quick-entry-save {
+    height: 50px;
+    margin-top: 6px;
+}
+
+.quick-entry-save-empty {
+    opacity: 0.4;
+}
+
+/* The phone keyboard covers the number pad while the description is typed. */
+.quick-entry-typing-text .amount-pad {
+    display: none;
+}
+
+@media (max-height: 720px) {
+    .quick-entry-category:nth-child(n+4):not(.quick-entry-all) {
+        display: none;
+    }
+
+    .quick-entry-top {
+        gap: 6px;
+        padding-top: 0;
+        padding-bottom: 4px;
+    }
+
+    .quick-entry-amount {
+        font-size: 38px;
+        line-height: 42px;
+    }
+
+    .quick-entry-line {
+        height: 28px;
+    }
+}
+</style>
