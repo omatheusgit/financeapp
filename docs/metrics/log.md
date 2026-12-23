@@ -28,3 +28,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-23 | #351 | Claude | merged | 0 | 0 | Daily strip with the reason of the mood and missing entries. |
 | 2026-12-23 | #353 | Claude | merged | 0 | 0 | Full desktop routine, limit and report tests; calendar block no longer cuts the day. |
 | 2026-12-23 | #350 | Claude | merged | 0 | 0 | Phone add-movement screen with the keypad open and the effect on the limit. |
+| 2026-12-23 | #356 | Claude | merged | 0 | 0 | Phone bills and accounts lists. |
