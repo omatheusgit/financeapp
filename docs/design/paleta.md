@@ -27,6 +27,7 @@ Regras:
 - Superfícies se separam por tom, não por borda: no escuro, fundo neutro `#0b0b0d` (sem roxo; inspirado em YNAB, Copilot e Simplifi), cartão `#161618`, elevado `#202024`; no claro, cartão branco com sombra bem leve.
 - Fonte: Plus Jakarta Sans (licença OFL, servida pelo próprio app). Valores com números tabulares.
 - Movimento: transições curtas (150-250 ms) com leve efeito de mola; tudo desligado quando o sistema pede menos movimento.
+- Gráficos (computador): paleta e fonte em `src/lib/ui/chart.ts`; pizza mostra as 4 maiores e "Outros", e o padrão da divisão por categoria é a barra.
 - Gráficos e rankings são interativos: tocar numa categoria abre o detalhamento (maiores lançamentos, total e % do período) e, no celular, deslizar na horizontal troca o mês; no desktop valem as setas do mês e as teclas esquerda/direita.
 - Telas vazias usam o componente `EmptyState` com ilustração própria em SVG.
 

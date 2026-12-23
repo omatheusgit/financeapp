@@ -111,8 +111,10 @@
                                 <tr :key="row.categoryId" v-for="row in categoryRows">
                                     <td>
                                         <div class="d-flex align-center">
-                                            <ItemIcon size="1.25rem" :icon-type="getCategoryIconType(getCategory(row.categoryId)?.iconType)"
-                                                      :icon-id="getCategory(row.categoryId)?.icon ?? ''" :color="getCategory(row.categoryId)?.color" />
+                                            <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
+                                                <ItemIcon size="1.25rem" :icon-type="getCategoryIconType(getCategory(row.categoryId)?.iconType)"
+                                                          :icon-id="getCategory(row.categoryId)?.icon ?? ''" />
+                                            </span>
                                             <span class="text-truncate ms-2">{{ getCategory(row.categoryId)?.name ?? '-' }}</span>
                                         </div>
                                     </td>
@@ -287,12 +289,14 @@
                                 <v-col cols="12" sm="6" md="4" :key="card.account.id" v-for="card in cards">
                                     <div class="reports-tile">
                                         <div class="d-flex align-center">
-                                            <ItemIcon size="1.5rem" :icon-type="getAccountIconType(card.account.iconType)"
-                                                      :icon-id="card.account.icon" :color="card.account.color" />
+                                            <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
+                                                <ItemIcon size="1.5rem" :icon-type="getAccountIconType(card.account.iconType)"
+                                                          :icon-id="card.account.icon" />
+                                            </span>
                                             <span class="text-title-medium text-truncate ms-2">{{ card.account.name }}</span>
                                         </div>
-                                        <v-progress-linear rounded height="8" class="mt-2"
-                                                           :color="(card.usage.usedPercent ?? 0) >= 80 ? 'error' : 'primary'"
+                                        <v-progress-linear rounded height="6" class="ebk-bar mt-2"
+                                                           :color="(card.usage.usedPercent ?? 0) > 100 ? 'error' : (card.usage.usedPercent ?? 0) >= 80 ? 'warning' : 'primary'"
                                                            :model-value="Math.min(card.usage.usedPercent ?? 0, 100)" />
                                         <div class="d-flex text-body-small mt-1">
                                             <span>{{ tt('Used') }}: <b>{{ formatAmount(card.usage.used, card.currency) }}</b></span>
@@ -319,7 +323,7 @@
                                                 <div class="reports-bill-bar-column" :key="`${statement.year}-${statement.month}`" v-for="statement in card.bills.statements">
                                                     <div class="reports-bill-bar-track">
                                                         <div class="reports-bill-bar" :class="{ 'reports-bill-bar-open': statement.status === 'open' }"
-                                                             :style="{ height: billBarHeight(card.bills.statements, statement.amount) + '%', backgroundColor: amountColors.expenseAmountColor }"></div>
+                                                             :style="{ height: billBarHeight(card.bills.statements, statement.amount) + '%', backgroundColor: 'rgb(var(--v-theme-primary))' }"></div>
                                                     </div>
                                                     <span class="text-label-small">{{ formatBillMonth(statement.year, statement.month) }}</span>
                                                     <v-tooltip activator="parent">{{ formatBillMonth(statement.year, statement.month) }}: {{ formatCentavos(statement.amount, card.currency) }} · {{ getBillStatusName(statement.status, statement.overdue) }}</v-tooltip>
@@ -362,6 +366,9 @@ import { TrendChartType } from '@/core/statistics.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
+import { getChartFontFamily, getChartPalette } from '@/lib/ui/chart.ts';
+import { getCategoryTone, getAccountTone } from '@/lib/tone.ts';
+import { CategoryType } from '@/core/category.ts';
 import { getYearMonthFirstUnixTime } from '@/lib/datetime.ts';
 import { getMonthDeltaOfKey } from '@/lib/category_drill.ts';
 import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
@@ -451,9 +458,11 @@ const monthlyChartData = computed<TransactionMonthlyIncomeAndExpenseData[]>(() =
 const weekdayChartOptions = computed<object>(() => {
     const days = weekdayComparison.value.days;
     const average = weekdayComparison.value.averageExpense.toDoubleNumber();
-    const axisColor = isDarkMode.value ? '#9a9a9a' : '#6b6b6b';
+    const palette = getChartPalette(isDarkMode.value);
+    const axisColor = palette.secondaryText;
 
     return {
+        textStyle: { fontFamily: getChartFontFamily() },
         grid: { left: 16, right: 16, top: 24, bottom: 8, containLabel: true },
         tooltip: {
             trigger: 'axis',
@@ -476,14 +485,14 @@ const weekdayChartOptions = computed<object>(() => {
         yAxis: {
             type: 'value',
             axisLabel: { show: false },
-            splitLine: { lineStyle: { color: isDarkMode.value ? '#333' : '#eee' } }
+            splitLine: { lineStyle: { color: palette.grid } }
         },
         series: [
             {
                 type: 'bar',
                 name: tt('Outflows'),
                 barMaxWidth: 28,
-                itemStyle: { color: amountColors.value.expenseAmountColor, borderRadius: [ 4, 4, 0, 0 ] },
+                itemStyle: { color: palette.single, borderRadius: [ 4, 4, 0, 0 ] },
                 data: days.map(day => day.expense.toDoubleNumber())
             },
             {
@@ -577,7 +586,7 @@ reload();
     gap: 4px;
     padding: 16px;
     border-radius: 16px;
-    background-color: rgba(var(--v-theme-on-surface), 0.04);
+    background-color: rgb(var(--v-theme-background));
 }
 
 .reports-bill-bars {

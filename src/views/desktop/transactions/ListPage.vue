@@ -286,7 +286,9 @@
                                                                      v-bind="props">
                                                             <v-list-item-title>
                                                                 <div class="d-flex align-center">
-                                                                    <ItemIcon :icon-type="getCategoryIconType(category.iconType)" size="24px" :icon-id="category.icon" :color="category.color"></ItemIcon>
+                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(category.type)}`">
+                                                                        <ItemIcon :icon-type="getCategoryIconType(category.iconType)" size="24px" :icon-id="category.icon"></ItemIcon>
+                                                                    </span>
                                                                     <span class="text-body-medium ms-2">{{ category.name }}</span>
                                                                 </div>
                                                             </v-list-item-title>
@@ -318,7 +320,9 @@
                                                             <v-list-item-title class="cursor-pointer"
                                                                                @click="changeCategoryFilter(subCategory.id)">
                                                                 <div class="d-flex align-center">
-                                                                    <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" size="24px" :icon-id="subCategory.icon" :color="subCategory.color"></ItemIcon>
+                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(subCategory.type)}`">
+                                                                        <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" size="24px" :icon-id="subCategory.icon"></ItemIcon>
+                                                                    </span>
                                                                     <span class="text-body-medium ms-2">{{ subCategory.name }}</span>
                                                                 </div>
                                                             </v-list-item-title>
@@ -429,7 +433,9 @@
                                                     <v-list-item-title class="cursor-pointer"
                                                                        @click="changeAccountFilter(account.id)">
                                                         <div class="d-flex align-center">
-                                                            <ItemIcon :icon-type="getAccountIconType(account.iconType)" size="24px" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                                                            <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
+                                                                <ItemIcon :icon-type="getAccountIconType(account.iconType)" size="24px" :icon-id="account.icon"></ItemIcon>
+                                                            </span>
                                                             <span class="text-body-medium ms-2">{{ account.name }}</span>
                                                         </div>
                                                     </v-list-item-title>
@@ -709,7 +715,7 @@
 </template>
 
 <script setup lang="ts">
-import { getTransactionTone } from '@/lib/tone.ts';
+import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';
 import { VMenu } from 'vuetify/components/VMenu';
 import PaginationButtons from '@/components/desktop/PaginationButtons.vue';
 import EditDialog from './list/dialogs/EditDialog.vue';

@@ -26,6 +26,7 @@ import {
 } from '@/core/chart.ts';
 import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { isNumber, isInteger } from '@/lib/common.ts';
 
 import {
@@ -183,6 +184,9 @@ const chartOptions = computed<object>(() => {
     const outlierThreshold = heatMapData.value.outlierThreshold?.toDoubleNumber();
 
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             backgroundColor: isDarkMode.value ? '#333' : '#fff',
             borderColor: isDarkMode.value ? '#333' : '#fff',

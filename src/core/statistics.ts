@@ -21,7 +21,7 @@ export class CategoricalChartType implements TypeAndName {
     public static readonly Bar = new CategoricalChartType(1, 'Bar Chart', false);
     public static readonly Radar = new CategoricalChartType(2, 'Radar Chart', true);
 
-    public static readonly Default = CategoricalChartType.Pie;
+    public static readonly Default = CategoricalChartType.Bar;
 
     public readonly type: number;
     public readonly name: string;

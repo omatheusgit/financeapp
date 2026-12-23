@@ -80,9 +80,10 @@
                                                 <template #title>
                                                     <v-list-item-title>
                                                         <div class="d-flex align-center">
-                                                            <ItemIcon icon-type="account"
-                                                                      :icon-id="internalItem.raw.defaultAccountIconId"
-                                                                      v-if="internalItem.raw" />
+                                                            <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`" v-if="internalItem.raw">
+                                                                <ItemIcon icon-type="account"
+                                                                          :icon-id="internalItem.raw.defaultAccountIconId" />
+                                                            </span>
                                                             <span class="ms-2">{{ internalItem.title }}</span>
                                                         </div>
                                                     </v-list-item-title>
@@ -99,12 +100,6 @@
                                                  :disabled="loading || submitting"
                                                  v-model:icon-type="selectedAccount.iconType"
                                                  v-model="selectedAccount.icon" />
-                                </v-col>
-                                <v-col cols="12" md="6">
-                                    <color-select :all-system-color-infos="ALL_ACCOUNT_COLORS"
-                                                  :label="currentAccountIndex < 0 ? tt('Account Color') : tt('Sub-account Color')"
-                                                  :disabled="loading || submitting"
-                                                  v-model="selectedAccount.color" />
                                 </v-col>
                                 <v-col cols="12" md="12" v-if="account.type === AccountType.SingleAccount.type || currentAccountIndex >= 0 || (account.type === AccountType.MultiSubAccounts.type && account.category === AccountCategory.CreditCard.type && currentAccountIndex < 0)">
                                     <currency-select :disabled="loading || submitting || (!!editAccountId && !isNewAccount(selectedAccount) && !(account.type === AccountType.MultiSubAccounts.type && account.category === AccountCategory.CreditCard.type && currentAccountIndex < 0))"
@@ -241,11 +236,11 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 import { itemAndIndex } from '@/core/base.ts';
 import { AccountType, AccountCategory } from '@/core/account.ts';
 import { ALL_ACCOUNT_ICONS } from '@/consts/icon.ts';
-import { ALL_ACCOUNT_COLORS } from '@/consts/color.ts';
 import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 
 import { Account } from '@/models/account.ts';
 
+import { getAccountTone } from '@/lib/tone.ts';
 import { isNumber, isEquals } from '@/lib/common.ts';
 import { getCurrentUnixTime } from '@/lib/datetime.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';

@@ -48,8 +48,14 @@
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="item.limitId" v-for="item in items">
-                                    <v-card variant="tonal" class="h-100">
+                                    <v-card variant="flat" class="ebk-inner-card h-100">
                                         <v-card-item>
+                                            <template #prepend>
+                                                <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
+                                                    <ItemIcon size="22px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
+                                                              :icon-id="getCategory(item.categoryId)?.icon ?? ''"></ItemIcon>
+                                                </span>
+                                            </template>
                                             <v-card-title class="text-wrap">{{ getCategoryTitle(item.categoryId) }}</v-card-title>
                                             <v-card-subtitle>{{ getValidFromText(item) }}</v-card-subtitle>
                                             <template #append>
@@ -70,7 +76,7 @@
                                                 <span class="text-h6">{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</span>
                                                 <span :class="`text-${getLimitLevelColor(item.level)}`">{{ formatPercent(item.percent) }}</span>
                                             </div>
-                                            <v-progress-linear height="10" rounded
+                                            <v-progress-linear height="6" rounded class="ebk-bar"
                                                                :color="getLimitLevelColor(item.level)"
                                                                :model-value="getLimitProgressValue(item.percent)" />
                                             <div class="d-flex justify-space-between mt-3" v-if="item.remaining >= 0">
@@ -147,6 +153,8 @@ import { useUserStore } from '@/stores/user.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { CategoryType } from '@/core/category.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
+import { getCategoryIconType } from '@/lib/icon.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
@@ -273,6 +281,10 @@ function emptyForm(): LimitForm {
 function formatYearMonth(value: LimitYearMonth): string {
     const unixTime = Math.floor(new Date(value.year, value.month - 1, 1).getTime() / 1000);
     return formatDateTimeToGregorianLikeLongYearMonth(parseDateTimeFromUnixTimeWithBrowserTimezone(unixTime));
+}
+
+function getCategory(categoryId: string) {
+    return categoriesStore.allTransactionCategoriesMap[categoryId];
 }
 
 function getCategoryTitle(categoryId: string): string {

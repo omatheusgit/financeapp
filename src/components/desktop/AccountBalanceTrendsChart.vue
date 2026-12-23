@@ -25,6 +25,7 @@ import type { ColorValue, ColorStyleValue } from '@/core/color.ts';
 import { ThemeType } from '@/core/theme.ts';
 import { AccountBalanceTrendChartType, ChartDateAggregationType } from '@/core/statistics.ts';
 
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { isArray } from '@/lib/common.ts';
 import { BIG_DECIMAL_POSITIVE_INFINITY, BIG_DECIMAL_NEGATIVE_INFINITY, parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
@@ -214,6 +215,9 @@ const yAxisWidth = computed<number>(() => {
 
 const chartOptions = computed<object>(() => {
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             trigger: 'axis',
             axisPointer: {
