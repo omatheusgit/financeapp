@@ -625,6 +625,20 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             OverviewWidgetDataRequirement.SafeToSpend
         ]
     },
+    [OverviewWidgetType.UpcomingPayments]: {
+        type: OverviewWidgetType.UpcomingPayments,
+        wideAllowed: true,
+        name: 'Bills coming due',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        dataRequirements: [
+            OverviewWidgetDataRequirement.Accounts,
+            OverviewWidgetDataRequirement.TransactionCategories,
+            OverviewWidgetDataRequirement.UpcomingPayments
+        ]
+    },
     [OverviewWidgetType.CategoryLimits]: {
         type: OverviewWidgetType.CategoryLimits,
         wideAllowed: true,
@@ -658,14 +672,10 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             settings: {}
         },
         {
-            id: 'default-expense-category-ranking',
-            type: OverviewWidgetType.ExpenseCategoryRanking,
+            id: 'default-upcoming-payments',
+            type: OverviewWidgetType.UpcomingPayments,
             size: 'normal',
-            settings: {
-                dateRange: DateRange.ThisMonth.type,
-                categoryLevel: 'primary',
-                itemCount: 5
-            }
+            settings: {}
         },
         {
             id: 'default-category-limits',

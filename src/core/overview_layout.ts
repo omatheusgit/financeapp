@@ -17,6 +17,7 @@ export enum OverviewWidgetType {
     AddTransactionButton = 'add-transaction-button',
     CategoryLimits = 'category-limits',
     SafeToSpend = 'safe-to-spend',
+    UpcomingPayments = 'upcoming-payments',
     DailyInsights = 'daily-insights'
 }
 
@@ -34,6 +35,7 @@ export enum OverviewWidgetDataRequirement {
     DailyTransactionAmounts = 'dailyTransactionAmounts',
     CategoryLimitStatus = 'categoryLimitStatus',
     SafeToSpend = 'safeToSpend',
+    UpcomingPayments = 'upcomingPayments',
     DailyInsights = 'dailyInsights'
 }
 

@@ -80,7 +80,8 @@ func billPayables(ctx context.Context, uid int64, occurrences []*bills.Occurrenc
 	result := make([]Payable, 0, len(occurrences))
 	for _, o := range occurrences {
 		// A bill without account (0) is in the default currency (empty currency).
-		result = append(result, Payable{AccountId: o.AccountId, Amount: o.ExpectedAmount, Currency: currencies[o.AccountId], Paid: o.Paid})
+		result = append(result, Payable{AccountId: o.AccountId, Amount: o.ExpectedAmount, Currency: currencies[o.AccountId], Paid: o.Paid,
+			Name: o.Name, DueUnixTime: o.DueUnixTime, CategoryId: o.CategoryId})
 	}
 
 	return result, nil
@@ -128,6 +129,10 @@ func (CardsModule) MonthStatements(ctx context.Context, uid int64, year, month i
 			Amount:   card.Statement.Amount,
 			Currency: card.Currency,
 			Paid:     card.Statement.Status == cards.StatusPaid,
+
+			Name:          card.Name,
+			DueUnixTime:   card.Statement.DueUnixTime,
+			CardAccountId: card.AccountId,
 		})
 	}
 
@@ -203,7 +208,8 @@ func (m InstallmentsModule) pending(ctx context.Context, uid int64, loc *time.Lo
 				continue
 			}
 
-			result = append(result, Payable{AccountId: plan.AccountId, Amount: parts[n-1], Currency: account.Currency})
+			result = append(result, Payable{AccountId: plan.AccountId, Amount: parts[n-1], Currency: account.Currency,
+				Name: plan.Description, DueUnixTime: due.Unix(), CategoryId: plan.CategoryId})
 		}
 	}
 
@@ -236,6 +242,27 @@ func SafeToSpendHandler(c *core.WebContext) (any, *errs.Error) {
 		}
 
 		log.Errorf(c, "[forecast.SafeToSpendHandler] %s", err.Error())
+		return nil, errs.ErrOperationFailed
+	}
+
+	return result, nil
+}
+
+// UpcomingHandler returns the late payments and the ones due in the next days.
+func UpcomingHandler(c *core.WebContext) (any, *errs.Error) {
+	loc, err := c.GetClientTimezone()
+	if err != nil || loc == nil {
+		return nil, errs.ErrClientTimezoneOffsetInvalid
+	}
+
+	result, err := Default.Upcoming(c, c.GetCurrentUid(), time.Now(), loc)
+	if err != nil {
+		var apiErr *errs.Error
+		if errors.As(err, &apiErr) {
+			return nil, apiErr
+		}
+
+		log.Errorf(c, "[forecast.UpcomingHandler] %s", err.Error())
 		return nil, errs.ErrOperationFailed
 	}
 

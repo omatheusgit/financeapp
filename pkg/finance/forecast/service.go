@@ -53,6 +53,13 @@ type Payable struct {
 	Amount    int64
 	Currency  string // empty means the user's default currency
 	Paid      bool
+
+	// What the list of upcoming payments shows; the sums above ignore them.
+	Name        string
+	DueUnixTime int64
+	CategoryId  int64
+	// CardAccountId is the card of a statement, 0 for bills and installments.
+	CardAccountId int64
 }
 
 // Service holds the forecast rules.
