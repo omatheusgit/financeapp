@@ -16,6 +16,13 @@ async function arrive(page: Page, title: string): Promise<void> {
     await expect(current(page).locator('.navbar .title').first()).toContainText(title);
 }
 
+// Screens of a tab show the title of their section.
+const TITLES: Record<string, string> = {
+    'Parcelas': 'Contas a pagar',
+    'Metas': 'Metas e caixinhas',
+    'Patrimônio': 'Bancos e cartões'
+};
+
 async function goHome(page: Page): Promise<void> {
     await page.goto('/mobile');
     await expect(current(page)).toContainText('Saldo das contas');
@@ -23,10 +30,8 @@ async function goHome(page: Page): Promise<void> {
 
 async function plan(page: Page, name: string): Promise<void> {
     await goHome(page);
-    await page.getByRole('link', { name: 'Planejar', exact: true }).click();
-    await arrive(page, 'Planejamento');
     await openPlanned(page, name);
-    await arrive(page, name);
+    await arrive(page, TITLES[name] ?? name);
 }
 
 async function expectBankBalance(page: Page, value: string): Promise<void> {
@@ -96,9 +101,7 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
 
     await test.step('adds a credit card', async () => {
         await goHome(page);
-        await page.getByRole('link', { name: 'Planejar', exact: true }).click();
-        await arrive(page, 'Planejamento');
-        await current(page).locator('a[href="/account/list"]').click();
+        await openPlanned(page, 'Bancos e cartões');
         await page.getByRole('link', { name: 'Adicionar', exact: true }).click();
         await current(page).getByText('Categoria da Conta').click();
         await page.locator('.sheet-modal.modal-in').getByText('Cartão de Crédito', { exact: true }).click();
@@ -119,7 +122,7 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
 
     await test.step('buys on the card: the limit counts it, the bank does not', async () => {
         await goHome(page);
-        await page.getByRole('link', { name: 'Nova movimentação' }).click();
+        await page.locator('.page-current').getByRole('link', { name: 'Nova movimentação' }).click();
         const form = page.locator('.page-current');
         await typeOnPad(page, form.getByRole('link', { name: /Valor da Saída/ }), '300');
         await form.getByRole('link', { name: new RegExp(`^Conta ?${BANK}`) }).or(form.locator('a').filter({ hasText: new RegExp(`^\\s*Conta\\s*${BANK}`) })).first().click();

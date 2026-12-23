@@ -1,22 +1,40 @@
 <template>
     <f7-page>
-        <f7-navbar :title="tt('Settings')" :back-link="tt('Back')"></f7-navbar>
+        <f7-navbar>
+            <f7-nav-left class="destination-title">{{ tt('More') }}</f7-nav-left>
+        </f7-navbar>
 
-        <f7-block-title class="margin-top">{{ currentNickName }}</f7-block-title>
-        <f7-list strong inset dividers>
-            <f7-list-item :title="tt('User Profile')" link="/user/profile"></f7-list-item>
-            <f7-list-item :title="tt('Transaction Categories')" link="/category/all"></f7-list-item>
-            <f7-list-item :title="tt('Transaction Tags')" link="/tag/list"></f7-list-item>
-            <f7-list-item :title="tt('Transaction Templates')" link="/template/list"></f7-list-item>
-            <f7-list-item :title="tt('Scheduled Transactions')" link="/schedule/list" v-if="isUserScheduledTransactionEnabled()"></f7-list-item>
-            <f7-list-item :title="tt('Data Management')" link="/user/data/management"></f7-list-item>
-            <f7-list-item :title="tt('Two-Factor Authentication')" link="/user/2fa"></f7-list-item>
-            <f7-list-item :title="tt('Device & Sessions')" link="/user/sessions"></f7-list-item>
-            <f7-list-button :class="{ 'disabled': logouting }" @click="logout">{{ tt('Log Out') }}</f7-list-button>
+        <template #fixed>
+            <main-tab-bar active="more" />
+        </template>
+
+        <f7-list strong inset dividers class="more-list margin-top">
+            <f7-list-item :title="tt('Banks and cards')" link="/account/list">
+                <template #media><f7-icon f7="creditcard"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item :title="tt('Reports')" link="/finance/reports">
+                <template #media><f7-icon f7="chart_bar_alt_fill"></f7-icon></template>
+            </f7-list-item>
+        </f7-list>
+
+        <f7-block-title>{{ tt('Organize') }}</f7-block-title>
+        <f7-list strong inset dividers class="more-list">
+            <f7-list-item :title="tt('Categories')" link="/category/all">
+                <template #media><f7-icon f7="square_grid_2x2"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item :title="tt('Tags')" link="/tag/list">
+                <template #media><f7-icon f7="tag"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item :title="tt('Templates')" link="/template/list">
+                <template #media><f7-icon f7="doc_plaintext"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item :title="tt('Scheduled Transactions')" link="/schedule/list" v-if="isUserScheduledTransactionEnabled()">
+                <template #media><f7-icon f7="clock"></f7-icon></template>
+            </f7-list-item>
         </f7-list>
 
         <f7-block-title>{{ tt('Application') }}</f7-block-title>
-        <f7-list strong inset dividers class="settings-list">
+        <f7-list strong inset dividers class="settings-list more-list">
             <f7-list-item
                 link="#"
                 :title="tt('Theme')"
@@ -95,10 +113,28 @@
 
             <f7-list-item :title="tt('About')" link="/about" :after="version"></f7-list-item>
         </f7-list>
+
+        <f7-block-title>{{ currentNickName }}</f7-block-title>
+        <f7-list strong inset dividers class="more-list">
+            <f7-list-item :title="tt('User Profile')" link="/user/profile">
+                <template #media><f7-icon f7="person_crop_circle"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item :title="tt('Two-Factor Authentication')" link="/user/2fa">
+                <template #media><f7-icon f7="lock_shield"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item :title="tt('Device & Sessions')" link="/user/sessions">
+                <template #media><f7-icon f7="device_phone_portrait"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-item :title="tt('Data Management')" link="/user/data/management">
+                <template #media><f7-icon f7="tray_full"></f7-icon></template>
+            </f7-list-item>
+            <f7-list-button :class="{ 'disabled': logouting }" @click="logout">{{ tt('Log Out') }}</f7-list-button>
+        </f7-list>
     </f7-page>
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 
@@ -223,3 +259,13 @@ function logout(): void {
     });
 }
 </script>
+
+<style>
+.more-list .item-title {
+    white-space: normal;
+}
+
+.more-list {
+    --f7-list-item-min-height: 48px;
+}
+</style>

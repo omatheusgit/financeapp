@@ -26,72 +26,15 @@
 
         <onboarding-popup @done="reloadOverviewData(true)" />
 
-        <f7-toolbar tabbar icons bottom class="main-tabbar">
-            <f7-link class="link tab-link-active" href="/" :aria-label="tt('Home')" aria-current="page">
-                <f7-icon f7="house_fill" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Home') }}</span>
-            </f7-link>
-            <f7-link class="link" href="/transaction/list" :aria-label="tt('Movements')">
-                <f7-icon f7="square_list" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Movements') }}</span>
-            </f7-link>
-            <!-- "homepage-add-button" must have the "dragenabled" class, otherwise the popover disappears immediately after the second long press -->
-            <f7-link id="homepage-add-button" class="link dragenabled main-tabbar-add"
-                     href="/transaction/add"
-                     :aria-label="tt('Add Transaction')"
-                     @taphold="openTransactionTemplatePopover">
-                <span class="main-tabbar-add-circle">
-                    <f7-icon f7="plus" aria-hidden="true"></f7-icon>
-                </span>
-            </f7-link>
-            <f7-link class="link" href="/finance" :aria-label="tt('Plan')">
-                <f7-icon f7="square_grid_2x2" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Plan') }}</span>
-            </f7-link>
-            <f7-link class="link" href="/settings" :aria-label="tt('More')">
-                <f7-icon f7="ellipsis_circle" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('More') }}</span>
-            </f7-link>
-        </f7-toolbar>
-
-        <f7-popover class="template-popover-menu" target-el="#homepage-add-button"
-                    v-model:opened="showTransactionTemplatePopover">
-            <f7-list dividers v-if="hasTransactionAddMenuItems">
-                <f7-list-item key="AIClipboardTextRecognition" link="#" no-chevron popover-close
-                              :title="tt('AI Clipboard Text Recognition')"
-                              @click="addByRecognizingClipboardText"
-                              v-if="isTransactionFromAITextRecognitionEnabled()">
-                    <template #media>
-                        <f7-icon f7="wand_stars"></f7-icon>
-                    </template>
-                </f7-list-item>
-                <f7-list-item key="AIImageRecognition" link="#" no-chevron popover-close
-                              :title="tt('AI Image Recognition')"
-                              @click="showAIReceiptImageRecognitionSheet = true"
-                              v-if="isTransactionFromAIImageRecognitionEnabled()">
-                    <template #media>
-                        <f7-icon f7="wand_stars"></f7-icon>
-                    </template>
-                </f7-list-item>
-                <f7-list-item popover-close :key="template.id" :title="template.name"
-                              :link="'/transaction/add?templateId=' + template.id"
-                              v-for="template in allNormalTransactionTemplates">
-                    <template #media>
-                        <f7-icon f7="doc_plaintext"></f7-icon>
-                    </template>
-                </f7-list-item>
-            </f7-list>
-        </f7-popover>
-
-        <a-i-image-recognition-sheet ref="aiImageRecognitionSheet"
-                                     v-model:show="showAIReceiptImageRecognitionSheet"
-                                     @recognition:change="onReceiptRecognitionChanged"/>
+        <template #fixed>
+            <main-tab-bar ref="tabBar" active="home" />
+        </template>
     </f7-page>
 </template>
 
 <script setup lang="ts">
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
-import AIImageRecognitionSheet, { type AIImageRecognitionResult } from '@/components/mobile/AIImageRecognitionSheet.vue';
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import InstallPromptCard from '@/components/mobile/InstallPromptCard.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
 import OnboardingPopup from './finance/OnboardingPopup.vue';
@@ -101,7 +44,7 @@ import type { Router } from 'framework7/types';
 import { f7ready } from 'framework7-vue';
 
 import { useI18n } from '@/locales/helpers.ts';
-import { useI18nUIComponents, isiOS } from '@/lib/ui/mobile.ts';
+import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -123,9 +66,6 @@ import {
 import { MOBILE_OVERVIEW_WIDGET_DEFINITIONS, DEFAULT_MOBILE_OVERVIEW_LAYOUT } from '@/consts/overview_layout.ts';
 import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 
-import { TransactionTemplate } from '@/models/transaction_template.ts';
-
-import { isFunction } from '@/lib/common.ts';
 import {
     getOverviewDataRequirements,
     getOverviewTransactionOverviewMonths,
@@ -140,13 +80,9 @@ import {
 } from '@/lib/overview_layout.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { getShareCacheImageBlob } from '@/lib/cache.ts';
-import {
-    isTransactionFromAITextRecognitionEnabled,
-    isTransactionFromAIImageRecognitionEnabled
-} from '@/lib/server_settings.ts';
 import logger from '@/lib/logger.ts';
 
-type AIImageRecognitionSheetType = InstanceType<typeof AIImageRecognitionSheet>;
+type MainTabBarType = InstanceType<typeof MainTabBar>;
 
 const props = defineProps<{
     f7router: Router.Router;
@@ -166,7 +102,7 @@ const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 const financeCompanyStore = useFinanceCompanyStore();
 const financeInsightsStore = useFinanceInsightsStore();
 
-const aiImageRecognitionSheet = useTemplateRef<AIImageRecognitionSheetType>('aiImageRecognitionSheet');
+const tabBar = useTemplateRef<MainTabBarType>('tabBar');
 
 const showAmountInHomePage = computed<boolean>({
     get: () => settingsStore.appSettings.showAmountInHomePage,
@@ -181,10 +117,6 @@ const greeting = computed<string>(() => {
 });
 
 const loading = ref<boolean>(true);
-const showTransactionTemplatePopover = ref<boolean>(false);
-const showAIReceiptImageRecognitionSheet = ref<boolean>(false);
-
-const allNormalTransactionTemplates = computed<TransactionTemplate[]>(() => transactionTemplatesStore.allVisibleNormalTemplates);
 
 const layout = computed<MobileOverviewLayout>(() => {
     try {
@@ -194,14 +126,6 @@ const layout = computed<MobileOverviewLayout>(() => {
         return DEFAULT_MOBILE_OVERVIEW_LAYOUT;
     }
 });
-
-const hasTransactionAddMenuItems = computed<boolean>(() => isTransactionFromAITextRecognitionEnabled() || isTransactionFromAIImageRecognitionEnabled() || (allNormalTransactionTemplates.value && allNormalTransactionTemplates.value.length > 0));
-
-function openTransactionTemplatePopover(): void {
-    if (hasTransactionAddMenuItems.value) {
-        showTransactionTemplatePopover.value = true;
-    }
-}
 
 function init(): void {
     if (isUserLogined() && isUserUnlocked()) {
@@ -217,8 +141,7 @@ function init(): void {
 
         Promise.all(promises).then(responses => {
             if (responses[0] && responses[0] instanceof Blob) {
-                aiImageRecognitionSheet.value?.loadImage(responses[0]);
-                showAIReceiptImageRecognitionSheet.value = true;
+                tabBar.value?.openReceiptRecognition(responses[0]);
             }
 
             loading.value = false;
@@ -345,89 +268,13 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
     return promises;
 }
 
-function addByRecognizingClipboardText(): void {
-    if (navigator.clipboard && isFunction(navigator.clipboard.readText) && !isiOS()) {
-        navigator.clipboard.readText().then(text => {
-            const clipboardText = text && text.trim() ? text.trim() : '';
-            props.f7router.navigate('/transaction/add', {
-                props: {
-                    autoRecognizeClipboardText: clipboardText,
-                }
-            });
-        }).catch(error => {
-            logger.error('failed to read clipboard', error);
-            props.f7router.navigate('/transaction/add', {
-                props: {
-                    autoRecognizeClipboardText: '',
-                }
-            });
-        });
-    } else {
-        props.f7router.navigate('/transaction/add', {
-            props: {
-                autoRecognizeClipboardText: '',
-            }
-        });
-    }
-}
-
-function onReceiptRecognitionChanged(result: AIImageRecognitionResult): void {
-    const recognizedResponse = result.response;
-    const autoUploadRecognizedImage = settingsStore.appSettings.autoUploadTransactionPictureForAIRecognition;
-    const params: string[] = [];
-
-    if (recognizedResponse.type) {
-        params.push(`type=${recognizedResponse.type}`);
-    }
-
-    if (recognizedResponse.time) {
-        params.push(`time=${recognizedResponse.time}`);
-    }
-
-    if (recognizedResponse.categoryId) {
-        params.push(`categoryId=${recognizedResponse.categoryId}`);
-    }
-
-    if (recognizedResponse.sourceAccountId) {
-        params.push(`accountId=${recognizedResponse.sourceAccountId}`);
-    }
-
-    if (recognizedResponse.destinationAccountId) {
-        params.push(`destinationAccountId=${recognizedResponse.destinationAccountId}`);
-    }
-
-    if (recognizedResponse.sourceAmount) {
-        params.push(`amount=${recognizedResponse.sourceAmount}`);
-    }
-
-    if (recognizedResponse.destinationAmount) {
-        params.push(`destinationAmount=${recognizedResponse.destinationAmount}`);
-    }
-
-    if (recognizedResponse.tagIds) {
-        params.push(`tagIds=${recognizedResponse.tagIds.join(',')}`);
-    }
-
-    if (recognizedResponse.comment) {
-        params.push(`comment=${encodeURIComponent(recognizedResponse.comment)}`);
-    }
-
-    params.push(`noTransactionDraft=true`);
-
-    props.f7router.navigate(`/transaction/add?${params.join('&')}`, {
-        props: {
-            autoUploadPicture: autoUploadRecognizedImage ? result.imageFile : undefined,
-        }
-    });
-}
-
 function onNavigate(type: MobileOverviewWidgetNavigationType, path?: string): void {
     if (type === MobileOverviewWidgetNavigationType.Url && path) {
         props.f7router.navigate(path);
     } else if (type === MobileOverviewWidgetNavigationType.AIClipboardTextRecognition) {
-        addByRecognizingClipboardText();
+        tabBar.value?.addByRecognizingClipboardText();
     } else if (type === MobileOverviewWidgetNavigationType.AIImageRecognition) {
-        showAIReceiptImageRecognitionSheet.value = true;
+        tabBar.value?.openReceiptRecognition();
     }
 }
 
@@ -534,78 +381,5 @@ init();
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.tabbar.main-tabbar .link i + span.tabbar-label {
-    margin-top: 2px;
-}
-
-.toolbar.main-tabbar,
-.toolbar.main-tabbar .toolbar-inner {
-    overflow: visible;
-}
-
-.toolbar.main-tabbar .link {
-    color: var(--f7-tabbar-link-inactive-color, #8e8e93);
-    min-width: 0;
-}
-
-.toolbar.main-tabbar .link {
-    flex: 1 1 0;
-    padding-inline: 0;
-    overflow: visible;
-}
-
-.toolbar.main-tabbar .link.main-tabbar-add {
-    flex: 0 0 64px;
-    overflow: visible;
-}
-
-.toolbar.main-tabbar .link .tabbar-label {
-    font-size: 10px;
-    letter-spacing: -0.01em;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.toolbar.main-tabbar .link.tab-link-active {
-    color: var(--f7-theme-color);
-}
-
-.toolbar.main-tabbar .link.tab-link-active .tabbar-label {
-    font-weight: 700;
-}
-
-.toolbar.main-tabbar .link.main-tabbar-add {
-    color: #fff;
-}
-
-.main-tabbar-add-circle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    margin-top: -16px;
-    border-radius: 50%;
-    background-color: var(--f7-theme-color);
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(11, 122, 143, 0.35);
-}
-
-.dark .main-tabbar-add-circle {
-    color: #06323b;
-}
-
-.main-tabbar-add-circle i {
-    font-size: 28px;
-    width: 28px;
-    height: 28px;
-    line-height: 28px;
-}
-
-.template-popover-menu .popover-inner {
-    max-height: 400px;
-    overflow-y: auto;
 }
 </style>

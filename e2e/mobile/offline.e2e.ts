@@ -21,7 +21,7 @@ test('expenses typed without a connection are sent when it returns, and one can 
 
     await context.setOffline(false);
     await expect(page.getByRole('button', { name: 'Lançamentos enviados: 1' })).toBeVisible();
-    await page.getByRole('link', { name: 'Movimentações' }).click();
+    await page.locator('.page-current').getByRole('link', { name: 'Movimentações' }).click();
     const list = page.locator('.page-current');
     await expect(list).toContainText('Mercado sem rede');
     await expect(list).toContainText(money('42,00'));

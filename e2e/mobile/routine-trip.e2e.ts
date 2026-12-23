@@ -12,9 +12,9 @@ const field = (page: Page, label: string) => popup(page).locator('li').filter({ 
 async function plan(page: Page, name: string): Promise<void> {
     await page.goto('/mobile');
     await expect(current(page)).toContainText('Saldo das contas');
-    await page.getByRole('link', { name: 'Planejar', exact: true }).click();
     await openPlanned(page, name);
-    await expect(current(page).locator('.navbar .title').first()).toContainText(name);
+    // A tab shows the title of its section.
+    await expect(current(page).locator('.navbar .title').first()).toContainText(name === 'Viagens' ? 'Limites' : name);
 }
 
 test('a trip on the phone: budget, expense apart from the month, delete', async ({ page }) => {

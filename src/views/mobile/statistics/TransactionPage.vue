@@ -2,18 +2,45 @@
     <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
         <f7-navbar>
             <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')"></f7-nav-left>
-            <f7-nav-title>
-                <f7-link popover-open=".chart-data-type-popover-menu" :class="{ 'disabled': loading }">
-                    <span class="statistics-page-title">{{ queryChartDataTypeName }}</span>
-                    <f7-icon class="page-title-bar-icon" color="gray" style="opacity: 0.5" f7="chevron_down_circle_fill"></f7-icon>
-                </f7-link>
-            </f7-nav-title>
+            <f7-nav-title :title="tt('Reports')"></f7-nav-title>
             <f7-nav-right :class="{ 'disabled': loading }">
                 <f7-link icon-f7="ellipsis" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 
         <section-tabs current="/statistics/transaction" />
+
+        <template #fixed>
+            <main-tab-bar active="more" />
+        </template>
+
+        <div class="statistics-filters" :class="{ 'disabled': loading }">
+            <f7-link class="statistics-data-type" popover-open=".chart-data-type-popover-menu" :class="{ 'disabled': loading }">
+                <span class="statistics-page-title">{{ queryChartDataTypeName }}</span>
+                <f7-icon class="page-title-bar-icon" color="gray" style="opacity: 0.5" f7="chevron_down_circle_fill"></f7-icon>
+            </f7-link>
+            <f7-link :class="{ 'disabled': reloading || !canShiftDateRange }" :aria-label="tt('Previous Period')" @click="shiftDateRange(-1)">
+                <f7-icon class="icon-with-direction" f7="arrow_left_square"></f7-icon>
+            </f7-link>
+            <f7-link :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': reloading || !canChangeDateRange }" popover-open=".date-popover-menu">
+                <span :class="{ 'tabbar-item-changed': isQueryDateRangeChanged }">{{ queryDateRangeName }}</span>
+            </f7-link>
+            <f7-link :class="{ 'disabled': reloading || !canShiftDateRange }" :aria-label="tt('Next Period')" @click="shiftDateRange(1)">
+                <f7-icon class="icon-with-direction" f7="arrow_right_square"></f7-icon>
+            </f7-link>
+            <f7-link :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': reloading }" popover-open=".date-aggregation-popover-menu"
+                     v-if="analysisType === StatisticsAnalysisType.TrendAnalysis">
+                <span :class="{ 'tabbar-item-changed': trendDateAggregationType !== ChartDateAggregationType.Default.type }">{{ queryTrendDateAggregationTypeName }}</span>
+            </f7-link>
+            <f7-link :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': reloading }" popover-open=".date-aggregation-popover-menu"
+                     v-if="analysisType === StatisticsAnalysisType.AssetTrends">
+                <span :class="{ 'tabbar-item-changed': assetTrendsDateAggregationType !== ChartDateAggregationType.Default.type }">{{ queryAssetTrendsDateAggregationTypeName }}</span>
+            </f7-link>
+            <f7-link class="tabbar-text-with-ellipsis" :key="chartType.type"
+                     v-for="chartType in allChartTypes" @click="setChartType(chartType.type)">
+                <span :class="{ 'tabbar-item-changed': queryChartType === chartType.type }">{{ chartType.displayName }}</span>
+            </f7-link>
+        </div>
 
         <f7-popover class="chart-data-type-popover-menu"
                     @popover:open="scrollPopoverToSelectedItem">
@@ -283,29 +310,6 @@
             </f7-list>
         </f7-popover>
 
-        <f7-toolbar tabbar bottom :class="{ 'compact-tabbar': true, 'toolbar-item-auto-size': true, 'disabled': loading }">
-            <f7-link :class="{ 'disabled': reloading || !canShiftDateRange }" :aria-label="tt('Previous Period')" @click="shiftDateRange(-1)">
-                <f7-icon class="icon-with-direction" f7="arrow_left_square"></f7-icon>
-            </f7-link>
-            <f7-link :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': reloading || !canChangeDateRange }" popover-open=".date-popover-menu">
-                <span :class="{ 'tabbar-item-changed': isQueryDateRangeChanged }">{{ queryDateRangeName }}</span>
-            </f7-link>
-            <f7-link :class="{ 'disabled': reloading || !canShiftDateRange }" :aria-label="tt('Next Period')" @click="shiftDateRange(1)">
-                <f7-icon class="icon-with-direction" f7="arrow_right_square"></f7-icon>
-            </f7-link>
-            <f7-link :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': reloading }" popover-open=".date-aggregation-popover-menu"
-                     v-if="analysisType === StatisticsAnalysisType.TrendAnalysis">
-                <span :class="{ 'tabbar-item-changed': trendDateAggregationType !== ChartDateAggregationType.Default.type }">{{ queryTrendDateAggregationTypeName }}</span>
-            </f7-link>
-            <f7-link :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': reloading }" popover-open=".date-aggregation-popover-menu"
-                     v-if="analysisType === StatisticsAnalysisType.AssetTrends">
-                <span :class="{ 'tabbar-item-changed': assetTrendsDateAggregationType !== ChartDateAggregationType.Default.type }">{{ queryAssetTrendsDateAggregationTypeName }}</span>
-            </f7-link>
-            <f7-link class="tabbar-text-with-ellipsis" :key="chartType.type"
-                     v-for="chartType in allChartTypes" @click="setChartType(chartType.type)">
-                <span :class="{ 'tabbar-item-changed': queryChartType === chartType.type }">{{ chartType.displayName }}</span>
-            </f7-link>
-        </f7-toolbar>
 
         <f7-popover class="date-popover-menu"
                     @popover:open="scrollPopoverToSelectedItem">
@@ -394,6 +398,7 @@
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
@@ -904,6 +909,37 @@ init();
 </script>
 
 <style>
+.statistics-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px calc(16px + var(--f7-safe-area-right)) 8px calc(16px + var(--f7-safe-area-left));
+}
+
+.statistics-filters > .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--f7-list-strong-bg-color);
+    color: var(--f7-text-color);
+}
+
+.statistics-filters > .link .tabbar-item-changed {
+    color: var(--f7-theme-color);
+    font-weight: 600;
+}
+
+.statistics-filters > .statistics-data-type {
+    flex-basis: 100%;
+    justify-content: center;
+    font-weight: 700;
+}
+
 .statistics-page-title {
     overflow: hidden;
     text-overflow: ellipsis;
