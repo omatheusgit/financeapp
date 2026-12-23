@@ -147,11 +147,11 @@
         </template>
         <template #item.secondaryCategoryName="{ item }">
             <div class="d-flex align-center">
-                <ItemIcon size="24px" :icon-type="getCategoryIconType(item.secondaryCategory?.iconType)"
-                          :icon-id="item.secondaryCategory?.icon ?? ''"
-                          :color="item.secondaryCategory?.color ?? ''"
-                          v-if="item.secondaryCategory?.color"></ItemIcon>
-                <v-icon size="24" :icon="mdiPencilBoxOutline" v-else-if="!item.secondaryCategory || !item.secondaryCategory?.color" />
+                <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(item.secondaryCategory.type)}`" v-if="item.secondaryCategory">
+                    <ItemIcon size="24px" :icon-type="getCategoryIconType(item.secondaryCategory?.iconType)"
+                              :icon-id="item.secondaryCategory?.icon ?? ''"></ItemIcon>
+                </span>
+                <v-icon size="24" :icon="mdiPencilBoxOutline" v-else />
                 <span class="ms-1" v-if="item.type === TransactionType.ModifyBalance">
                     {{ tt('Modify Balance') }}
                 </span>
@@ -230,6 +230,7 @@ import { type InsightsExplorerTransactionStatisticData, useExplorersStore } from
 import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionInsightDataItem } from '@/models/transaction.ts';
 
+import { getCategoryTone } from '@/lib/tone.ts';
 import { isDefined, replaceAll } from '@/lib/common.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 

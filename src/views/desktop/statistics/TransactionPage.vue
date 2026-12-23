@@ -268,7 +268,7 @@
                                 ]"
                                 :value-type="ChartValueType.Amount"
                                 :skeleton="true"
-                                :use-custom-color="true"
+                                :use-custom-color="false"
                                 v-if="initing"
                             />
                             <pie-chart
@@ -298,7 +298,7 @@
                                                                    width="120px" type="text" :loading="true"></v-skeleton-loader>
                                             </div>
                                             <div>
-                                                <v-progress-linear :model-value="0" :height="4"></v-progress-linear>
+                                                <v-progress-linear :model-value="0" :height="6"></v-progress-linear>
                                             </div>
                                         </div>
                                     </v-list-item>
@@ -311,8 +311,10 @@
                                     <v-list-item class="ps-0" density="comfortable" v-if="!item.hidden">
                                         <template #prepend>
                                             <router-link class="statistics-list-item" :to="getTransactionItemLinkUrl(item.id)">
-                                                <ItemIcon size="34px" :icon-type="getIconType(queryChartDataCategory, item.iconType)"
-                                                          :icon-id="item.icon" :color="item.color"></ItemIcon>
+                                                <span class="ebk-tone-badge" :class="`ebk-tone--${queryChartDataCategory === 'account' ? getAccountTone() : getCategoryTone(CategoryType.Expense)}`">
+                                                    <ItemIcon size="34px" :icon-type="getIconType(queryChartDataCategory, item.iconType)"
+                                                              :icon-id="item.icon"></ItemIcon>
+                                                </span>
                                             </router-link>
                                         </template>
                                         <router-link class="statistics-list-item link-no-color" :to="getTransactionItemLinkUrl(item.id)">
@@ -324,10 +326,9 @@
                                                     <span class="statistics-amount">{{ getDisplayAmount(item.value, defaultCurrency) }}</span>
                                                 </div>
                                                 <div class="mt-1">
-                                                    <v-progress-linear :color="item.color ? getTransactionCategoricalAnalysisDataItemDisplayColor(item) : 'primary'"
-                                                                       :bg-color="isDarkMode ? '#444444' : '#f8f8f8'" :bg-opacity="1"
+                                                    <v-progress-linear color="primary" class="ebk-bar" rounded
                                                                        :model-value="item.percent >= 0 ? item.percent : 0"
-                                                                       :height="4"></v-progress-linear>
+                                                                       :height="6"></v-progress-linear>
                                                 </div>
                                             </div>
                                         </router-link>
@@ -489,6 +490,8 @@
 </template>
 
 <script setup lang="ts">
+import { CategoryType } from '@/core/category.ts';
+import { getAccountTone, getCategoryTone } from '@/lib/tone.ts';
 import TrendsChart from '@/components/desktop/TrendsChart.vue';
 import DataExportDialog from '@/components/desktop/DataExportDialog.vue';
 import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountFilterSettingsDialog.vue';
@@ -497,7 +500,6 @@ import TransactionTagFilterSettingsDialog from '@/views/desktop/common/dialogs/T
 
 import { ref, computed, useTemplateRef } from 'vue';
 import { useRouter, onBeforeRouteUpdate } from 'vue-router';
-import { useTheme } from 'vuetify';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useStatisticsTransactionPageBase } from '@/views/base/statistics/StatisticsTransactionPageBase.ts';
@@ -509,7 +511,6 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { TypeAndDisplayName } from '@/core/base.ts';
 import { type TextualYearMonth, type TimeRangeAndDateType, DateRangeScene, DateRange } from '@/core/datetime.ts';
-import { ThemeType } from '@/core/theme.ts';
 import { ChartValueType } from '@/core/chart.ts';
 import {
     ChartDataAggregationType,
@@ -580,7 +581,6 @@ interface TransactionStatisticsProps {
 const props = defineProps<TransactionStatisticsProps>();
 
 const router = useRouter();
-const theme = useTheme();
 
 const {
     tt,
@@ -629,7 +629,6 @@ const {
     radarChartData,
     assetTrendsData,
     canShowCustomDateRange,
-    getTransactionCategoricalAnalysisDataItemDisplayColor,
     getDisplayAmount
 } = useStatisticsTransactionPageBase();
 
@@ -651,7 +650,6 @@ const showFilterAccountDialog = ref<boolean>(false);
 const showFilterCategoryDialog = ref<boolean>(false);
 const showFilterTagDialog = ref<boolean>(false);
 
-const isDarkMode = computed<boolean>(() => theme.global.name.value === ThemeType.Dark);
 
 const statisticsDataHasData = computed<boolean>(() => {
     if (analysisType.value === StatisticsAnalysisType.CategoricalAnalysis) {

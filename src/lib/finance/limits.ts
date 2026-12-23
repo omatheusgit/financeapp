@@ -25,7 +25,7 @@ export function getLimitLevelColor(level: CategoryLimitLevel): string {
         case 'warning':
             return 'warning';
         default:
-            return 'success';
+            return 'primary';
     }
 }
 

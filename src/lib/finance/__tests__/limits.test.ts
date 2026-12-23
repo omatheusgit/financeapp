@@ -23,7 +23,7 @@ describe('getCurrentLimitYearMonth', () => {
 
 describe('getLimitLevelColor', () => {
     test.each([
-        ['ok', 'success'],
+        ['ok', 'primary'],
         ['warning', 'warning'],
         ['over', 'error']
     ] as const)('%s is %s', (level, color) => {

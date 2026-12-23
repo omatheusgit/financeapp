@@ -18,6 +18,7 @@ import type { BigDecimal } from '@/core/numeral.ts';
 import { ThemeType } from '@/core/theme.ts';
 import { type AxisChartSourceDataItem, ChartValueType } from '@/core/chart.ts';
 
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { isArray } from '@/lib/common.ts';
 import { BIG_DECIMAL_ZERO, BIG_DECIMAL_POSITIVE_INFINITY, parseBigDecimal } from '@/lib/numeral.ts';
 
@@ -159,6 +160,9 @@ const yAxisWidth = computed<number>(() => {
 
 const chartOptions = computed<object>(() => {
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             backgroundColor: isDarkMode.value ? '#333' : '#fff',
             borderColor: isDarkMode.value ? '#333' : '#fff',

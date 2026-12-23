@@ -29,6 +29,7 @@ import {
     parseBigDecimal,
     isBigDecimal
 } from '@/lib/numeral.ts';
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { parseDateTimeFromKnownDateTimeFormat } from '@/lib/datetime.ts';
 
 interface HeatMapData {
@@ -156,6 +157,9 @@ const heatMapData = computed<HeatMapData>(() => {
 
 const chartOptions = computed<object>(() => {
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             backgroundColor: isDarkMode.value ? '#333' : '#fff',
             borderColor: isDarkMode.value ? '#333' : '#fff',

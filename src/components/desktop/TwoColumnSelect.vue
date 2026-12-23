@@ -20,11 +20,11 @@
                 <span class="text-truncate" v-if="!customSelectionPrimaryText && !selectedPrimaryItem && !selectedSecondaryItem">{{ noSelectionText }}</span>
                 <span class="text-truncate" v-if="!customSelectionPrimaryText && showSelectionPrimaryText && selectedPrimaryItem">{{ selectionPrimaryItemText }}</span>
                 <v-icon class="icon-with-direction disabled" :icon="mdiChevronRight" size="23" v-if="!customSelectionPrimaryText && showSelectionPrimaryText && selectedPrimaryItem && selectedSecondaryItem" />
-                <ItemIcon class="me-2" size="21.5px"
-                          :icon-type="getIconType(secondaryIconType, selectedSecondaryItem && secondaryIconTypeField ? (selectedSecondaryItem as Record<string, unknown>)[secondaryIconTypeField] : undefined)"
-                          :icon-id="selectedSecondaryItem && secondaryIconField ? (selectedSecondaryItem as Record<string, unknown>)[secondaryIconField] : null"
-                          :color="selectedSecondaryItem && secondaryColorField ? (selectedSecondaryItem as Record<string, unknown>)[secondaryColorField] : null"
-                          v-if="!customSelectionPrimaryText && selectedSecondaryItem && showSelectionSecondaryIcon" />
+                <span class="ebk-tone-badge ebk-tone-badge--xs me-2" :class="getItemToneClass(selectedSecondaryItem, secondaryIconType)" v-if="!customSelectionPrimaryText && selectedSecondaryItem && showSelectionSecondaryIcon">
+                    <ItemIcon size="21.5px"
+                              :icon-type="getIconType(secondaryIconType, selectedSecondaryItem && secondaryIconTypeField ? (selectedSecondaryItem as Record<string, unknown>)[secondaryIconTypeField] : undefined)"
+                              :icon-id="selectedSecondaryItem && secondaryIconField ? (selectedSecondaryItem as Record<string, unknown>)[secondaryIconField] : null" />
+                </span>
                 <span class="text-truncate" v-if="!customSelectionPrimaryText && selectedSecondaryItem">{{ selectionSecondaryItemText }}</span>
             </div>
         </template>
@@ -48,11 +48,11 @@
                                      v-for="item in filteredItems"
                                      @click="onPrimaryItemClicked(item)">
                             <template #prepend>
-                                <ItemIcon class="me-2"
-                                          :icon-type="getIconType(primaryIconType, primaryIconTypeField ? (item as Record<string, unknown>)[primaryIconTypeField] : undefined)"
-                                          :icon-id="primaryIconField ? (item as Record<string, unknown>)[primaryIconField] : undefined"
-                                          :color="primaryColorField ? (item as Record<string, unknown>)[primaryColorField] : undefined"
-                                          v-if="primaryIconField"></ItemIcon>
+                                <span class="ebk-tone-badge ebk-tone-badge--xs me-2" :class="getItemToneClass(item, primaryIconType)" v-if="primaryIconField">
+                                    <ItemIcon
+                                              :icon-type="getIconType(primaryIconType, primaryIconTypeField ? (item as Record<string, unknown>)[primaryIconTypeField] : undefined)"
+                                              :icon-id="primaryIconField ? (item as Record<string, unknown>)[primaryIconField] : undefined"></ItemIcon>
+                                </span>
                             </template>
                             <template #title>
                                 <div class="list-item-header text-truncate" v-if="primaryHeaderField">{{ primaryHeaderField ? ti(item[primaryHeaderField] as string, !!primaryHeaderI18n) : '' }}</div>
@@ -71,11 +71,11 @@
                                      v-for="subItem in filteredSubItems"
                                      @click="onSecondaryItemClicked(subItem)">
                             <template #prepend>
-                                <ItemIcon class="me-2"
-                                          :icon-type="getIconType(secondaryIconType, secondaryIconTypeField ? subItem[secondaryIconTypeField] : undefined)"
-                                          :icon-id="secondaryIconField ? subItem[secondaryIconField] : undefined"
-                                          :color="secondaryColorField ? subItem[secondaryColorField] : undefined"
-                                          v-if="secondaryIconField"></ItemIcon>
+                                <span class="ebk-tone-badge ebk-tone-badge--xs me-2" :class="getItemToneClass(subItem, secondaryIconType)" v-if="secondaryIconField">
+                                    <ItemIcon
+                                              :icon-type="getIconType(secondaryIconType, secondaryIconTypeField ? subItem[secondaryIconTypeField] : undefined)"
+                                              :icon-id="secondaryIconField ? subItem[secondaryIconField] : undefined"></ItemIcon>
+                                </span>
                             </template>
                             <template #title>
                                 <div class="list-item-header text-truncate" v-if="secondaryHeaderField">{{ secondaryHeaderField ? ti(subItem[secondaryHeaderField] as string, !!secondaryHeaderI18n) : '' }}</div>
@@ -110,6 +110,7 @@ import { VTextField } from 'vuetify/components/VTextField';
 import { ref, computed, useTemplateRef, nextTick } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { CategoryType } from '@/core/category.ts';
 import { type CommonTwoColumnListItemSelectionProps, useTwoColumnListItemSelectionBase } from '@/components/base/TwoColumnListItemSelectionBase.ts';
 
 import {
@@ -119,6 +120,7 @@ import {
 } from '@/lib/common.ts';
 import { scrollToSelectedItem } from '@/lib/ui/common.ts';
 import { getIconType } from '@/lib/icon.ts';
+import { getAccountTone, getCategoryTone } from '@/lib/tone.ts';
 import {
     type ComponentDensity,
     type InputVariant,
@@ -180,6 +182,12 @@ const secondaryList = useTemplateRef<VList>('secondaryList');
 
 const menuState = ref<boolean>(false);
 const menuPrimaryValue = ref<unknown>(undefined);
+
+// The pickers list categories or accounts, told apart by the icon type the caller passes.
+function getItemToneClass(item: unknown, iconType: string | undefined): string {
+    const type = (item as { type?: CategoryType }).type;
+    return `ebk-tone--${iconType === 'category' && type !== undefined ? getCategoryTone(type) : getAccountTone()}`;
+}
 
 const filteredSubItems = computed<Record<string, unknown>[]>(() => getFilteredSubItems(activePrimaryItem.value));
 
