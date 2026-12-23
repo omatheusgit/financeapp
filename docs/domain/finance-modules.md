@@ -34,3 +34,9 @@ description: Per-feature detail of pkg/finance modules; read only the module you
 - **Paying a fixed bill (2026-12-22).** `occurrences/mark_paid.json` with `createExpense` adds the expense to the chosen account and category (`bills.Service.Pay`, claimed first so it cannot post twice) and stores its id; unmarking deletes that entry. Without it only the flag changes.
 - **Frequent entries (2026-12-22).** `GET /finance/suggest/frequent.json?type=2|3`: up to 5 descriptions used at least twice in the last 3 months, with category, account and amount of the latest use. New-entry forms show them while the description is empty; one tap fills the form (amount only if none typed).
 - **Last used account (2026-12-22).** Frontend only (`src/lib/last_account.ts`, stored per device): without a chosen default account, new entries start on the account of the last expense or income saved.
+
+## Offline entries (frontend)
+
+- A new expense, income or transfer that does not reach the server is kept in the browser (`financeapp_offline_queue`) and sent later with the same `Idempotency-Key` (`src/lib/offline_queue.ts`, `src/stores/offlineQueue.ts`).
+- An entry leaves the queue only when the server saves it or the user discards it. A refused one is shown until then. Logout does not clear the queue; only its owner sees and sends it.
+- Edits, deletions, pictures and the planning screens still need a connection. Opening the app offline needs the service worker, so HTTPS or `localhost`.

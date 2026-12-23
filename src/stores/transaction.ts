@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 
 import { useSettingsStore } from './setting.ts';
 import { useUserStore } from './user.ts';
+import { useOfflineQueueStore } from './offlineQueue.ts';
 import { useAccountsStore } from './account.ts';
 import { useTransactionCategoriesStore } from './transactionCategory.ts';
 import { useOverviewStore } from './overview.ts';
@@ -67,6 +68,7 @@ import { getFirstVisibleCategoryId } from '@/lib/category.ts';
 import { clearTransactionPictureCache, deleteTransactionPictureCacheEntries } from '@/lib/cache.ts';
 import { isTransactionsEquals } from '@/lib/transaction.ts';
 import { rememberLastAccount } from '@/lib/last_account.ts';
+import { classifySendFailure } from '@/lib/offline_queue.ts';
 import services, { type ApiResponsePromise } from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
 
@@ -751,6 +753,17 @@ export const useTransactionsStore = defineStore('transactions', () => {
         }
     }
 
+    function invalidateAfterTransactionsAdded(): void {
+        updateStoreInvalidState({
+            transactionList: true,
+            reconciliationStatement: true,
+            accountList: true,
+            overview: true,
+            statistics: true,
+            explorer: true
+        });
+    }
+
     function updateTransactionListInvalidState(invalidState: boolean): void {
         transactionListStateInvalid.value = invalidState;
     }
@@ -1262,8 +1275,10 @@ export const useTransactionsStore = defineStore('transactions', () => {
                 return;
             }
 
-            if (!isEdit) {
-                promise = services.addTransaction(transaction.toCreateRequest(clientSessionId));
+            const createRequest = isEdit ? null : transaction.toCreateRequest(clientSessionId);
+
+            if (createRequest) {
+                promise = services.addTransaction(createRequest);
             } else {
                 promise = services.modifyTransaction(transaction.toModifyRequest());
             }
@@ -1307,6 +1322,16 @@ export const useTransactionsStore = defineStore('transactions', () => {
                 resolve(transaction);
             }).catch(error => {
                 logger.error('failed to save transaction', error);
+
+                // no connection: a new entry is kept on the device and sent later (issue #165)
+                if (createRequest && classifySendFailure(error) === 'network' && useOfflineQueueStore().enqueue(transaction, createRequest)) {
+                    if (transaction.type === TransactionType.Expense || transaction.type === TransactionType.Income) {
+                        rememberLastAccount(transaction.sourceAccountId);
+                    }
+
+                    resolve(transaction);
+                    return;
+                }
 
                 if (error.response && error.response.data && error.response.data.errorMessage) {
                     reject({ error: error.response.data });
@@ -1925,6 +1950,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
         getCurrentMonthTransactionDailyTotalAmounts,
         setTransactionSuitableDestinationAmount,
         updateTransactionListInvalidState,
+        invalidateAfterTransactionsAdded,
         updateTransactionReconciliationStatementInvalidState,
         resetTransactions,
         clearTransactions,
