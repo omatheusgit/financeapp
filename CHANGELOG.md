@@ -5,6 +5,7 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Changed
+- Charts: near-duplicate options, radar and bubble charts, fiscal year periods and the balance views (already in "Patrimônio") are no longer offered (2026-12-23).
 - Reports: the summary opens with "Onde foi o dinheiro" (spending by category against the previous month); day comparisons are collapsed; the Sankey and card blocks left the page; "Compra × pagamento" is now a switch in "Mês a mês". The projection counts what is owed on cards without closing and due days (2026-12-23).
 
 ### Added

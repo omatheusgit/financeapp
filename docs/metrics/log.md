@@ -33,4 +33,6 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-23 | #358 | Claude | merged | 0 | 0 | No shared cache: parallel requests no longer answer HTTP 500 (#355). |
 | 2026-12-23 | #359 | Claude | merged | 0 | 0 | Fixed icon colors on the remaining phone screens; new-access notice straightened. |
 | 2026-12-23 | #360 | Claude | merged | 0 | 0 | Release workflow also runs daily and versions new features and fixes. |
+| 2026-12-23 | #363 | Claude | merged | 0 | 0 | Reports open with where the money went; projection counts unscheduled card debt. |
+| 2026-12-23 | #364 | Claude | merged | 0 | 0 | Fewer chart options in Gráficos. |
 | 2026-12-23 | #362 | Claude | merged | 0 | 1 | Card statement informed by its total only; opening debt warning and days asked from the same button. |
