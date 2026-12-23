@@ -3,6 +3,7 @@ package cards
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -28,6 +29,10 @@ type Store interface {
 	ClaimPaymentTransfer(ctx context.Context, uid, statementId, staleTransactionId int64) (bool, error)
 	// ReleasePaymentTransfer clears PaymentTransferCreated.
 	ReleasePaymentTransfer(ctx context.Context, uid, statementId int64) error
+	// ListDeclared returns the statements of the account with an informed total.
+	ListDeclared(ctx context.Context, uid, accountId int64) ([]*Statement, error)
+	// SaveDeclared updates only the informed total fields of a stored statement.
+	SaveDeclared(ctx context.Context, st *Statement) error
 }
 
 // Accounts reads the base accounts of a user.
@@ -42,6 +47,8 @@ type Ledger interface {
 	Transactions(ctx context.Context, uid, accountId int64, start, end time.Time) ([]*models.Transaction, error)
 	// TransactionExists reports whether the transaction exists and belongs to uid.
 	TransactionExists(ctx context.Context, uid, transactionId int64) (bool, error)
+	// OpeningBalance returns the opening balance entry of the account, or nil.
+	OpeningBalance(ctx context.Context, uid, accountId int64) (*models.Transaction, error)
 }
 
 // Service holds the card rules.
@@ -50,6 +57,9 @@ type Service struct {
 	Accounts  Accounts
 	Ledger    Ledger
 	Transfers Transfers
+	Declared  DeclaredLedger
+
+	declaredLock sync.Mutex
 }
 
 // StatementView is one statement as shown to the user.
@@ -67,6 +77,8 @@ type StatementView struct {
 	PaymentTransactionId int64  `json:"paymentTransactionId,string"`
 	// PaymentTransferCreated is true when the payment transfer was created by the module.
 	PaymentTransferCreated bool `json:"paymentTransferCreated"`
+	// DeclaredTotal is the total informed by the user without the purchases, 0 when none.
+	DeclaredTotal int64 `json:"declaredTotal"`
 }
 
 // CardView is one credit card account with its settings and the statement of the asked month.
@@ -78,6 +90,10 @@ type CardView struct {
 	ClosingDay int            `json:"closingDay"`
 	DueDay     int            `json:"dueDay"`
 	Statement  *StatementView `json:"statement,omitempty"`
+	// OpeningDebt is what the card was created owing, while it still owes something: informing a
+	// statement total on top of it would count that debt twice.
+	OpeningDebt          int64 `json:"openingDebt"`
+	OpeningTransactionId int64 `json:"openingTransactionId,string"`
 }
 
 // CheckCardAccount returns an error when the account cannot have card settings:
@@ -144,6 +160,11 @@ func (s *Service) SaveSettings(ctx context.Context, uid, accountId int64, closin
 		return nil, errs.ErrOperationFailed
 	}
 
+	// Other days may move the expense of an informed total out of its statement.
+	if err := s.Reconcile(ctx, uid, []int64{accountId}, time.Now()); err != nil {
+		return nil, errs.ErrOperationFailed
+	}
+
 	return settings, nil
 }
 
@@ -186,6 +207,10 @@ func (s *Service) statementView(ctx context.Context, uid int64, settings *Settin
 		DueUnixTime:         period.Due.Unix(),
 		Amount:              SumStatement(transactions),
 		Status:              period.StatusAt(now),
+	}
+
+	if stored != nil {
+		view.DeclaredTotal = stored.DeclaredTotal
 	}
 
 	if stored != nil && stored.Status == StatusPaid {
@@ -237,6 +262,17 @@ func (s *Service) ListCards(ctx context.Context, uid int64, year, month int, now
 				return nil, err
 			}
 			card.Statement = view
+		}
+
+		if account.Balance < 0 {
+			opening, err := s.Ledger.OpeningBalance(ctx, uid, account.AccountId)
+			if err != nil {
+				return nil, err
+			}
+			if opening != nil && opening.Amount < 0 {
+				card.OpeningDebt = -opening.Amount
+				card.OpeningTransactionId = opening.TransactionId
+			}
 		}
 
 		result = append(result, card)

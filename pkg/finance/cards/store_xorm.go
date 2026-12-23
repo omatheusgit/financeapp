@@ -147,3 +147,18 @@ func (XormStore) ReleasePaymentTransfer(ctx context.Context, uid, statementId in
 		Cols("payment_transfer_created", "updated_unix_time").Update(st)
 	return err
 }
+
+// ListDeclared implements Store.
+func (XormStore) ListDeclared(ctx context.Context, uid, accountId int64) ([]*Statement, error) {
+	var statements []*Statement
+	err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND account_id=? AND declared_total>?", uid, accountId, 0).Find(&statements)
+	return statements, err
+}
+
+// SaveDeclared implements Store.
+func (XormStore) SaveDeclared(ctx context.Context, st *Statement) error {
+	st.UpdatedUnixTime = time.Now().Unix()
+	_, err := userDB(st.Uid).NewSession(coreContext(ctx)).Where("statement_id=? AND uid=?", st.StatementId, st.Uid).
+		Cols("declared_total", "declared_amount", "declared_transaction_id", "updated_unix_time").Update(st)
+	return err
+}

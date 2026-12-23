@@ -3,10 +3,12 @@ package recurring
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -77,7 +79,8 @@ func (BaseSource) Expenses(ctx context.Context, uid int64, from, to time.Time) (
 
 	entries := make([]Entry, 0, len(transactions))
 	for _, t := range transactions {
-		if !inDefault[t.AccountId] {
+		// The expense of an informed card statement repeats every month but is not a subscription.
+		if !inDefault[t.AccountId] || strings.HasPrefix(t.Comment, cards.DeclaredCommentPrefix) {
 			continue
 		}
 

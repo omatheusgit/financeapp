@@ -2,6 +2,7 @@ package statementcheck
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -67,6 +68,11 @@ func entriesFromTransactions(txs []*models.Transaction, loc *time.Location) []En
 		case models.TRANSACTION_DB_TYPE_INCOME:
 			amount = -t.Amount
 		default:
+			continue
+		}
+
+		// The part of an informed total is not a purchase the PDF can list.
+		if strings.HasPrefix(t.Comment, cards.DeclaredCommentPrefix) {
 			continue
 		}
 

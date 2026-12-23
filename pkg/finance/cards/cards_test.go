@@ -613,3 +613,27 @@ func TestListStatementsRange(t *testing.T) {
 		t.Errorf("January 2027 statement on 2027-01-02 should be open, got %s", got[1].Status)
 	}
 }
+
+func (s *fakeStore) ListDeclared(_ context.Context, uid, accountId int64) ([]*Statement, error) {
+	var out []*Statement
+	for _, st := range s.statements {
+		if st.Uid == uid && st.AccountId == accountId && st.DeclaredTotal > 0 {
+			c := *st
+			out = append(out, &c)
+		}
+	}
+	return out, nil
+}
+
+func (s *fakeStore) SaveDeclared(_ context.Context, st *Statement) error {
+	for _, e := range s.statements {
+		if e.StatementId == st.StatementId && e.Uid == st.Uid {
+			e.DeclaredTotal, e.DeclaredAmount, e.DeclaredTransactionId = st.DeclaredTotal, st.DeclaredAmount, st.DeclaredTransactionId
+		}
+	}
+	return nil
+}
+
+func (f fakeLedger) OpeningBalance(_ context.Context, _, _ int64) (*models.Transaction, error) {
+	return nil, nil
+}

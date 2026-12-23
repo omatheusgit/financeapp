@@ -24,6 +24,9 @@ const pageCountForLoadTransactionAmounts = 1000
 type TransactionService struct {
 	ServiceUsingDB
 	ServiceUsingUuid
+	// OnAccountsChanged runs after transactions of these accounts are created, changed or
+	// deleted and committed (financeapp: pkg/finance/cards keeps informed statement totals).
+	OnAccountsChanged func(c core.Context, uid int64, accountIds []int64)
 }
 
 // Initialize a transaction service singleton instance
@@ -561,6 +564,15 @@ func (s *TransactionService) GetTransactionCount(c core.Context, uid int64, maxT
 	return sess.Count(&models.Transaction{})
 }
 
+// accountsChanged calls OnAccountsChanged when the operation succeeded.
+func (s *TransactionService) accountsChanged(c core.Context, uid int64, err error, accountIds ...int64) error {
+	if err == nil && s.OnAccountsChanged != nil {
+		s.OnAccountsChanged(c, uid, utils.ToUniqueInt64Slice(accountIds))
+	}
+
+	return err
+}
+
 // CreateTransaction saves a new transaction to database
 func (s *TransactionService) CreateTransaction(c core.Context, transaction *models.Transaction, tagIds []int64, pictureIds []int64) error {
 	return s.CreateTransactionWithHook(c, transaction, tagIds, pictureIds, nil)
@@ -635,7 +647,7 @@ func (s *TransactionService) CreateTransactionWithHook(c core.Context, transacti
 
 	userDataDb := s.UserDataDB(transaction.Uid)
 
-	return userDataDb.DoTransaction(c, func(sess datastore.DatabaseSession) error {
+	err = userDataDb.DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		err := s.doCreateTransaction(c, userDataDb, sess, transaction, transactionTagIndexes, tagIds, pictureIds, pictureUpdateModel)
 
 		if err != nil {
@@ -648,6 +660,8 @@ func (s *TransactionService) CreateTransactionWithHook(c core.Context, transacti
 
 		return nil
 	})
+
+	return s.accountsChanged(c, transaction.Uid, err, transaction.AccountId)
 }
 
 // BatchCreateTransactions saves new transactions to database
@@ -753,7 +767,7 @@ func (s *TransactionService) BatchCreateTransactions(c core.Context, uid int64, 
 
 	userDataDb := s.UserDataDB(uid)
 
-	return userDataDb.DoTransaction(c, func(sess datastore.DatabaseSession) error {
+	err := userDataDb.DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		for i := 0; i < len(transactions); i++ {
 			transaction := transactions[i]
 			transactionTagIndexes := allTransactionTagIndexes[transaction.TransactionId]
@@ -776,6 +790,13 @@ func (s *TransactionService) BatchCreateTransactions(c core.Context, uid int64, 
 
 		return nil
 	})
+
+	accountIds := make([]int64, len(transactions))
+	for i := 0; i < len(transactions); i++ {
+		accountIds[i] = transactions[i].AccountId
+	}
+
+	return s.accountsChanged(c, uid, err, accountIds...)
 }
 
 // ScheduledTransactionHook lets finance modules skip or adjust a transaction built from a scheduled
@@ -938,6 +959,8 @@ func (s *TransactionService) ModifyTransaction(c core.Context, transaction *mode
 		}
 	}
 
+	oldAccountId := int64(0)
+
 	err := s.UserDataDB(transaction.Uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		// Get and verify current transaction
 		oldTransaction := &models.Transaction{}
@@ -949,6 +972,8 @@ func (s *TransactionService) ModifyTransaction(c core.Context, transaction *mode
 		} else if !has {
 			return errs.ErrTransactionNotFound
 		}
+
+		oldAccountId = oldTransaction.AccountId
 
 		if oldTransaction.Type != models.TRANSACTION_DB_TYPE_MODIFY_BALANCE &&
 			oldTransaction.Type != models.TRANSACTION_DB_TYPE_INCOME &&
@@ -1493,11 +1518,7 @@ func (s *TransactionService) ModifyTransaction(c core.Context, transaction *mode
 		return nil
 	})
 
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return s.accountsChanged(c, transaction.Uid, err, oldAccountId, transaction.AccountId)
 }
 
 // BatchUpdateTransactionsCategory batch updates the categories of transactions
@@ -1703,7 +1724,7 @@ func (s *TransactionService) MoveAllTransactionsBetweenAccounts(c core.Context, 
 		return errs.ErrCannotMoveTransactionToSameAccount
 	}
 
-	return s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
+	err := s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		// get and verify from and to account
 		fromAccount := &models.Account{}
 		has, err := sess.ID(fromAccountId).Where("uid=? AND deleted=?", uid, false).Get(fromAccount)
@@ -1936,6 +1957,8 @@ func (s *TransactionService) MoveAllTransactionsBetweenAccounts(c core.Context, 
 
 		return nil
 	})
+
+	return s.accountsChanged(c, uid, err, fromAccountId, toAccountId)
 }
 
 // DeleteTransaction deletes an existed transaction from database
@@ -1961,7 +1984,9 @@ func (s *TransactionService) DeleteTransaction(c core.Context, uid int64, transa
 		DeletedUnixTime: now,
 	}
 
-	return s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
+	accountId := int64(0)
+
+	err := s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		// Get and verify current transaction
 		oldTransaction := &models.Transaction{}
 		has, err := sess.ID(transactionId).Where("uid=? AND deleted=?", uid, false).Get(oldTransaction)
@@ -1971,6 +1996,8 @@ func (s *TransactionService) DeleteTransaction(c core.Context, uid int64, transa
 		} else if !has {
 			return errs.ErrTransactionNotFound
 		}
+
+		accountId = oldTransaction.AccountId
 
 		// Get and verify source and destination account
 		sourceAccount, destinationAccount, err := s.getAccountModels(sess, oldTransaction)
@@ -2087,6 +2114,8 @@ func (s *TransactionService) DeleteTransaction(c core.Context, uid int64, transa
 
 		return err
 	})
+
+	return s.accountsChanged(c, uid, err, accountId)
 }
 
 // DeleteAllTransactions deletes all existed transactions from database
