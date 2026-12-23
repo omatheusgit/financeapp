@@ -10,6 +10,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -51,6 +52,20 @@ func (BillsModule) MonthBills(ctx context.Context, uid int64, year, month int, n
 		return nil, apiErr
 	}
 
+	return billPayables(ctx, uid, occurrences)
+}
+
+// OverdueBills implements Bills.
+func (BillsModule) OverdueBills(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error) {
+	occurrences, apiErr := bills.Default.ListUnpaidBefore(ctx, uid, year, month, now, loc)
+	if apiErr != nil {
+		return nil, apiErr
+	}
+
+	return billPayables(ctx, uid, occurrences)
+}
+
+func billPayables(ctx context.Context, uid int64, occurrences []*bills.OccurrenceView) ([]Payable, error) {
 	accounts, err := services.Accounts.GetAllAccountsByUid(coreContext(ctx), uid)
 	if err != nil {
 		return nil, err
@@ -64,10 +79,28 @@ func (BillsModule) MonthBills(ctx context.Context, uid int64, year, month int, n
 	result := make([]Payable, 0, len(occurrences))
 	for _, o := range occurrences {
 		// A bill without account (0) is in the default currency (empty currency).
-		result = append(result, Payable{Amount: o.ExpectedAmount, Currency: currencies[o.AccountId], Paid: o.Paid})
+		result = append(result, Payable{AccountId: o.AccountId, Amount: o.ExpectedAmount, Currency: currencies[o.AccountId], Paid: o.Paid})
 	}
 
 	return result, nil
+}
+
+// BoxesModule reads the savings boxes through the savings store.
+type BoxesModule struct{ Store savings.Store }
+
+// BoxAccountIds implements Boxes.
+func (m BoxesModule) BoxAccountIds(ctx context.Context, uid int64) ([]int64, error) {
+	boxes, err := m.Store.ListBoxes(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]int64, 0, len(boxes))
+	for _, b := range boxes {
+		ids = append(ids, b.AccountId)
+	}
+
+	return ids, nil
 }
 
 // CardsModule reads statements through the cards module. Installments generated on a card
@@ -102,15 +135,25 @@ func (CardsModule) MonthStatements(ctx context.Context, uid int64, year, month i
 
 // InstallmentsModule reads the installment plans through the installments store and the
 // account currencies through Accounts. It counts only installments that are not generated
-// yet (no transaction), due after now and within the month, of plans on accounts that are
-// not credit cards. Due dates come from Plan.DueDate and amounts from installments.Split.
+// yet (no transaction), late ones included, of plans on accounts that are not credit cards. Due dates come from Plan.DueDate and amounts from installments.Split.
 type InstallmentsModule struct {
 	Store    installments.Store
 	Accounts Accounts
 }
 
 // MonthInstallments implements Installments.
-func (m InstallmentsModule) MonthInstallments(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error) {
+func (m InstallmentsModule) MonthInstallments(ctx context.Context, uid int64, year, month int, _ time.Time, loc *time.Location) ([]Payable, error) {
+	return m.pending(ctx, uid, loc, func(due int) bool { return due == year*12+month }, year*12+month)
+}
+
+// OverdueInstallments implements Installments.
+func (m InstallmentsModule) OverdueInstallments(ctx context.Context, uid int64, year, month int, _ time.Time, loc *time.Location) ([]Payable, error) {
+	return m.pending(ctx, uid, loc, func(due int) bool { return due < year*12+month }, year*12+month)
+}
+
+// pending returns the not yet generated installments whose due month (year*12+month) is wanted
+// and not after last.
+func (m InstallmentsModule) pending(ctx context.Context, uid int64, loc *time.Location, wanted func(int) bool, last int) ([]Payable, error) {
 	plans, err := m.Store.ListActivePlans(ctx, uid)
 	if err != nil {
 		return nil, err
@@ -150,15 +193,16 @@ func (m InstallmentsModule) MonthInstallments(ctx context.Context, uid int64, ye
 
 		for n := plan.AlreadyPaid + 1; n <= plan.Count; n++ {
 			due := plan.DueDate(n).In(loc)
-			if due.Year() > year || (due.Year() == year && int(due.Month()) > month) {
+			dueMonth := due.Year()*12 + int(due.Month())
+			if dueMonth > last {
 				break
 			}
 
-			if done[n] || !due.After(now) || due.Year() != year || int(due.Month()) != month {
+			if done[n] || !wanted(dueMonth) {
 				continue
 			}
 
-			result = append(result, Payable{Amount: parts[n-1], Currency: account.Currency})
+			result = append(result, Payable{AccountId: plan.AccountId, Amount: parts[n-1], Currency: account.Currency})
 		}
 	}
 
@@ -171,6 +215,7 @@ var Default = &Service{
 	Bills:        BillsModule{},
 	Cards:        CardsModule{},
 	Installments: InstallmentsModule{Store: installments.XormStore{}, Accounts: BaseAccounts{}},
+	Boxes:        BoxesModule{Store: savings.XormStore{}},
 	History:      BaseHistory{},
 }
 

@@ -11,35 +11,30 @@
                 </div>
                 <div class="safe-to-spend-widget__per-day text-medium-emphasis">
                     <template v-if="forecast.perDay > 0">{{ tt('format.misc.safePerDay', { amount: formatCents(forecast.perDay) }) }}</template>
+                    <template v-else-if="forecast.safeToSpend < 0">{{ tt('format.misc.safeShort', { amount: formatCents(-forecast.safeToSpend) }) }}</template>
                     <template v-else>{{ tt('Nothing left to spend this month') }}</template>
                 </div>
 
                 <div class="safe-to-spend-widget__bar" role="img" :aria-label="tt('Safe to spend')">
                     <span class="safe-to-spend-widget__segment bg-primary" :style="{ width: `${segments.safe}%` }"></span>
+                    <span class="safe-to-spend-widget__segment bg-secondary" :style="{ width: `${segments.card}%` }"></span>
                     <span class="safe-to-spend-widget__segment bg-warning" :style="{ width: `${segments.bills}%` }"></span>
-                    <span class="safe-to-spend-widget__segment bg-secondary" :style="{ width: `${segments.statements}%` }"></span>
-                    <span class="safe-to-spend-widget__segment bg-primary-darken-1" :style="{ width: `${segments.installments}%` }"></span>
                 </div>
 
                 <div class="safe-to-spend-widget__line">
                     <span class="safe-to-spend-widget__dot bg-primary"></span>
-                    <span class="flex-grow-1">{{ tt('Available balance') }}</span>
+                    <span class="flex-grow-1">{{ tt('Money to spend') }}</span>
                     <span class="overview-widget__amount">{{ formatCents(forecast.available) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__line">
-                    <span class="safe-to-spend-widget__dot bg-warning"></span>
-                    <span class="flex-grow-1">{{ tt('Bills to pay') }}</span>
-                    <span class="overview-widget__amount text-expense">{{ formatCents(forecast.unpaidBills) }}</span>
+                    <span class="safe-to-spend-widget__dot bg-secondary"></span>
+                    <span class="flex-grow-1">{{ tt('Already on the cards') }}</span>
+                    <span class="overview-widget__amount text-expense">{{ formatCents(forecast.cardDebt) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__line">
-                    <span class="safe-to-spend-widget__dot bg-secondary"></span>
-                    <span class="flex-grow-1">{{ tt('Statements to pay') }}</span>
-                    <span class="overview-widget__amount text-expense">{{ formatCents(forecast.unpaidStatements) }}</span>
-                </div>
-                <div class="safe-to-spend-widget__line" v-if="forecast.unpaidInstallments">
-                    <span class="safe-to-spend-widget__dot bg-primary-darken-1"></span>
-                    <span class="flex-grow-1">{{ tt('Installments to pay') }}</span>
-                    <span class="overview-widget__amount text-expense">{{ formatCents(forecast.unpaidInstallments) }}</span>
+                    <span class="safe-to-spend-widget__dot bg-warning"></span>
+                    <span class="flex-grow-1">{{ tt('Bills until the end of the month') }}</span>
+                    <span class="overview-widget__amount text-expense">{{ formatCents(forecast.unpaidBills + forecast.unpaidInstallments) }}</span>
                 </div>
                 <div class="text-caption text-medium-emphasis mt-1" v-if="forecast.skippedCurrencies.length">
                     {{ tt('format.misc.safeSkippedCurrencies', { currencies: forecast.skippedCurrencies.join(', ') }) }}
@@ -90,7 +85,7 @@ const safeToSpendStore = useFinanceSafeToSpendStore();
 
 const forecast = computed<SafeToSpendResponse | null>(() => safeToSpendStore.forecast);
 const loadFailed = computed<boolean>(() => safeToSpendStore.loadFailed);
-const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, bills: 0, statements: 0, installments: 0 });
+const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, card: 0, bills: 0 });
 
 function formatCents(cents: number): string {
     const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;

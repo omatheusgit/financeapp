@@ -102,6 +102,13 @@ func (XormStore) ListUnpaidOccurrences(ctx context.Context, uid, billId int64) (
 	return occurrences, err
 }
 
+// ListUnpaidBefore implements Store.
+func (XormStore) ListUnpaidBefore(ctx context.Context, uid int64, year, month int) ([]*Occurrence, error) {
+	var occurrences []*Occurrence
+	err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND paid=? AND (reference_year<? OR (reference_year=? AND reference_month<?))", uid, false, year, year, month).Find(&occurrences)
+	return occurrences, err
+}
+
 // GetOccurrence implements Store.
 func (XormStore) GetOccurrence(ctx context.Context, uid, occurrenceId int64) (*Occurrence, error) {
 	occ := &Occurrence{}

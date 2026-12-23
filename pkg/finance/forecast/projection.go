@@ -68,6 +68,9 @@ type Due struct {
 	Bills        int64
 	Statements   int64
 	Installments int64
+	// Overdue is what is late from earlier months. It is paid with the month but is not a
+	// monthly commitment, so it does not lower the variable estimate.
+	Overdue int64
 }
 
 // ProjectionInput holds the numbers of BuildProjection, all in centavos.
@@ -104,7 +107,7 @@ func BuildProjection(in ProjectionInput) ([]ProjectionMonth, int64) {
 	balance := in.Start
 	months := make([]ProjectionMonth, 0, len(in.Dues))
 	for i, d := range in.Dues {
-		m := ProjectionMonth{Year: d.Year, Month: d.Month, Bills: d.Bills, Statements: d.Statements, Installments: d.Installments}
+		m := ProjectionMonth{Year: d.Year, Month: d.Month, Bills: d.Bills + d.Overdue, Statements: d.Statements, Installments: d.Installments}
 		if i == 0 {
 			m.Income = in.AvgIncome - in.IncomeSoFar
 			if m.Income < 0 {
@@ -206,6 +209,11 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 		return nil, err
 	}
 
+	leftOut, err := s.leftOut(ctx, uid, accounts)
+	if err != nil {
+		return nil, err
+	}
+
 	skipped := map[string]bool{}
 	local := now.In(loc)
 	first := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, loc)
@@ -226,8 +234,8 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 			return nil, err
 		}
 
-		due.Bills = SumUnpaid(bills, currency, skipped)
-		due.Statements = SumUnpaid(statements, currency, skipped)
+		due.Bills = SumUnpaid(bills, leftOut, currency, skipped)
+		due.Statements = SumUnpaid(statements, leftOut, currency, skipped)
 
 		if s.Installments != nil {
 			installments, err := s.Installments.MonthInstallments(ctx, uid, year, month, now, loc)
@@ -235,14 +243,32 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 				return nil, err
 			}
 
-			due.Installments = SumUnpaid(installments, currency, skipped)
+			due.Installments = SumUnpaid(installments, leftOut, currency, skipped)
+		}
+
+		if i == 0 {
+			overdue, err := s.Bills.OverdueBills(ctx, uid, year, month, now, loc)
+			if err != nil {
+				return nil, err
+			}
+
+			if s.Installments != nil {
+				installments, err := s.Installments.OverdueInstallments(ctx, uid, year, month, now, loc)
+				if err != nil {
+					return nil, err
+				}
+
+				overdue = append(overdue, installments...)
+			}
+
+			due.Overdue = SumUnpaid(overdue, leftOut, currency, skipped)
 		}
 
 		dues = append(dues, due)
 	}
 
 	in := ProjectionInput{
-		Start:       SumAvailable(accounts, currency, skipped),
+		Start:       SumAvailable(accounts, leftOut, currency, skipped),
 		DaysLeft:    DaysLeft(now, loc),
 		DaysInMonth: first.AddDate(0, 1, -1).Day(),
 		Dues:        dues,

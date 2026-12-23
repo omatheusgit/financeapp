@@ -5,19 +5,18 @@ import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
 
 export interface SafeToSpendSegments {
     readonly safe: number; // percent of the bar, 0-100
-    readonly bills: number;
-    readonly statements: number;
-    readonly installments: number;
+    readonly card: number;
+    readonly bills: number; // bills and installments
 }
 
-// Splits the available money into what is still free, bills to pay and statements to pay.
-// When the payments are bigger than the money, the bar is all payments (no free part).
-export function getSafeToSpendSegments(forecast: Pick<SafeToSpendResponse, 'available' | 'unpaidBills' | 'unpaidStatements'> & { readonly unpaidInstallments?: number }): SafeToSpendSegments {
-    const unpaidInstallments = forecast.unpaidInstallments ?? 0;
-    const committed = forecast.unpaidBills + forecast.unpaidStatements + unpaidInstallments;
+// Splits the money to spend into what is still free, what is already on the cards and what is
+// still to be paid. When the commitments are bigger than the money, there is no free part.
+export function getSafeToSpendSegments(forecast: Pick<SafeToSpendResponse, 'available' | 'cardDebt' | 'unpaidBills' | 'unpaidInstallments'>): SafeToSpendSegments {
+    const bills = forecast.unpaidBills + forecast.unpaidInstallments;
+    const committed = forecast.cardDebt + bills;
 
     if (forecast.available <= 0 && committed <= 0) {
-        return { safe: 0, bills: 0, statements: 0, installments: 0 };
+        return { safe: 0, card: 0, bills: 0 };
     }
 
     const total = Math.max(forecast.available, committed);
@@ -25,8 +24,7 @@ export function getSafeToSpendSegments(forecast: Pick<SafeToSpendResponse, 'avai
 
     return {
         safe: percent(Math.max(0, forecast.available - committed)),
-        bills: percent(forecast.unpaidBills),
-        statements: percent(forecast.unpaidStatements),
-        installments: percent(unpaidInstallments)
+        card: percent(forecast.cardDebt),
+        bills: percent(bills)
     };
 }
