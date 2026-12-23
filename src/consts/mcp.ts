@@ -30,10 +30,6 @@ export const ALL_MCP_TOOLS: NameAndDisplayName[] = [
         displayName:'Add Transaction'
     },
     {
-        name: 'delete_transaction',
-        displayName:'Delete Transaction'
-    },
-    {
         name: 'query_finance_safe_to_spend',
         displayName:'Query Safe to Spend'
     },

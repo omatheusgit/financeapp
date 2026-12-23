@@ -201,6 +201,7 @@ func (a *ModelContextProtocolAPI) ListToolsHandler(c *core.WebContext, jsonRPCRe
 			Title:       toolsInfo[i].Title,
 			Description: toolsInfo[i].Description,
 			Annotations: toolsInfo[i].Annotations,
+			Meta:        toolsInfo[i].Meta,
 		}
 
 		if mcpVersion >= string(mcp.ToolResultStructuredContentMinVersion) {

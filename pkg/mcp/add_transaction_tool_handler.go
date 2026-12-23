@@ -2,9 +2,11 @@ package mcp
 
 import (
 	"encoding/json/v2"
-	"math/big"
+	"errors"
 	"reflect"
+	"slices"
 	"time"
+	"unicode/utf8"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -19,26 +21,48 @@ const transactionTypeExpense = "expense"
 const transactionTypeTransfer = "transfer"
 const transactionTypeModifyBalance = "balance_modification"
 
+const maximumCommentLength = 255
+const maximumDuplicatesShown = 10
+
 // MCPAddTransactionRequest represents all parameters of the add transaction request
 type MCPAddTransactionRequest struct {
 	Type                   string   `json:"type" jsonschema:"enum=income,enum=expense,enum=transfer" jsonschema_description:"Transaction type (income, expense, transfer)"`
-	Time                   string   `json:"time" jsonschema:"format=date-time" jsonschema_description:"Transaction time in RFC 3339 format (e.g. 2023-01-01T12:00:00Z)"`
+	Time                   string   `json:"time" jsonschema:"format=date-time" jsonschema_description:"Transaction time in RFC 3339 format with the user's UTC offset (e.g. 2023-01-01T12:00:00-03:00)"`
 	SecondaryCategoryName  string   `json:"category_name" jsonschema_description:"Secondary category name for the transaction"`
 	AccountName            string   `json:"account_name" jsonschema_description:"Account name for the transaction"`
-	Amount                 string   `json:"amount" jsonschema_description:"Transaction amount (e.g. for an expense transaction, 12.34 represents an expense of 12.34)"`
+	Amount                 string   `json:"amount" jsonschema_description:"Transaction amount with a dot as decimal separator and no thousands separator (e.g. for an expense transaction, 1234.56 represents an expense of 1234.56)"`
 	DestinationAccountName string   `json:"destination_account_name,omitempty" jsonschema_description:"Destination account name for transfer transactions (optional)"`
-	DestinationAmount      string   `json:"destination_amount,omitempty" jsonschema_description:"Destination amount for transfer transactions (optional)"`
+	DestinationAmount      string   `json:"destination_amount,omitempty" jsonschema_description:"Destination amount for transfer transactions, dot as decimal separator (required for transfers)"`
 	Tags                   []string `json:"tags,omitempty" jsonschema_description:"List of tags associated with the transaction (optional, maximum 10 tags allowed)"`
 	Comment                string   `json:"comment,omitempty" jsonschema_description:"Transaction description"`
-	DryRun                 bool     `json:"dry_run,omitempty" jsonschema_description:"If true, the transaction will not be saved, only validated (optional)"`
 }
 
-// MCPAddTransactionResponse represents the response structure for add transaction
+// MCPAddTransactionResponse represents the preview returned by add transaction; nothing is saved yet
 type MCPAddTransactionResponse struct {
-	Success                   bool   `json:"success" jsonschema_description:"Indicates whether this operation is successful"`
-	DryRun                    bool   `json:"dry_run,omitzero" jsonschema_description:"Indicates whether this operation is a dry run (transaction not saved actually)"`
-	AccountBalance            string `json:"account_balance,omitempty" jsonschema_description:"Account balance (or outstanding balance for debt accounts) after the transaction"`
-	DestinationAccountBalance string `json:"destination_account_balance,omitempty" jsonschema_description:"Destination account balance (or outstanding balance for debt accounts) after the transaction (only for transfer transactions)"`
+	Saved                     bool                       `json:"saved" jsonschema_description:"Always false: this is only a preview, call confirm_transaction to save it"`
+	ConfirmationId            string                     `json:"confirmation_id" jsonschema_description:"Pass it to confirm_transaction after the user approves"`
+	ExpiresAt                 string                     `json:"expires_at" jsonschema_description:"When the confirmation_id expires (RFC 3339)"`
+	Type                      string                     `json:"type" jsonschema_description:"Transaction type"`
+	Time                      string                     `json:"time" jsonschema_description:"Transaction date and time (RFC 3339)"`
+	Amount                    string                     `json:"amount" jsonschema_description:"Amount"`
+	AccountName               string                     `json:"account_name" jsonschema_description:"Account name"`
+	DestinationAccountName    string                     `json:"destination_account_name,omitempty" jsonschema_description:"Destination account name (only for transfers)"`
+	DestinationAmount         string                     `json:"destination_amount,omitempty" jsonschema_description:"Destination amount (only for transfers)"`
+	CategoryName              string                     `json:"category_name" jsonschema_description:"Category name"`
+	Comment                   string                     `json:"comment,omitempty" jsonschema_description:"Transaction description"`
+	Tags                      []string                   `json:"tags,omitempty" jsonschema_description:"Tags that will be applied"`
+	IgnoredTags               []string                   `json:"ignored_tags,omitempty" jsonschema_description:"Requested tags that do not exist and will not be applied"`
+	AccountBalance            string                     `json:"account_balance_after,omitempty" jsonschema_description:"Account balance (or outstanding balance for debt accounts) if saved"`
+	DestinationAccountBalance string                     `json:"destination_account_balance_after,omitempty" jsonschema_description:"Destination account balance (or outstanding balance for debt accounts) if saved (only for transfers)"`
+	PossibleDuplicates        []*MCPDuplicateTransaction `json:"possible_duplicates,omitempty" jsonschema_description:"Existing transactions with the same account, type, amount and day; warn the user about them"`
+}
+
+// MCPDuplicateTransaction is an existing transaction that looks like the previewed one
+type MCPDuplicateTransaction struct {
+	Time         string `json:"time" jsonschema_description:"Transaction date and time (RFC 3339)"`
+	Amount       string `json:"amount" jsonschema_description:"Amount"`
+	CategoryName string `json:"category_name,omitempty" jsonschema_description:"Category name"`
+	Comment      string `json:"comment,omitempty" jsonschema_description:"Transaction description"`
 }
 
 type mcpAddTransactionToolHandler struct{}
@@ -57,17 +81,21 @@ func (h *mcpAddTransactionToolHandler) Name() string {
 
 // Description returns the description of the MCP tool
 func (h *mcpAddTransactionToolHandler) Description() string {
-	return "Add a new transaction in ezBookkeeping."
+	return "Prepare a new transaction in ezBookkeeping. This tool never saves anything: it returns a preview and a confirmation_id. " +
+		"Show the preview to the user, in the user's language, and call confirm_transaction only after the user explicitly approves it in a later message. " +
+		"If possible_duplicates is not empty, warn the user that the entry may already exist. If ignored_tags is not empty, say those tags will not be applied. " +
+		"Installment purchases are not supported: tell the user to register them in the app. " +
+		"Amounts use a dot as decimal separator. Time is RFC 3339 with the UTC offset."
 }
 
 // DataOperationType returns how the MCP tool operates on business records
 func (h *mcpAddTransactionToolHandler) DataOperationType() MCPToolDataOperationType {
-	return MCP_TOOL_DATA_OPERATION_ADD
+	return MCP_TOOL_DATA_OPERATION_READ_ONLY
 }
 
 // IsIdempotent returns whether repeated calls with the same arguments have no additional effects
 func (h *mcpAddTransactionToolHandler) IsIdempotent() bool {
-	return false
+	return true
 }
 
 // DependsOnExternalData returns whether the MCP tool may depend on third-party data
@@ -109,6 +137,10 @@ func (h *mcpAddTransactionToolHandler) Handle(c *core.WebContext, callToolReq *M
 
 	if len(addTransactionRequest.Tags) > models.MaximumTagsCountOfTransaction {
 		return nil, nil, errs.ErrTransactionHasTooManyTags
+	}
+
+	if utf8.RuneCountInString(addTransactionRequest.Comment) > maximumCommentLength {
+		return nil, nil, errs.NewIncompleteOrIncorrectSubmissionError(errors.New("comment must have at most 255 characters"))
 	}
 
 	uid := user.Uid
@@ -177,6 +209,7 @@ func (h *mcpAddTransactionToolHandler) Handle(c *core.WebContext, callToolReq *M
 	}
 
 	var tagIds []int64
+	var appliedTags, ignoredTags []string
 
 	if len(addTransactionRequest.Tags) > 0 {
 		allTags, err := services.GetTransactionTagService().GetAllTagsByUid(c, uid)
@@ -191,8 +224,12 @@ func (h *mcpAddTransactionToolHandler) Handle(c *core.WebContext, callToolReq *M
 
 		for _, tagName := range addTransactionRequest.Tags {
 			if tag, exists := tagMaps[tagName]; exists {
-				tagIds = append(tagIds, tag.TagId)
+				if !slices.Contains(tagIds, tag.TagId) {
+					tagIds = append(tagIds, tag.TagId)
+					appliedTags = append(appliedTags, tag.Name)
+				}
 			} else {
+				ignoredTags = append(ignoredTags, tagName)
 				log.Warnf(c, "[add_transaction_tool_handler.Handle] transaction tag \"%s\" not found for user \"uid:%d\"", tagName, uid)
 			}
 		}
@@ -204,82 +241,133 @@ func (h *mcpAddTransactionToolHandler) Handle(c *core.WebContext, callToolReq *M
 		return nil, nil, err
 	}
 
-	transactionEditable := user.CanEditTransactionByTransactionTime(transaction.TransactionTime, time.FixedZone("Transaction Timezone", int(transaction.TimezoneUtcOffset)*60), sourceAccount, destinationAccount)
+	transactionTimezone := time.FixedZone("Transaction Timezone", int(transaction.TimezoneUtcOffset)*60)
 
-	if !transactionEditable {
+	if !user.CanEditTransactionByTransactionTime(transaction.TransactionTime, transactionTimezone, sourceAccount, destinationAccount) {
 		return nil, nil, errs.ErrCannotCreateTransactionWithThisTransactionTime
 	}
 
-	if !addTransactionRequest.DryRun {
-		err = services.GetTransactionService().CreateTransaction(c, transaction, tagIds, nil)
-
-		if err != nil {
-			log.Errorf(c, "[add_transaction_tool_handler.Handle] failed to create transaction \"id:%d\" for user \"uid:%d\", because %s", transaction.TransactionId, uid, err.Error())
-			return nil, nil, err
+	// Saving rejects these; fail now instead of previewing something that cannot be confirmed.
+	if destinationAccount != nil {
+		if destinationAccount.AccountId == sourceAccount.AccountId {
+			return nil, nil, errs.ErrTransactionSourceAndDestinationIdCannotBeEqual
 		}
 
-		log.Infof(c, "[add_transaction_tool_handler.Handle] user \"uid:%d\" has created a new transaction \"id:%d\" successfully", uid, transaction.TransactionId)
-
-		accountIds := []int64{sourceAccount.AccountId}
-
-		if transaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
-			accountIds = append(accountIds, destinationAccountId)
+		if destinationAccount.Currency == sourceAccount.Currency && transaction.RelatedAccountAmount != transaction.Amount {
+			return nil, nil, errs.ErrTransactionSourceAndDestinationAmountNotEqual
 		}
-
-		newAccounts, err := services.GetAccountService().GetAccountsByAccountIds(c, uid, accountIds)
-
-		if err != nil {
-			log.Warnf(c, "[add_transaction_tool_handler.Handle] failed to get latest accounts info after transaction created, because %s", err.Error())
-		}
-
-		structuredResponse, response, err := h.createNewMCPAddTransactionResponse(c, transaction, newAccounts, false)
-
-		if err != nil {
-			return nil, nil, err
-		}
-
-		return structuredResponse, response, nil
-	} else {
-		newAccounts := make(map[int64]*models.Account)
-		newAccounts[sourceAccount.AccountId] = sourceAccount
-
-		if transaction.Type == models.TRANSACTION_DB_TYPE_EXPENSE || transaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
-			newBalance, err := h.getAccountBalanceAfterUpdate(sourceAccount.Balance, -transaction.Amount)
-
-			if err != nil {
-				return nil, nil, err
-			}
-
-			sourceAccount.Balance = newBalance
-		} else if transaction.Type == models.TRANSACTION_DB_TYPE_INCOME {
-			newBalance, err := h.getAccountBalanceAfterUpdate(sourceAccount.Balance, transaction.Amount)
-
-			if err != nil {
-				return nil, nil, err
-			}
-
-			sourceAccount.Balance = newBalance
-		}
-
-		if transaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT && destinationAccount != nil {
-			newAccounts[destinationAccount.AccountId] = destinationAccount
-			newBalance, err := h.getAccountBalanceAfterUpdate(destinationAccount.Balance, transaction.RelatedAccountAmount)
-
-			if err != nil {
-				return nil, nil, err
-			}
-
-			destinationAccount.Balance = newBalance
-		}
-
-		structuredResponse, response, err := h.createNewMCPAddTransactionResponse(c, transaction, newAccounts, true)
-
-		if err != nil {
-			return nil, nil, err
-		}
-
-		return structuredResponse, response, nil
 	}
+
+	duplicates, err := h.findPossibleDuplicates(c, uid, transaction, sourceAccount.Currency, allCategories, services)
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	response := &MCPAddTransactionResponse{
+		Type:               addTransactionRequest.Type,
+		Time:               utils.FormatUnixTimeToLongDateTimeWithTimezoneRFC3339Format(utils.GetUnixTimeFromTransactionTime(transaction.TransactionTime), transactionTimezone),
+		Amount:             formatMoney(transaction.Amount, sourceAccount.Currency),
+		AccountName:        sourceAccount.Name,
+		CategoryName:       transactionCategory.Name,
+		Comment:            transaction.Comment,
+		Tags:               appliedTags,
+		IgnoredTags:        ignoredTags,
+		PossibleDuplicates: duplicates,
+	}
+
+	sourceDelta := transaction.Amount
+
+	if transaction.Type != models.TRANSACTION_DB_TYPE_INCOME {
+		sourceDelta = -transaction.Amount
+	}
+
+	sourceAccount.Balance, err = h.getAccountBalanceAfterUpdate(sourceAccount.Balance, sourceDelta)
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	response.AccountBalance = accountBalanceText(sourceAccount)
+
+	if destinationAccount != nil {
+		destinationAccount.Balance, err = h.getAccountBalanceAfterUpdate(destinationAccount.Balance, transaction.RelatedAccountAmount)
+
+		if err != nil {
+			return nil, nil, err
+		}
+
+		response.DestinationAccountName = destinationAccount.Name
+		response.DestinationAmount = formatMoney(transaction.RelatedAccountAmount, destinationAccount.Currency)
+		response.DestinationAccountBalance = accountBalanceText(destinationAccount)
+	}
+
+	confirmationId, expiresAt, err := transactionDrafts.put(uid, transaction, tagIds)
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	response.ConfirmationId = confirmationId
+	response.ExpiresAt = utils.FormatUnixTimeToLongDateTimeWithTimezoneRFC3339Format(expiresAt.Unix(), transactionTimezone)
+
+	content, err := json.Marshal(response)
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return response, []*MCPTextContent{
+		NewMCPTextContent(string(content)),
+	}, nil
+}
+
+// findPossibleDuplicates returns the saved transactions of the same account, type and amount on
+// the same calendar day of the new transaction's time zone.
+func (h *mcpAddTransactionToolHandler) findPossibleDuplicates(c *core.WebContext, uid int64, transaction *models.Transaction, currency string, categories []*models.TransactionCategory, services MCPAvailableServices) ([]*MCPDuplicateTransaction, error) {
+	timezone := time.FixedZone("Transaction Timezone", int(transaction.TimezoneUtcOffset)*60)
+	year, month, day := time.Unix(utils.GetUnixTimeFromTransactionTime(transaction.TransactionTime), 0).In(timezone).Date()
+	dayStart := time.Date(year, month, day, 0, 0, 0, 0, timezone)
+
+	transactionType, err := transaction.Type.ToTransactionType()
+
+	if err != nil {
+		return nil, err
+	}
+
+	existing, err := services.GetTransactionService().GetTransactionsByMaxTime(c, uid,
+		utils.GetMaxTransactionTimeFromUnixTime(dayStart.AddDate(0, 0, 1).Unix()-1), utils.GetMinTransactionTimeFromUnixTime(dayStart.Unix()),
+		transactionType, nil, []int64{transaction.AccountId}, nil, false, "eq:"+utils.Int64ToString(transaction.Amount), "", core.MATCH_MODE_DEFAULT, false,
+		1, maximumDuplicatesShown, false, false)
+
+	if err != nil {
+		log.Warnf(c, "[add_transaction_tool_handler.findPossibleDuplicates] failed to get transactions for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, err
+	}
+
+	categoryNames := make(map[int64]string, len(categories))
+
+	for _, category := range categories {
+		categoryNames[category.CategoryId] = category.Name
+	}
+
+	var duplicates []*MCPDuplicateTransaction
+
+	for _, t := range existing {
+		// A transfer query also returns incoming transfers of the account.
+		if t.Type != transaction.Type {
+			continue
+		}
+
+		duplicates = append(duplicates, &MCPDuplicateTransaction{
+			Time:         utils.FormatUnixTimeToLongDateTimeWithTimezoneRFC3339Format(utils.GetUnixTimeFromTransactionTime(t.TransactionTime), time.FixedZone("Transaction Timezone", int(t.TimezoneUtcOffset)*60)),
+			Amount:       formatMoney(t.Amount, currency),
+			CategoryName: categoryNames[t.CategoryId],
+			Comment:      t.Comment,
+		})
+	}
+
+	return duplicates, nil
 }
 
 func (h *mcpAddTransactionToolHandler) getAccountBalanceAfterUpdate(balance int64, delta int64) (int64, error) {
@@ -356,55 +444,4 @@ func (h *mcpAddTransactionToolHandler) createNewTransactionModel(c *core.WebCont
 	}
 
 	return transaction, nil
-}
-
-func (h *mcpAddTransactionToolHandler) createNewMCPAddTransactionResponse(c *core.WebContext, transaction *models.Transaction, accountsMap map[int64]*models.Account, dryRun bool) (any, []*MCPTextContent, error) {
-	var sourceAccount *models.Account
-	var sourceAccountInfo *models.AccountInfoResponse
-
-	var destinationAccount *models.Account
-	var destinationAccountInfo *models.AccountInfoResponse
-
-	if account, exists := accountsMap[transaction.AccountId]; exists {
-		sourceAccount = account
-		sourceAccountInfo = account.ToAccountInfoResponse()
-	}
-
-	if transaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
-		if account, exists := accountsMap[transaction.RelatedAccountId]; exists {
-			destinationAccount = account
-			destinationAccountInfo = account.ToAccountInfoResponse()
-		}
-	}
-
-	response := MCPAddTransactionResponse{
-		Success: true,
-		DryRun:  dryRun,
-	}
-
-	if sourceAccount != nil && sourceAccountInfo != nil {
-		if sourceAccountInfo.IsAsset {
-			response.AccountBalance = utils.FormatAmount(sourceAccount.Balance)
-		} else if sourceAccountInfo.IsLiability {
-			response.AccountBalance = utils.FormatBigIntAmount(new(big.Int).Neg(big.NewInt(sourceAccount.Balance)))
-		}
-	}
-
-	if transaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT && destinationAccount != nil && destinationAccountInfo != nil {
-		if destinationAccountInfo.IsAsset {
-			response.DestinationAccountBalance = utils.FormatAmount(destinationAccount.Balance)
-		} else if destinationAccountInfo.IsLiability {
-			response.DestinationAccountBalance = utils.FormatBigIntAmount(new(big.Int).Neg(big.NewInt(destinationAccount.Balance)))
-		}
-	}
-
-	content, err := json.Marshal(response)
-
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return response, []*MCPTextContent{
-		NewMCPTextContent(string(content)),
-	}, nil
 }
