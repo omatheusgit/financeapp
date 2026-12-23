@@ -84,11 +84,13 @@
                                           v-for="account in accountCategory.accounts"
                                           @change="updateAccountOrSubAccountsSelected">
                                 <template #media>
-                                    <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color">
-                                        <f7-badge color="gray" class="right-bottom-icon" v-if="account.hidden">
-                                            <f7-icon f7="eye_slash_fill"></f7-icon>
-                                        </f7-badge>
-                                    </ItemIcon>
+                                    <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                                        <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color">
+                                            <f7-badge color="gray" class="right-bottom-icon" v-if="account.hidden">
+                                                <f7-icon f7="eye_slash_fill"></f7-icon>
+                                            </f7-badge>
+                                        </ItemIcon>
+                                    </span>
                                 </template>
 
                                 <template #root>
@@ -102,11 +104,13 @@
                                                       v-for="subAccount in account.subAccounts"
                                                       @change="updateAccountSelected">
                                             <template #media>
-                                                <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :color="subAccount.color">
-                                                    <f7-badge color="gray" class="right-bottom-icon" v-if="subAccount.hidden">
-                                                        <f7-icon f7="eye_slash_fill"></f7-icon>
-                                                    </f7-badge>
-                                                </ItemIcon>
+                                                <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                                                    <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :color="subAccount.color">
+                                                        <f7-badge color="gray" class="right-bottom-icon" v-if="subAccount.hidden">
+                                                            <f7-icon f7="eye_slash_fill"></f7-icon>
+                                                        </f7-badge>
+                                                    </ItemIcon>
+                                                </span>
                                             </template>
                                         </f7-list-item>
                                     </ul>
@@ -160,6 +164,7 @@ import {
     isAccountOrSubAccountsAllChecked,
     isAccountOrSubAccountsHasButNotAllChecked
 } from '@/lib/account.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 interface CollapseState {
     opened: boolean;

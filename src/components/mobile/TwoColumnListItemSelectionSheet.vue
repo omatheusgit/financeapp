@@ -30,9 +30,11 @@
                                           v-for="item in filteredItems"
                                           @click="onPrimaryItemClicked(item)">
                                 <template #media>
-                                    <ItemIcon :icon-type="getIconType(primaryIconType, primaryIconTypeField ? item[primaryIconTypeField] : undefined)"
-                                              :icon-id="primaryIconField ? item[primaryIconField] : undefined"
-                                              :color="primaryColorField ? item[primaryColorField] : undefined"></ItemIcon>
+                                    <span :class="getItemBadgeClass(primaryIconType, item)">
+                                        <ItemIcon :icon-type="getIconType(primaryIconType, primaryIconTypeField ? item[primaryIconTypeField] : undefined)"
+                                                  :icon-id="primaryIconField ? item[primaryIconField] : undefined"
+                                                  :color="primaryColorField ? item[primaryColorField] : undefined"></ItemIcon>
+                                    </span>
                                 </template>
                                 <template #after>
                                     <f7-icon class="list-item-showing icon-with-direction" f7="chevron_right" v-if="item === selectedPrimaryItem"></f7-icon>
@@ -56,9 +58,11 @@
                                           v-for="subItem in filteredSubItems"
                                           @click="onSecondaryItemClicked(subItem)">
                                 <template #media>
-                                    <ItemIcon :icon-type="getIconType(secondaryIconType, secondaryIconTypeField ? subItem[secondaryIconTypeField] : undefined)"
-                                              :icon-id="secondaryIconField ? subItem[secondaryIconField] : undefined"
-                                              :color="secondaryColorField ? subItem[secondaryColorField] : undefined"></ItemIcon>
+                                    <span :class="getItemBadgeClass(secondaryIconType, subItem)">
+                                        <ItemIcon :icon-type="getIconType(secondaryIconType, secondaryIconTypeField ? subItem[secondaryIconTypeField] : undefined)"
+                                                  :icon-id="secondaryIconField ? subItem[secondaryIconField] : undefined"
+                                                  :color="secondaryColorField ? subItem[secondaryColorField] : undefined"></ItemIcon>
+                                    </span>
                                 </template>
                                 <template #after>
                                     <f7-icon class="list-item-checked-icon" f7="checkmark_alt" v-if="isSecondarySelected(subItem)"></f7-icon>
@@ -82,6 +86,7 @@ import { type CommonTwoColumnListItemSelectionProps, useTwoColumnListItemSelecti
 import { getIconType } from '@/lib/icon.ts';
 import { scrollToSelectedItem } from '@/lib/ui/common.ts';
 import { type Framework7Dom, scrollSheetToTop } from '@/lib/ui/mobile.ts';
+import { getItemBadgeClass } from '@/lib/tone.ts';
 
 interface MobileTwoColumnListItemSelectionProps extends CommonTwoColumnListItemSelectionProps {
     show: boolean;

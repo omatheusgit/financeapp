@@ -52,29 +52,13 @@
             <f7-list-input label="Account Name" placeholder="Your account name"></f7-list-input>
             <f7-list-item class="list-item-with-header-and-title list-item-with-multi-item">
                 <template #default>
-                    <div class="grid grid-cols-2">
+                    <div class="grid grid-cols-1">
                         <div class="list-item-subitem no-chevron">
                             <a class="item-link" href="#">
                                 <div class="item-content">
                                     <div class="item-inner">
                                         <div class="item-header">
                                             <span>Account Icon</span>
-                                        </div>
-                                        <div class="item-title">
-                                            <div class="list-item-custom-title no-padding">
-                                                <f7-icon f7="app_fill"></f7-icon>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="list-item-subitem no-chevron">
-                            <a class="item-link" href="#">
-                                <div class="item-content">
-                                    <div class="item-inner">
-                                        <div class="item-header">
-                                            <span>Account Color</span>
                                         </div>
                                         <div class="item-title">
                                             <div class="list-item-custom-title no-padding">
@@ -106,7 +90,7 @@
 
             <f7-list-item class="list-item-with-header-and-title list-item-with-multi-item">
                 <template #default>
-                    <div class="grid grid-cols-2">
+                    <div class="grid grid-cols-1">
                         <div class="list-item-subitem no-chevron">
                             <a class="item-link" href="#" @click="accountContext.showIconSelectionSheet = true">
                                 <div class="item-content">
@@ -116,7 +100,9 @@
                                         </div>
                                         <div class="item-title">
                                             <div class="list-item-custom-title no-padding">
-                                                <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                                                <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                                                    <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
@@ -124,32 +110,10 @@
                             </a>
 
                             <icon-selection-sheet :all-system-icon-infos="ALL_ACCOUNT_ICONS"
-                                                  :color="account.color"
                                                   v-model:show="accountContext.showIconSelectionSheet"
                                                   v-model:icon-type="account.iconType"
                                                   v-model="account.icon"
                             ></icon-selection-sheet>
-                        </div>
-                        <div class="list-item-subitem no-chevron">
-                            <a class="item-link" href="#" @click="accountContext.showColorSelectionSheet = true">
-                                <div class="item-content">
-                                    <div class="item-inner">
-                                        <div class="item-header">
-                                            <span>{{ tt('Account Color') }}</span>
-                                        </div>
-                                        <div class="item-title">
-                                            <div class="list-item-custom-title no-padding">
-                                                <ItemIcon icon-type="fixed-f7" icon-id="app_fill" :color="account.color"></ItemIcon>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-
-                            <color-selection-sheet :all-system-color-infos="ALL_ACCOUNT_COLORS"
-                                                   v-model:show="accountContext.showColorSelectionSheet"
-                                                   v-model="account.color"
-                            ></color-selection-sheet>
                         </div>
                     </div>
                 </template>
@@ -322,7 +286,7 @@
 
             <f7-list-item class="list-item-with-header-and-title list-item-with-multi-item">
                 <template #default>
-                    <div class="grid grid-cols-2">
+                    <div class="grid grid-cols-1">
                         <div class="list-item-subitem no-chevron">
                             <a class="item-link" href="#" @click="accountContext.showIconSelectionSheet = true">
                                 <div class="item-content">
@@ -332,7 +296,9 @@
                                         </div>
                                         <div class="item-title">
                                             <div class="list-item-custom-title no-padding">
-                                                <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                                                <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                                                    <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
@@ -340,32 +306,10 @@
                             </a>
 
                             <icon-selection-sheet :all-system-icon-infos="ALL_ACCOUNT_ICONS"
-                                                  :color="account.color"
                                                   v-model:show="accountContext.showIconSelectionSheet"
                                                   v-model:icon-type="account.iconType"
                                                   v-model="account.icon"
                             ></icon-selection-sheet>
-                        </div>
-                        <div class="list-item-subitem no-chevron">
-                            <a class="item-link" href="#" @click="accountContext.showColorSelectionSheet = true">
-                                <div class="item-content">
-                                    <div class="item-inner">
-                                        <div class="item-header">
-                                            <span>{{ tt('Account Color') }}</span>
-                                        </div>
-                                        <div class="item-title">
-                                            <div class="list-item-custom-title no-padding">
-                                                <ItemIcon icon-type="fixed-f7" icon-id="app_fill" :color="account.color"></ItemIcon>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-
-                            <color-selection-sheet :all-system-color-infos="ALL_ACCOUNT_COLORS"
-                                                   v-model:show="accountContext.showColorSelectionSheet"
-                                                   v-model="account.color"
-                            ></color-selection-sheet>
                         </div>
                     </div>
                 </template>
@@ -481,7 +425,7 @@
 
                 <f7-list-item class="list-item-with-header-and-title list-item-with-multi-item">
                     <template #default>
-                        <div class="grid grid-cols-2">
+                        <div class="grid grid-cols-1">
                             <div class="list-item-subitem no-chevron">
                                 <a class="item-link" href="#" @click="subAccountContexts[idx]!.showIconSelectionSheet = true">
                                     <div class="item-content">
@@ -491,7 +435,9 @@
                                             </div>
                                             <div class="item-title">
                                                 <div class="list-item-custom-title no-padding">
-                                                    <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :color="subAccount.color"></ItemIcon>
+                                                    <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                                                        <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :color="subAccount.color"></ItemIcon>
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
@@ -499,32 +445,10 @@
                                 </a>
 
                                 <icon-selection-sheet :all-system-icon-infos="ALL_ACCOUNT_ICONS"
-                                                      :color="subAccount.color"
                                                       v-model:show="subAccountContexts[idx]!.showIconSelectionSheet"
                                                       v-model:icon-type="subAccount.iconType"
                                                       v-model="subAccount.icon"
                                 ></icon-selection-sheet>
-                            </div>
-                            <div class="list-item-subitem no-chevron">
-                                <a class="item-link" href="#" @click="subAccountContexts[idx]!.showColorSelectionSheet = true">
-                                    <div class="item-content">
-                                        <div class="item-inner">
-                                            <div class="item-header">
-                                                <span>{{ tt('Sub-account Color') }}</span>
-                                            </div>
-                                            <div class="item-title">
-                                                <div class="list-item-custom-title no-padding">
-                                                    <ItemIcon icon-type="fixed-f7" icon-id="app_fill" :color="subAccount.color"></ItemIcon>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
-
-                                <color-selection-sheet :all-system-color-infos="ALL_ACCOUNT_COLORS"
-                                                       v-model:show="subAccountContexts[idx]!.showColorSelectionSheet"
-                                                       v-model="subAccount.color"
-                                ></color-selection-sheet>
                             </div>
                         </div>
                     </template>
@@ -676,7 +600,6 @@ import { itemAndIndex } from '@/core/base.ts';
 import type { LocalizedCurrencyInfo } from '@/core/currency.ts';
 import { AccountCategory, AccountType } from '@/core/account.ts';
 import { ALL_ACCOUNT_ICONS } from '@/consts/icon.ts';
-import { ALL_ACCOUNT_COLORS } from '@/consts/color.ts';
 import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 import { TRANSACTION_MIN_AMOUNT, TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { Account } from '@/models/account.ts';
@@ -690,10 +613,10 @@ import {
     parseDateTimeFromUnixTimeWithTimezoneOffset
 } from '@/lib/datetime.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 interface AccountContext {
     showIconSelectionSheet: boolean;
-    showColorSelectionSheet: boolean;
     showCurrencyPopup: boolean;
     showCreditCardStatementDatePopup: boolean;
     showBalanceSheet: boolean;
@@ -748,7 +671,6 @@ const financeCompanyStore = useFinanceCompanyStore();
 
 const DEFAULT_ACCOUNT_CONTEXT: AccountContext = {
     showIconSelectionSheet: false,
-    showColorSelectionSheet: false,
     showCurrencyPopup: false,
     showCreditCardStatementDatePopup: false,
     showBalanceSheet: false,

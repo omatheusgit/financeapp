@@ -31,15 +31,17 @@
             <f7-list-item swipeout class="finance-progress-item" :key="item.limitId" v-for="item in sortedItems"
                           :title="getCategoryTitle(item.categoryId)" @click="openForm(item)">
                 <template #media>
-                    <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
-                              :icon-id="getCategory(item.categoryId)?.icon ?? ''" :color="getCategory(item.categoryId)?.color" />
+                    <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(getCategory(item.categoryId)?.type ?? CategoryType.Expense)}`">
+                        <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
+                                  :icon-id="getCategory(item.categoryId)?.icon ?? ''" :color="getCategory(item.categoryId)?.color" />
+                    </span>
                 </template>
                 <template #after>
                     <span :class="levelTextClass(item.level)">{{ formatPercentToLocalizedNumerals(item.percent, 0, '<1') }}</span>
                 </template>
                 <template #footer>
                     <div>{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</div>
-                    <f7-progressbar class="margin-top-half" :progress="getLimitProgressValue(item.percent)"
+                    <f7-progressbar class="margin-top-half ebk-tone-bar--primary" :progress="getLimitProgressValue(item.percent)"
                                     :style="{ '--f7-progressbar-progress-color': levelBarColor(item.level) }" />
                     <div class="margin-top-half" :class="{ 'finance-text-over': item.remaining < 0 }">
                         {{ item.remaining < 0 ? tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) : tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}
@@ -110,6 +112,7 @@ import { getCategoryIconType } from '@/lib/icon.ts';
 import { getLimitProgressValue, sortLimitItemsByUrgency } from '@/lib/finance/limits.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { useCategoryLimitAverage } from '@/lib/finance_limit_average.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 
 interface LimitForm {
     categoryId: string;
@@ -189,7 +192,7 @@ function levelTextClass(level: CategoryLimitLevel): string {
 }
 
 function levelBarColor(level: CategoryLimitLevel): string {
-    return level === 'over' ? 'var(--f7-color-red)' : level === 'warning' ? 'var(--f7-color-orange)' : 'var(--f7-color-green)';
+    return level === 'over' ? 'var(--f7-color-red)' : level === 'warning' ? '#f2b134' : '';
 }
 
 function monthInputValue(): string {

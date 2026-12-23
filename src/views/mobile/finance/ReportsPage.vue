@@ -70,8 +70,10 @@
             <f7-list-item :title="tt('No spending on these days')" v-if="!categoryRows.length && !categoryRowsLoading" />
             <f7-list-item :key="row.categoryId" :title="getCategory(row.categoryId)?.name ?? '-'" v-for="row in categoryRows">
                 <template #media>
-                    <ItemIcon :icon-type="getCategoryIconType(getCategory(row.categoryId)?.iconType)"
-                              :icon-id="getCategory(row.categoryId)?.icon ?? ''" :color="getCategory(row.categoryId)?.color" />
+                    <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(getCategory(row.categoryId)?.type ?? CategoryType.Expense)}`">
+                        <ItemIcon :icon-type="getCategoryIconType(getCategory(row.categoryId)?.iconType)"
+                                  :icon-id="getCategory(row.categoryId)?.icon ?? ''" :color="getCategory(row.categoryId)?.color" />
+                    </span>
                 </template>
                 <template #after>
                     <div class="text-align-right">
@@ -183,7 +185,9 @@
             <f7-list-item class="list-item-with-header-and-title" :key="card.account.id" v-for="card in cards"
                           :title="card.account.name">
                 <template #media>
-                    <ItemIcon :icon-type="getAccountIconType(card.account.iconType)" :icon-id="card.account.icon" :color="card.account.color" />
+                    <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                        <ItemIcon :icon-type="getAccountIconType(card.account.iconType)" :icon-id="card.account.icon" :color="card.account.color" />
+                    </span>
                 </template>
                 <template #footer>
                     <div v-if="card.bills && card.bills.open">{{ tt('Bill open') }}: {{ formatCentavos(card.bills.open.amount, card.currency) }} · {{ tt('format.misc.billDueOn', { date: formatUnixDate(card.bills.open.dueUnixTime) }) }}</div>
@@ -209,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import { CategoryType } from '@/core/category.ts';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
@@ -228,6 +233,7 @@ import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
 import { getMonthDeltaOfSwipe } from '@/lib/category_drill.ts';
 import { useSwipeCard } from '@/lib/swipe_card.ts';
 import type { FlowNode } from '@/lib/finance_flow.ts';
+import { getAccountTone, getCategoryTone } from '@/lib/tone.ts';
 
 const { tt } = useI18n();
 const { showToast } = useI18nUIComponents();

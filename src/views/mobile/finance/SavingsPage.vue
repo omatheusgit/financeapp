@@ -32,7 +32,9 @@
             <f7-list-item swipeout link="#" :key="box.accountId" v-for="box in boxes" :title="box.name"
                           @click="openActions(box)">
                 <template #media>
-                    <ItemIcon icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
+                    <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                        <ItemIcon icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
+                    </span>
                 </template>
                 <template #footer>
                     <!-- Under the name, not beside it: a balance on the side squeezes these lines into a narrow column. -->
@@ -257,6 +259,7 @@ import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
 import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 interface BoxForm {
     editing: boolean;
