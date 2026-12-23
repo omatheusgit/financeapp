@@ -319,7 +319,7 @@ const cancelableRequests: Record<string, boolean> = {};
 axios.defaults.baseURL = getBasePath() + BASE_API_URL_PATH;
 axios.defaults.timeout = DEFAULT_API_TIMEOUT;
 axios.interceptors.request.use((config: ApiRequestConfig) => {
-    // Writes are never queued offline (no idempotency yet), fail fast with a clear message.
+    // Writes fail fast offline. The store keeps new transactions to send later (stores/offlineQueue.ts).
     if (isCurrentlyOffline() && config.method && config.method.toLowerCase() !== 'get') {
         return Promise.reject(createOfflineWriteError());
     }

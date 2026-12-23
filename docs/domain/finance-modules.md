@@ -35,3 +35,9 @@ description: Per-feature detail of pkg/finance modules; read only the module you
 - **Frequent entries (2026-12-22).** `GET /finance/suggest/frequent.json?type=2|3`: up to 5 descriptions used at least twice in the last 3 months, with category, account and amount of the latest use. New-entry forms show them while the description is empty; one tap fills the form (amount only if none typed).
 - **Last used account (2026-12-22).** Frontend only (`src/lib/last_account.ts`, stored per device): without a chosen default account, new entries start on the account of the last expense or income saved.
 - **Trips (#172).** `trips`: a trip has a name, dates, a budget and one base transaction tag with the same name (an existing tag with that name is adopted; renaming the trip renames it). Its expenses are those carrying the tag, over all time, summed in the default currency only. `limits` leaves trip tags out of the monthly spending (`ExcludedTags`); balances, reports and the forecast still count them, since the money did leave the accounts. Deleting a trip keeps the tag and the expenses, which count in the limits again. Routes `GET /finance/trips/{list,get}.json`, `POST /finance/trips/{add,modify,delete}.json`.
+
+## Offline entries (frontend)
+
+- A new expense, income or transfer that does not reach the server is kept in the browser (`financeapp_offline_queue`) and sent later with the same `Idempotency-Key` (`src/lib/offline_queue.ts`, `src/stores/offlineQueue.ts`).
+- An entry leaves the queue only when the server saves it or the user discards it. A refused one is shown until then. Logout does not clear the queue; only its owner sees and sends it.
+- Edits, deletions, pictures and the planning screens still need a connection. Opening the app offline needs the service worker, so HTTPS or `localhost`.

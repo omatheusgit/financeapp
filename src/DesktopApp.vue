@@ -1,6 +1,7 @@
 <template>
     <v-app>
         <router-view />
+        <offline-queue />
     </v-app>
 
     <v-snackbar class="cursor-pointer" color="notification-background" location="top"
@@ -26,6 +27,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 
 import { useTheme } from 'vuetify';
+import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import { register } from 'register-service-worker';
 
 import { useI18n } from '@/locales/helpers.ts';

@@ -19,6 +19,7 @@ import {
 import { isEquals } from '@/lib/common.ts';
 
 import logger from '@/lib/logger.ts';
+import { isServerUnreachable } from '@/lib/offline_queue.ts';
 import services, { type ApiResponsePromise } from '@/lib/services.ts';
 
 export const useTransactionTagsStore = defineStore('transactionTags', () => {
@@ -421,6 +422,12 @@ export const useTransactionTagsStore = defineStore('transactionTags', () => {
                     logger.error('failed to force load tag list', error);
                 } else {
                     logger.error('failed to load tag list', error);
+                }
+
+                // offline, the list already in memory still serves the entry forms (issue #165)
+                if (!force && isServerUnreachable(error)) {
+                    resolve(allTransactionTags.value);
+                    return;
                 }
 
                 if (error.response && error.response.data && error.response.data.errorMessage) {

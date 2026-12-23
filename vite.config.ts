@@ -105,6 +105,9 @@ function injectFramework7CssFile({ htmlFileName, placeHolders }: { htmlFileName:
 export default defineConfig(() => {
     const licenseContent = fs.readFileSync('./LICENSE', { encoding: 'utf-8' });
     const buildUnixTime = process.env['buildUnixTime'] || '';
+    // Set only by CI to build faster (.github/workflows/ci.yml). Published builds leave both unset.
+    const skipTypeCheck = !!process.env['BUILD_SKIP_TYPECHECK'];
+    const skipMinify = !!process.env['BUILD_SKIP_MINIFY'];
 
     const options: UserConfig = {
         root: SRC_DIR,
@@ -147,7 +150,7 @@ export default defineConfig(() => {
                     }
                 ]
             }),
-            Checker({
+            !skipTypeCheck && Checker({
                 vueTsc: true
             }),
             VitePWA({
@@ -216,7 +219,7 @@ export default defineConfig(() => {
         ],
         worker: {
             plugins: () => [
-                minifyWorkerWithTerser()
+                ...(skipMinify ? [] : [minifyWorkerWithTerser()])
             ],
             rolldownOptions: {
                 output: {
@@ -240,7 +243,7 @@ export default defineConfig(() => {
                 'firefox128',
                 'safari16.4'
             ],
-            minify: 'terser',
+            minify: skipMinify ? false : 'terser',
             outDir: BUILD_DIR,
             sourcemap: false,
             assetsInlineLimit: 0,

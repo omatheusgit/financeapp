@@ -15,6 +15,7 @@ import {
 
 import { isEquals } from '@/lib/common.ts';
 import { getFirstVisibleCategoryId } from '@/lib/category.ts';
+import { isServerUnreachable } from '@/lib/offline_queue.ts';
 import services, { type ApiResponsePromise } from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
 
@@ -271,6 +272,12 @@ export const useTransactionCategoriesStore = defineStore('transactionCategories'
                     logger.error('failed to force load category list', error);
                 } else {
                     logger.error('failed to load category list', error);
+                }
+
+                // offline, the list already in memory still serves the entry forms (issue #165)
+                if (!force && isServerUnreachable(error) && Object.values(allTransactionCategories.value).some(categories => categories.length > 0)) {
+                    resolve(allTransactionCategories.value);
+                    return;
                 }
 
                 if (error.response && error.response.data && error.response.data.errorMessage) {
