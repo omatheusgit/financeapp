@@ -38,6 +38,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/statementcheck"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/suggest"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/trips"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
@@ -555,6 +556,13 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: new-device login notices (issue #178)
 			apiV1Route.GET("/finance/security/login_events.json", bindApi(loginevents.ListHandler, config))
 			apiV1Route.POST("/finance/security/login_events/acknowledge.json", bindApi(loginevents.AcknowledgeHandler, config))
+
+			// Finance: trips with their own budget (issue #172)
+			apiV1Route.GET("/finance/trips/list.json", bindApi(trips.ListHandler, config))
+			apiV1Route.GET("/finance/trips/get.json", bindApi(trips.GetHandler, config))
+			apiV1Route.POST("/finance/trips/add.json", bindApi(trips.AddHandler, config))
+			apiV1Route.POST("/finance/trips/modify.json", bindApi(trips.ModifyHandler, config))
+			apiV1Route.POST("/finance/trips/delete.json", bindApi(trips.DeleteHandler, config))
 
 			// Finance: savings goals (issue #68)
 			apiV1Route.GET("/finance/goals/list.json", bindApi(goals.ListHandler, config))

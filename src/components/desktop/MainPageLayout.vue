@@ -207,6 +207,8 @@ import {
     mdiPiggyBank,
     mdiSafeSquare,
     mdiSafeSquareOutline,
+    mdiBagSuitcaseOutline,
+    mdiBagSuitcase,
     mdiPiggyBankOutline,
     mdiReceiptText,
     mdiReceiptTextOutline,
@@ -365,6 +367,7 @@ const mainMenuGroups = computed<MainMenuGroup[]>(() => [
             buildMainMenuItem('subscriptions', 'Subscriptions', '/finance/subscriptions', mdiAutorenew, mdiAutorenew, route.path === '/finance/subscriptions'),
             buildMainMenuItem('thirdparty', 'To receive back', '/finance/third-party', mdiHandCoin, mdiHandCoin, route.path === '/finance/third-party'),
             buildMainMenuItem('limits', 'Limits', '/finance/limits', mdiSpeedometerMedium, mdiSpeedometer, route.path === '/finance/limits'),
+            buildMainMenuItem('trips', 'Trips', '/finance/trips', mdiBagSuitcaseOutline, mdiBagSuitcase, route.path === '/finance/trips'),
             buildMainMenuItem('goals', 'Goals', '/finance/goals', mdiPiggyBankOutline, mdiPiggyBank, route.path === '/finance/goals'),
             buildMainMenuItem('savings', 'Savings boxes', '/finance/savings', mdiSafeSquareOutline, mdiSafeSquare, route.path === '/finance/savings')
         ]

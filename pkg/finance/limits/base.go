@@ -6,6 +6,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/trips"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
 )
@@ -21,7 +22,15 @@ func (BaseCategories) ExpenseCategories(ctx context.Context, uid int64) ([]*mode
 
 // BaseSpending reads expenses through the base statistics service, the same one the
 // statistics page uses.
-type BaseSpending struct{}
+type BaseSpending struct {
+	// Excluded lists the tags whose expenses do not count in the month (trips). May be nil.
+	Excluded ExcludedTags
+}
+
+// ExcludedTags lists transaction tags kept out of the monthly spending.
+type ExcludedTags interface {
+	TagIds(ctx context.Context, uid int64) ([]int64, error)
+}
 
 // MonthRange returns the first and the last second of year/month in loc.
 func MonthRange(year, month int, loc *time.Location) (int64, int64) {
@@ -32,13 +41,24 @@ func MonthRange(year, month int, loc *time.Location) (int64, int64) {
 
 // ExpenseByCategory implements Spending. Amounts are summed only for accounts in the user's
 // default currency; there is no exchange rate conversion in the MVP.
-func (BaseSpending) ExpenseByCategory(ctx context.Context, uid int64, year, month int, loc *time.Location) (map[int64]int64, bool, error) {
+func (s BaseSpending) ExpenseByCategory(ctx context.Context, uid int64, year, month int, loc *time.Location) (map[int64]int64, bool, error) {
 	c := coreContext(ctx)
 	start, end := MonthRange(year, month, loc)
 
 	exclude, err := thirdparty.ExcludeFilter(ctx, uid)
 	if err != nil {
 		return nil, false, err
+	}
+
+	if s.Excluded != nil {
+		tagIds, err := s.Excluded.TagIds(ctx, uid)
+		if err != nil {
+			return nil, false, err
+		}
+
+		if len(tagIds) > 0 {
+			exclude = append(exclude, &models.TransactionTagFilter{TagIds: tagIds, Type: models.TRANSACTION_TAG_FILTER_NOT_HAS_ANY})
+		}
 	}
 
 	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, start, end, exclude, false, "", core.MATCH_MODE_DEFAULT, loc, false)
@@ -87,4 +107,4 @@ func (BaseSpending) ExpenseByCategory(ctx context.Context, uid int64, year, mont
 }
 
 // Default wires the service to the base database and services.
-var Default = &Service{Store: XormStore{}, Categories: BaseCategories{}, Spending: BaseSpending{}}
+var Default = &Service{Store: XormStore{}, Categories: BaseCategories{}, Spending: BaseSpending{Excluded: trips.Default}}
