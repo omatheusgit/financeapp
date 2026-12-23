@@ -8,6 +8,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <section-tabs current="/finance/bills" />
+
         <f7-block class="finance-month-switcher margin-vertical-half">
             <f7-link icon-f7="chevron_left" :aria-label="tt('Previous month')" @click="changeMonth(-1)"></f7-link>
             <span class="finance-month-label">{{ monthLabel }}</span>
@@ -254,6 +256,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';
 import BillsCalendar from '@/components/common/BillsCalendar.vue';

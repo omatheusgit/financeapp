@@ -8,6 +8,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <section-tabs current="/finance/trips" />
+
         <f7-list strong inset dividers class="margin-vertical-half" v-if="!loading && !trips.length">
             <f7-list-item>
                 <template #inner>
@@ -82,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref } from 'vue';
 import type { Router } from 'framework7/types';

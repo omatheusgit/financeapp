@@ -1,7 +1,7 @@
 // Fixing what was typed wrong on the phone: swipe or tap the row, then check the balance.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addExpense, onboard, signUp, swipeLeft } from './app.ts';
+import { addExpense, onboard, signUp, swipeLeft, openPlanned } from './app.ts';
 
 const current = (page: Page) => page.locator('.page-current');
 
@@ -68,7 +68,7 @@ test('swiping an expense away gives the money back', async ({ page }) => {
 
 test('an installment purchase can be corrected and deleted', async ({ page }) => {
     await page.getByRole('link', { name: 'Planejar', exact: true }).click();
-    await current(page).getByRole('link', { name: 'Parcelas' }).first().click();
+    await openPlanned(page, 'Parcelas');
     await expect(current(page).locator('.navbar .title').first()).toContainText('Parcelas');
     await current(page).getByRole('link', { name: 'Nova compra parcelada' }).click();
 

@@ -13,6 +13,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <section-tabs current="/account/list" v-if="!sortable" />
+
         <div class="margin-top-half margin-bottom">
             <asset-summary-widget scene="accountList" :loading="loading" :support-hide-account-balance="true" />
         </div>
@@ -241,6 +243,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import AssetSummaryWidget from '@/views/mobile/overview/widgets/AssetSummaryWidget.vue';
 
 import { ref, computed } from 'vue';

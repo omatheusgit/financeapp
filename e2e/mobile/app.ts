@@ -93,3 +93,36 @@ export async function swipeLeft(page: Page, row: Locator): Promise<void> {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await touch.detach();
 }
+
+// Screens reached through a tab: screen -> the "Planejar" entry of its section.
+const TABS: Record<string, string> = {
+    'Parcelas': 'Contas e faturas',
+    'Assinaturas': 'Contas e faturas',
+    'A receber': 'Contas e faturas',
+    'Viagens': 'Limites',
+    'Metas': 'Metas e caixinhas',
+    'Caixinhas': 'Metas e caixinhas',
+    'Patrimônio': 'Contas',
+    'Projeção': 'Relatórios'
+};
+
+// The address behind each "Planejar" entry. Their icons are part of the link's name, so tap by address.
+const ENTRIES: Record<string, string> = {
+    'Contas e faturas': '/finance/bills',
+    'Limites': '/finance/limits',
+    'Metas e caixinhas': '/finance/goals',
+    'Contas': '/account/list',
+    'Relatórios': '/finance/reports'
+};
+
+// From the "Planejar" screen: the entry of the section, then the tab when the screen is not its first.
+export async function openPlanned(page: Page, name: string): Promise<void> {
+    const current = page.locator('.page-current');
+    const entry = TABS[name] ?? name;
+    await current.locator(`a[href="${ENTRIES[entry]}"]`).click();
+
+    if (entry !== name && name !== 'Metas') {
+        await expect(current.locator('.section-tabs')).toBeVisible();
+        await current.locator('.section-tabs').getByRole('link', { name, exact: true }).click();
+    }
+}

@@ -8,6 +8,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <section-tabs current="/finance/installments" />
+
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !plans.length }">
             <f7-list-item v-if="!loading && !plans.length">
                 <template #inner>
@@ -137,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 

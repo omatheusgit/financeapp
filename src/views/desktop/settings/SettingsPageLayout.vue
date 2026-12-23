@@ -109,6 +109,12 @@
                 </router-link>
             </li>
             <li class="nav-link">
+                <router-link to="/insights/explorer">
+                    <v-icon class="nav-item-icon" :icon="mdiCompassOutline"/>
+                    <span class="nav-item-title">{{ tt('Insights Explorer') }}</span>
+                </router-link>
+            </li>
+            <li class="nav-link">
                 <router-link to="/settings/browser_cache">
                     <v-icon class="nav-item-icon" :icon="mdiDatabaseClockOutline"/>
                     <span class="nav-item-title">{{ tt('Browser Cache Management') }}</span>
@@ -157,7 +163,8 @@ import {
     mdiCloudOutline,
     mdiSwapHorizontal,
     mdiDatabaseClockOutline,
-    mdiCodeBraces
+    mdiCodeBraces,
+    mdiCompassOutline
 } from '@mdi/js';
 
 const route = useRoute();

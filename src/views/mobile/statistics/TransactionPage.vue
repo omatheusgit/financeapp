@@ -13,6 +13,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <section-tabs current="/statistics/transaction" />
+
         <f7-popover class="chart-data-type-popover-menu"
                     @popover:open="scrollPopoverToSelectedItem">
             <f7-list dividers>
@@ -392,6 +394,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

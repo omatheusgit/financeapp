@@ -5,6 +5,8 @@
             <f7-nav-title :title="tt('Reports')"></f7-nav-title>
         </f7-navbar>
 
+        <section-tabs current="/finance/reports" />
+
         <f7-block-title>{{ tt('Compare days') }}</f7-block-title>
         <f7-block class="margin-vertical-half">
             <div class="reports-weekday-picker">
@@ -203,6 +205,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';

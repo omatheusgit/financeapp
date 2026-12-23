@@ -1,7 +1,7 @@
 // A trip on the phone: create it, spend on it, check the month limit is untouched, then delete it.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { onboard, signUp, typeOnPad } from './app.ts';
+import { onboard, openPlanned, signUp, typeOnPad } from './app.ts';
 
 const TRIP = 'Praia de teste';
 
@@ -13,7 +13,7 @@ async function plan(page: Page, name: string): Promise<void> {
     await page.goto('/mobile');
     await expect(current(page)).toContainText('Saldo das contas');
     await page.getByRole('link', { name: 'Planejar', exact: true }).click();
-    await current(page).getByRole('link', { name }).first().click();
+    await openPlanned(page, name);
     await expect(current(page).locator('.navbar .title').first()).toContainText(name);
 }
 
