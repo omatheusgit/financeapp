@@ -17,7 +17,7 @@ O dono quer lançar gastos conversando com um cliente de IA. O `add_transaction`
 3. A IA **não apaga**: `delete_transaction` deixa de ser registrado. O bit de permissão fica reservado.
 4. Prévias pendentes ficam só em memória (limite por usuário): reiniciar o app as descarta.
 
-**Limite:** o servidor não tem como provar que uma pessoa disse "sim". Um modelo pode chamar as duas ferramentas seguidas. A trava real é o cliente de IA pedir permissão antes de `confirm_transaction`; **nunca libere essa ferramenta automaticamente**.
+**Limite:** o servidor não tem como provar que uma pessoa disse "sim". Um modelo pode chamar as duas ferramentas seguidas. A trava real é o cliente de IA pedir permissão antes de `confirm_transaction`. A ferramenta é marcada com `_meta["anthropic/requiresUserInteraction"]`, e o Claude Code pergunta em toda chamada, mesmo com regra de liberação ou modo automático. Outros clientes ignoram a marca: **nunca libere essa ferramenta automaticamente** neles.
 
 ## Alternativas consideradas
 

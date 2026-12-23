@@ -415,3 +415,17 @@ func TestTransactionToolsRegistration(t *testing.T) {
 	_, err := Container.HandleTool(newFinanceTestContext(), &MCPCallToolRequest{Name: "delete_transaction"}, nil, nil, nil)
 	assert.Equal(t, errs.ErrApiNotFound, err)
 }
+
+func TestConfirmTransactionRequiresUserInteraction(t *testing.T) {
+	assert.Nil(t, InitializeMCPHandlers(nil))
+
+	marked := make([]string, 0)
+
+	for _, tool := range Container.GetMCPTools() {
+		if tool.Meta["anthropic/requiresUserInteraction"] == true {
+			marked = append(marked, tool.Name)
+		}
+	}
+
+	assert.Equal(t, []string{"confirm_transaction"}, marked)
+}

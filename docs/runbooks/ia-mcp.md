@@ -43,13 +43,7 @@ claude mcp add --transport http financeapp http://localhost:8080/mcp --header "A
 
 O cadastro vale para a pasta em que foi feito (`--scope user` vale em todas) e o token fica em texto no `~/.claude.json`. Confira com `claude mcp list`.
 
-**Trava obrigatória:** o servidor não sabe se você disse "sim". Em `~/.claude/settings.json`, exija a pergunta em qualquer modo de permissão:
-
-```json
-{ "permissions": { "ask": ["mcp__financeapp__confirm_transaction"] } }
-```
-
-Nunca coloque essa ferramenta em `allow` nem responda "não perguntar de novo". Antes de aprovar, confira a prévia (valor, conta, data, duplicatas).
+**Trava:** o servidor não sabe se você disse "sim", por isso marca `confirm_transaction` como ferramenta que exige você na tela: o Claude Code pergunta em toda chamada, mesmo em modo automático, sem a opção "não perguntar de novo" ([docs](https://code.claude.com/docs/en/mcp#require-approval-for-a-specific-tool)). Antes de aprovar, confira a prévia (valor, conta, data, duplicatas). Em outro cliente de IA, não libere essa ferramenta automaticamente.
 
 Exemplo: "gastei 25,90 no mercado hoje, conta corrente" → a IA mostra a prévia → você responde "pode salvar" → aprova o pedido de permissão.
 

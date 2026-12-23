@@ -177,6 +177,12 @@ func createNewMCPToolInfo[T MCPTextContent | MCPImageContent | MCPAudioContent |
 		ExpandedStruct: true,
 	}
 
+	// Claude Code asks the user on every call of a tool marked like this, whatever the permission
+	// mode or allow rules (ADR-0011). Other clients ignore it.
+	if name == MCPConfirmTransactionToolHandler.Name() {
+		mcpTool.Meta = map[string]any{"anthropic/requiresUserInteraction": true}
+	}
+
 	if handler.InputType() != nil {
 		schema := schemeGenerator.ReflectFromType(handler.InputType())
 		schema.Version = ""
