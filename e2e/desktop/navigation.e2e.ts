@@ -3,9 +3,11 @@ import { onboard, open, signUp } from './app.ts';
 
 // Menu entry, tab of the section (null for its first screen), route and text only that screen shows.
 const screens: [string, string | null, string, RegExp][] = [
-    ['Movimentações', null, 'transaction/list', /Intervalo de Datas/],
+    ['Movimentações', null, 'transaction/list', /Todos os Tipos/],
+    ['Movimentações', 'Calendário', 'transaction/list\\?pageType=1', /Todos os Tipos/],
+    ['Movimentações', 'Comprovantes', 'transaction/list\\?pageType=2', /Todos os Tipos/],
     ['Movimentações', 'Revisar', 'finance/review', /Revisar/],
-    ['Contas', null, 'account/list', /Lista de Contas/],
+    ['Contas', null, 'account/list', /Nova conta/],
     ['Contas', 'Patrimônio', 'finance/net-worth', /Patrimônio/],
     ['Contas e faturas', null, 'finance/bills', /Nova conta fixa/],
     ['Contas e faturas', 'Parcelas', 'finance/installments', /Nova compra parcelada/],

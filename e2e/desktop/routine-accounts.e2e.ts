@@ -49,7 +49,7 @@ test('months of use: subscriptions, projection, money to receive, net worth and 
         await expect(main(page)).toContainText(money('3.000,00'));
         await page.getByRole('textbox', { name: 'Descrição' }).fill('Notebook de teste');
         await page.getByRole('textbox', { name: 'Valor' }).fill('500');
-        await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+        await main(page).getByRole('button', { name: 'Adicionar', exact: true }).click();
         await expect(main(page)).toContainText('Notebook de teste');
     });
 

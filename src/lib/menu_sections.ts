@@ -7,6 +7,8 @@ export interface MenuSectionTab {
     // only when the address differs from `path` on that app
     desktopLink?: string;
     mobilePath?: string;
+    // tells apart tabs that are views of the same screen
+    pageType?: string;
 }
 
 export interface MenuSection {
@@ -19,7 +21,9 @@ export const TRANSACTIONS_SECTION: MenuSection = {
     key: 'transactions',
     title: 'Transactions',
     tabs: [
-        { title: 'Transactions', path: '/transaction/list', desktopLink: '/transaction/list?pageType=0&dateType=7' },
+        { title: 'List', path: '/transaction/list', desktopLink: '/transaction/list?pageType=0&dateType=7', pageType: '0' },
+        { title: 'Calendar', path: '/transaction/list', desktopLink: '/transaction/list?pageType=1&dateType=7', pageType: '1' },
+        { title: 'Receipts', path: '/transaction/list', desktopLink: '/transaction/list?pageType=2&dateType=7', pageType: '2' },
         { title: 'Review', path: '/finance/review' }
     ]
 };
@@ -84,4 +88,8 @@ export const MENU_SECTIONS: MenuSection[] = [
 
 export function findMenuSection(path: string): MenuSection | undefined {
     return MENU_SECTIONS.find(section => section.tabs.some(tab => tab.path === path));
+}
+
+export function isActiveTab(tab: MenuSectionTab, path: string, pageType?: string): boolean {
+    return tab.path === path && (!tab.pageType || tab.pageType === (pageType || '0'));
 }

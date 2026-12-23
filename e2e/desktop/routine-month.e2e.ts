@@ -71,7 +71,7 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
 
     await test.step('adds a credit card and its statement days', async () => {
         await open(page, 'account/list');
-        await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+        await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
         const form = page.getByRole('dialog');
         await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
         await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
@@ -153,7 +153,7 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
 
     await test.step('creates a savings box and moves money into it', async () => {
         await open(page, 'account/list');
-        await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+        await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
         const account = page.getByRole('dialog');
         await account.getByRole('textbox', { name: 'Nome da Conta' }).fill(BOX);
         await account.getByRole('button', { name: 'Adicionar' }).click();
