@@ -2,8 +2,8 @@
 export interface SafeToSpendResponse {
     readonly currency: string;
     readonly available: number;
+    readonly cardDebt: number;
     readonly unpaidBills: number;
-    readonly unpaidStatements: number;
     readonly unpaidInstallments: number;
     readonly safeToSpend: number;
     readonly daysLeft: number;

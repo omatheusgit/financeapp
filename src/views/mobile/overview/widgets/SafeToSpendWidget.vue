@@ -9,35 +9,30 @@
                 </div>
                 <div class="safe-to-spend-widget__per-day">
                     <template v-if="forecast.perDay > 0">{{ tt('format.misc.safePerDay', { amount: formatCents(forecast.perDay) }) }}</template>
+                    <template v-else-if="forecast.safeToSpend < 0">{{ tt('format.misc.safeShort', { amount: formatCents(-forecast.safeToSpend) }) }}</template>
                     <template v-else>{{ tt('Nothing left to spend this month') }}</template>
                 </div>
 
                 <div class="safe-to-spend-widget__bar" role="img" :aria-label="tt('Safe to spend')">
                     <span class="safe-to-spend-widget__segment safe-to-spend-widget__bg-safe" :style="{ width: `${segments.safe}%` }"></span>
+                    <span class="safe-to-spend-widget__segment safe-to-spend-widget__bg-statements" :style="{ width: `${segments.card}%` }"></span>
                     <span class="safe-to-spend-widget__segment safe-to-spend-widget__bg-bills" :style="{ width: `${segments.bills}%` }"></span>
-                    <span class="safe-to-spend-widget__segment safe-to-spend-widget__bg-statements" :style="{ width: `${segments.statements}%` }"></span>
-                    <span class="safe-to-spend-widget__segment safe-to-spend-widget__bg-installments" :style="{ width: `${segments.installments}%` }"></span>
                 </div>
 
                 <div class="safe-to-spend-widget__line">
                     <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-safe"></span>
-                    <span class="safe-to-spend-widget__label">{{ tt('Available balance') }}</span>
+                    <span class="safe-to-spend-widget__label">{{ tt('Money to spend') }}</span>
                     <span>{{ formatCents(forecast.available) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__line">
-                    <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-bills"></span>
-                    <span class="safe-to-spend-widget__label">{{ tt('Bills to pay') }}</span>
-                    <span class="text-expense">{{ formatCents(forecast.unpaidBills) }}</span>
+                    <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-statements"></span>
+                    <span class="safe-to-spend-widget__label">{{ tt('Already on the cards') }}</span>
+                    <span class="text-expense">{{ formatCents(forecast.cardDebt) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__line">
-                    <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-statements"></span>
-                    <span class="safe-to-spend-widget__label">{{ tt('Statements to pay') }}</span>
-                    <span class="text-expense">{{ formatCents(forecast.unpaidStatements) }}</span>
-                </div>
-                <div class="safe-to-spend-widget__line" v-if="forecast.unpaidInstallments">
-                    <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-installments"></span>
-                    <span class="safe-to-spend-widget__label">{{ tt('Installments to pay') }}</span>
-                    <span class="text-expense">{{ formatCents(forecast.unpaidInstallments) }}</span>
+                    <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-bills"></span>
+                    <span class="safe-to-spend-widget__label">{{ tt('Bills until the end of the month') }}</span>
+                    <span class="text-expense">{{ formatCents(forecast.unpaidBills + forecast.unpaidInstallments) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__note" v-if="forecast.skippedCurrencies.length">
                     {{ tt('format.misc.safeSkippedCurrencies', { currencies: forecast.skippedCurrencies.join(', ') }) }}
@@ -83,7 +78,7 @@ const safeToSpendStore = useFinanceSafeToSpendStore();
 
 const forecast = computed<SafeToSpendResponse | null>(() => safeToSpendStore.forecast);
 const loadFailed = computed<boolean>(() => safeToSpendStore.loadFailed);
-const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, bills: 0, statements: 0, installments: 0 });
+const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, card: 0, bills: 0 });
 
 function formatCents(cents: number): string {
     const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;
@@ -150,14 +145,6 @@ function formatCents(cents: number): string {
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__bg-statements {
     background: #4a6578;
-}
-
-.safe-to-spend-widget .safe-to-spend-widget__bg-installments {
-    background: #085d6e;
-}
-
-.dark .safe-to-spend-widget .safe-to-spend-widget__bg-installments {
-    background: #38aec4;
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__line {

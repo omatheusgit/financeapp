@@ -13,10 +13,17 @@ type Accounts interface {
 	DefaultCurrency(ctx context.Context, uid int64) (string, error)
 }
 
-// Bills reads the recurring bills of a month.
+// Boxes reads which accounts are used as savings boxes.
+type Boxes interface {
+	BoxAccountIds(ctx context.Context, uid int64) ([]int64, error)
+}
+
+// Bills reads the recurring bills.
 type Bills interface {
 	// MonthBills returns the amount of every bill occurrence of year/month and whether it is paid.
 	MonthBills(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
+	// OverdueBills returns the unpaid bill occurrences of the months before year/month.
+	OverdueBills(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
 }
 
 // Cards reads the card statements due in a month.
@@ -27,16 +34,20 @@ type Cards interface {
 
 // Installments reads the installments that are still to be generated in a month.
 type Installments interface {
-	// MonthInstallments returns the not yet generated installments due after now and within
-	// year/month, of plans on accounts that are not credit cards.
+	// MonthInstallments returns the not yet generated installments due in year/month, of plans
+	// on accounts that are not credit cards.
 	MonthInstallments(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
+	// OverdueInstallments is MonthInstallments for every month before year/month.
+	OverdueInstallments(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
 }
 
-// Payable is a bill or a card statement still to be paid or already paid.
+// Payable is a bill, an installment or a card statement still to be paid or already paid.
 type Payable struct {
-	Amount   int64
-	Currency string // empty means the user's default currency
-	Paid     bool
+	// AccountId is the account that pays it; 0 means none.
+	AccountId int64
+	Amount    int64
+	Currency  string // empty means the user's default currency
+	Paid      bool
 }
 
 // Service holds the forecast rules.
@@ -46,6 +57,8 @@ type Service struct {
 	Cards    Cards
 	// Installments is optional; nil means no installment source.
 	Installments Installments
+	// Boxes is optional; nil means no savings boxes.
+	Boxes Boxes
 	// History is optional; nil means no past months, so the projection has no income or variable estimate.
 	History History
 }
@@ -54,8 +67,8 @@ type Service struct {
 type SafeToSpend struct {
 	Currency           string   `json:"currency"`
 	Available          int64    `json:"available"`
+	CardDebt           int64    `json:"cardDebt"`
 	UnpaidBills        int64    `json:"unpaidBills"`
-	UnpaidStatements   int64    `json:"unpaidStatements"`
 	UnpaidInstallments int64    `json:"unpaidInstallments"`
 	SafeToSpend        int64    `json:"safeToSpend"`
 	DaysLeft           int      `json:"daysLeft"`
@@ -63,17 +76,45 @@ type SafeToSpend struct {
 	SkippedCurrencies  []string `json:"skippedCurrencies"`
 }
 
-// SumAvailable adds the balances of the asset accounts that are not credit cards, not hidden
-// and not parents of sub accounts, in the default currency. Other currencies are reported.
-func SumAvailable(accounts []*models.Account, currency string, skipped map[string]bool) int64 {
-	var total int64
+// spendableCategories are the account categories that hold money to spend. Savings, investments,
+// deposits and receivables are money put aside or not received yet.
+var spendableCategories = map[models.AccountCategory]bool{
+	models.ACCOUNT_CATEGORY_CASH:             true,
+	models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT: true,
+	models.ACCOUNT_CATEGORY_VIRTUAL:          true,
+}
 
+// LeftOutAccounts returns the accounts whose money is not there to spend: asset accounts that
+// are hidden, used as a savings box or of a category that is not spendable. What they pay (a
+// bill of the company account, say) is not deducted either.
+func LeftOutAccounts(accounts []*models.Account, boxes []int64) map[int64]bool {
+	isBox := make(map[int64]bool, len(boxes))
+	for _, id := range boxes {
+		isBox[id] = true
+	}
+
+	leftOut := make(map[int64]bool)
 	for _, a := range accounts {
-		if a.Deleted || a.Hidden || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS {
+		if a.Deleted || !a.Category.IsAsset() || a.Category == models.ACCOUNT_CATEGORY_CREDIT_CARD {
 			continue
 		}
 
-		if a.Category == models.ACCOUNT_CATEGORY_CREDIT_CARD || !a.Category.IsAsset() {
+		if a.Hidden || isBox[a.AccountId] || !spendableCategories[a.Category] {
+			leftOut[a.AccountId] = true
+		}
+	}
+
+	return leftOut
+}
+
+// SumAvailable adds the money to spend in the default currency: the balances of the cash,
+// checking and digital wallet accounts that are not left out and not parents of sub accounts.
+// Other currencies are reported.
+func SumAvailable(accounts []*models.Account, leftOut map[int64]bool, currency string, skipped map[string]bool) int64 {
+	var total int64
+
+	for _, a := range accounts {
+		if a.Deleted || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || !spendableCategories[a.Category] || leftOut[a.AccountId] {
 			continue
 		}
 
@@ -88,13 +129,35 @@ func SumAvailable(accounts []*models.Account, currency string, skipped map[strin
 	return total
 }
 
-// SumUnpaid adds the unpaid, positive payables in the default currency; other currencies are reported.
-func SumUnpaid(items []Payable, currency string, skipped map[string]bool) int64 {
+// SumCardDebt adds what the credit cards owe now, whatever the statement or due day, in the
+// default currency. Hidden cards still owe; a card in credit adds nothing.
+func SumCardDebt(accounts []*models.Account, currency string, skipped map[string]bool) int64 {
+	var total int64
+
+	for _, a := range accounts {
+		if a.Deleted || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || a.Category != models.ACCOUNT_CATEGORY_CREDIT_CARD || a.Balance >= 0 {
+			continue
+		}
+
+		if a.Currency != currency {
+			skipped[a.Currency] = true
+			continue
+		}
+
+		total -= a.Balance
+	}
+
+	return total
+}
+
+// SumUnpaid adds the unpaid, positive payables in the default currency, except those paid by a
+// left out account; other currencies are reported.
+func SumUnpaid(items []Payable, leftOut map[int64]bool, currency string, skipped map[string]bool) int64 {
 	var total int64
 
 	for _, p := range items {
 		// A statement with net refunds is negative; it never adds money to the month.
-		if p.Paid || p.Amount <= 0 {
+		if p.Paid || p.Amount <= 0 || leftOut[p.AccountId] {
 			continue
 		}
 
@@ -109,7 +172,22 @@ func SumUnpaid(items []Payable, currency string, skipped map[string]bool) int64 
 	return total
 }
 
-// SafeToSpend computes the month forecast of uid at now in loc.
+// leftOut reads the savings boxes and returns the accounts left out of the money to spend.
+func (s *Service) leftOut(ctx context.Context, uid int64, accounts []*models.Account) (map[int64]bool, error) {
+	var boxes []int64
+
+	if s.Boxes != nil {
+		var err error
+		boxes, err = s.Boxes.BoxAccountIds(ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return LeftOutAccounts(accounts, boxes), nil
+}
+
+// SafeToSpend computes what uid can still spend in the month of now in loc.
 func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc *time.Location) (*SafeToSpend, error) {
 	currency, err := s.Accounts.DefaultCurrency(ctx, uid)
 	if err != nil {
@@ -117,6 +195,11 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 	}
 
 	accounts, err := s.Accounts.ListAccounts(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	leftOut, err := s.leftOut(ctx, uid, accounts)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +212,7 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 		return nil, err
 	}
 
-	statements, err := s.Cards.MonthStatements(ctx, uid, year, month, now, loc)
+	overdueBills, err := s.Bills.OverdueBills(ctx, uid, year, month, now, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -140,14 +223,21 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 		if err != nil {
 			return nil, err
 		}
+
+		overdue, err := s.Installments.OverdueInstallments(ctx, uid, year, month, now, loc)
+		if err != nil {
+			return nil, err
+		}
+
+		installments = append(installments, overdue...)
 	}
 
 	skipped := map[string]bool{}
 	in := Input{
-		Available:          SumAvailable(accounts, currency, skipped),
-		UnpaidBills:        SumUnpaid(bills, currency, skipped),
-		UnpaidStatements:   SumUnpaid(statements, currency, skipped),
-		UnpaidInstallments: SumUnpaid(installments, currency, skipped),
+		Available:          SumAvailable(accounts, leftOut, currency, skipped),
+		CardDebt:           SumCardDebt(accounts, currency, skipped),
+		UnpaidBills:        SumUnpaid(append(bills, overdueBills...), leftOut, currency, skipped),
+		UnpaidInstallments: SumUnpaid(installments, leftOut, currency, skipped),
 		DaysLeft:           DaysLeft(now, loc),
 	}
 	result := Compute(in)
@@ -155,8 +245,8 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 	return &SafeToSpend{
 		Currency:           currency,
 		Available:          in.Available,
+		CardDebt:           in.CardDebt,
 		UnpaidBills:        in.UnpaidBills,
-		UnpaidStatements:   in.UnpaidStatements,
 		UnpaidInstallments: in.UnpaidInstallments,
 		SafeToSpend:        result.SafeToSpend,
 		DaysLeft:           in.DaysLeft,

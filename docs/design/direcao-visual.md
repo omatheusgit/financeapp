@@ -215,6 +215,31 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 - Os endereços das telas não mudam. Lista, Calendário e Comprovantes usam o `pageType` 0, 1 e 2 que já existe. O menu lateral mantém ícones, grupos e ordem.
 - O celular lê os mesmos nomes de `src/lib/menu_sections.ts`: a troca aparece lá também. Conferir se cabem em 360 px.
 
+### O que tem em cada menu e submenu
+
+| Menu | Aba | O que a pessoa faz ali |
+|---|---|---|
+| Início | sem abas | vê o resumo e adiciona gasto |
+| Movimentações | Lista | vê, busca e edita tudo o que entrou e saiu |
+| | Calendário | vê o gasto de cada dia |
+| | Comprovantes | vê as fotos anexadas |
+| | Revisar | confere os lançamentos recentes |
+| Bancos e cartões | Saldos | vê e cadastra contas, poupança e cartões |
+| | Patrimônio | vê o que tem menos o que deve, ao longo do tempo |
+| Contas a pagar | Do mês | vê e paga faturas e contas fixas |
+| | Parcelas | vê o que ainda falta pagar de cada compra |
+| | Assinaturas | vê o que se repete e o que subiu de preço |
+| | Me devem | vê o que outras pessoas vão devolver |
+| Limites | Do mês | define e acompanha quanto gastar por categoria |
+| | Viagens | define o orçamento de uma viagem |
+| Metas e caixinhas | Metas | define quanto juntar e até quando |
+| | Caixinhas | confere o dinheiro guardado e o rendimento |
+| Relatórios | Resumo | compara meses, dias e categorias |
+| | Projeção | vê os próximos meses |
+| | Gráficos | monta gráficos por categoria, conta e período |
+| | Compra × pagamento | compara quando comprou com quando pagou |
+| Configurações | coluna lateral | perfil, segurança, categorias, tags, modelos, dados e preferências |
+
 ## 7. Medidas
 
 | Item | Valor |

@@ -136,7 +136,7 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
         await expect(main(page)).toContainText('Aluguel de teste');
 
         await open(page, '');
-        await expect(main(page)).toContainText(/Contas a pagar\s*R\$\s900,00/);
+        await expect(main(page)).toContainText(/Contas até o fim do mês\s*R\$\s900,00/);
         await open(page, 'finance/bills');
         const paid = main(page).getByRole('checkbox', { name: /Pago/ }).last();
         await paid.click();
@@ -146,7 +146,7 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
         await expect(payment).toBeHidden();
         await expect(paid).toBeChecked();
         await open(page, '');
-        await expect(main(page)).toContainText(/Contas a pagar\s*R\$\s0,00/);
+        await expect(main(page)).toContainText(/Contas até o fim do mês\s*R\$\s0,00/);
         // Paying also adds the expense, so the bank balance drops.
         await expectBankBalance(page, '2.600,00');
     });
