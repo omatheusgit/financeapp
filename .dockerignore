@@ -1,0 +1,5 @@
+# Built inside the image; a local copy must not replace the one installed from the lockfile.
+node_modules
+dist
+playwright-report
+test-results

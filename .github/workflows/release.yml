@@ -63,6 +63,8 @@ jobs:
           docker buildx build . \
             --platform linux/amd64 \
             --push \
+            --cache-from "type=registry,ref=$image:buildcache" \
+            --cache-to "type=registry,ref=$image:buildcache,mode=max" \
             --tag "$image:$VERSION" \
             --tag "$image:latest" \
             --label "org.opencontainers.image.source=$REPO_URL" \
@@ -70,6 +72,7 @@ jobs:
             --label "org.opencontainers.image.version=$VERSION" \
             --build-arg RELEASE_BUILD=1 \
             --build-arg BUILD_PIPELINE=1 \
+            --build-arg SKIP_LINT=1 \
             --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144 \
             --metadata-file "$RUNNER_TEMP/build-metadata.json"
           digest="$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/build-metadata.json")"

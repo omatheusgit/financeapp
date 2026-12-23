@@ -3,6 +3,8 @@ name: Image
 # Builds the app image from main and publishes it to GHCR with a build provenance attestation.
 # The notebook pulls it with scripts/update/update.sh, which checks the attestation before switching
 # (docs/runbooks/update.md). Only main is published: PR code never reaches the registry.
+# Unit tests still run inside the build; lint and type check do not (CI runs them on the PR and on main).
+# The layer cache is kept in the registry under the "buildcache" tag, written only from main.
 
 on:
   push:
@@ -11,17 +13,51 @@ on:
       - "docs/**"
       - "**/*.md"
   workflow_dispatch:
+  # A broken Dockerfile shows up on the pull request, not after the merge. Nothing is published here.
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker/**"
+      - ".github/workflows/image.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: image-main
+  group: image-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   # Do not cancel a running build: with many merges in a row every build was cancelled and the
   # notebook stayed on an old image. GitHub keeps at most one pending run, so the newest main still builds next.
   cancel-in-progress: false
 
 jobs:
+  check:
+    name: Build the image and start it
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx create --use --name financeapp-builder > /dev/null
+          docker buildx build . \
+            --load \
+            --tag financeapp:check \
+            --cache-from "type=registry,ref=$image:buildcache" \
+            --build-arg RELEASE_BUILD=1 \
+            --build-arg BUILD_PIPELINE=1 \
+            --build-arg SKIP_LINT=1 \
+            --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144
+      - name: Start it and ask for its health
+        run: |
+          docker run -d --name app -p 127.0.0.1:8080:8080 \
+            -e EBK_SECURITY_SECRET_KEY="$(openssl rand -hex 32)" financeapp:check
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/healthz.json || { docker logs app; exit 1; }
+
   publish:
     name: Build and publish image
     # workflow_dispatch can pick any branch; only main may be published and attested.
@@ -57,12 +93,15 @@ jobs:
           docker buildx build . \
             --platform linux/amd64 \
             --push \
+            --cache-from "type=registry,ref=$image:buildcache" \
+            --cache-to "type=registry,ref=$image:buildcache,mode=max" \
             --tag "$image:main" \
             --tag "$image:sha-${SHA::7}" \
             --label "org.opencontainers.image.source=$REPO_URL" \
             --label "org.opencontainers.image.revision=$SHA" \
             --build-arg RELEASE_BUILD=1 \
             --build-arg BUILD_PIPELINE=1 \
+            --build-arg SKIP_LINT=1 \
             --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144 \
             --metadata-file "$RUNNER_TEMP/build-metadata.json"
           digest="$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/build-metadata.json")"
