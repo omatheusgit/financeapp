@@ -48,7 +48,8 @@
                           :aria-label="tt('Analysis type')" :disabled="loading" v-model="queryAnalysisType">
                 <v-btn :value="StatisticsAnalysisType.CategoricalAnalysis">{{ tt('Categorical Analysis') }}</v-btn>
                 <v-btn :value="StatisticsAnalysisType.TrendAnalysis">{{ tt('Trend Analysis') }}</v-btn>
-                <v-btn :value="StatisticsAnalysisType.AssetTrends">{{ tt('Asset Trends') }}</v-btn>
+                <!-- balances over time live in "Patrimônio"; only an old link opens this view -->
+                <v-btn :value="StatisticsAnalysisType.AssetTrends" v-if="queryAnalysisType === StatisticsAnalysisType.AssetTrends">{{ tt('Asset Trends') }}</v-btn>
             </v-btn-toggle>
             <v-select class="statistics-filter statistics-data-filter" density="compact" variant="outlined" hide-details
                       item-title="name" item-value="type" :label="tt('What to show')" :disabled="loading"
@@ -449,6 +450,7 @@
 
 <script setup lang="ts">
 import { CategoryType } from '@/core/category.ts';
+import { getOfferedChartDataTypes } from '@/lib/statistics_options.ts';
 import { getAccountTone, getCategoryTone } from '@/lib/tone.ts';
 import TrendsChart from '@/components/desktop/TrendsChart.vue';
 import DataExportDialog from '@/components/desktop/DataExportDialog.vue';
@@ -658,8 +660,7 @@ const queryChartType = computed<number | undefined>({
 });
 
 // Rarely used views stay behind "More options" so the default list is short.
-const allDataTypeItems = computed<{ type: number, name: string }[]>(() => ChartDataType.values(undefined, true)
-    .filter(dataType => dataType.isAvailableAnalysisType(queryAnalysisType.value))
+const allDataTypeItems = computed<{ type: number, name: string }[]>(() => getOfferedChartDataTypes(queryAnalysisType.value, true)
     .map(dataType => ({ type: dataType.type, name: tt(dataType.name) })));
 
 const queryChartDataType = computed<number>({

@@ -52,7 +52,7 @@
                               :title="tt(dataType.name)"
                               :class="{ 'list-item-selected': analysisType === StatisticsAnalysisType.CategoricalAnalysis && query.chartDataType === dataType.type }"
                               :key="dataType.type"
-                              v-for="dataType in ChartDataType.values(StatisticsAnalysisType.CategoricalAnalysis)"
+                              v-for="dataType in getOfferedChartDataTypes(StatisticsAnalysisType.CategoricalAnalysis)"
                               @click="setChartDataType(StatisticsAnalysisType.CategoricalAnalysis, dataType.type)">
                     <template #after>
                         <f7-icon class="list-item-checked-icon" f7="checkmark_alt" v-if="analysisType === StatisticsAnalysisType.CategoricalAnalysis && query.chartDataType === dataType.type"></f7-icon>
@@ -65,25 +65,28 @@
                               :title="tt(dataType.name)"
                               :class="{ 'list-item-selected': analysisType === StatisticsAnalysisType.TrendAnalysis && query.chartDataType === dataType.type }"
                               :key="dataType.type"
-                              v-for="dataType in ChartDataType.values(StatisticsAnalysisType.TrendAnalysis)"
+                              v-for="dataType in getOfferedChartDataTypes(StatisticsAnalysisType.TrendAnalysis)"
                               @click="setChartDataType(StatisticsAnalysisType.TrendAnalysis, dataType.type)">
                     <template #after>
                         <f7-icon class="list-item-checked-icon" f7="checkmark_alt" v-if="analysisType === StatisticsAnalysisType.TrendAnalysis && query.chartDataType === dataType.type"></f7-icon>
                     </template>
                 </f7-list-item>
-                <f7-list-item group-title>
-                    <small>{{ tt('Asset Trends') }}</small>
-                </f7-list-item>
-                <f7-list-item link="#" no-chevron popover-close
-                              :title="tt(dataType.name)"
-                              :class="{ 'list-item-selected': analysisType === StatisticsAnalysisType.AssetTrends && query.chartDataType === dataType.type }"
-                              :key="dataType.type"
-                              v-for="dataType in ChartDataType.values(StatisticsAnalysisType.AssetTrends)"
-                              @click="setChartDataType(StatisticsAnalysisType.AssetTrends, dataType.type)">
-                    <template #after>
-                        <f7-icon class="list-item-checked-icon" f7="checkmark_alt" v-if="analysisType === StatisticsAnalysisType.AssetTrends && query.chartDataType === dataType.type"></f7-icon>
-                    </template>
-                </f7-list-item>
+                <!-- balances over time live in "Patrimônio"; only an old link opens this view -->
+                <template v-if="analysisType === StatisticsAnalysisType.AssetTrends">
+                    <f7-list-item group-title>
+                        <small>{{ tt('Asset Trends') }}</small>
+                    </f7-list-item>
+                    <f7-list-item link="#" no-chevron popover-close
+                                  :title="tt(dataType.name)"
+                                  :class="{ 'list-item-selected': analysisType === StatisticsAnalysisType.AssetTrends && query.chartDataType === dataType.type }"
+                                  :key="dataType.type"
+                                  v-for="dataType in ChartDataType.values(StatisticsAnalysisType.AssetTrends)"
+                                  @click="setChartDataType(StatisticsAnalysisType.AssetTrends, dataType.type)">
+                        <template #after>
+                            <f7-icon class="list-item-checked-icon" f7="checkmark_alt" v-if="analysisType === StatisticsAnalysisType.AssetTrends && query.chartDataType === dataType.type"></f7-icon>
+                        </template>
+                    </f7-list-item>
+                </template>
             </f7-list>
         </f7-popover>
 
@@ -425,6 +428,7 @@ import {
     ChartDateAggregationType
 } from '@/core/statistics.ts';
 
+import { getOfferedChartDataTypes } from '@/lib/statistics_options.ts';
 import { isString, isNumber } from '@/lib/common.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import {

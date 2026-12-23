@@ -29,6 +29,7 @@ import type {
     TransactionAssetTrendsAnalysisData
 } from '@/models/transaction.ts';
 
+import { isOfferedDateAggregationType, isOfferedDateRange } from '@/lib/statistics_options.ts';
 import { limitText, findNameByType, findDisplayNameByType } from '@/lib/common.ts';
 import { isBigDecimal } from '@/lib/numeral.ts';
 import {
@@ -65,7 +66,9 @@ export function useStatisticsTransactionPageBase() {
     const firstDayOfWeek = computed<WeekDayValue>(() => userStore.currentUserFirstDayOfWeek);
     const fiscalYearStart = computed<number>(() => userStore.currentUserFiscalYearStart);
 
-    const allDateRanges = computed<LocalizedDateRange[]>(() => {
+    const allDateRanges = computed<LocalizedDateRange[]>(() => getScopedDateRanges().filter(dateRange => isOfferedDateRange(dateRange.type)));
+
+    function getScopedDateRanges(): LocalizedDateRange[] {
         if (analysisType.value === StatisticsAnalysisType.CategoricalAnalysis) {
             return getAllDateRanges(DateRangeScene.Normal, { includeCustom: true });
         } else if (analysisType.value === StatisticsAnalysisType.TrendAnalysis) {
@@ -75,9 +78,9 @@ export function useStatisticsTransactionPageBase() {
         } else {
             return [];
         }
-    });
+    }
     const allSortingTypes = computed<TypeAndDisplayName[]>(() => getAllStatisticsSortingTypes());
-    const allTrendAnalysisDateAggregationTypes = computed<TypeAndDisplayName[]>(() => getAllStatisticsDateAggregationTypes(StatisticsAnalysisType.TrendAnalysis, false));
+    const allTrendAnalysisDateAggregationTypes = computed<TypeAndDisplayName[]>(() => getAllStatisticsDateAggregationTypes(StatisticsAnalysisType.TrendAnalysis, false).filter(item => isOfferedDateAggregationType(item.type)));
     const allAssetTrendsDateAggregationTypes = computed<TypeAndDisplayName[]>(() => getAllStatisticsDateAggregationTypes(StatisticsAnalysisType.AssetTrends, false));
 
     const query = computed<TransactionStatisticsFilter>(() => statisticsStore.transactionStatisticsFilter);
