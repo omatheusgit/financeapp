@@ -1,6 +1,6 @@
 # AGENTS.md
 
-> **Updated:** 2026-12-21 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0010 (CI)
+> **Updated:** 2026-12-23 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0010 (CI)
 > **Summary:** Personal finance app built on the ezBookkeeping core (path B). Keep the backend, add finance modules in `pkg/finance/`, replace name, texts and look in stages. Read `docs/README.md` for how decisions and context are kept.
 
 Rules for every coding agent in this repository. This is the only versioned agent instruction file; `CLAUDE.md`, `GEMINI.md` and similar are ignored by Git and may only point here.
@@ -74,7 +74,7 @@ A change that alters a decision gets a new ADR (never edit an accepted one; mark
 - Frontend: `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 - Browser tests: `docs/runbooks/e2e.md`. A new or changed screen flow updates them in the same PR.
 - The owner's notebook is never a GitHub Actions runner. Heavy builds run on GitHub-hosted runners.
-- CI (ADR-0010): runs on every PR push; the required check is "CI result". Gemini review is advisory (`gemini:ok`/`gemini:contested` do not block). Releases: `docs/runbooks/release.md`.
+- CI (ADR-0010): runs on every PR push and every push to `main`; the required check is "CI result". Gemini review is advisory (`gemini:ok`/`gemini:contested` do not block). Releases: `docs/runbooks/release.md`.
 
 ## Metrics
 
