@@ -77,7 +77,10 @@ func TestCompute(t *testing.T) {
 		{"limit exactly at 80%", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 80, 100}}}, []string{KindLimitNear}, MoodNeutral},
 		{"limit just below 80%", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 799, 1000}}}, []string{}, MoodGood},
 		{"limit exactly at 100% is still near", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 100, 100}}}, []string{KindLimitNear}, MoodNeutral},
-		{"limit one centavo over", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 10001, 10000}}}, []string{KindLimitOver}, MoodWorried},
+		{"limit one centavo over", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 10001, 10000}}}, []string{KindLimitOver}, MoodNeutral},
+		{"two limits over", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 101, 100}, {2, "Home", 101, 100}}}, []string{KindLimitOver, KindLimitOver}, MoodWorried},
+		{"the money does not cover the month", Input{Now: now, RecentTransactions: 1, SafeNegative: true}, []string{}, MoodWorried},
+		{"a late payment", Input{Now: now, RecentTransactions: 1, OverdueBills: 1}, []string{}, MoodWorried},
 		{"no entries lately", Input{Now: now, TotalTransactions: 50}, []string{KindNoEntriesDays}, MoodGood},
 		{"never had entries is not reported", Input{Now: now, Goals: []goals.GoalWithProgress{goal(1, "Trip", 3, goals.Progress{})}}, []string{}, MoodGood},
 		{"yield box unchecked for 30 days", Input{Now: now, RecentTransactions: 1,
@@ -98,7 +101,7 @@ func TestCompute(t *testing.T) {
 			Goals:            []goals.GoalWithProgress{goal(1, "Trip", 90, goals.Progress{}), goal(2, "Car", 20, goals.Progress{HasTargetDate: true})},
 			LastContribution: map[int64]int64{1: ago(50), 2: ago(1)},
 			Limits:           []LimitItem{{1, "Food", 90, 100}, {2, "Fun", 130, 100}}},
-			[]string{KindLimitOver, KindLimitNear, KindGoalOffTrack}, MoodWorried},
+			[]string{KindLimitOver, KindLimitNear, KindGoalOffTrack}, MoodNeutral},
 	}
 
 	for _, tc := range cases {
@@ -195,12 +198,35 @@ func TestServiceDaily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Mood != MoodWorried || !reflect.DeepEqual(kinds(*got), []string{KindLimitOver, KindNoEntriesDays}) {
+	if got.Mood != MoodNeutral || !reflect.DeepEqual(kinds(*got), []string{KindLimitOver, KindNoEntriesDays}) {
 		t.Errorf("got mood %s kinds %v", got.Mood, kinds(*got))
 	}
 
 	s.Goals = fakeGoals{err: errors.New("boom")}
 	if _, err := s.Daily(context.Background(), 1, now); err == nil {
 		t.Error("expected the goals error")
+	}
+}
+
+func TestTipAndMissing(t *testing.T) {
+	now := time.Date(2026, time.December, 23, 12, 0, 0, 0, time.UTC)
+	ago := func(days int) int64 { return now.AddDate(0, 0, -days).Unix() }
+
+	got := Compute(Input{Now: now, TotalTransactions: 5, Limits: []LimitItem{{1, "Food", 101, 100}}})
+	if got.Tip != nil {
+		t.Errorf("tip = %+v, want none: limits and missing entries are said elsewhere", got.Tip)
+	}
+	if got.Missing == nil || got.Missing.Kind != MissingNoEntries {
+		t.Errorf("missing = %+v, want no entries", got.Missing)
+	}
+	if got.Reason == nil || got.Reason.Kind != ReasonLimitsOver || got.Reason.Count != 1 {
+		t.Errorf("reason = %+v", got.Reason)
+	}
+
+	got = Compute(Input{Now: now, RecentTransactions: 1, Expected: []Expected{
+		{Name: "Soon", NextUnix: ago(1)}, {Name: "Gym", NextUnix: ago(3)}, {Name: "Gone", NextUnix: ago(80)},
+	}})
+	if got.Missing == nil || got.Missing.Name != "Gym" || got.Missing.Day != 20 {
+		t.Errorf("missing = %+v, want Gym on day 20", got.Missing)
 	}
 }

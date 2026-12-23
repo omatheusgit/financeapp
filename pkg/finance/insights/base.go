@@ -7,8 +7,11 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/recurring"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -71,8 +74,64 @@ func (BaseTransactions) Count(ctx context.Context, uid int64, minUnix, maxUnix i
 	return services.Transactions.GetTransactionCount(coreContext(ctx), uid, maxTime, minTime, 0, nil, nil, nil, false, "", "", core.MATCH_MODE_DEFAULT, false)
 }
 
+// MoneyModule reads the month through the forecast and bills modules.
+type MoneyModule struct{}
+
+// Status implements Money.
+func (MoneyModule) Status(ctx context.Context, uid int64, now time.Time) (bool, int, []string, error) {
+	safe, err := forecast.Default.SafeToSpend(ctx, uid, now, now.Location())
+	if err != nil {
+		return false, 0, nil, err
+	}
+
+	upcoming, err := forecast.Default.Upcoming(ctx, uid, now, now.Location())
+	if err != nil {
+		return false, 0, nil, err
+	}
+
+	overdue := 0
+	for _, item := range upcoming.Items {
+		if item.DueUnixTime != 0 && item.DaysUntil < 0 {
+			overdue++
+		}
+	}
+
+	list, apiErr := bills.Default.ListBills(ctx, uid)
+	if apiErr != nil {
+		return false, 0, nil, apiErr
+	}
+
+	names := make([]string, 0, len(list))
+	for _, b := range list {
+		names = append(names, b.Name)
+	}
+
+	return safe.SafeToSpend < 0, overdue, names, nil
+}
+
+// RecurringModule reads the repeated expenses through the recurring module.
+type RecurringModule struct{}
+
+// Expected implements Repeated.
+func (RecurringModule) Expected(ctx context.Context, uid int64, now time.Time) ([]Expected, error) {
+	result, err := recurring.Default.Detect(ctx, uid, now, now.Location())
+	if err != nil {
+		return nil, err
+	}
+
+	expected := make([]Expected, 0, len(result.Items))
+	for _, item := range result.Items {
+		if item.Status == recurring.StatusActive && item.Name != "" {
+			expected = append(expected, Expected{Name: item.Name, NextUnix: item.NextTime})
+		}
+	}
+
+	return expected, nil
+}
+
 // Default wires the service to the finance modules and the base.
-var Default = &Service{Goals: goals.Default, Limits: LimitsModule{}, Transactions: BaseTransactions{}, Savings: savings.Default}
+var Default = &Service{Goals: goals.Default, Limits: LimitsModule{}, Transactions: BaseTransactions{}, Savings: savings.Default,
+	Money: MoneyModule{}, Repeated: RecurringModule{}}
 
 // clientNow returns the current time in the client's time zone, or UTC when the client sent none.
 func clientNow(c *core.WebContext) time.Time {

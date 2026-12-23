@@ -21,3 +21,5 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-23 | #338 | Claude | merged | 0 | 0 | "Quanto sobra": only money to spend and all card debt. |
 | 2026-12-23 | #340 | Claude | merged | 0 | 0 | Company accounts stay out of the personal numbers. |
 | 2026-12-23 | #345 | Claude | merged | 0 | 0 | Dashboard grid that always closes, new Personalizar and daily strip. |
+| 2026-12-23 | #346 | Claude | merged | 0 | 0 | "Contas a vencer". One browser test of the offline queue failed once (its 20 s retry timer) and passed on re-run. |
+| 2026-12-23 | #349 | Claude | merged | 0 | 0 | "Meu mês", account groups and retired dashboard blocks. |
