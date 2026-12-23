@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { type DesktopOverviewWidgetLayout, OverviewWidgetType, OverviewWidgetDataRequirement } from '@/core/overview_layout.ts';
+import { type DesktopOverviewWidgetLayout, type OverviewLayoutBase, OverviewWidgetType, OverviewWidgetDataRequirement } from '@/core/overview_layout.ts';
 import { DateRange } from '@/core/datetime.ts';
 
 import {
@@ -57,14 +57,15 @@ describe('desktop overview layout', () => {
     });
 
     test('gets maximum widget data ranges', () => {
-        const layout = normalizeDesktopOverviewLayout({
+        // read as it is: the progress and heatmap blocks now only live on the phone
+        const layout: OverviewLayoutBase = {
             widgets: [
-                { id: 'progress', type: OverviewWidgetType.CurrentMonthExpenseProgress },
+                { id: 'progress', type: OverviewWidgetType.CurrentMonthExpenseProgress, settings: {} },
                 { id: 'recent', type: OverviewWidgetType.RecentTransactions, settings: { itemCount: 10 } },
                 { id: 'worth', type: OverviewWidgetType.NetAssetsTrend, settings: { months: 12 } },
                 { id: 'calendar', type: OverviewWidgetType.TransactionCalendarHeatmap, settings: { months: 6 } }
             ]
-        });
+        };
 
         expect(getOverviewTransactionOverviewMonths(layout)).toBe(2);
         expect(getOverviewAssetTrendMonths(layout)).toBe(12);
@@ -173,10 +174,30 @@ describe('desktop overview layout', () => {
             ]
         });
 
-        expect(layout.widgets[0]).toMatchObject({ size: 'normal', settings: { dateRange: DateRange.Today.type } });
+        expect(layout.widgets[0]).toMatchObject({ type: OverviewWidgetType.TransactionCalendar, size: 'wide' });
         expect(layout.widgets[1]?.settings).toMatchObject({ dateRange: DateRange.ThisMonth.type, categoryLevel: 'primary', itemCount: 3 });
         expect(layout.widgets[2]?.settings).toMatchObject({ accountIds: ['1', '2', '2'], itemCount: 10, sortBy: 'balance' });
         expect(layout.widgets[2]?.settings).not.toHaveProperty('accountCategories');
+    });
+
+    test('replaces the blocks that left with their successors, never twice', () => {
+        const layout = normalizeDesktopOverviewLayout({
+            widgets: [
+                { id: 'today', type: OverviewWidgetType.PeriodIncomeExpense },
+                { id: 'heatmap', type: OverviewWidgetType.TransactionCalendarHeatmap },
+                { id: 'december', type: OverviewWidgetType.CurrentMonthOverview },
+                { id: 'progress', type: OverviewWidgetType.CurrentMonthExpenseProgress },
+                { id: 'net', type: OverviewWidgetType.PeriodNetIncomeAndSavingsRate },
+                { id: 'assets', type: OverviewWidgetType.AssetSummary },
+                { id: 'trend', type: OverviewWidgetType.NetAssetsTrend }
+            ]
+        });
+
+        expect(layout.widgets.map(widget => [widget.id, widget.type])).toEqual([
+            ['today', OverviewWidgetType.TransactionCalendar],
+            ['december', OverviewWidgetType.MonthSummary],
+            ['assets', OverviewWidgetType.NetAssetsTrend]
+        ]);
     });
 
     test('round trips serialized layout', () => {

@@ -346,6 +346,16 @@ function getLegacyPosition(widget: Record<string, unknown>): number {
  * Reads a saved layout, the old cell based format included: blocks keep their reading order, one of
  * 8 or more columns becomes wide, and only the first block of each type stays.
  */
+// Blocks that left the desktop dashboard and the ones that took their place.
+const REPLACED_DESKTOP_WIDGETS: PartialRecord<OverviewWidgetType, OverviewWidgetType> = {
+    [OverviewWidgetType.PeriodIncomeExpense]: OverviewWidgetType.TransactionCalendar,
+    [OverviewWidgetType.TransactionCalendarHeatmap]: OverviewWidgetType.TransactionCalendar,
+    [OverviewWidgetType.CurrentMonthOverview]: OverviewWidgetType.MonthSummary,
+    [OverviewWidgetType.CurrentMonthExpenseProgress]: OverviewWidgetType.MonthSummary,
+    [OverviewWidgetType.PeriodNetIncomeAndSavingsRate]: OverviewWidgetType.MonthSummary,
+    [OverviewWidgetType.AssetSummary]: OverviewWidgetType.NetAssetsTrend
+};
+
 export function normalizeDesktopOverviewLayout(input: unknown): DesktopOverviewLayout {
     if (!isObject(input)) {
         throw new Error('input is not an object');
@@ -370,7 +380,8 @@ export function normalizeDesktopOverviewLayout(input: unknown): DesktopOverviewL
     const existsTypes: PartialRecord<OverviewWidgetType, boolean> = {};
 
     for (const { widget: sourceWidget } of items) {
-        const type = sourceWidget['type'] as OverviewWidgetType;
+        const sourceType = sourceWidget['type'] as OverviewWidgetType;
+        const type = REPLACED_DESKTOP_WIDGETS[sourceType] ?? sourceType;
         const definition = DESKTOP_OVERVIEW_WIDGET_DEFINITIONS[type];
         const widgetId = sourceWidget['id'];
 

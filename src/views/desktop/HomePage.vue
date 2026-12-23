@@ -29,6 +29,7 @@ import { useOverviewStore } from '@/stores/overview.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 import { useFinanceUpcomingStore } from '@/stores/financeUpcoming.ts';
+import { useFinanceMonthStore } from '@/stores/financeMonth.ts';
 import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
@@ -64,6 +65,7 @@ const overviewStore = useOverviewStore();
 const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 const financeUpcomingStore = useFinanceUpcomingStore();
+const financeMonthStore = useFinanceMonthStore();
 const financeCompanyStore = useFinanceCompanyStore();
 const financeInsightsStore = useFinanceInsightsStore();
 const desktopPageStore = useDesktopPageStore();
@@ -155,6 +157,10 @@ function reload(force: boolean, announce?: boolean): void {
 
     if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
         promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.MonthSummary]) {
+        promises.push(financeMonthStore.loadMonth());
     }
 
     if (requirements[OverviewWidgetDataRequirement.UpcomingPayments]) {

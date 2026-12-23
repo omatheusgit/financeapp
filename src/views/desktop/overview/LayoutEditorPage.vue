@@ -137,7 +137,6 @@ import logger from '@/lib/logger.ts';
 import {
     mdiApplicationExport,
     mdiApplicationImport,
-    mdiBankOutline,
     mdiCalendarClockOutline,
     mdiCalendarMonthOutline,
     mdiChartBarStacked,
@@ -165,16 +164,14 @@ type JsonExportDialogType = InstanceType<typeof JsonExportDialog>;
 
 const WIDGET_ICONS: Partial<Record<OverviewWidgetType, string>> = {
     [OverviewWidgetType.SafeToSpend]: mdiWalletOutline,
-    [OverviewWidgetType.CurrentMonthOverview]: mdiSwapVertical,
+    [OverviewWidgetType.MonthSummary]: mdiSwapVertical,
     [OverviewWidgetType.UpcomingPayments]: mdiCalendarClockOutline,
     [OverviewWidgetType.CategoryLimits]: mdiSpeedometer,
     [OverviewWidgetType.AccountBalanceList]: mdiCreditCardOutline,
     [OverviewWidgetType.RecentTransactions]: mdiHistory,
     [OverviewWidgetType.TransactionCalendar]: mdiCalendarMonthOutline,
-    [OverviewWidgetType.TransactionCalendarHeatmap]: mdiCalendarMonthOutline,
     [OverviewWidgetType.IncomeExpenseTrend]: mdiChartBarStacked,
     [OverviewWidgetType.NetAssetsTrend]: mdiChartLine,
-    [OverviewWidgetType.AssetSummary]: mdiBankOutline,
     [OverviewWidgetType.ExpenseCategoryRanking]: mdiChartDonut,
     [OverviewWidgetType.AccountUnreconciledTransactions]: mdiCheckCircleOutline
 };

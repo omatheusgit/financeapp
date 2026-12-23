@@ -2,7 +2,6 @@ import type { PartialRecord } from '@/core/base.ts';
 import { DateRange } from '@/core/datetime.ts';
 import { TransactionType, TransactionAmountType } from '@/core/transaction.ts';
 import { TrendChartType } from '@/core/statistics.ts';
-import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';
 import {
     type OverviewWidgetSettingValue,
     type OverviewWidgetSwitchSettingItem,
@@ -55,16 +54,96 @@ const WIDGET_BACKGROUND_COLOR_SETTINGS: OverviewWidgetColorSettingItem[] = [
 ];
 
 export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetType, DesktopOverviewWidgetDefinition> = {
-    [OverviewWidgetType.AssetSummary]: {
-        type: OverviewWidgetType.AssetSummary,
+    [OverviewWidgetType.TransactionCalendar]: {
+        type: OverviewWidgetType.TransactionCalendar,
         wideAllowed: true,
-        name: 'Asset Summary',
+        defaultSize: 'wide',
+        name: 'Transaction Calendar',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING,
+            {
+                settingType: 'customSelect',
+                settingName: 'totalAmountType',
+                displayName: 'Total Amount Calculation Method',
+                selectValues: [
+                    { name: 'Inflows and Outflows', value: TransactionAmountType.InflowsAndOutflows },
+                    { name: 'Income and Expense', value: TransactionAmountType.IncomeAndExpense }
+                ]
+            },
+            {
+                settingType: 'customSelect',
+                settingName: 'transactionTypes',
+                displayName: 'Transaction Type',
+                condition: (settings?: Record<string, OverviewWidgetSettingValue>) => {
+                    return settings?.['totalAmountType'] === TransactionAmountType.InflowsAndOutflows;
+                },
+                selectValues: [
+                    {
+                        name: 'Inflow',
+                        value: TransactionType.Income
+                    },
+                    {
+                        name: 'Outflow',
+                        value: TransactionType.Expense
+                    }
+                ],
+                multiple: true,
+                minSelections: 1
+            },
+            {
+                settingType: 'customSelect',
+                settingName: 'transactionTypes',
+                displayName: 'Transaction Type',
+                condition: (settings?: Record<string, OverviewWidgetSettingValue>) => {
+                    return settings?.['totalAmountType'] === TransactionAmountType.IncomeAndExpense;
+                },
+                selectValues: [
+                    {
+                        name: 'Income',
+                        value: TransactionType.Income
+                    },
+                    {
+                        name: 'Expense',
+                        value: TransactionType.Expense
+                    }
+                ],
+                multiple: true,
+                minSelections: 1
+            },
+            {
+                settingType: 'switch',
+                settingName: 'showAlternateDate',
+                displayName: 'Show Alternate Date'
+            },
+            {
+                settingType: 'switch',
+                settingName: 'showAmount',
+                displayName: 'Show Amount'
+            }
+        ],
+        defaultSettings: {
+            totalAmountType: TransactionAmountType.InflowsAndOutflows,
+            transactionTypes: [
+                TransactionType.Income,
+                TransactionType.Expense
+            ],
+            showAlternateDate: true,
+            showAmount: true
+        },
+        dataRequirements: [
+            OverviewWidgetDataRequirement.CurrentMonthTransactions
+        ]
+    },
+    [OverviewWidgetType.MonthSummary]: {
+        type: OverviewWidgetType.MonthSummary,
+        wideAllowed: true,
+        name: 'My month',
         supportsSettings: [
             WIDGET_TITLE_SETTING
         ],
         defaultSettings: {},
         dataRequirements: [
-            OverviewWidgetDataRequirement.Accounts
+            OverviewWidgetDataRequirement.MonthSummary
         ]
     },
     [OverviewWidgetType.AccountBalanceList]: {
@@ -162,81 +241,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts,
             OverviewWidgetDataRequirement.AccountUnreconciledTransactionCounts
-        ]
-    },
-    [OverviewWidgetType.CurrentMonthOverview]: {
-        type: OverviewWidgetType.CurrentMonthOverview,
-        wideAllowed: true,
-        name: 'This Month\'s Income and Expense Overview',
-        supportsSettings: [],
-        defaultSettings: {},
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverview
-        ]
-    },
-    [OverviewWidgetType.CurrentMonthExpenseProgress]: {
-        type: OverviewWidgetType.CurrentMonthExpenseProgress,
-        name: 'This Month\'s Expense Progress',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING
-        ],
-        defaultSettings: {},
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverviewLast2Months
-        ]
-    },
-    [OverviewWidgetType.PeriodIncomeExpense]: {
-        type: OverviewWidgetType.PeriodIncomeExpense,
-        name: 'Period Income and Expense',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            {
-                settingType: 'customSelect',
-                settingName: 'dateRange',
-                displayName: 'Date Range',
-                selectValues: [
-                    DateRange.Today,
-                    DateRange.ThisWeek,
-                    DateRange.ThisMonth,
-                    DateRange.ThisYear
-                ].map(dateRange => ({
-                    name: dateRange.name,
-                    value: dateRange.type
-                }))
-            }
-        ],
-        defaultSettings: {
-            dateRange: DateRange.Today.type
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverview
-        ]
-    },
-    [OverviewWidgetType.PeriodNetIncomeAndSavingsRate]: {
-        type: OverviewWidgetType.PeriodNetIncomeAndSavingsRate,
-        name: 'Period Net Income and Savings Rate',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            {
-                settingType: 'customSelect',
-                settingName: 'dateRange',
-                displayName: 'Date Range',
-                selectValues: [
-                    DateRange.Today,
-                    DateRange.ThisWeek,
-                    DateRange.ThisMonth,
-                    DateRange.ThisYear
-                ].map(dateRange => ({
-                    name: dateRange.name,
-                    value: dateRange.type
-                }))
-            }
-        ],
-        defaultSettings: {
-            dateRange: DateRange.ThisMonth.type
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverview
         ]
     },
     [OverviewWidgetType.IncomeExpenseTrend]: {
@@ -458,162 +462,6 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
             OverviewWidgetDataRequirement.RecentTransactions
         ]
     },
-    [OverviewWidgetType.TransactionCalendar]: {
-        type: OverviewWidgetType.TransactionCalendar,
-        wideAllowed: true,
-        defaultSize: 'wide',
-        name: 'Transaction Calendar',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            {
-                settingType: 'customSelect',
-                settingName: 'totalAmountType',
-                displayName: 'Total Amount Calculation Method',
-                selectValues: [
-                    { name: 'Inflows and Outflows', value: TransactionAmountType.InflowsAndOutflows },
-                    { name: 'Income and Expense', value: TransactionAmountType.IncomeAndExpense }
-                ]
-            },
-            {
-                settingType: 'customSelect',
-                settingName: 'transactionTypes',
-                displayName: 'Transaction Type',
-                condition: (settings?: Record<string, OverviewWidgetSettingValue>) => {
-                    return settings?.['totalAmountType'] === TransactionAmountType.InflowsAndOutflows;
-                },
-                selectValues: [
-                    {
-                        name: 'Inflow',
-                        value: TransactionType.Income
-                    },
-                    {
-                        name: 'Outflow',
-                        value: TransactionType.Expense
-                    }
-                ],
-                multiple: true,
-                minSelections: 1
-            },
-            {
-                settingType: 'customSelect',
-                settingName: 'transactionTypes',
-                displayName: 'Transaction Type',
-                condition: (settings?: Record<string, OverviewWidgetSettingValue>) => {
-                    return settings?.['totalAmountType'] === TransactionAmountType.IncomeAndExpense;
-                },
-                selectValues: [
-                    {
-                        name: 'Income',
-                        value: TransactionType.Income
-                    },
-                    {
-                        name: 'Expense',
-                        value: TransactionType.Expense
-                    }
-                ],
-                multiple: true,
-                minSelections: 1
-            },
-            {
-                settingType: 'switch',
-                settingName: 'showAlternateDate',
-                displayName: 'Show Alternate Date'
-            },
-            {
-                settingType: 'switch',
-                settingName: 'showAmount',
-                displayName: 'Show Amount'
-            }
-        ],
-        defaultSettings: {
-            totalAmountType: TransactionAmountType.InflowsAndOutflows,
-            transactionTypes: [
-                TransactionType.Income,
-                TransactionType.Expense
-            ],
-            showAlternateDate: true,
-            showAmount: true
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.CurrentMonthTransactions
-        ]
-    },
-    [OverviewWidgetType.TransactionCalendarHeatmap]: {
-        type: OverviewWidgetType.TransactionCalendarHeatmap,
-        wideAllowed: true,
-        defaultSize: 'wide',
-        name: 'Transaction Calendar Heatmap',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            {
-                settingType: 'customSelect',
-                settingName: 'transactionType',
-                displayName: 'Transaction Type',
-                selectValues: [
-                    {
-                        name: 'Income',
-                        value: TransactionType.Income
-                    },
-                    {
-                        name: 'Expense',
-                        value: TransactionType.Expense
-                    }
-                ]
-            },
-            {
-                settingType: 'monthSelect',
-                settingName: 'months',
-                displayName: 'Date Range',
-                monthValues: [6, 12]
-            },
-            {
-                settingType: 'customSelect',
-                settingName: 'outlierColorMode',
-                displayName: 'Color Outliers Separately',
-                selectValues: [
-                    {
-                        name: 'Disabled',
-                        value: TransactionCalendarHeatmapOutlierColorMode.Disabled
-                    },
-                    {
-                        name: 'Days with Highest Amounts',
-                        value: TransactionCalendarHeatmapOutlierColorMode.TopCount
-                    },
-                    {
-                        name: 'Amount Threshold',
-                        value: TransactionCalendarHeatmapOutlierColorMode.AboveAmount
-                    }
-                ]
-            },
-            {
-                settingType: 'itemCountSelect',
-                settingName: 'outlierTopCount',
-                displayName: 'Outlier Day Count',
-                itemCountValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                condition: (settings?: Record<string, OverviewWidgetSettingValue>) => {
-                    return settings?.['outlierColorMode'] === TransactionCalendarHeatmapOutlierColorMode.TopCount;
-                }
-            },
-            {
-                settingType: 'amount',
-                settingName: 'outlierAmountThreshold',
-                displayName: 'Outlier Amount Threshold',
-                condition: (settings?: Record<string, OverviewWidgetSettingValue>) => {
-                    return settings?.['outlierColorMode'] === TransactionCalendarHeatmapOutlierColorMode.AboveAmount;
-                }
-            }
-        ],
-        defaultSettings: {
-            transactionType: TransactionType.Expense,
-            months: 12,
-            outlierColorMode: TransactionCalendarHeatmapOutlierColorMode.Disabled,
-            outlierTopCount: 1,
-            outlierAmountThreshold: 0
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.DailyTransactionAmounts
-        ]
-    },
     [OverviewWidgetType.SafeToSpend]: {
         type: OverviewWidgetType.SafeToSpend,
         name: 'Safe to Spend',
@@ -686,8 +534,8 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             }
         },
         {
-            id: 'default-current-month-overview',
-            type: OverviewWidgetType.CurrentMonthOverview,
+            id: 'default-month-summary',
+            type: OverviewWidgetType.MonthSummary,
             size: 'normal',
             settings: {}
         },

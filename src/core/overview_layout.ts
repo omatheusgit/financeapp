@@ -18,6 +18,7 @@ export enum OverviewWidgetType {
     CategoryLimits = 'category-limits',
     SafeToSpend = 'safe-to-spend',
     UpcomingPayments = 'upcoming-payments',
+    MonthSummary = 'month-summary',
     DailyInsights = 'daily-insights'
 }
 
@@ -36,6 +37,7 @@ export enum OverviewWidgetDataRequirement {
     CategoryLimitStatus = 'categoryLimitStatus',
     SafeToSpend = 'safeToSpend',
     UpcomingPayments = 'upcomingPayments',
+    MonthSummary = 'monthSummary',
     DailyInsights = 'dailyInsights'
 }
 
