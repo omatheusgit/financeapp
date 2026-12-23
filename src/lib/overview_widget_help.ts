@@ -19,6 +19,7 @@ export const OVERVIEW_WIDGET_DESCRIPTION_KEYS: Record<OverviewWidgetType, string
     [OverviewWidgetType.TransactionCalendarHeatmap]: 'overviewWidgetHelp.transactionCalendarHeatmap',
     [OverviewWidgetType.AddTransactionButton]: 'overviewWidgetHelp.addTransactionButton',
     [OverviewWidgetType.CategoryLimits]: 'overviewWidgetHelp.categoryLimits',
+    [OverviewWidgetType.MonthSummary]: 'overviewWidgetHelp.monthSummary',
     [OverviewWidgetType.SafeToSpend]: 'overviewWidgetHelp.safeToSpend',
     [OverviewWidgetType.UpcomingPayments]: 'overviewWidgetHelp.upcomingPayments',
     [OverviewWidgetType.DailyInsights]: 'overviewWidgetHelp.dailyInsights'

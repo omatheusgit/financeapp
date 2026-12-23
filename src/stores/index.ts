@@ -18,6 +18,7 @@ import { useExchangeRatesStore } from './exchangeRates.ts';
 import { useFinanceLimitStatusStore } from './financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from './financeSafeToSpend.ts';
 import { useFinanceUpcomingStore } from './financeUpcoming.ts';
+import { useFinanceMonthStore } from './financeMonth.ts';
 import { useFinanceCompanyStore } from './financeCompany.ts';
 import { useFinanceInsightsStore } from './financeInsights.ts';
 import { useLoginEventsStore } from './loginEvents.ts';
@@ -67,6 +68,7 @@ export const useRootStore = defineStore('root', () => {
     const financeLimitStatusStore = useFinanceLimitStatusStore();
     const financeSafeToSpendStore = useFinanceSafeToSpendStore();
     const financeUpcomingStore = useFinanceUpcomingStore();
+    const financeMonthStore = useFinanceMonthStore();
     const financeCompanyStore = useFinanceCompanyStore();
     const financeInsightsStore = useFinanceInsightsStore();
     const loginEventsStore = useLoginEventsStore();
@@ -88,6 +90,7 @@ export const useRootStore = defineStore('root', () => {
         financeLimitStatusStore.resetLimitStatus();
         financeSafeToSpendStore.resetSafeToSpend();
         financeUpcomingStore.resetUpcoming();
+        financeMonthStore.resetMonth();
         financeCompanyStore.resetCompanyAccounts();
         financeInsightsStore.resetDailyInsights();
         loginEventsStore.resetLoginEvents();
