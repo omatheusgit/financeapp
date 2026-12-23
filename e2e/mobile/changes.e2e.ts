@@ -97,7 +97,7 @@ test('an installment purchase can be corrected and deleted', async ({ page }) =>
 test('a fixed bill is created, paid from an account and listed on the phone', async ({ page }) => {
     const main = page.locator('.page-current');
     await openPlanned(page, 'Contas a pagar');
-    await expect(main).toContainText('Contas fixas');
+    await expect(main).toContainText('Nenhuma conta fixa neste mês');
     await page.getByRole('link', { name: 'Nova conta fixa' }).click();
     const form = page.locator('.popup.modal-in');
     await form.locator('input[type=text]').nth(0).fill('Internet');
@@ -106,10 +106,11 @@ test('a fixed bill is created, paid from an account and listed on the phone', as
     await expect(form).toBeHidden();
     await expect(main).toContainText('Todas as contas fixas');
 
-    await main.locator('.toggle').first().click();
+    await main.getByRole('button', { name: 'Pagar Internet' }).click();
     const payment = page.locator('.popup.modal-in');
     await payment.locator('select').nth(1).selectOption({ label: 'Internet' });
     await payment.getByRole('link', { name: 'Salvar' }).click();
     await expect(payment).toBeHidden();
-    await expect(main.locator('.toggle input').first()).toBeChecked();
+    await expect(main).toContainText('Pagas');
+    await expect(main.getByRole('button', { name: 'Pagar Internet' })).toHaveCount(0);
 });

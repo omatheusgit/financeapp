@@ -113,11 +113,12 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
     await test.step('sets the closing and due days of the card', async () => {
         await goHome(page);
         await plan(page, 'Contas a pagar');
-        await current(page).getByRole('button', { name: 'Definir dias' }).or(current(page).getByText('Definir dias')).first().click();
+        await current(page).locator('li').filter({ hasText: 'Definir vencimento' }).locator('a.item-link').click();
         await popup(page).locator('input').nth(0).fill('28');
         await popup(page).locator('input').nth(1).fill('10');
         await popup(page).getByRole('link', { name: 'Salvar' }).click();
-        await expect(current(page)).toContainText('Fecha dia 28');
+        await expect(popup(page)).toBeHidden();
+        await expect(current(page)).not.toContainText('Definir vencimento');
     });
 
     await test.step('buys on the card: the limit counts it, the bank does not', async () => {

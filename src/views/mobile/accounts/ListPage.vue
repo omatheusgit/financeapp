@@ -7,7 +7,6 @@
             </f7-nav-left>
             <f7-nav-title :title="tt('Banks and cards')"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
-                <f7-link icon-f7="ellipsis" :class="{ 'disabled': !allAccountCount || sortable }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="plus" href="/account/add" :aria-label="tt('Add')" v-if="!sortable"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': displayOrderSaving || !displayOrderModified }" :aria-label="tt('Save')" @click="saveSortResult" v-else-if="sortable"></f7-link>
             </f7-nav-right>
@@ -19,8 +18,25 @@
             <main-tab-bar active="more" v-if="!sortable" />
         </template>
 
-        <div class="margin-top-half margin-bottom">
-            <asset-summary-widget scene="accountList" :loading="loading" :support-hide-account-balance="true" />
+        <div class="account-net-worth" :class="{ 'skeleton-text': loading }">
+            <div class="account-net-worth-label">
+                {{ tt('Net assets') }}
+                <f7-link :aria-label="showAccountBalance ? tt('Hide Account Balance') : tt('Show Account Balance')"
+                         @click="showAccountBalance = !showAccountBalance">
+                    <f7-icon :f7="showAccountBalance ? 'eye_slash_fill' : 'eye_fill'"></f7-icon>
+                </f7-link>
+            </div>
+            <div class="account-net-worth-value">{{ netAssets }}</div>
+            <div class="account-net-worth-parts">
+                <div>
+                    <div class="account-net-worth-label">{{ tt('Total assets') }}</div>
+                    <strong>{{ totalAssets }}</strong>
+                </div>
+                <div>
+                    <div class="account-net-worth-label">{{ tt('Total liabilities') }}</div>
+                    <strong class="text-expense">{{ totalLiabilities }}</strong>
+                </div>
+            </div>
         </div>
 
         <div class="skeleton-text" v-if="loading">
@@ -66,8 +82,9 @@
                     </small>
                     <small class="account-list-credit-card-amount-link" :class="{ 'disabled': sortable }"
                          v-if="accountCategory.type === AccountCategory.CreditCard.type">
-                        <f7-link href="#" class="text-color-gray" popover-open=".credit-card-amount-popover">
-                            <span class="text-truncate">{{ showAvailableCreditForCreditCard ? tt('pageSpecific.accountListPage.availableBalance') : tt('pageSpecific.accountListPage.outstandingBalance') }}</span>
+                        <f7-link href="#" class="text-color-gray" popover-open=".credit-card-amount-popover"
+                                 :aria-label="showAvailableCreditForCreditCard ? tt('pageSpecific.accountListPage.availableBalance') : tt('pageSpecific.accountListPage.outstandingBalance')">
+                            <span v-if="showAvailableCreditForCreditCard">{{ tt('pageSpecific.accountListPage.availableBalance') }}</span>
                             <f7-icon class="picker-chevron bold-chevron" f7="chevron_up_chevron_down"></f7-icon>
                         </f7-link>
                     </small>
@@ -77,6 +94,7 @@
                               :id="getAccountDomId(account)"
                               :class="{ 'has-child-list-item': account.type === AccountType.MultiSubAccounts.type && hasVisibleSubAccount(account), 'actual-first-child': account.id === firstShowingIds.accounts[accountCategory.type], 'actual-last-child': account.id === lastShowingIds.accounts[accountCategory.type] }"
                               :link="!sortable ? '/transaction/list?accountIds=' + account.id : null"
+                              no-chevron
                               :key="account.id"
                               v-for="account in allCategorizedAccountsMap[accountCategory.type]!.accounts"
                               v-show="showHidden || !account.hidden"
@@ -109,6 +127,9 @@
                             <div class="nested-list-item-title">
                                 <span>{{ account.name }}</span>
                                 <div class="item-footer" v-if="account.comment">{{ account.comment }}</div>
+                                <a href="#" class="item-footer account-due-link" v-else-if="cardOf(account.id)?.configured === false"
+                                   @click.stop.prevent="f7router.navigate('/finance/bills')">{{ tt('Set due date') }}</a>
+                                <div class="item-footer" v-else-if="cardOf(account.id)">{{ tt('format.misc.accountDueDay', { day: cardOf(account.id)!.dueDay }) }}</div>
                             </div>
                             <div class="nested-list-item-after" v-if="account.type === AccountType.MultiSubAccounts.type">
                                 <span :class="{ 'text-expense': account.isLiability && !showAvailableCreditForCreditCard }">{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAccountBalance) }}</span>
@@ -121,6 +142,7 @@
                                               :id="getAccountDomId(subAccount)"
                                               :title="subAccount.name" :footer="subAccount.comment"
                                               :link="!sortable ? '/transaction/list?accountIds=' + subAccount.id : null"
+                                              no-chevron
                                               :key="subAccount.id"
                                               v-for="subAccount in account.subAccounts"
                                               v-show="showHidden || !subAccount.hidden"
@@ -154,7 +176,7 @@
                     <f7-swipeout-actions :left="textDirection === TextDirection.RTL"
                                          :right="textDirection === TextDirection.LTR"
                                          v-if="!sortable">
-                        <f7-swipeout-button color="orange" close :text="tt('Edit')" @click="edit(account)"></f7-swipeout-button>
+                        <f7-swipeout-button class="swipe-edit" close :text="tt('Edit')" @click="edit(account)"></f7-swipeout-button>
                         <f7-swipeout-button color="primary" close :text="tt('More')" @click="showMoreActionSheetForAccount(account)"></f7-swipeout-button>
                         <f7-swipeout-button color="red" class="padding-horizontal" :aria-label="tt('Delete')" @click="remove(account, false)">
                             <f7-icon f7="trash"></f7-icon>
@@ -163,6 +185,10 @@
                 </f7-list-item>
             </f7-list>
         </div>
+
+        <f7-block class="margin-vertical" v-if="!loading && !sortable">
+            <f7-button tonal round :class="{ 'disabled': !allAccountCount }" @click="showMoreActionSheet = true">{{ tt('More options') }}</f7-button>
+        </f7-block>
 
         <f7-actions close-by-outside-click close-on-escape :opened="showAccountMoreActionSheet" @actions:closed="showAccountMoreActionSheet = false">
             <f7-actions-group v-if="accountForMoreActionSheet && accountForMoreActionSheet.type === AccountType.SingleAccount.type">
@@ -249,7 +275,6 @@
 <script setup lang="ts">
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
-import AssetSummaryWidget from '@/views/mobile/overview/widgets/AssetSummaryWidget.vue';
 
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
@@ -257,6 +282,7 @@ import type { Router } from 'framework7/types';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, showLoading, hideLoading } from '@/lib/ui/mobile.ts';
 import { useAccountListPageBase } from '@/views/base/accounts/AccountListPageBase.ts';
+import { useAssetSummaryWidgetBase } from '@/views/base/overview/AssetSummaryWidgetBase.ts';
 
 import { useRootStore } from '@/stores/index.ts';
 import { useSettingsStore } from '@/stores/setting.ts';
@@ -269,6 +295,8 @@ import type { Account, AccountShowingIds } from '@/models/account.ts';
 import { getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getAccountIconType } from '@/lib/icon.ts';
 import { getAccountTone } from '@/lib/tone.ts';
+import services from '@/lib/services.ts';
+import type { CardResponse } from '@/models/finance_bills.ts';
 import { onSwipeoutDeleted } from '@/lib/ui/mobile.ts';
 
 const props = defineProps<{
@@ -292,6 +320,25 @@ const {
     accountBalance,
     accountBalanceOrAvailableCredit
 } = useAccountListPageBase();
+
+const { netAssets, totalAssets, totalLiabilities } = useAssetSummaryWidgetBase('accountList');
+
+const cards = ref<CardResponse[]>([]);
+
+function cardOf(accountId: string): CardResponse | undefined {
+    return cards.value.find(card => card.accountId === accountId);
+}
+
+// The due day under each card; the list works without it.
+function loadCards(): void {
+    const now = new Date();
+
+    services.getFinanceCards({ year: now.getFullYear(), month: now.getMonth() + 1 }).then(response => {
+        cards.value = response.data?.result ?? [];
+    }).catch(() => {
+        cards.value = [];
+    });
+}
 
 const rootStore = useRootStore();
 const settingsStore = useSettingsStore();
@@ -346,6 +393,7 @@ function parseAccountIdFromDomId(domId: string): string | null {
 
 function init(): void {
     loading.value = true;
+    loadCards();
 
     accountsStore.loadAllAccounts({
         force: false
@@ -637,6 +685,8 @@ function onSort(event: { el: { id: string }; from: number; to: number }): void {
 }
 
 function onPageAfterIn(): void {
+    loadCards();
+
     if (accountsStore.accountListStateInvalid && !loading.value) {
         reload();
     }
@@ -648,6 +698,60 @@ init();
 </script>
 
 <style>
+.account-net-worth {
+    margin: 8px 16px 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--f7-list-strong-bg-color);
+}
+
+.account-net-worth-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.account-net-worth-label i {
+    font-size: 18px;
+}
+
+.account-net-worth-value {
+    font-size: 32px;
+    line-height: 38px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.account-net-worth-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-top: 6px;
+}
+
+.account-list li.list-group-title small:first-child {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.account-list .account-due-link {
+    display: block;
+    color: var(--f7-theme-color);
+}
+
+.account-list .item-after,
+.account-list .nested-list-item-after {
+    color: var(--f7-text-color);
+}
+
+.account-list .swipe-edit {
+    background-color: #3d5a6c;
+}
+
 .account-overview-card {
     background-color: var(--f7-color-yellow);
 }

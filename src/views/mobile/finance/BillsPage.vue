@@ -14,23 +14,27 @@
             <main-tab-bar active="plan" />
         </template>
 
-        <f7-block class="finance-month-switcher margin-vertical-half">
-            <f7-link icon-f7="chevron_left" :aria-label="tt('Previous month')" @click="changeMonth(-1)"></f7-link>
-            <span class="finance-month-label">{{ monthLabel }}</span>
-            <f7-link icon-f7="chevron_right" :aria-label="tt('Next month')" @click="changeMonth(1)"></f7-link>
-        </f7-block>
+        <div class="bills-month-row">
+            <f7-block class="finance-month-switcher no-margin">
+                <f7-link icon-f7="chevron_left" :aria-label="tt('Previous month')" @click="changeMonth(-1)"></f7-link>
+                <span class="finance-month-label">{{ shortMonthLabel }}</span>
+                <f7-link icon-f7="chevron_right" :aria-label="tt('Next month')" @click="changeMonth(1)"></f7-link>
+            </f7-block>
+            <f7-button round class="bills-view-button" :icon-f7="viewMode === 'list' ? 'calendar' : 'list_bullet'"
+                       :text="viewMode === 'list' ? tt('Calendar view') : tt('List view')"
+                       @click="viewMode = viewMode === 'list' ? 'calendar' : 'list'"></f7-button>
+        </div>
 
-        <f7-block class="margin-vertical-half">
-            <BillsSummary :summary="summary" />
-        </f7-block>
-
-        <f7-block class="bills-toggle-row margin-vertical-half">
-            <BillsViewToggle v-model="viewMode" />
-        </f7-block>
-
-        <f7-block class="margin-vertical-half">
-            <f7-button small tonal :class="{ disabled: loading }" @click="addToCalendar">{{ tt('Add due dates to calendar') }}</f7-button>
-        </f7-block>
+        <div class="bills-totals">
+            <div class="bills-total">
+                <div class="bills-total-label">{{ tt('Left to pay') }}</div>
+                <div class="bills-total-value text-expense" :key="total.currency" v-for="total in toPayTotals">{{ formatCents(total.cents, total.currency) }}</div>
+            </div>
+            <div class="bills-total">
+                <div class="bills-total-label">{{ tt('Paid so far') }}</div>
+                <div class="bills-total-value" :key="total.currency" v-for="total in paidTotals">{{ formatCents(total.cents, total.currency) }}</div>
+            </div>
+        </div>
 
         <template v-if="viewMode === 'calendar'">
             <f7-block class="margin-vertical-half">
@@ -49,66 +53,72 @@
             </f7-block>
         </template>
 
-        <f7-block-title>{{ tt('Credit card statements') }}</f7-block-title>
-        <f7-block class="margin-vertical-half" :class="{ 'skeleton-text': loading && !cards.length }">
-            <EmptyState class="finance-empty-state" illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')" v-if="!loading && !cards.length" />
-            <div class="bills-card-stack" v-if="cards.length">
-                <BillsCardBlock :key="card.accountId" v-for="card in cards" :card="card" :account="getAccount(card.accountId)">
-                    <template #actions>
-                        <template v-if="card.statement">
-                            <f7-button small round outline :class="{ disabled: submitting }" @click="openStatementCheck(card)">{{ tt('Check statement PDF') }}</f7-button>
-                            <f7-button small round tonal :class="{ disabled: submitting }" v-if="card.statement.status !== 'paid'"
-                                       @click="openPayment(card)">{{ tt('Pay statement') }}</f7-button>
-                            <f7-button small round outline :class="{ disabled: submitting }" v-else
-                                       @click="unmarkCardPaid(card)">{{ tt('Unmark as paid') }}</f7-button>
+        <template v-else>
+            <f7-block class="margin-vertical-half" :class="{ 'skeleton-text': loading }" v-if="!sections.length">
+                <EmptyState class="finance-empty-state" illustration="calendar" :title="tt('No fixed bills this month')" :hint="tt('emptyStateBillsHint')" />
+            </f7-block>
+
+            <template :key="section.name" v-for="section in sections">
+                <f7-block-title>{{ tt(section.name) }}</f7-block-title>
+                <f7-list strong inset dividers class="bills-rows margin-vertical-half">
+                    <f7-list-item link="#" no-chevron :key="row.key" v-for="row in section.rows" @click="openRowActions(row)">
+                        <template #media>
+                            <span class="ebk-tone-badge ebk-tone--primary">
+                                <ItemIcon :icon-type="getAccountIconType(getAccount(row.accountId)?.iconType)"
+                                          :icon-id="getAccount(row.accountId)?.icon ?? ''" :color="getAccount(row.accountId)?.color"
+                                          v-if="row.card" />
+                                <ItemIcon :icon-type="getCategoryIconType(row.category.iconType)" :icon-id="row.category.icon" :color="row.category.color"
+                                          v-else-if="row.category" />
+                                <f7-icon f7="doc_text" v-else></f7-icon>
+                            </span>
                         </template>
-                        <f7-button small round :outline="card.configured" :fill="!card.configured" :class="{ disabled: submitting }" @click="openCardDays(card)">
-                            {{ card.configured ? tt('format.misc.cardDays', { closing: card.closingDay, due: card.dueDay }) : tt('Set days') }}
-                        </f7-button>
-                    </template>
-                </BillsCardBlock>
-            </div>
+                        <template #title>
+                            <div class="bills-row-name">{{ row.name }}</div>
+                            <div class="bills-row-note" :class="`bills-row-note-${row.noteTone}`">{{ row.note }}</div>
+                        </template>
+                        <template #after>
+                            <div class="bills-row-after">
+                                <span :class="{ 'text-expense': !row.paid && row.amount > 0 }">{{ formatCents(row.amount, row.currency) }}</span>
+                                <span class="bills-row-pay" role="button" tabindex="0" :aria-label="`${tt('Pay')} ${row.name}`" v-if="row.payable"
+                                      @click.stop.prevent="payRow(row)" @keydown.enter.stop.prevent="payRow(row)">{{ tt('Pay') }}</span>
+                            </div>
+                        </template>
+                    </f7-list-item>
+                </f7-list>
+            </template>
+
+            <template v-if="bills.length">
+                <f7-block-title>{{ tt('All fixed bills') }}</f7-block-title>
+                <f7-list strong inset dividers class="margin-vertical-half">
+                    <f7-list-item link="#" no-chevron :key="bill.id" v-for="bill in bills" :title="bill.name"
+                                  :footer="tt('format.misc.dueDayNumber', { day: bill.dueDay }) + (bill.active ? '' : ' · ' + tt('Inactive'))"
+                                  :after="formatCents(bill.expectedAmount, currencyOf(bill.accountId))"
+                                  @click="openBill(bill)"></f7-list-item>
+                </f7-list>
+            </template>
+        </template>
+
+        <f7-block class="margin-vertical-half">
+            <f7-button tonal round :class="{ disabled: loading }" @click="addToCalendar">{{ tt('Add due dates to calendar') }}</f7-button>
         </f7-block>
 
-        <template v-if="viewMode === 'list'">
-        <f7-block-title>{{ tt('Fixed bills') }}</f7-block-title>
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !occurrences.length }">
-            <f7-list-item v-if="!loading && !occurrences.length">
-                <template #inner>
-                    <EmptyState class="finance-empty-state" illustration="calendar" :title="tt('No fixed bills this month')" :hint="tt('emptyStateBillsHint')" />
-                </template>
-            </f7-list-item>
-            <f7-list-item :key="occ.id" v-for="occ in occurrences" :title="occ.name">
-                <template #media>
-                    <ItemIcon :icon-type="getCategoryIconType(getCategory(occ.categoryId)?.iconType)"
-                              :icon-id="getCategory(occ.categoryId)?.icon ?? ''" :color="getCategory(occ.categoryId)?.color"
-                              v-if="getCategory(occ.categoryId)?.icon" />
-                    <f7-icon f7="doc_text" v-else></f7-icon>
-                </template>
-                <template #footer>
-                    <span>{{ formatCents(occ.paid ? occ.paidAmount : occ.expectedAmount, currencyOf(occ.accountId)) }} · {{ tt('Due date') }} {{ formatDate(occ.dueUnixTime) }}</span>
-                    <span class="finance-text-over" v-if="!occ.paid && occ.overdue"> · {{ tt('Overdue') }}</span>
-                </template>
-                <template #after>
-                    <f7-toggle :key="`${occ.id}-${toggleResetCount}`" :checked="occ.paid" :disabled="submitting" :aria-label="tt('Paid?')"
-                               @toggle:change="toggleBillPaid(occ, $event)"></f7-toggle>
-                </template>
-            </f7-list-item>
-            <f7-list-item :title="tt('To pay')" :after="formatCents(unpaidTotal)" v-if="occurrences.length"></f7-list-item>
-        </f7-list>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('billsPhoneHint') }}</f7-block>
 
-        <template v-if="bills.length">
-            <f7-block-title>{{ tt('All fixed bills') }}</f7-block-title>
-            <f7-list strong inset dividers class="margin-vertical-half">
-                <f7-list-item link="#" no-chevron :key="bill.id" v-for="bill in bills" :title="bill.name"
-                              :footer="tt('format.misc.dueDayNumber', { day: bill.dueDay }) + (bill.active ? '' : ' · ' + tt('Inactive'))"
-                              :after="formatCents(bill.expectedAmount, currencyOf(bill.accountId))"
-                              @click="openBill(bill)"></f7-list-item>
-            </f7-list>
-        </template>
-        </template>
-
-        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('billsPageHint') }}</f7-block>
+        <f7-actions close-by-outside-click close-on-escape :opened="showRowActions" @actions:closed="showRowActions = false">
+            <f7-actions-group v-if="actionRow">
+                <f7-actions-label>{{ actionRow.name }}</f7-actions-label>
+                <f7-actions-button @click="payRow(actionRow)" v-if="actionRow.payable">{{ tt(actionRow.card ? 'Pay statement' : 'Pay bill') }}</f7-actions-button>
+                <f7-actions-button @click="unmarkRowPaid(actionRow)" v-if="actionRow.paid">{{ tt('Unmark as paid') }}</f7-actions-button>
+                <f7-actions-button @click="openBill(actionRow.bill)" v-if="actionRow.bill">{{ tt('Edit fixed bill') }}</f7-actions-button>
+                <f7-actions-button @click="openStatementCheck(actionRow.card)" v-if="actionRow.card?.statement">{{ tt('Check statement PDF') }}</f7-actions-button>
+                <f7-actions-button @click="openCardDays(actionRow.card)" v-if="actionRow.card">
+                    {{ actionRow.card.configured ? tt('format.misc.cardDays', { closing: actionRow.card.closingDay, due: actionRow.card.dueDay }) : tt('Set days') }}
+                </f7-actions-button>
+            </f7-actions-group>
+            <f7-actions-group>
+                <f7-actions-button bold close>{{ tt('Cancel') }}</f7-actions-button>
+            </f7-actions-group>
+        </f7-actions>
 
         <f7-popup push swipe-to-close :opened="showStatementCheck" @popup:closed="showStatementCheck = false">
             <f7-page>
@@ -265,10 +275,7 @@ import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';
 import BillsCalendar from '@/components/common/BillsCalendar.vue';
-import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
-import BillsSummary from '@/components/common/BillsSummary.vue';
-import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
 import { ref, computed, watch } from 'vue';
 
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
@@ -297,11 +304,13 @@ import {
     readBillsViewMode,
     saveBillsViewMode,
     summarizeBills,
+    getItemDate,
     type BillsCalendarItem,
     type BillsViewMode
 } from '@/lib/bills_calendar.ts';
-import { getCategoryIconType } from '@/lib/icon.ts';
-import { getCurrentDateTime } from '@/lib/datetime.ts';
+import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
+import { getCurrentDateTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { useI18n } from '@/locales/helpers.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import {
     CARD_PAYMENT_LAST_SOURCE_KEY,
@@ -337,7 +346,8 @@ interface PaymentForm {
 }
 
 const { showConfirm } = useI18nUIComponents();
-const { tt, showToast, year, month, monthLabel, shiftMonth, currencyOf, formatCents, formatDate, handleError } = useMobileFinancePage();
+const { formatDateTimeToLongMonthDay, getAllLongMonthNames } = useI18n();
+const { tt, showToast, year, month, monthLabel, shiftMonth, currencyOf, formatCents, defaultCurrency, handleError } = useMobileFinancePage();
 
 const accountsStore = useAccountsStore();
 const categoriesStore = useTransactionCategoriesStore();
@@ -445,7 +455,166 @@ function toggleItemPaid(item: BillsCalendarItem, paid: boolean): void {
     }
 }
 
-const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.paid).reduce((sum, occ) => sum + occ.expectedAmount, 0));
+interface BillRow {
+    key: string;
+    name: string;
+    accountId: string;
+    currency: string;
+    amount: number;
+    dueUnixTime: number;
+    paid: boolean;
+    overdue: boolean;
+    payable: boolean;
+    note: string;
+    noteTone: 'over' | 'warning' | 'link' | 'muted';
+    category?: TransactionCategory;
+    occurrence?: RecurringBillOccurrenceResponse;
+    bill?: RecurringBillResponse;
+    card?: CardResponse;
+}
+
+// The year only shows when it is not the current one.
+const shortMonthLabel = computed<string>(() => {
+    if (year.value !== new Date().getFullYear()) {
+        return monthLabel.value;
+    }
+
+    const name = getAllLongMonthNames()[month.value - 1] ?? '';
+    return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+});
+
+const actionRow = ref<BillRow | null>(null);
+const showRowActions = ref<boolean>(false);
+
+function dueNote(dueUnixTime: number, paid: boolean, overdue: boolean): { note: string, noteTone: BillRow['noteTone'] } {
+    // "20 de dezembro", not "20 de Dezembro"
+    const date = formatDateTimeToLongMonthDay(parseDateTimeFromUnixTime(dueUnixTime))
+        .replace(/ de \p{Lu}/u, part => part.toLocaleLowerCase());
+
+    if (paid) {
+        return { note: date, noteTone: 'muted' };
+    }
+
+    if (overdue) {
+        return { note: tt('format.misc.billOverdueSince', { date }), noteTone: 'over' };
+    }
+
+    const due = getItemDate(dueUnixTime);
+    const now = new Date();
+    const days = Math.round((new Date(due.year, due.month - 1, due.day).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
+
+    if (days === 0) {
+        return { note: tt('format.misc.billDueToday', { date }), noteTone: 'warning' };
+    }
+
+    if (days === 1) {
+        return { note: tt('format.misc.billDueTomorrow', { date }), noteTone: 'warning' };
+    }
+
+    if (days > 1 && days <= 7) {
+        return { note: tt('format.misc.billDueInDays', { days, date }), noteTone: 'warning' };
+    }
+
+    return { note: date, noteTone: 'muted' };
+}
+
+// Installments are not listed: they are charged on the card or posted as transactions.
+const rows = computed<BillRow[]>(() => {
+    const result: BillRow[] = calendarItems.value.filter(item => item.kind !== 'installment').map(item => {
+        const occurrence = item.kind === 'bill' ? occurrences.value.find(occ => occ.id === item.refId) : undefined;
+        const card = item.kind === 'statement' ? cards.value.find(c => c.accountId === item.refId) : undefined;
+
+        return {
+            ...item,
+            name: card ? tt('format.misc.billStatementOf', { name: item.name }) : item.name,
+            ...dueNote(item.dueUnixTime, item.paid, item.overdue && item.amount > 0),
+            payable: !item.paid && (item.kind === 'bill' || item.amount > 0),
+            occurrence,
+            bill: occurrence ? bills.value.find(bill => bill.id === occurrence.billId) : undefined,
+            category: occurrence ? getCategory(occurrence.categoryId) : undefined,
+            card
+        };
+    });
+
+    // A card without its days has no statement yet, but what is owed on it is still to be paid.
+    for (const card of cards.value) {
+        if (!card.configured) {
+            result.push({
+                key: `card-${card.accountId}`,
+                name: tt('format.misc.billStatementOf', { name: card.name }),
+                accountId: card.accountId,
+                currency: card.currency,
+                amount: Math.max(-(getAccount(card.accountId)?.numericBalance ?? 0), 0),
+                dueUnixTime: Number.MAX_SAFE_INTEGER,
+                paid: false,
+                overdue: false,
+                payable: false,
+                note: tt('Set due date'),
+                noteTone: 'link',
+                card
+            });
+        }
+    }
+
+    return result.sort((a, b) => a.dueUnixTime - b.dueUnixTime || a.name.localeCompare(b.name));
+});
+
+const sections = computed(() => [
+    { name: 'Overdue bills', rows: rows.value.filter(row => !row.paid && row.overdue && row.amount > 0) },
+    { name: 'Upcoming bills', rows: rows.value.filter(row => !row.paid && !(row.overdue && row.amount > 0)) },
+    { name: 'Paid bills', rows: rows.value.filter(row => row.paid) }
+].filter(section => section.rows.length));
+
+// The default currency comes first; a month with nothing shows zero.
+function toTotals(byCurrency: Record<string, number>): { currency: string, cents: number }[] {
+    const totals = Object.entries(byCurrency)
+        .filter(([, cents]) => cents > 0)
+        .map(([currency, cents]) => ({ currency, cents }))
+        .sort((a, b) => Number(b.currency === defaultCurrency.value) - Number(a.currency === defaultCurrency.value));
+
+    return totals.length ? totals : [{ currency: defaultCurrency.value, cents: 0 }];
+}
+
+const toPayTotals = computed(() => toTotals(summary.value.toPayByCurrency));
+const paidTotals = computed(() => {
+    const byCurrency: Record<string, number> = {};
+
+    for (const row of rows.value) {
+        const date = row.paid ? getItemDate(row.dueUnixTime) : null;
+
+        if (date && date.year === year.value && date.month === month.value) {
+            byCurrency[row.currency] = (byCurrency[row.currency] ?? 0) + row.amount;
+        }
+    }
+
+    return toTotals(byCurrency);
+});
+
+function openRowActions(row: BillRow): void {
+    if (row.card && !row.card.configured) {
+        openCardDays(row.card);
+        return;
+    }
+
+    actionRow.value = row;
+    showRowActions.value = true;
+}
+
+function payRow(row: BillRow): void {
+    if (row.occurrence) {
+        toggleBillPaid(row.occurrence, true);
+    } else if (row.card) {
+        openPayment(row.card);
+    }
+}
+
+function unmarkRowPaid(row: BillRow): void {
+    if (row.occurrence) {
+        toggleBillPaid(row.occurrence, false);
+    } else if (row.card) {
+        unmarkCardPaid(row.card);
+    }
+}
 
 function getAccount(accountId: string): Account | undefined {
     return accountsStore.allAccountsMap[accountId];
@@ -783,3 +952,119 @@ function deleteCardDays(): void {
 
 reload();
 </script>
+
+<style>
+.bills-month-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 16px;
+}
+
+.bills-month-row .finance-month-switcher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+}
+
+.bills-month-row .finance-month-switcher .link {
+    min-width: 32px;
+    min-height: 44px;
+}
+
+.bills-month-row .bills-view-button {
+    flex: 0 0 auto;
+    width: auto;
+    height: 36px;
+    padding: 0 14px;
+    gap: 6px;
+    background: var(--f7-list-strong-bg-color);
+    color: var(--f7-text-color);
+    text-transform: none;
+}
+
+.bills-view-button i {
+    font-size: 16px;
+}
+
+.bills-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 16px 12px;
+}
+
+.bills-total {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--f7-list-strong-bg-color);
+}
+
+.bills-total-label {
+    font-size: 13px;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.bills-total-value {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.bills-rows .item-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.bills-rows .item-content {
+    min-height: 64px;
+}
+
+.bills-row-name,
+.bills-row-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bills-row-note {
+    font-size: 13px;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.bills-row-note-over {
+    color: var(--f7-color-red);
+}
+
+.bills-row-note-warning {
+    color: #8a5a00;
+}
+
+.dark .bills-row-note-warning {
+    color: #f2b134;
+}
+
+.bills-row-note-link,
+.bills-row-pay {
+    color: var(--f7-theme-color);
+}
+
+.bills-row-after {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-weight: 600;
+    color: var(--f7-text-color);
+}
+
+.bills-row-pay {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 44px;
+    min-height: 28px;
+}
+</style>
