@@ -80,7 +80,8 @@ func InitializeMCPHandlers(config *settings.Config) error {
 	registerMCPTextContentToolHandler(container, MCPQueryLatestExchangeRatesToolHandler)
 	registerMCPTextContentToolHandler(container, MCPQueryTransactionsToolHandler)
 	registerMCPTextContentToolHandler(container, MCPAddTransactionToolHandler)
-	registerMCPTextContentToolHandler(container, MCPDeleteTransactionToolHandler)
+	registerMCPTextContentToolHandler(container, MCPConfirmTransactionToolHandler)
+	// MCPDeleteTransactionToolHandler stays unregistered: the AI must not delete (ADR-0011).
 	registerMCPTextContentToolHandler(container, MCPQueryFinanceSafeToSpendToolHandler)
 	registerMCPTextContentToolHandler(container, MCPQueryFinanceCategoryLimitsToolHandler)
 	registerMCPTextContentToolHandler(container, MCPQueryFinanceCardStatementsToolHandler)
