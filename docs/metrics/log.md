@@ -29,3 +29,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-23 | #353 | Claude | merged | 0 | 0 | Full desktop routine, limit and report tests; calendar block no longer cuts the day. |
 | 2026-12-23 | #350 | Claude | merged | 0 | 0 | Phone add-movement screen with the keypad open and the effect on the limit. |
 | 2026-12-23 | #356 | Claude | merged | 0 | 0 | Phone bills and accounts lists. |
+| 2026-12-23 | #357 | Claude | merged | 0 | 0 | Phone home panel and Personalizar as a list. |
