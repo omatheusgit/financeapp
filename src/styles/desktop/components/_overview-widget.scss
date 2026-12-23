@@ -184,7 +184,6 @@
 
         &.ebk-tone--primary { --tone-bg: #0b7a8f; --tone-fg: #fff; }
         &.ebk-tone--slate { --tone-bg: #3d5a6c; --tone-fg: #fff; }
-        &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #2c1f00; }
     }
 
     .overview-widget__list-amount {
@@ -607,5 +606,4 @@
 .v-theme--dark .overview-widget__item-icon {
     &.ebk-tone--primary { --tone-bg: #4cc3d9; --tone-fg: #06323b; }
     &.ebk-tone--slate { --tone-bg: #4a6578; --tone-fg: #fff; }
-    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #2c1f00; }
 }

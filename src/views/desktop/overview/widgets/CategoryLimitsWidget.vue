@@ -18,7 +18,7 @@
                  :aria-label="tt('format.misc.drillOpenCategory', { category: getCategoryName(item.categoryId) })"
                  @click="openCategory(item)" @keydown.enter.prevent="openCategory(item)" @keydown.space.prevent="openCategory(item)"
                  v-for="item in visibleItems">
-                <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(item.categoryId)}`">
+                <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
                     <ItemIcon size="22px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                               :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color" />
                 </span>
@@ -85,6 +85,7 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { CategoryType } from '@/core/category.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import {
     getLimitProgressValue,
