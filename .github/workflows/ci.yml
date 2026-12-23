@@ -251,8 +251,10 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: ${{ steps.gocache.outputs.cache-primary-key }}
+      # No --with-deps: the runner already ships Chrome's libraries, and apt only added fonts, from a
+      # mirror that once took 10 minutes.
       - name: Install the browser
-        run: npx playwright install --with-deps --only-shell chromium
+        run: npx playwright install --only-shell chromium
       - name: Test
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
       - name: Keep the screenshots of what failed
