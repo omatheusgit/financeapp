@@ -104,7 +104,7 @@ test('an installment purchase can be corrected and deleted', async ({ page }) =>
 test('a fixed bill is created, paid from an account and listed on the phone', async ({ page }) => {
     const main = page.locator('.page-current');
     await page.getByRole('link', { name: 'Planejar' }).click();
-    await main.getByRole('link', { name: /Contas e faturas/ }).click();
+    await main.getByRole('link', { name: /Contas a pagar/ }).click();
     await expect(main).toContainText('Contas fixas');
     await page.getByRole('link', { name: 'Nova conta fixa' }).click();
     const form = page.locator('.popup.modal-in');

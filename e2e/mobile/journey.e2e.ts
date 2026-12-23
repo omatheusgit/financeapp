@@ -42,7 +42,7 @@ test('the bottom bar and the back button of each screen work', async ({ page }) 
 
 // Screen -> its address. Each is reached through "Planejar", some through a tab of their section.
 const planning: [string, string][] = [
-    ['Contas e faturas', 'finance/bills'],
+    ['Contas a pagar', 'finance/bills'],
     ['Parcelas', 'finance/installments'],
     ['Assinaturas', 'finance/subscriptions'],
     ['Limites', 'finance/limits'],

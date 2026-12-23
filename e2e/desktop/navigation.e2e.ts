@@ -7,12 +7,12 @@ const screens: [string, string | null, string, RegExp][] = [
     ['Movimentações', 'Calendário', 'transaction/list\\?pageType=1', /Todos os Tipos/],
     ['Movimentações', 'Comprovantes', 'transaction/list\\?pageType=2', /Todos os Tipos/],
     ['Movimentações', 'Revisar', 'finance/review', /Revisar/],
-    ['Contas', null, 'account/list', /Nova conta/],
-    ['Contas', 'Patrimônio', 'finance/net-worth', /Patrimônio/],
-    ['Contas e faturas', null, 'finance/bills', /Nova conta fixa/],
-    ['Contas e faturas', 'Parcelas', 'finance/installments', /Nova compra parcelada/],
-    ['Contas e faturas', 'Assinaturas', 'finance/subscriptions', /Assinaturas/],
-    ['Contas e faturas', 'A receber', 'finance/third-party', /receber/i],
+    ['Bancos e cartões', null, 'account/list', /Nova conta/],
+    ['Bancos e cartões', 'Patrimônio', 'finance/net-worth', /Patrimônio/],
+    ['Contas a pagar', null, 'finance/bills', /Nova conta fixa/],
+    ['Contas a pagar', 'Parcelas', 'finance/installments', /Nova compra parcelada/],
+    ['Contas a pagar', 'Assinaturas', 'finance/subscriptions', /Assinaturas/],
+    ['Contas a pagar', 'Me devem', 'finance/third-party', /Me devem|receber/i],
     ['Limites', null, 'finance/limits', /Novo limite/],
     ['Limites', 'Viagens', 'finance/trips', /Nova viagem/],
     ['Metas e caixinhas', null, 'finance/goals', /Nova meta/],
@@ -20,7 +20,7 @@ const screens: [string, string | null, string, RegExp][] = [
     ['Relatórios', null, 'finance/reports', /Comparar dias/],
     ['Relatórios', 'Projeção', 'finance/projection', /Projeção/],
     ['Relatórios', 'Compra × pagamento', 'finance/cash-basis', /Compra × pagamento/],
-    ['Relatórios', 'Estatísticas', 'statistics/transaction', /Estatísticas/],
+    ['Relatórios', 'Gráficos', 'statistics/transaction', /Análise Categórica/],
     ['Configurações', null, 'settings/preferences', /Preferências/]
 ];
 
