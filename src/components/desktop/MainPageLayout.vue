@@ -25,15 +25,11 @@
                     <slot name="top-toolbar" />
                 </div>
                 <v-spacer />
-                <router-link class="d-inline-flex align-center" to="/transaction/list?pageType=0&dateType=7"
-                             v-if="showAddTransactionButtonInDesktopNavbar">
-                    <v-btn class="add-transaction-button ms-2" color="primary" density="comfortable" variant="flat"
-                           :aria-label="tt('Add Transaction')" :icon="true"
-                           @click="showAddDialogInTransactionListPage">
-                        <v-icon :icon="mdiPlus" size="22" />
-                        <v-tooltip activator="parent">{{ tt('Add Transaction') }}</v-tooltip>
-                    </v-btn>
-                </router-link>
+                <v-btn class="add-transaction-button ms-2" color="primary" variant="flat" rounded="pill"
+                       :prepend-icon="mdiPlus" @click="addTransaction"
+                       v-if="showAddTransactionButtonInDesktopNavbar && route.path !== '/'">
+                    {{ tt('Add') }}
+                </v-btn>
                 <v-btn class="ms-2" color="primary" variant="text" density="comfortable"
                        :aria-label="showAmountInHomePage ? tt('Hide Values') : tt('Show Values')"
                        :aria-pressed="!showAmountInHomePage" :icon="true"
@@ -151,7 +147,14 @@
             <div :class="{ 'layout-content-wrapper': !noNavbar }">
                 <div class="layout-page-content">
                     <div class="page-content-container">
-                        <section-tabs />
+                        <section-tabs @select="(tab, event) => emit('select-tab', tab, event)">
+                            <template #actions>
+                                <slot name="page-actions" />
+                            </template>
+                            <template #filters v-if="$slots['page-filters']">
+                                <slot name="page-filters" />
+                            </template>
+                        </section-tabs>
                         <slot name="content" />
                     </div>
                 </div>
@@ -277,6 +280,10 @@ function saveMainMenuRail(value: boolean): void {
         // ignore storage errors (private mode or quota), the choice just won't persist
     }
 }
+
+const emit = defineEmits<{
+    (e: 'select-tab', tab: MenuSectionTab, event: MouseEvent): void;
+}>();
 
 defineProps<{
     navItemsClass?: string;
@@ -430,8 +437,13 @@ function logout(): void {
     });
 }
 
-function showAddDialogInTransactionListPage(): void {
+function addTransaction(): void {
     desktopPageStore.setShowAddTransactionDialogInTransactionList();
+
+    // the movements screen watches the flag itself, so it keeps the filters in use
+    if (route.path !== '/transaction/list') {
+        router.push('/transaction/list?pageType=0&dateType=7');
+    }
 }
 </script>
 
@@ -444,13 +456,6 @@ function showAddDialogInTransactionListPage(): void {
 
 .top-navigation-button.v-btn:not(.v-btn--active) {
     color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)) !important;
-}
-
-.add-transaction-button.v-btn {
-    --v-btn-height: 32px;
-    width: 38px;
-    min-width: 38px;
-    border-radius: 10px;
 }
 
 .app-top-bar.v-app-bar {

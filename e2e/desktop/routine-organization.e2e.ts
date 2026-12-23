@@ -81,7 +81,7 @@ test('arranges categories, tags and templates, exports, and changes the password
         await expect(main(page)).toContainText('Padaria de teste');
 
         await open(page, 'transaction/list');
-        await main(page).getByRole('button', { name: 'Adicionar' }).hover();
+        await main(page).getByRole('button', { name: 'Mais opções de lançamento' }).hover();
         await page.locator('.v-overlay--active').getByText('Padaria de teste').click();
         const form = page.getByRole('dialog');
         await form.getByRole('button', { name: 'Adicionar', exact: true }).click();

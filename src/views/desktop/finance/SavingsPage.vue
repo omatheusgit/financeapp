@@ -1,26 +1,23 @@
 <template>
     <main-page-layout no-navbar>
+        <template #page-actions>
+            <v-btn density="compact" color="default" variant="text" class="ms-2"
+                   :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                   :loading="loading" @click="reload">
+                <template #loader>
+                    <v-progress-circular indeterminate size="20"/>
+                </template>
+                <v-icon :icon="mdiRefresh" size="24" />
+                <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+            </v-btn>
+            <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
+                   :disabled="loading || submitting" @click="openBoxDialog()">{{ tt('New savings box') }}</v-btn>
+        </template>
+
         <template #content>
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <span>{{ tt('Savings boxes') }}</span>
-                                <v-btn class="ms-3" color="primary" variant="flat" :prepend-icon="mdiPlus"
-                                       :disabled="loading || submitting" @click="openBoxDialog()">{{ tt('New savings box') }}</v-btn>
-                                <v-btn density="compact" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
-                                       :loading="loading" @click="reload">
-                                    <template #loader>
-                                        <v-progress-circular indeterminate size="20"/>
-                                    </template>
-                                    <v-icon :icon="mdiRefresh" size="24" />
-                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                                </v-btn>
-                            </div>
-                        </template>
-
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('savingsPageHint') }}</div>
 

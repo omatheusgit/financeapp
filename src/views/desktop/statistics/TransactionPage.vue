@@ -1,205 +1,163 @@
 <template>
-    <main-page-layout>
-        <template #nav-items>
-            <div class="mb-2">
-                <btn-vertical-group :disabled="loading" :buttons="[
-                    { name: tt('Categorical Analysis'), value: StatisticsAnalysisType.CategoricalAnalysis },
-                    { name: tt('Trend Analysis'), value: StatisticsAnalysisType.TrendAnalysis },
-                    { name: tt('Asset Trends'), value: StatisticsAnalysisType.AssetTrends }
-                ]" v-model="queryAnalysisType" />
+    <main-page-layout no-navbar>
+        <template #page-actions>
+            <v-btn density="compact" color="default" variant="text" class="ms-2"
+                   :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload(true)">
+                <template #loader>
+                    <v-progress-circular indeterminate size="20"/>
+                </template>
+                <v-icon :icon="mdiRefresh" size="24" />
+                <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+            </v-btn>
+            <v-btn density="comfortable" color="default" variant="text" class="ms-2"
+                   :aria-label="tt('More')" :disabled="loading" :icon="true">
+                <v-icon :icon="mdiDotsVertical" />
+                <v-menu activator="parent">
+                    <v-list>
+                        <v-list-item :disabled="loading"
+                                     :prepend-icon="mdiFilterOutline"
+                                     :title="tt('Filter Accounts')"
+                                     @click="showFilterAccountDialog = true"></v-list-item>
+                        <v-list-item :disabled="loading"
+                                     :prepend-icon="mdiFilterOutline"
+                                     :title="tt('Filter Transaction Categories')"
+                                     @click="showFilterCategoryDialog = true"
+                                     v-if="canUseCategoryFilter"></v-list-item>
+                        <v-list-item :disabled="loading"
+                                     :prepend-icon="mdiFilterOutline"
+                                     :title="tt('Filter Transaction Tags')"
+                                     @click="showFilterTagDialog = true"
+                                     v-if="canUseTagFilter"></v-list-item>
+                        <v-divider class="my-2" v-if="!isQuerySpecialChartType" />
+                        <v-list-item :prepend-icon="mdiExport"
+                                     :title="tt('Export Results')"
+                                     :disabled="!statisticsDataHasData"
+                                     @click="exportResults"
+                                     v-if="!isQuerySpecialChartType"></v-list-item>
+                        <v-divider class="my-2"/>
+                        <v-list-item to="/settings/statistics"
+                                     :prepend-icon="mdiFilterCogOutline"
+                                     :title="tt('Settings')"></v-list-item>
+                    </v-list>
+                </v-menu>
+            </v-btn>
+        </template>
+
+        <template #page-filters>
+            <v-btn-toggle color="primary" variant="outlined" density="comfortable" mandatory="force" divided
+                          :aria-label="tt('Analysis type')" :disabled="loading" v-model="queryAnalysisType">
+                <v-btn :value="StatisticsAnalysisType.CategoricalAnalysis">{{ tt('Categorical Analysis') }}</v-btn>
+                <v-btn :value="StatisticsAnalysisType.TrendAnalysis">{{ tt('Trend Analysis') }}</v-btn>
+                <v-btn :value="StatisticsAnalysisType.AssetTrends">{{ tt('Asset Trends') }}</v-btn>
+            </v-btn-toggle>
+            <v-select class="statistics-filter statistics-data-filter" density="compact" variant="outlined" hide-details
+                      item-title="name" item-value="type" :label="tt('What to show')" :disabled="loading"
+                      :items="allDataTypeItems" v-model="queryChartDataType" />
+            <v-select class="statistics-filter" density="compact" variant="outlined" hide-details
+                      item-title="displayName" item-value="type" :label="tt('Chart Type')" :disabled="loading"
+                      :items="allChartTypes" v-model="queryChartType" v-if="!isQuerySpecialChartType" />
+            <v-select class="statistics-filter" density="compact" variant="outlined" hide-details
+                      item-title="displayName" item-value="type" :label="tt('Chart Type')" :disabled="true"
+                      :items="[{ displayName: tt('Sankey Chart'), type: 0 }]" :model-value="0"
+                      v-else-if="queryChartDataType === ChartDataType.Overview.type" />
+            <v-select class="statistics-filter" density="compact" variant="outlined" hide-details
+                      item-title="displayName" item-value="type" :label="tt('Sort Order')" :disabled="loading"
+                      :items="allSortingTypes" v-model="querySortingType" />
+            <v-btn-group color="default" density="comfortable" variant="outlined" divided>
+                <v-btn class="button-icon-with-direction" :icon="mdiArrowLeft"
+                       :aria-label="tt('Previous Period')" :disabled="loading || !canShiftDateRange"
+                       @click="shiftDateRange(-1)"/>
+                <v-menu location="bottom" max-height="500">
+                    <template #activator="{ props }">
+                        <v-btn :disabled="loading || !canChangeDateRange"
+                               v-bind="props">{{ queryDateRangeName }}</v-btn>
+                    </template>
+                    <v-list :selected="[queryDateType]">
+                        <v-list-item :key="dateRange.type" :value="dateRange.type"
+                                     :append-icon="(queryDateType === dateRange.type ? mdiCheck : undefined)"
+                                     v-for="dateRange in allDateRanges">
+                            <v-list-item-title class="cursor-pointer"
+                                               @click="setDateFilter(dateRange.type)">
+                                <div class="d-flex align-center">
+                                    <span>{{ dateRange.displayName }}</span>
+                                </div>
+                                <div class="statistics-custom-datetime-range smaller" v-if="dateRange.isUserCustomRange && canShowCustomDateRange(dateRange.type)">
+                                    <span>{{ queryStartTime }}</span>
+                                    <span>&nbsp;-&nbsp;</span>
+                                    <br/>
+                                    <span>{{ queryEndTime }}</span>
+                                </div>
+                            </v-list-item-title>
+                        </v-list-item>
+                    </v-list>
+                </v-menu>
+                <v-btn class="button-icon-with-direction" :icon="mdiArrowRight"
+                       :aria-label="tt('Next Period')" :disabled="loading || !canShiftDateRange"
+                       @click="shiftDateRange(1)"/>
+            </v-btn-group>
+
+            <v-menu location="bottom" max-height="500" v-if="queryAnalysisType === StatisticsAnalysisType.TrendAnalysis">
+                <template #activator="{ props }">
+                    <v-btn class="ms-3" color="default" variant="outlined"
+                           :prepend-icon="mdiCalendarRangeOutline" :disabled="loading"
+                           v-bind="props">{{ queryTrendDateAggregationTypeName }}</v-btn>
+                </template>
+                <v-list>
+                    <v-list-item class="cursor-pointer" :key="aggregationType.type" :value="aggregationType.type"
+                                 :append-icon="(trendDateAggregationType === aggregationType.type ? mdiCheck : undefined)"
+                                 :title="aggregationType.displayName"
+                                 v-for="aggregationType in allTrendAnalysisDateAggregationTypes"
+                                 @click="setTrendDateAggregationType(aggregationType.type)">
+                    </v-list-item>
+                </v-list>
+            </v-menu>
+
+            <v-menu location="bottom" max-height="500" v-if="queryAnalysisType === StatisticsAnalysisType.AssetTrends">
+                <template #activator="{ props }">
+                    <v-btn class="ms-3" color="default" variant="outlined"
+                           :prepend-icon="mdiCalendarRangeOutline" :disabled="loading"
+                           v-bind="props">{{ queryAssetTrendsDateAggregationTypeName }}</v-btn>
+                </template>
+                <v-list>
+                    <v-list-item class="cursor-pointer" :key="aggregationType.type" :value="aggregationType.type"
+                                 :append-icon="(assetTrendsDateAggregationType === aggregationType.type ? mdiCheck : undefined)"
+                                 :title="aggregationType.displayName"
+                                 v-for="aggregationType in allAssetTrendsDateAggregationTypes"
+                                 @click="setAssetTrendsDateAggregationType(aggregationType.type)">
+                    </v-list-item>
+                </v-list>
+            </v-menu>
+
+            <v-spacer />
+            <div class="transaction-keyword-filter">
+                <v-text-field autocomplete="off" density="compact" :disabled="loading"
+                              :prepend-inner-icon="mdiMagnify"
+                              :placeholder="tt('Filter transaction description')"
+                              v-model="filterKeyword"
+                              v-if="canUseKeywordFilter"
+                              @keyup.enter="setKeywordFilter(filterKeyword)"
+                >
+                    <template #append-inner>
+                        <v-tooltip :text="tt('Filter')" v-if="filterKeyword !== query.keyword">
+                            <template v-slot:activator="{ props }">
+                                <v-icon :icon="mdiCheck"
+                                        :aria-label="tt('Filter')"
+                                        :disabled="loading"
+                                        @click="setKeywordFilter(filterKeyword)"
+                                        @keydown.enter.stop.prevent="setKeywordFilter(filterKeyword)"
+                                        @keydown.space.stop.prevent="setKeywordFilter(filterKeyword)"
+                                        v-bind="props" />
+                            </template>
+                        </v-tooltip>
+                    </template>
+                </v-text-field>
             </div>
-            <v-divider class="my-2" />
-            <div class="my-2">
-                <span class="mx-3 text-body-medium">{{ tt('Chart Type') }}</span>
-                <v-select
-                    item-title="displayName"
-                    item-value="type"
-                    class="mt-1"
-                    density="compact"
-                    :disabled="loading"
-                    :items="allChartTypes"
-                    v-model="queryChartType"
-                    v-show="!isQuerySpecialChartType"
-                />
-                <v-select
-                    item-title="displayName"
-                    item-value="type"
-                    class="mt-1"
-                    density="compact"
-                    :disabled="true"
-                    :items="[{ displayName: tt('Sankey Chart'), type: 0 }]"
-                    :model-value="0"
-                    v-show="isQuerySpecialChartType && queryChartDataType === ChartDataType.Overview.type"
-                />
-            </div>
-            <div class="my-2">
-                <span class="mx-3 text-body-medium">{{ tt('Sort Order') }}</span>
-                <v-select
-                    item-title="displayName"
-                    item-value="type"
-                    class="mt-1"
-                    density="compact"
-                    :disabled="loading"
-                    :items="allSortingTypes"
-                    v-model="querySortingType"
-                />
-            </div>
-            <li class="nav-link" :key="dataType.type"
-                v-for="dataType in ChartDataType.values(undefined, true)"
-                v-show="dataType.isAvailableAnalysisType(queryAnalysisType) && (showAdvancedDataTypes || !isAdvancedDataType(dataType))">
-                <a class="d-flex align-center cursor-pointer my-1"
-                   :class="{ 'router-link-active router-link-exact-active': queryChartDataType === dataType.type, 'disabled': loading }"
-                   @click="queryChartDataType = dataType.type">
-                    <span class="nav-item-title text-truncate">{{ tt(dataType.name) }}</span>
-                    <v-tooltip activator="parent" location="right">{{ tt(dataType.name) }}</v-tooltip>
-                </a>
-            </li>
-            <li class="nav-link" v-if="hasAdvancedDataTypes">
-                <a class="d-flex align-center cursor-pointer my-1" @click="showAdvancedDataTypes = !showAdvancedDataTypes">
-                    <span class="nav-item-title text-truncate">{{ showAdvancedDataTypes ? tt('Fewer options') : tt('More options') }}</span>
-                </a>
-            </li>
         </template>
 
         <template #content>
             <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab">
                 <v-window-item value="statisticsPage">
                     <v-card min-height="780">
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <span>{{ tt('Statistics & Analysis') }}</span>
-                                <v-btn-group class="ms-4" color="default" density="comfortable" variant="outlined" divided>
-                                    <v-btn class="button-icon-with-direction" :icon="mdiArrowLeft"
-                                           :aria-label="tt('Previous Period')" :disabled="loading || !canShiftDateRange"
-                                           @click="shiftDateRange(-1)"/>
-                                    <v-menu location="bottom" max-height="500">
-                                        <template #activator="{ props }">
-                                            <v-btn :disabled="loading || !canChangeDateRange"
-                                                   v-bind="props">{{ queryDateRangeName }}</v-btn>
-                                        </template>
-                                        <v-list :selected="[queryDateType]">
-                                            <v-list-item :key="dateRange.type" :value="dateRange.type"
-                                                         :append-icon="(queryDateType === dateRange.type ? mdiCheck : undefined)"
-                                                         v-for="dateRange in allDateRanges">
-                                                <v-list-item-title class="cursor-pointer"
-                                                                   @click="setDateFilter(dateRange.type)">
-                                                    <div class="d-flex align-center">
-                                                        <span>{{ dateRange.displayName }}</span>
-                                                    </div>
-                                                    <div class="statistics-custom-datetime-range smaller" v-if="dateRange.isUserCustomRange && canShowCustomDateRange(dateRange.type)">
-                                                        <span>{{ queryStartTime }}</span>
-                                                        <span>&nbsp;-&nbsp;</span>
-                                                        <br/>
-                                                        <span>{{ queryEndTime }}</span>
-                                                    </div>
-                                                </v-list-item-title>
-                                            </v-list-item>
-                                        </v-list>
-                                    </v-menu>
-                                    <v-btn class="button-icon-with-direction" :icon="mdiArrowRight"
-                                           :aria-label="tt('Next Period')" :disabled="loading || !canShiftDateRange"
-                                           @click="shiftDateRange(1)"/>
-                                </v-btn-group>
-
-                                <v-menu location="bottom" max-height="500" v-if="queryAnalysisType === StatisticsAnalysisType.TrendAnalysis">
-                                    <template #activator="{ props }">
-                                        <v-btn class="ms-3" color="default" variant="outlined"
-                                               :prepend-icon="mdiCalendarRangeOutline" :disabled="loading"
-                                               v-bind="props">{{ queryTrendDateAggregationTypeName }}</v-btn>
-                                    </template>
-                                    <v-list>
-                                        <v-list-item class="cursor-pointer" :key="aggregationType.type" :value="aggregationType.type"
-                                                     :append-icon="(trendDateAggregationType === aggregationType.type ? mdiCheck : undefined)"
-                                                     :title="aggregationType.displayName"
-                                                     v-for="aggregationType in allTrendAnalysisDateAggregationTypes"
-                                                     @click="setTrendDateAggregationType(aggregationType.type)">
-                                        </v-list-item>
-                                    </v-list>
-                                </v-menu>
-
-                                <v-menu location="bottom" max-height="500" v-if="queryAnalysisType === StatisticsAnalysisType.AssetTrends">
-                                    <template #activator="{ props }">
-                                        <v-btn class="ms-3" color="default" variant="outlined"
-                                               :prepend-icon="mdiCalendarRangeOutline" :disabled="loading"
-                                               v-bind="props">{{ queryAssetTrendsDateAggregationTypeName }}</v-btn>
-                                    </template>
-                                    <v-list>
-                                        <v-list-item class="cursor-pointer" :key="aggregationType.type" :value="aggregationType.type"
-                                                     :append-icon="(assetTrendsDateAggregationType === aggregationType.type ? mdiCheck : undefined)"
-                                                     :title="aggregationType.displayName"
-                                                     v-for="aggregationType in allAssetTrendsDateAggregationTypes"
-                                                     @click="setAssetTrendsDateAggregationType(aggregationType.type)">
-                                        </v-list-item>
-                                    </v-list>
-                                </v-menu>
-
-                                <v-btn density="compact" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload(true)">
-                                    <template #loader>
-                                        <v-progress-circular indeterminate size="20"/>
-                                    </template>
-                                    <v-icon :icon="mdiRefresh" size="24" />
-                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                                </v-btn>
-                                <v-spacer/>
-                                <div class="transaction-keyword-filter ms-2">
-                                    <v-text-field autocomplete="off" density="compact" :disabled="loading"
-                                                  :prepend-inner-icon="mdiMagnify"
-                                                  :placeholder="tt('Filter transaction description')"
-                                                  v-model="filterKeyword"
-                                                  v-if="canUseKeywordFilter"
-                                                  @keyup.enter="setKeywordFilter(filterKeyword)"
-                                    >
-                                        <template #append-inner>
-                                            <v-tooltip :text="tt('Filter')" v-if="filterKeyword !== query.keyword">
-                                                <template v-slot:activator="{ props }">
-                                                    <v-icon :icon="mdiCheck"
-                                                            :aria-label="tt('Filter')"
-                                                            :disabled="loading"
-                                                            @click="setKeywordFilter(filterKeyword)"
-                                                            @keydown.enter.stop.prevent="setKeywordFilter(filterKeyword)"
-                                                            @keydown.space.stop.prevent="setKeywordFilter(filterKeyword)"
-                                                            v-bind="props" />
-                                                </template>
-                                            </v-tooltip>
-                                        </template>
-                                    </v-text-field>
-                                </div>
-                                <v-btn density="comfortable" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('More')" :disabled="loading" :icon="true">
-                                    <v-icon :icon="mdiDotsVertical" />
-                                    <v-menu activator="parent">
-                                        <v-list>
-                                            <v-list-item :disabled="loading"
-                                                         :prepend-icon="mdiFilterOutline"
-                                                         :title="tt('Filter Accounts')"
-                                                         @click="showFilterAccountDialog = true"></v-list-item>
-                                            <v-list-item :disabled="loading"
-                                                         :prepend-icon="mdiFilterOutline"
-                                                         :title="tt('Filter Transaction Categories')"
-                                                         @click="showFilterCategoryDialog = true"
-                                                         v-if="canUseCategoryFilter"></v-list-item>
-                                            <v-list-item :disabled="loading"
-                                                         :prepend-icon="mdiFilterOutline"
-                                                         :title="tt('Filter Transaction Tags')"
-                                                         @click="showFilterTagDialog = true"
-                                                         v-if="canUseTagFilter"></v-list-item>
-                                            <v-divider class="my-2" v-if="!isQuerySpecialChartType" />
-                                            <v-list-item :prepend-icon="mdiExport"
-                                                         :title="tt('Export Results')"
-                                                         :disabled="!statisticsDataHasData"
-                                                         @click="exportResults"
-                                                         v-if="!isQuerySpecialChartType"></v-list-item>
-                                            <v-divider class="my-2"/>
-                                            <v-list-item to="/settings/statistics"
-                                                         :prepend-icon="mdiFilterCogOutline"
-                                                         :title="tt('Settings')"></v-list-item>
-                                        </v-list>
-                                    </v-menu>
-                                </v-btn>
-                            </div>
-                        </template>
-
                         <v-card-text class="statistics-overview-title pt-0" :class="{ 'disabled': loading }"
                                      v-if="queryAnalysisType === StatisticsAnalysisType.CategoricalAnalysis && isQuerySpecialChartType && queryChartDataType === ChartDataType.Overview.type && (initing || categoricalOverviewAnalysisData && categoricalOverviewAnalysisData.items && categoricalOverviewAnalysisData.items.length)">
                             <span class="statistics-subtitle">{{ tt('Total Income') }}</span>
@@ -702,26 +660,9 @@ const queryChartType = computed<number | undefined>({
 });
 
 // Rarely used views stay behind "More options" so the default list is short.
-const advancedDataTypes: ChartDataType[] = [
-    ChartDataType.OutflowsByAccount,
-    ChartDataType.InflowsByAccount,
-    ChartDataType.ExpenseBySecondaryCategory,
-    ChartDataType.IncomeBySecondaryCategory,
-    ChartDataType.AccountTotalAssets,
-    ChartDataType.AccountTotalLiabilities,
-    ChartDataType.TotalAssetsByCurrency,
-    ChartDataType.TotalLiabilitiesByCurrency,
-    ChartDataType.TotalOutflows,
-    ChartDataType.TotalInflows,
-    ChartDataType.NetIncome
-];
-
-function isAdvancedDataType(dataType: ChartDataType): boolean {
-    return advancedDataTypes.includes(dataType);
-}
-
-const showAdvancedDataTypes = ref<boolean>(false);
-const hasAdvancedDataTypes = computed<boolean>(() => advancedDataTypes.some(dataType => dataType.isAvailableAnalysisType(queryAnalysisType.value)));
+const allDataTypeItems = computed<{ type: number, name: string }[]>(() => ChartDataType.values(undefined, true)
+    .filter(dataType => dataType.isAvailableAnalysisType(queryAnalysisType.value))
+    .map(dataType => ({ type: dataType.type, name: tt(dataType.name) })));
 
 const queryChartDataType = computed<number>({
     get: () => query.value.chartDataType,
@@ -766,7 +707,6 @@ function getTransactionItemLinkUrl(itemId: string, dateRange?: TimeRangeAndDateT
 }
 
 function init(initProps: TransactionStatisticsProps): void {
-    showAdvancedDataTypes.value = advancedDataTypes.some(dataType => String(dataType.type) === initProps.initChartDataType);
     let needReload = !isDefined(initProps.initAnalysisType);
 
     const filter: TransactionStatisticsPartialFilter = {
@@ -1373,6 +1313,14 @@ init(props);
 </script>
 
 <style>
+.statistics-filter {
+    flex: 0 0 12rem;
+}
+
+.statistics-data-filter {
+    flex-basis: 16rem;
+}
+
 .statistics-custom-datetime-range {
     line-height: 1rem;
 }

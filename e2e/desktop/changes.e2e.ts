@@ -43,7 +43,7 @@ test('deleting an expense gives the money back', async ({ page }) => {
 
 test('a transfer moves money between accounts without counting as spending', async ({ page }) => {
     await open(page, 'account/list');
-    await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
     const account = page.getByRole('dialog');
     await account.getByRole('textbox', { name: 'Nome da Conta' }).fill('Carteira');
     await account.getByRole('button', { name: 'Adicionar' }).click();
