@@ -10,7 +10,7 @@
                              @click="showReconciliationStatementDialog(item.account.id)"
                              v-for="item in displayAccounts">
                     <template #prepend>
-                        <span class="overview-widget__item-icon" :class="`ebk-tone--${getCategoryTone(item.account.id)}`">
+                        <span class="overview-widget__item-icon" :class="`ebk-tone--${getAccountTone()}`">
                             <ItemIcon size="22px" :icon-type="getAccountIconType(item.account.iconType)" :icon-id="item.account.icon" :color="item.account.color" />
                         </span>
                     </template>
@@ -50,7 +50,7 @@ import {
 } from '@/views/base/overview/AccountUnreconciledTransactionsWidgetBase.ts';
 
 import { getAccountIconType } from '@/lib/icon.ts';
-import { getCategoryTone } from '@/lib/tone.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 import {
     mdiCreditCardOutline

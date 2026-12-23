@@ -11,7 +11,7 @@
                              v-for="transaction in transactions"
                              @click="showTransaction(transaction)">
                     <template #prepend>
-                        <span class="overview-widget__item-icon" :class="`ebk-tone--${getCategoryTone(getTransactionCategory(transaction)?.id ?? transaction.id)}`">
+                        <span class="overview-widget__item-icon" :class="`ebk-tone--${getTransactionTone(getTransactionCategory(transaction)?.type, transaction.type)}`">
                             <ItemIcon size="22px" :icon-type="getCategoryIconType(getTransactionCategory(transaction)?.iconType)"
                                       :icon-id="getTransactionCategory(transaction)?.icon ?? ''"
                                       :color="getTransactionCategory(transaction)?.color"
@@ -66,7 +66,7 @@ import { type TransactionInfoResponse, Transaction } from '@/models/transaction.
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
-import { getCategoryTone } from '@/lib/tone.ts';
+import { getTransactionTone } from '@/lib/tone.ts';
 import { getOverviewRecentTransactionsQuery } from '@/lib/overview_layout.ts';
 
 import {

@@ -34,7 +34,7 @@
                 <a class="d-flex align-center cursor-pointer"
                    :class="{ 'router-link-active router-link-exact-active': activeAccountCategoryType === accountCategory.type, 'disabled': loading }"
                    @click="activeAccountCategoryType = accountCategory.type">
-                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(accountCategory.type)}`">
+                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
                         <ItemIcon size="16px" icon-type="account" :icon-id="accountCategory.defaultAccountIconId" />
                     </span>
                     <div class="nav-item-title d-flex flex-column text-truncate">
@@ -170,7 +170,7 @@
                                             <v-card border class="card-title-with-bg account-card mb-4 h-auto" v-if="showHidden || !element.hidden">
                                                 <template #title>
                                                     <div class="account-title d-flex align-center">
-                                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(element.id)}`">
+                                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
                                                             <ItemIcon size="1.25rem" :icon-type="getAccountIconType(element.iconType)" :icon-id="element.icon"
                                                                       :color="element.color" :hidden-status="element.hidden" />
                                                         </span>
@@ -202,7 +202,7 @@
                                                             </v-btn>
                                                             <template :key="subAccount.id" v-for="subAccount in element.subAccounts">
                                                                 <v-btn :value="subAccount.id" v-if="showHidden || !subAccount.hidden">
-                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(subAccount.id)}`">
+                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
                                                                         <ItemIcon size="16px" :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon"
                                                                                   :color="subAccount.color" :hidden-status="subAccount.hidden" />
                                                                     </span>
@@ -373,7 +373,7 @@ import {
     getDateRangeByLastReconciledTimeRangeDateType
 } from '@/lib/datetime.ts';
 import { getAccountIconType } from '@/lib/icon.ts';
-import { getCategoryTone } from '@/lib/tone.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 import {
     mdiEyeOutline,

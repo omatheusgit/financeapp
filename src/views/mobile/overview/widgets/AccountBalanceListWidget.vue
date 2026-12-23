@@ -7,7 +7,7 @@
                       :link="`/transaction/list?accountIds=${account.id}&dateType=${DateRange.All.type}`"
                       v-for="account in displayAccounts">
             <template #media>
-                <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(account.id)}`">
+                <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
                     <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color" />
                 </span>
             </template>
@@ -39,7 +39,7 @@ import { DateRange } from '@/core/datetime.ts';
 import type { Account } from '@/models/account.ts';
 
 import { getAccountIconType } from '@/lib/icon.ts';
-import { getCategoryTone } from '@/lib/tone.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 const props = defineProps<{
     loading: boolean;

@@ -102,7 +102,7 @@
                                     <div class="d-flex align-center">
                                         <div class="d-flex align-center" :class="{ 'cursor-pointer': isCategorySupportSwitch(element) }"
                                              @click="switchPrimaryCategory(element)">
-                                            <span class="ebk-tone-badge ebk-tone-badge--sm me-2" :class="`ebk-tone--${getCategoryTone(element.id)}`">
+                                            <span class="ebk-tone-badge ebk-tone-badge--sm me-2" :class="`ebk-tone--${getCategoryTone(element.type)}`">
                                                 <ItemIcon size="20px" :icon-type="getCategoryIconType(element.iconType)"
                                                           :icon-id="element.icon" :color="element.color"
                                                           :hidden-status="element.hidden" />

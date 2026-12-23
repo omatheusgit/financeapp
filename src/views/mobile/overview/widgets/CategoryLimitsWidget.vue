@@ -16,7 +16,7 @@
         <f7-list-item class="statistics-list-item item-no-divider" link="#" @click="openCategory(item)" :key="item.limitId" v-for="item in visibleItems">
             <template #media>
                 <div class="display-flex no-padding-horizontal">
-                    <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(item.categoryId)}`">
+                    <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
                         <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                                   :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color"
                                   v-if="getCategory(item.categoryId)?.icon" />
@@ -75,6 +75,7 @@ import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { CategoryType } from '@/core/category.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import {
     getLimitProgressValue,

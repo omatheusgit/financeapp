@@ -79,7 +79,7 @@
                               @taphold="setSortable()"
                 >
                     <template #media v-if="account.type !== AccountType.MultiSubAccounts.type || !hasVisibleSubAccount(account)">
-                        <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(account.id)}`">
+                        <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
                             <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color">
                                 <f7-badge color="gray" class="right-bottom-icon" v-if="account.hidden">
                                     <f7-icon f7="eye_slash_fill"></f7-icon>
@@ -94,7 +94,7 @@
 
                     <template #title>
                         <div class="nested-list-item-inner display-flex padding-top-half padding-bottom-half">
-                            <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(account.id)}`"
+                            <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`"
                                   v-if="account.type === AccountType.MultiSubAccounts.type && hasVisibleSubAccount(account)">
                                 <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color">
                                     <f7-badge color="gray" class="right-bottom-icon" v-if="account.hidden">
@@ -122,7 +122,7 @@
                                               v-show="showHidden || !subAccount.hidden"
                                 >
                                     <template #media>
-                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(subAccount.id)}`">
+                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
                                             <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :color="subAccount.color">
                                                 <f7-badge color="gray" class="right-bottom-icon" v-if="subAccount.hidden">
                                                     <f7-icon f7="eye_slash_fill"></f7-icon>
@@ -263,7 +263,7 @@ import type { Account, AccountShowingIds } from '@/models/account.ts';
 
 import { getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getAccountIconType } from '@/lib/icon.ts';
-import { getCategoryTone } from '@/lib/tone.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 import { onSwipeoutDeleted } from '@/lib/ui/mobile.ts';
 
 const props = defineProps<{
