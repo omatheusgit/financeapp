@@ -2,6 +2,8 @@
 
 > **Atualizado:** 2026-12-23 (cor dos ícones pelo tipo; petróleo, ardósia e âmbar, verde/vermelho só nos números, ícones sólidos preenchidos e novo logo) · **Decisões em vigor:** ADR-0002 · **Issues:** #84, #164, #185
 
+> **Computador:** `docs/design/direcao-visual.md` define o significado de cada cor e prevalece sobre este arquivo onde houver diferença.
+
 Visual limpo e harmônico com 3 cores estruturais, cada uma com um trabalho, e cores semânticas reservadas exclusivamente aos valores monetários.
 
 | Papel | Claro | Escuro | Uso |
