@@ -1,7 +1,7 @@
 // Fixing what was typed wrong on the phone: swipe or tap the row, then check the balance.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addExpense, onboard, signUp, swipeLeft, openPlanned } from './app.ts';
+import { addExpense, onboard, openPlanned, saveMovement, signUp, swipeLeft, typeOnPad } from './app.ts';
 
 const current = (page: Page) => page.locator('.page-current');
 
@@ -36,21 +36,15 @@ test('swiping an expense and editing its amount corrects the balance', async ({ 
     await row.locator('.swipeout-actions-right a').filter({ hasText: 'Editar' }).tap();
     await expect(page).toHaveURL(/transaction\/edit/);
     await current(page).getByRole('link', { name: /Valor da Saída/ }).click();
-    const pad = page.locator('.sheet-modal.modal-in');
+    const pad = current(page).locator('.amount-pad');
 
-    // The pad opens with the old amount.
-    for (let i = 0; i < 4; i++) {
-        await pad.getByRole('link', { name: 'Excluir' }).click();
+    // The pad starts on the old amount.
+    for (let i = 0; i < 2; i++) {
+        await pad.getByRole('button', { name: 'Excluir' }).click();
     }
 
-    for (const key of '90') {
-        await pad.getByRole('link', { name: key, exact: true }).click();
-    }
-
-    await pad.getByRole('link', { name: 'OK' }).click();
-    await expect(pad).toBeHidden();
-    await current(page).locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
-    await expect(page).not.toHaveURL(/transaction\/edit/);
+    await typeOnPad(page, '90');
+    await saveMovement(page);
 
     await expect(row).toContainText(money('90,00'));
     await goHome(page);
