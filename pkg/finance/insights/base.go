@@ -46,13 +46,16 @@ func (LimitsModule) MonthItems(ctx context.Context, uid int64, year, month int, 
 	}
 
 	names := make(map[int64]string, len(categories))
+	children := make(map[int64][]int64, len(categories))
 	for _, c := range categories {
 		names[c.CategoryId] = c.Name
+		children[c.ParentCategoryId] = append(children[c.ParentCategoryId], c.CategoryId)
 	}
 
 	items := make([]LimitItem, 0, len(status.Items))
 	for _, s := range status.Items {
-		items = append(items, LimitItem{CategoryId: s.CategoryId, CategoryName: names[s.CategoryId], Spent: s.Spent, Limit: s.Limit})
+		items = append(items, LimitItem{CategoryId: s.CategoryId, CategoryName: names[s.CategoryId], Spent: s.Spent, Limit: s.Limit,
+			CategoryIds: append([]int64{s.CategoryId}, children[s.CategoryId]...)})
 	}
 
 	return items, nil
@@ -122,16 +125,36 @@ func (RecurringModule) Expected(ctx context.Context, uid int64, now time.Time) (
 	expected := make([]Expected, 0, len(result.Items))
 	for _, item := range result.Items {
 		if item.Status == recurring.StatusActive && item.Name != "" {
-			expected = append(expected, Expected{Name: item.Name, NextUnix: item.NextTime})
+			expected = append(expected, Expected{Name: item.Name, NextUnix: item.NextTime, CategoryId: item.CategoryId,
+				Amount: item.Amount, PreviousAmount: item.PreviousAmount, LastUnix: item.LastTime, Fixed: item.Fixed,
+				NewPrice: item.PriceChanged && item.SteadyBefore})
 		}
 	}
 
 	return expected, nil
 }
 
+// LedgerModule reads the expenses the same way the recurring module does.
+type LedgerModule struct{}
+
+// Expenses implements Ledger.
+func (LedgerModule) Expenses(ctx context.Context, uid int64, from, to time.Time) ([]Expense, error) {
+	entries, _, err := recurring.BaseSource{}.Expenses(ctx, uid, from, to)
+	if err != nil {
+		return nil, err
+	}
+
+	expenses := make([]Expense, 0, len(entries))
+	for _, e := range entries {
+		expenses = append(expenses, Expense{Unix: e.Time, Amount: e.Amount, CategoryId: e.CategoryId, Comment: e.Comment})
+	}
+
+	return expenses, nil
+}
+
 // Default wires the service to the finance modules and the base.
 var Default = &Service{Goals: goals.Default, Limits: LimitsModule{}, Transactions: BaseTransactions{}, Savings: savings.Default,
-	Money: MoneyModule{}, Repeated: RecurringModule{}}
+	Money: MoneyModule{}, Repeated: RecurringModule{}, Ledger: LedgerModule{}}
 
 // clientNow returns the current time in the client's time zone, or UTC when the client sent none.
 func clientNow(c *core.WebContext) time.Time {

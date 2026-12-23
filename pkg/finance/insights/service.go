@@ -43,6 +43,11 @@ type Repeated interface {
 	Expected(ctx context.Context, uid int64, now time.Time) ([]Expected, error)
 }
 
+// Ledger reads the expense entries.
+type Ledger interface {
+	Expenses(ctx context.Context, uid int64, from, to time.Time) ([]Expense, error)
+}
+
 // Service gathers the rule inputs.
 type Service struct {
 	Goals        Goals
@@ -51,6 +56,7 @@ type Service struct {
 	Savings      Savings  // optional
 	Money        Money    // optional
 	Repeated     Repeated // optional
+	Ledger       Ledger   // optional
 }
 
 // Daily returns the insights and the mood for now (in the client's time zone).
@@ -119,10 +125,18 @@ func (s *Service) Daily(ctx context.Context, uid int64, now time.Time) (*Daily, 
 			isBill[strings.ToLower(strings.TrimSpace(name))] = true
 		}
 
+		in.Recurring = expected
+
 		for _, e := range expected {
 			if !isBill[strings.ToLower(strings.TrimSpace(e.Name))] {
 				in.Expected = append(in.Expected, e)
 			}
+		}
+	}
+
+	if s.Ledger != nil {
+		if in.Expenses, err = s.Ledger.Expenses(ctx, uid, now.Add(-WeekdayWindowDays*day), now); err != nil {
+			return nil, err
 		}
 	}
 

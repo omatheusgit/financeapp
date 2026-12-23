@@ -24,6 +24,11 @@ const (
 	// paying IOF within days (waiting a little can save tax).
 	KindSavingsCheckStale = "savings_check_stale"
 	KindSavingsIofSoon    = "savings_iof_soon"
+	// Tips read from the expense entries: a subscription with a new price, a limit that will be
+	// passed at the current pace, and the weekday with the most spending.
+	KindSubscriptionUp = "subscription_price_up"
+	KindLimitPace      = "limit_pace"
+	KindWeekdaySpend   = "weekday_spend"
 )
 
 // Severities.
@@ -59,6 +64,18 @@ const (
 	savingsCheckDays = 30
 	// savingsIofDays is how close (in days) the end of the IOF period must be to report it.
 	savingsIofDays = 7
+	// priceNewsDays is how long after the first charge at a new price it is still news.
+	priceNewsDays = 31
+	// A limit pace needs this day of the month and this many entries, so that one purchase early
+	// in the month does not look like a trend.
+	paceMinDay     = 5
+	paceMinEntries = 3
+	// The weekday comparison needs weekdayMinDays of history and weekdayMinEntries entries, and
+	// the top weekday must average weekdayRatio times the other six.
+	WeekdayWindowDays = 91
+	weekdayMinDays    = 56
+	weekdayMinEntries = 30
+	weekdayRatio      = 1.3
 )
 
 const day = 24 * time.Hour
@@ -125,6 +142,23 @@ type Missing struct {
 type Expected struct {
 	Name     string
 	NextUnix int64
+	// The fields below feed the price and pace tips. Amounts are in centavos.
+	CategoryId     int64
+	Amount         int64
+	PreviousAmount int64
+	LastUnix       int64
+	// Fixed: always the same amount (rent, a subscription). NewPrice: it was the same amount until
+	// the last charge, which changed.
+	Fixed    bool
+	NewPrice bool
+}
+
+// Expense is one expense entry. Amount is in centavos.
+type Expense struct {
+	Unix       int64
+	Amount     int64
+	CategoryId int64
+	Comment    string
 }
 
 // LimitItem is the month status of one limited category. Amounts are in centavos.
@@ -133,6 +167,8 @@ type LimitItem struct {
 	CategoryName string
 	Spent        int64
 	Limit        int64
+	// CategoryIds are the category and its subcategories.
+	CategoryIds []int64
 }
 
 // SavingsItem is the part of a savings box the rules read. Amounts are in centavos.
@@ -169,6 +205,10 @@ type Input struct {
 	OverdueBills int
 	// Expected are the repeated expenses still active, without the ones registered as bills.
 	Expected []Expected
+	// Recurring are all the repeated expenses still active, bills included.
+	Recurring []Expected
+	// Expenses are the entries of the last WeekdayWindowDays days.
+	Expenses []Expense
 }
 
 // Compute applies the rules. Insights are ordered by priority (most urgent first) and cut to
@@ -188,6 +228,7 @@ func Compute(in Input) Daily {
 	all = append(all, limitInsights(in)...)
 	all = append(all, entryInsights(in)...)
 	all = append(all, savingsInsights(in)...)
+	all = append(all, spendingInsights(in)...)
 
 	hasData := len(in.Goals) > 0 || len(in.Limits) > 0 || in.TotalTransactions > 0 || in.RecentTransactions > 0 ||
 		in.SafeNegative || in.OverdueBills > 0
@@ -275,18 +316,22 @@ func missingOf(in Input) *Missing {
 	return nil
 }
 
-// Priorities (lower first).
+// Priorities (lower first), in the order of the analyst's list. Limits lead the list but never
+// become the tip, since they have their own block.
 const (
 	prioLimitOver = iota + 1
-	prioGoalOverdue
 	prioLimitNear
+	prioGoalOverdue
 	prioGoalOffTrack
-	prioGoalNoDeposits
 	prioSavingsIof
+	prioSubscriptionUp
+	prioLimitPace
+	prioWeekdaySpend
+	prioGoalReached
+	prioGoalNoDeposits
 	prioNoEntries
 	prioSavingsCheck
 	prioGoalsStale
-	prioGoalReached
 )
 
 func idOf(kind string, n int64) string { return kind + ":" + strconv.FormatInt(n, 10) }

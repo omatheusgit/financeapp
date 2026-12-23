@@ -19,13 +19,14 @@ export type InsightSeverity = 'info' | 'warning' | 'positive';
 
 export type InsightKind =
     'goal_no_deposits' | 'goal_off_track' | 'goal_overdue' | 'goal_reached' | 'goals_stale' |
-    'limit_near' | 'limit_over' | 'no_entries_days' | 'savings_check_stale' | 'savings_iof_soon';
+    'limit_near' | 'limit_over' | 'no_entries_days' | 'savings_check_stale' | 'savings_iof_soon' |
+    'subscription_price_up' | 'limit_pace' | 'weekday_spend';
 
 export interface DailyInsight {
     readonly id: string;
     readonly kind: InsightKind;
     readonly severity: InsightSeverity;
-    // goalName, categoryName, boxName: strings; days, percent: numbers; monthlyNeeded, amount: centavos.
+    // goalName, categoryName, boxName: strings; name: string; days, percent, day, weekday (0 is Sunday): numbers; monthlyNeeded, amount, previous: centavos.
     readonly params: Record<string, string | number>;
 }
 

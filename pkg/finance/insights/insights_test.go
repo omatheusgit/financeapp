@@ -40,7 +40,7 @@ func TestCompute(t *testing.T) {
 		mood  string
 	}{
 		{"no data", Input{Now: now}, []string{}, MoodNeutral},
-		{"data and nothing to say", Input{Now: now, RecentTransactions: 4, Limits: []LimitItem{{1, "Food", 5000, 100000}}}, []string{}, MoodGood},
+		{"data and nothing to say", Input{Now: now, RecentTransactions: 4, Limits: []LimitItem{{1, "Food", 5000, 100000, nil}}}, []string{}, MoodGood},
 		{"goal without deposits for 30 days", Input{Now: now, RecentTransactions: 1,
 			Goals:            []goals.GoalWithProgress{goal(1, "Trip", 60, goals.Progress{})},
 			LastContribution: map[int64]int64{1: ago(30)}}, []string{KindGoalNoDeposits}, MoodNeutral},
@@ -70,15 +70,15 @@ func TestCompute(t *testing.T) {
 			Goals: []goals.GoalWithProgress{goal(1, "Trip", 20, goals.Progress{Reached: true})}}, []string{KindGoalReached}, MoodGreat},
 		{"reached with a warning is not great", Input{Now: now, RecentTransactions: 1,
 			Goals:  []goals.GoalWithProgress{goal(1, "Trip", 20, goals.Progress{Reached: true})},
-			Limits: []LimitItem{{1, "Food", 85, 100}}}, []string{KindLimitNear, KindGoalReached}, MoodNeutral},
+			Limits: []LimitItem{{1, "Food", 85, 100, nil}}}, []string{KindLimitNear, KindGoalReached}, MoodNeutral},
 		{"done goal is ignored", Input{Now: now, RecentTransactions: 1, Goals: []goals.GoalWithProgress{{
 			Goal:     &goals.Goal{GoalId: 1, Name: "Old", Status: goals.StatusDone, CreatedUnixTime: ago(90)},
 			Progress: goals.Progress{Reached: true}}}}, []string{}, MoodGood},
-		{"limit exactly at 80%", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 80, 100}}}, []string{KindLimitNear}, MoodNeutral},
-		{"limit just below 80%", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 799, 1000}}}, []string{}, MoodGood},
-		{"limit exactly at 100% is still near", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 100, 100}}}, []string{KindLimitNear}, MoodNeutral},
-		{"limit one centavo over", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 10001, 10000}}}, []string{KindLimitOver}, MoodNeutral},
-		{"two limits over", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 101, 100}, {2, "Home", 101, 100}}}, []string{KindLimitOver, KindLimitOver}, MoodWorried},
+		{"limit exactly at 80%", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 80, 100, nil}}}, []string{KindLimitNear}, MoodNeutral},
+		{"limit just below 80%", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 799, 1000, nil}}}, []string{}, MoodGood},
+		{"limit exactly at 100% is still near", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 100, 100, nil}}}, []string{KindLimitNear}, MoodNeutral},
+		{"limit one centavo over", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 10001, 10000, nil}}}, []string{KindLimitOver}, MoodNeutral},
+		{"two limits over", Input{Now: now, RecentTransactions: 1, Limits: []LimitItem{{1, "Food", 101, 100, nil}, {2, "Home", 101, 100, nil}}}, []string{KindLimitOver, KindLimitOver}, MoodWorried},
 		{"the money does not cover the month", Input{Now: now, RecentTransactions: 1, SafeNegative: true}, []string{}, MoodWorried},
 		{"a late payment", Input{Now: now, RecentTransactions: 1, OverdueBills: 1}, []string{}, MoodWorried},
 		{"no entries lately", Input{Now: now, TotalTransactions: 50}, []string{KindNoEntriesDays}, MoodGood},
@@ -100,7 +100,7 @@ func TestCompute(t *testing.T) {
 		{"limit over comes first, cut to three", Input{Now: now, TotalTransactions: 9,
 			Goals:            []goals.GoalWithProgress{goal(1, "Trip", 90, goals.Progress{}), goal(2, "Car", 20, goals.Progress{HasTargetDate: true})},
 			LastContribution: map[int64]int64{1: ago(50), 2: ago(1)},
-			Limits:           []LimitItem{{1, "Food", 90, 100}, {2, "Fun", 130, 100}}},
+			Limits:           []LimitItem{{1, "Food", 90, 100, nil}, {2, "Fun", 130, 100, nil}}},
 			[]string{KindLimitOver, KindLimitNear, KindGoalOffTrack}, MoodNeutral},
 	}
 
@@ -121,7 +121,7 @@ func TestComputeParams(t *testing.T) {
 	got := Compute(Input{Now: now, RecentTransactions: 1,
 		Goals:            []goals.GoalWithProgress{goal(7, "Trip", 90, goals.Progress{})},
 		LastContribution: map[int64]int64{7: ago(35)},
-		Limits:           []LimitItem{{3, "Food", 1234, 1000}}})
+		Limits:           []LimitItem{{3, "Food", 1234, 1000, nil}}})
 
 	want := []Insight{
 		{Id: "limit_over:3", Kind: KindLimitOver, Severity: SeverityWarning, Params: map[string]any{"categoryName": "Food", "percent": 123}},
@@ -190,7 +190,7 @@ func (f fakeTx) Count(_ context.Context, _ int64, minUnix, _ int64) (int64, erro
 func TestServiceDaily(t *testing.T) {
 	s := &Service{
 		Goals:        fakeGoals{},
-		Limits:       fakeLimits{items: []LimitItem{{1, "Food", 120, 100}}},
+		Limits:       fakeLimits{items: []LimitItem{{1, "Food", 120, 100, nil}}},
 		Transactions: fakeTx{total: 5},
 	}
 
@@ -212,7 +212,7 @@ func TestTipAndMissing(t *testing.T) {
 	now := time.Date(2026, time.December, 23, 12, 0, 0, 0, time.UTC)
 	ago := func(days int) int64 { return now.AddDate(0, 0, -days).Unix() }
 
-	got := Compute(Input{Now: now, TotalTransactions: 5, Limits: []LimitItem{{1, "Food", 101, 100}}})
+	got := Compute(Input{Now: now, TotalTransactions: 5, Limits: []LimitItem{{1, "Food", 101, 100, nil}}})
 	if got.Tip != nil {
 		t.Errorf("tip = %+v, want none: limits and missing entries are said elsewhere", got.Tip)
 	}
