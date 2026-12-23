@@ -1,7 +1,7 @@
-# Direção visual do computador
+# Direção visual
 
 > **Atualizado:** 2026-12-23 · **Decisões em vigor:** ADR-0002 · **Base:** paleta petróleo, ardósia e âmbar (`docs/design/paleta.md`)
-> **Resumo:** cada cor tem um trabalho só, o painel é uma grade de 3 vagas por fileira que sempre fecha, e existe um só submenu, as abas no topo do conteúdo. Onde este arquivo e `paleta.md` divergirem, vale este. Celular fica de fora.
+> **Resumo:** cada cor tem um trabalho só, o painel é uma grade de 3 vagas por fileira que sempre fecha, e existe um só submenu, as abas no topo do conteúdo. Onde este arquivo e `paleta.md` divergirem, vale este. As seções 1 a 7 são do computador; a 8 diz o que muda no celular.
 
 Os valores das telas propostas são fictícios. O conteúdo do painel (quais blocos e quais contas) vem do parecer do analista financeiro; aqui está como ele aparece.
 
@@ -274,6 +274,161 @@ Mínimo de 12 px; a única exceção é 11 px nos dias das barrinhas e no calend
 | Carregando | esqueleto com a forma do conteúdo, na cor do trilho |
 | Valores ocultos (olho) | "R$ •••" na mesma cor e no mesmo lugar; barras e gráficos ficam |
 
+## 8. Celular
+
+**No celular, lançar um gasto é a tela mais importante, e a barra de baixo leva a tudo.** Cores (1 e 2), nomes (6), estados e textos (7) são os mesmos do computador. Aqui está só o que muda.
+
+Referência: iPhone, com o app na tela de início. Desenhado em 360x780 e 430x932, claro e escuro; o lançamento também foi conferido em 375x667. Imagens em `revisao-visual/proposta-celular/`, nos arquivos do projeto.
+
+### 8.1 Barra inferior e títulos
+
+**A barra aparece em toda tela que tem abas ou é destino dela. Some só em formulário, detalhe e Personalizar.** Hoje ela existe só no Início, e por isso cada tela tem um botão de casinha no topo. A casinha sai de todas.
+
+| Item | Abre | Fica ativo também em |
+|---|---|---|
+| Início | painel | |
+| Movimentações | Lista | Calendário, Comprovantes, Revisar |
+| + | Nova movimentação, sempre em Saída | |
+| Planejar | Contas a pagar, Limites, Metas e caixinhas | todas as abas dessas três |
+| Mais | Bancos e cartões, Relatórios, ajustes | todas as abas dessas duas |
+
+- 58 px mais a área segura de baixo, cor de cartão, **opaca**, com linha divisória em cima. Hoje ela é translúcida e o texto da lista aparece por trás dos nomes.
+- Ícone de 24 px, nome de 11 px em peso 600. Ativo: ícone cheio, petróleo, peso 700. O "+" tem 54 px e sobe 20 px.
+- Larguras em 360 px: o "+" tem 60 px e fica no centro; à esquerda, Início 43% e Movimentações 57% do espaço; à direita, metade para cada. Com quatro partes iguais, "Movimentações" não cabe.
+- Trocar de item não empilha telas: a volta (gesto ou seta) sai de uma seção para o item da barra, nunca para o item anterior. Tocar no item já ativo volta ao topo dele.
+- Segurar o "+" continua abrindo os modelos e a leitura de recibo, em qualquer tela.
+
+**Títulos.** Os quatro destinos da barra têm título à esquerda, 22 px, peso 700, sem seta. As outras telas têm seta, título no centro com 17 px e no máximo **um** botão à direita. O título é o nome da seção ("Bancos e cartões", não "Lista de Contas"); a aba ativa diz o resto. Sem linha de título repetida no conteúdo.
+
+### 8.2 Planejar e Mais
+
+Os grupos são os mesmos do menu do computador: Planejar é o grupo Planejamento; Mais tem o resto. Bancos e cartões e Relatórios saem de Planejar, porque não são planejamento.
+
+**Planejar** deixa de ser uma lista de nomes. São três cartões, cada um com selo, nome, **a situação de agora** e atalhos para as outras abas:
+
+| Cartão | Situação | Atalhos |
+|---|---|---|
+| Contas a pagar | "Falta pagar R$ 699,90, 1 atrasada" (vermelho se houver atrasada); "Tudo pago em dezembro" | Parcelas, Assinaturas, Me devem |
+| Limites | "4 estourados em dezembro" (vermelho); "1 perto do limite" (âmbar de texto); "Tudo dentro do combinado"; "Nenhum limite definido" | Viagens |
+| Metas e caixinhas | "R$ 9.150,00 de R$ 23.000,00" e a barra | Caixinhas |
+
+Tocar no cartão abre a primeira aba. Enquanto carrega ou se falhar, o cartão mostra só nome e atalhos.
+
+**Mais**, em listas de 48 px por linha com ícone: Bancos e cartões, Relatórios | Organizar: Categorias, Tags, Modelos, Agendadas | Aplicativo: Tema, Tamanho do texto, Preferências e os outros itens de hoje | Você: Perfil, Segurança e sessões, Seus dados, Sair. Nenhum item atual some.
+
+### 8.3 Abas e filtros
+
+- **Abas de texto, iguais às do computador**, no lugar das pílulas: linha de 44 px, texto de 15 px, 18 px entre abas, ativa em peso 700 com traço petróleo de 3 px. As quatro de Movimentações e as de Contas a pagar cabem em 360 px. As de Relatórios rolam para o lado, com a última cortada pela borda para mostrar que há mais; ao abrir, a aba ativa rola para dentro da tela.
+- **Movimentações** ganha as abas Lista, Calendário, Comprovantes e Revisar. Saem o menu escondido no título e o ícone de Revisar.
+- **Linha de filtros**, 40 px, logo abaixo: mês com setas à esquerda e um só botão "Filtros" à direita. O ano aparece só quando não é o atual. Tocar no nome do mês abre a lista de períodos de hoje.
+- **A barra de Data, Categoria e Conta no rodapé sai**, porque o rodapé agora é da barra principal. Tudo vai para a folha **Filtros**: Tipo, Categoria, Conta, Valor, Tags e Período, com "Limpar" em cima e o botão "Ver 41 saídas" embaixo. Com filtro ligado, o botão fica com fundo selecionado e o número: "Filtros 2".
+- Em Contas a pagar, Lista e Calendário viram um botão à direita do mês, que mostra o nome da outra vista. "Levar vencimentos ao calendário" vai para o fim da lista.
+
+### 8.4 Painel
+
+**Uma coluna, na mesma ordem do computador. Sem Normal e Largo: todo bloco ocupa a largura e tem a altura do próprio conteúdo.** Rolar é natural no celular; o que importa é a primeira tela, que mostra humor, quanto sobra e o que vence.
+
+| Bloco | O que muda numa tela pequena |
+|---|---|
+| Faixa do dia | duas linhas: humor com o motivo e, embaixo, a frase com a ação. Fica logo abaixo da saudação e rola junto |
+| Quanto sobra no mês | igual, com o título, que hoje falta |
+| Contas a vencer | 3 itens e "Ver todas". Se houver mais de 3 atrasadas, mostra todas as atrasadas até 5 |
+| Limites | 3 itens, estourados primeiro |
+| Meu mês | barrinhas de 64 px de altura. Cada dia tem menos de 10 px, pequeno demais para o dedo, então tocar em qualquer ponto abre o Calendário |
+| Saldo das contas | 3 contas, na ordem Para gastar, Guardado, Empresa, Cartão |
+| Últimas movimentações | 3 itens. Transferência mostra só o destino: "Ontem, para Corrente" |
+| Calendário de gastos (opcional) | dias de 46 px com o valor embaixo do número, sem centavos |
+| Entra e sai (opcional) | 3 meses, valores sem a palavra "mil" e "em mil reais" no título |
+| Onde você mais gasta e Patrimônio (opcionais) | iguais ao Normal do computador |
+
+- O topo tem só a saudação e o olho. O ícone de gráficos sai: já está em Relatórios. O logo sai, porque a pessoa acabou de tocar nele para abrir o app.
+- "Personalizar" fica depois do último bloco. É uso raro e não merece lugar no topo.
+- Saem: Hoje e Esta semana, o cartão azul de Dezembro e os avisos de limite que aparecem no meio da tela ao abrir.
+- "Novo acesso" usa o modelo de aviso da seção 2: uma frase, "Encerrar outras sessões" como link e o X no canto de cima.
+
+### 8.5 Personalizar
+
+Uma lista, não os blocos de verdade. Em cima, "No seu painel": alça, ícone, nome, uma frase e X. Embaixo, na mesma tela, "Blocos para adicionar", com "+". O bloco troca de lista ao ser tocado, então não há repetido.
+
+- Topo com texto: Cancelar, Personalizar, Salvar. "Restaurar padrão" na linha do primeiro título.
+- Arrastar pela alça, sem segurar antes. A alça tem 44 px de área de toque.
+- Tocar na linha abre as opções do bloco, quando ele tiver. Importar e exportar ficam no fim da tela. "Duplicar" e "Limpar" saem.
+- Celular e computador continuam com listas separadas, e a de quem já salvou é convertida pelas mesmas trocas da seção 4, sem tamanhos.
+
+### 8.6 Lançar um gasto
+
+**Meta: 3 toques além do valor. Tocar no "+", digitar, tocar na categoria, salvar, sem rolar.** Hoje a tela abre em um formulário com fuso horário e localização à vista, o teclado de valores só aparece depois de um toque, e a categoria já vem escolhida, o que faz salvar na categoria errada.
+
+De cima para baixo, com o teclado já aberto:
+
+1. **Topo:** X, "Nova movimentação" e os três pontos.
+2. **Saída, Entrada, Transferência.**
+3. **Valor**, 44 px, no centro. Vermelho em saída, verde em entrada, cor de texto em transferência.
+4. **Linha de 36 px que muda de papel.** Com valor zero, os lançamentos frequentes, em uma linha que rola. Depois do primeiro número, o efeito no limite da categoria escolhida, contando este gasto:
+   - passa: "Alimentação passa R$ 693,77 do limite", vermelho, com ícone;
+   - de 80% a 100%: "Sobram R$ 40,00 em Alimentação", âmbar de texto;
+   - abaixo: "Sobram R$ 133,20 em Lazer", secundário;
+   - sem limite ou sem categoria: vazia, mantendo a altura.
+5. **8 categorias**, em duas linhas de 4: 7 e "Todas", que abre a lista completa de hoje. Vêm primeiro as dos lançamentos frequentes, depois as da ordem da pessoa. A escolhida em "Todas" ocupa o primeiro lugar.
+6. **Descrição**, opcional. Ela continua sugerindo a categoria.
+7. **Conta, data e Detalhes**, em botões. A conta vem com a última usada. Detalhes abre, em uma folha, meta, tags, foto, hora, fuso e localização.
+8. **Teclado** e **Salvar**, 50 px, na largura toda.
+
+- **Nenhuma categoria vem marcada.** Tocar em Salvar sem ela destaca as 8 com contorno âmbar e "Escolha uma categoria" na linha 4. Salvar fica a 40% só enquanto o valor é zero.
+- **Teclado:** 1-2-3 em cima, como o do iPhone, com apagar, ×, − e + à direita. "=" resolve a conta; Salvar também. Os números continuam entrando em reais, com vírgula para centavos, como hoje. Teclas de 44 px em telas estreitas e 54 px a partir de 400 px.
+- **Descrição em foco:** o teclado do iPhone cobre o de valores. Ao fechar, o de valores volta.
+- **Depois de salvar:** volta para onde a pessoa estava, com o aviso "Gasto salvo" e a ação "Lançar outro".
+- **Entrada:** mesma tela, com categorias de entrada e sem limite na linha 4. **Transferência:** no lugar das categorias, "Sai de" e "Vai para", com o saldo de cada conta; a linha 4 some. Moedas diferentes mostram o segundo valor embaixo do primeiro.
+- **Tela com menos de 720 px de altura:** uma linha de categorias, 3 e "Todas". Com texto grande, a parte acima do teclado rola; teclado e Salvar ficam fixos.
+- **Editar** usa a mesma tela, com o teclado fechado até tocar no valor. **Modelos e agendadas** ficam com o formulário atual.
+- Sem internet, Salvar guarda na fila, como hoje.
+
+### 8.7 Listas
+
+- **Linha de 56 px, duas linhas de texto:** selo de 36 px; nome e, embaixo, descrição e conta; valor à direita. Sem seta: a linha inteira é o toque. Descrição igual ao nome não se repete. A hora vai para o detalhe.
+- **Movimentações por dia:** cabeçalho com "Hoje, 23 de dezembro" e o total que saiu no dia; cada dia é um cartão. Sai a coluna do dia à esquerda. No topo, um cartão com Entrou, Saiu e Sobrou do mês, que segue o filtro.
+- **Bancos e cartões:** Patrimônio em cima e um cartão por tipo, com o total no cabeçalho. **Contas a pagar:** Falta pagar e Já pago lado a lado; depois Atrasadas, Próximas e Pagas, com "Pagar" embaixo do valor. As faturas entram nessa lista, sem cartão cinza próprio.
+- **Valor nunca corta nem quebra.** Se faltar espaço, quem encurta com reticências é o texto de baixo, depois o nome.
+- Arrastar a linha para o lado continua com Duplicar, Editar e apagar: petróleo, ardósia e vermelho. Apagar aqui é a única superfície vermelha que não é número.
+
+### 8.8 Medidas do celular
+
+| Item | Valor |
+|---|---|
+| Margem lateral / vão entre cartões | 16 px / 12 px |
+| Espaço interno do cartão | 14 px em cima e embaixo, 16 px nos lados |
+| Barra de título / linha de abas / linha de filtros | 48 / 44 / 40 px |
+| Botão redondo do topo | 40 px, com área de toque de 44 px |
+| Linha de lista / de Limites / de Contas a pagar / de menu | 56 / 62 / 64 / 48 px |
+| Botão principal / botão de linha e filtro | 50 px / 36 px |
+| Folha de baixo | raio 20 em cima, fundo da página |
+| Número principal do bloco | 32 / 38, peso 700 |
+| Número de resumo em dois cartões | 18 / 24, peso 700 |
+
+Toda área de toque tem pelo menos 44 px, mesmo quando o desenho é menor. O tamanho mínimo de texto é 12 px, com 11 px só na barra, nas barrinhas e no calendário. O ajuste "Tamanho do texto" continua valendo para tudo, menos para a barra e o teclado.
+
+### 8.9 Execução
+
+Três PRs. O 1 e o 2 podem andar juntos; o 3 espera o 1 e os blocos novos do painel do computador.
+
+| PR | Entrega | Arquivos |
+|---|---|---|
+| 1. Barra, Planejar, Mais, abas e listas | 8.1, 8.2, 8.3, 8.7 | novo `src/components/mobile/MainTabBar.vue` (sai de `HomePage.vue`, com o menu de segurar o "+"); `src/components/mobile/SectionTabs.vue`; `src/views/mobile/{HomePage,SettingsPage}.vue`, no Início só a barra; `src/views/mobile/finance/*Page.vue`; `src/views/mobile/accounts/ListPage.vue`; `src/views/mobile/transactions/ListPage.vue`; `src/views/mobile/statistics/TransactionPage.vue`; `src/lib/menu_sections.ts`; `src/router/mobile.ts` |
+| 2. Lançar um gasto | 8.6 | `src/views/mobile/transactions/EditPage.vue`; novos `src/components/mobile/{AmountPad,CategoryQuickGrid,EntryDetailsSheet}.vue`; `src/components/mobile/NumberPadSheet.vue`, que passa a usar o `AmountPad`; novo `src/lib/finance_limit_effect.ts` com teste |
+| 3. Painel e Personalizar | 8.4, 8.5 | `src/views/mobile/HomePage.vue`; `src/views/mobile/overview/**`; `src/{consts,lib,core}/overview_layout.ts`, só a parte do celular; `src/components/common/NewLoginBanner.vue` |
+
+- Se o PR 1 passar de uns 25 arquivos, Movimentações sai dele e vira um PR próprio.
+- Os três mexem em `src/locales/*.json` e em `e2e/mobile/app.ts`. No 1, `openPlanned` muda: Bancos e cartões e Relatórios passam a ser abertos por Mais. No 2, `addMovement` e `typeOnPad` mudam: o teclado já está aberto e a categoria precisa ser escolhida.
+- `EditPage.vue` e `HomePage.vue` usam a mesma base do computador (`src/views/base/`): deixar de marcar a categoria vale só para o celular e não muda essa base.
+- O PR 2 não precisa de nada novo no servidor: usa `suggest/frequent.json` e `limits/status.json`.
+
+**Aceite, em 360 e 430 px, claro e escuro:**
+- De qualquer tela com barra, lançar um gasto leva: "+", valor, categoria, Salvar. Um teste em `e2e/mobile/` faz isso sem rolar e confere o valor no painel.
+- Nenhum texto cortado nas telas desenhadas e nada escondido atrás da barra, inclusive o último item de cada lista.
+- A barra está em todas as abas de `menu_sections.ts`, com o item certo ativo, e a volta nunca passa por mais de uma tela dentro da mesma seção.
+- Quem salvou um painel no celular mantém os blocos que ainda existem e recebe os substitutos dos outros.
+- Conferir uma vez no iPhone de verdade, com o app na tela de início: área segura, gesto de voltar e o teclado do iPhone na descrição.
+
 ## Referências
 
-Copilot Money (um número principal e o que precisa de ação logo abaixo), Simplifi (quanto sobra acima do detalhe), Mobills no computador (cartões em linha), Organizze (contas com logo do banco), YNAB (pendência antes de análise) e Monarch (abas nos relatórios). Capturas de divulgação, reunidas em 19/12/2026.
+Copilot Money (um número principal e o que precisa de ação logo abaixo), Simplifi (quanto sobra acima do detalhe), Mobills no computador (cartões em linha), Organizze (contas com logo do banco), YNAB (pendência antes de análise) e Monarch (abas nos relatórios). Capturas de divulgação, reunidas em 19/12/2026. No celular: Splitwise (teclado de valores já aberto), Goodbudget (quanto resta na categoria ao lançar) e Mobills (barra com "+" no centro).
