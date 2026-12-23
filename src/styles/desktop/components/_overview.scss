@@ -26,3 +26,8 @@
     border: 2px dashed rgba(var(--v-theme-on-surface), 0.2);
     border-radius: 12px;
 }
+
+// Six weeks of day, inflow and outflow do not fit in a normal row: the calendar block is taller.
+.overview-dashboard-item:has(.transaction-calendar-container) {
+    min-height: 460px;
+}

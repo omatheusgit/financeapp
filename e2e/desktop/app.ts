@@ -1,6 +1,6 @@
 // Page actions of the desktop app, written the way a person does them.
 import { type Locator, type Page } from '@playwright/test';
-import { PASSWORD, expect, newUsername } from '../fixtures.ts';
+import { PASSWORD, expect, money, newUsername } from '../fixtures.ts';
 
 export async function open(page: Page, route: string): Promise<void> {
     await page.goto(`/desktop#/${route}`);
@@ -143,4 +143,65 @@ export async function selectAccount(page: Page, scope: Locator, account: string,
 
     await item.click();
     await expect(picker).toBeHidden();
+}
+
+export async function addAccount(page: Page, name: string, category?: string): Promise<void> {
+    await open(page, 'account/list');
+    await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(name);
+
+    if (category) {
+        await select(page, form, 'Categoria da Conta', category);
+    }
+
+    await form.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(form).toBeHidden();
+}
+
+// Closing and due day of the only card that has none yet, set where the bills are.
+export async function setCardDays(page: Page, closing: string, due: string): Promise<void> {
+    await open(page, 'finance/bills');
+    await page.getByRole('button', { name: 'Definir dias' }).click();
+    const days = page.getByRole('dialog');
+    await days.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill(closing);
+    await days.getByRole('spinbutton', { name: 'Dia do vencimento' }).fill(due);
+    await days.getByRole('button', { name: 'Salvar' }).click();
+    await expect(days).toBeHidden();
+}
+
+// Opens the bills screen on the month that holds the card statement with this total.
+export async function openStatement(page: Page, total: string): Promise<void> {
+    const main = page.locator('main');
+    await open(page, 'finance/bills');
+    await expect(main.getByText('Faturas dos cartões', { exact: true })).toBeVisible();
+
+    await expect(async () => {
+        if (!(await main.getByText(money(total)).count())) {
+            await main.getByRole('button', { name: 'Próximo mês' }).click();
+        }
+
+        await expect(main.getByText(money(total)).first()).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
+}
+
+export interface Transfer {
+    amount: string;
+    from: string;
+    fromKind: string;
+    to: string;
+    toKind: string;
+}
+
+// From the home screen. The form starts on the last account used, so both sides are chosen.
+export async function addTransfer(page: Page, transfer: Transfer): Promise<void> {
+    await open(page, '');
+    await page.getByRole('button', { name: 'Adicionar gasto' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('tab', { name: 'Transferência' }).click();
+    await typeAmount(form.getByRole('textbox', { name: 'Valor da Transferência de Saída' }), transfer.amount);
+    await selectAccount(page, form, transfer.from, 'Conta de Origem', transfer.fromKind);
+    await selectAccount(page, form, transfer.to, 'Conta de Destino', transfer.toKind);
+    await form.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(form).toBeHidden();
 }

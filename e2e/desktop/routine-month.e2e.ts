@@ -2,7 +2,7 @@
 // other screens, so a break anywhere in the chain stops the routine at that step.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, open, select, selectAccount, selectCategory, signUp, typeAmount } from './app.ts';
+import { addAccount, addMovement, addTransfer, onboard, open, openStatement, select, selectCategory, setCardDays, signUp, typeAmount } from './app.ts';
 
 const BANK = 'Conta do banco';
 const CARD = 'Cartão de teste';
@@ -14,33 +14,6 @@ const bankOnHome = (page: Page) => page.getByRole('link', { name: new RegExp(BAN
 async function expectBankBalance(page: Page, value: string): Promise<void> {
     await open(page, '');
     await expect(bankOnHome(page)).toContainText(money(value));
-}
-
-async function transfer(page: Page, amount: string, to: string, kind: string): Promise<void> {
-    await open(page, '');
-    await page.getByRole('button', { name: 'Adicionar gasto' }).click();
-    const form = page.getByRole('dialog');
-    await form.getByRole('tab', { name: 'Transferência' }).click();
-    await typeAmount(form.getByRole('textbox', { name: 'Valor da Transferência de Saída' }), amount);
-    // The form starts on the last account used, so the origin has to be chosen too.
-    await selectAccount(page, form, BANK, 'Conta de Origem', 'Conta Corrente');
-    await selectAccount(page, form, to, 'Conta de Destino', kind);
-    await form.getByRole('button', { name: 'Adicionar', exact: true }).click();
-    await expect(form).toBeHidden();
-}
-
-// Opens the bills screen on the month that holds the card statement with this total.
-async function openStatement(page: Page, total: string): Promise<void> {
-    await open(page, 'finance/bills');
-    await expect(main(page).getByText('Faturas dos cartões', { exact: true })).toBeVisible();
-
-    await expect(async () => {
-        if (!(await main(page).getByText(money(total)).count())) {
-            await main(page).getByRole('button', { name: 'Próximo mês' }).click();
-        }
-
-        await expect(main(page).getByText(money(total)).first()).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: 20_000 });
 }
 
 test('a month of use: salary, spending, card, bills, savings and goal', async ({ page }) => {
@@ -70,21 +43,8 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
     });
 
     await test.step('adds a credit card and its statement days', async () => {
-        await open(page, 'account/list');
-        await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
-        const form = page.getByRole('dialog');
-        await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
-        await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
-        await form.getByRole('button', { name: 'Adicionar' }).click();
-        await expect(form).toBeHidden();
-
-        await open(page, 'finance/bills');
-        await page.getByRole('button', { name: 'Definir dias' }).click();
-        const days = page.getByRole('dialog');
-        await days.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('28');
-        await days.getByRole('spinbutton', { name: 'Dia do vencimento' }).fill('10');
-        await days.getByRole('button', { name: 'Salvar' }).click();
-        await expect(days).toBeHidden();
+        await addAccount(page, CARD, 'Cartão de Crédito');
+        await setCardDays(page, '28', '10');
     });
 
     await test.step('buys on the card: the limit counts it, the bank does not', async () => {
@@ -122,7 +82,6 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
 
     await test.step('registers the rent as a fixed bill and pays it', async () => {
         // The statement check left the screen on next month; coming from home shows this month.
-        // The statement check left the screen on next month; coming from home shows this month.
         await open(page, '');
         await expect(bankOnHome(page)).toBeVisible();
         await open(page, 'finance/bills');
@@ -152,12 +111,7 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
     });
 
     await test.step('creates a savings box and moves money into it', async () => {
-        await open(page, 'account/list');
-        await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
-        const account = page.getByRole('dialog');
-        await account.getByRole('textbox', { name: 'Nome da Conta' }).fill(BOX);
-        await account.getByRole('button', { name: 'Adicionar' }).click();
-        await expect(account).toBeHidden();
+        await addAccount(page, BOX);
 
         await open(page, 'finance/savings');
         await page.getByRole('button', { name: 'Nova caixinha' }).click();
@@ -166,7 +120,7 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
         await form.getByRole('button', { name: 'Salvar' }).click();
         await expect(form).toBeHidden();
 
-        await transfer(page, '500', BOX, 'Conta Corrente');
+        await addTransfer(page, { amount: '500', from: BANK, fromKind: 'Conta Corrente', to: BOX, toKind: 'Conta Corrente' });
         await expectBankBalance(page, '2.100,00');
         await open(page, 'finance/savings');
         await expect(main(page)).toContainText(/Guardado\s*R\$\s500,00/);
