@@ -23,6 +23,8 @@ type Store interface {
 	ListOccurrences(ctx context.Context, uid int64, year, month int) ([]*Occurrence, error)
 	// ListUnpaidOccurrences returns the unpaid occurrences of one bill.
 	ListUnpaidOccurrences(ctx context.Context, uid, billId int64) ([]*Occurrence, error)
+	// ListUnpaidBefore returns the unpaid occurrences of uid in the months before year/month.
+	ListUnpaidBefore(ctx context.Context, uid int64, year, month int) ([]*Occurrence, error)
 	// GetOccurrence returns an occurrence of uid, or nil.
 	GetOccurrence(ctx context.Context, uid, occurrenceId int64) (*Occurrence, error)
 	// ClaimOccurrence inserts the occurrence for (bill, month). It returns false, nil when it
@@ -295,6 +297,36 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 		}
 		return result[i].Name < result[j].Name
 	})
+
+	return result, nil
+}
+
+// ListUnpaidBefore returns the unpaid occurrences of the months before year/month, oldest first.
+// It only reads what was already generated: it never creates occurrences for past months.
+func (s *Service) ListUnpaidBefore(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]*OccurrenceView, *errs.Error) {
+	bills, err := s.Store.ListBills(ctx, uid)
+	if err != nil {
+		return nil, errs.ErrOperationFailed
+	}
+
+	byId := make(map[int64]*Bill, len(bills))
+	for _, b := range bills {
+		byId[b.BillId] = b
+	}
+
+	occurrences, err := s.Store.ListUnpaidBefore(ctx, uid, year, month)
+	if err != nil {
+		return nil, errs.ErrOperationFailed
+	}
+
+	result := make([]*OccurrenceView, 0, len(occurrences))
+	for _, occ := range occurrences {
+		if bill, ok := byId[occ.BillId]; ok {
+			result = append(result, view(bill, occ, now, loc))
+		}
+	}
+
+	sort.SliceStable(result, func(i, j int) bool { return result[i].DueUnixTime < result[j].DueUnixTime })
 
 	return result, nil
 }

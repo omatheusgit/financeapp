@@ -14,10 +14,10 @@ import (
 // MCPQueryFinanceSafeToSpendResponse represents the safe-to-spend numbers of the current month
 type MCPQueryFinanceSafeToSpendResponse struct {
 	Currency           string   `json:"currency" jsonschema_description:"Currency code the amounts are in (e.g. BRL)"`
-	Available          string   `json:"available" jsonschema_description:"Money available now in non-credit-card asset accounts"`
-	UnpaidBills        string   `json:"unpaidBills" jsonschema_description:"Recurring bills still unpaid this month"`
-	UnpaidStatements   string   `json:"unpaidStatements" jsonschema_description:"Credit card statements due this month and still unpaid"`
-	UnpaidInstallments string   `json:"unpaidInstallments" jsonschema_description:"Installments still to be charged this month"`
+	Available          string   `json:"available" jsonschema_description:"Money to spend: cash, checking and digital wallet accounts, savings boxes left out"`
+	CardDebt           string   `json:"cardDebt" jsonschema_description:"Everything the credit cards owe now"`
+	UnpaidBills        string   `json:"unpaidBills" jsonschema_description:"Recurring bills unpaid, overdue or due until the end of the month"`
+	UnpaidInstallments string   `json:"unpaidInstallments" jsonschema_description:"Installments overdue or still to be charged this month"`
 	SafeToSpend        string   `json:"safeToSpend" jsonschema_description:"Amount that can be spent until the end of the month"`
 	DaysLeft           int      `json:"daysLeft" jsonschema_description:"Days left in the month, including today"`
 	PerDay             string   `json:"perDay" jsonschema_description:"Safe amount to spend per day"`
@@ -40,7 +40,7 @@ func (h *mcpQueryFinanceSafeToSpendToolHandler) Name() string {
 
 // Description returns the description of the MCP tool
 func (h *mcpQueryFinanceSafeToSpendToolHandler) Description() string {
-	return "Query how much the current user can still spend this month (safe to spend): money available minus unpaid bills, card statements and installments, plus the per-day amount. Amounts are formatted strings such as \"R$ 1.234,56\"."
+	return "Query how much the current user can still spend this month (safe to spend): money to spend (cash, checking, wallets) minus everything the cards owe and the bills and installments overdue or due this month, plus the per-day amount. Amounts are formatted strings such as \"R$ 1.234,56\"."
 }
 
 // DataOperationType returns how the MCP tool operates on business records
@@ -92,8 +92,8 @@ func (h *mcpQueryFinanceSafeToSpendToolHandler) createResponse(r *forecast.SafeT
 	return &MCPQueryFinanceSafeToSpendResponse{
 		Currency:           r.Currency,
 		Available:          formatMoney(r.Available, r.Currency),
+		CardDebt:           formatMoney(r.CardDebt, r.Currency),
 		UnpaidBills:        formatMoney(r.UnpaidBills, r.Currency),
-		UnpaidStatements:   formatMoney(r.UnpaidStatements, r.Currency),
 		UnpaidInstallments: formatMoney(r.UnpaidInstallments, r.Currency),
 		SafeToSpend:        formatMoney(r.SafeToSpend, r.Currency),
 		DaysLeft:           r.DaysLeft,

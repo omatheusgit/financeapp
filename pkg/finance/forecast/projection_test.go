@@ -102,3 +102,23 @@ func TestProjectionFirstMonthUsesIncomeReceived(t *testing.T) {
 		t.Fatalf("unexpected projection %+v", got)
 	}
 }
+
+func TestProjectionStartsFromMoneyToSpendAndPaysOverdue(t *testing.T) {
+	svc := &Service{
+		Accounts: fakeAccounts{accounts: []*models.Account{
+			identified(1, account(models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, models.ACCOUNT_TYPE_SINGLE_ACCOUNT, "BRL", 100000, false)),
+			identified(2, account(models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT, models.ACCOUNT_TYPE_SINGLE_ACCOUNT, "BRL", 900000, false)),
+		}},
+		Bills: fakeBills{overdue: []Payable{{AccountId: 1, Amount: 7000}}},
+		Cards: fakePayables{},
+	}
+
+	got, err := svc.Projection(context.Background(), 7, 2, time.Date(2026, time.December, 23, 9, 0, 0, 0, brt), brt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.StartBalance != 100000 || got.Months[0].Bills != 7000 || got.Months[1].Bills != 0 || got.Months[1].EndBalance != 93000 {
+		t.Fatalf("unexpected projection %+v", got)
+	}
+}

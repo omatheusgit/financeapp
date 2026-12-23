@@ -155,7 +155,7 @@ func TestFinanceToolHandlersAreReadOnly(t *testing.T) {
 func TestQueryFinanceSafeToSpendHandle(t *testing.T) {
 	setFinanceNow(t)
 	finance := &FinanceServices{Forecast: fakeForecast{&forecast.SafeToSpend{
-		Currency: "BRL", Available: 500000, UnpaidBills: 123456, UnpaidStatements: 100000, UnpaidInstallments: 5,
+		Currency: "BRL", Available: 500000, UnpaidBills: 123456, CardDebt: 100000, UnpaidInstallments: 5,
 		SafeToSpend: 276539, DaysLeft: 11, PerDay: 25140, SkippedCurrencies: []string{"USD"},
 	}}}
 
@@ -165,7 +165,7 @@ func TestQueryFinanceSafeToSpendHandle(t *testing.T) {
 	response := structured.(*MCPQueryFinanceSafeToSpendResponse)
 	assert.Equal(t, "R$ 5.000,00", response.Available)
 	assert.Equal(t, "R$ 1.234,56", response.UnpaidBills)
-	assert.Equal(t, "R$ 1.000,00", response.UnpaidStatements)
+	assert.Equal(t, "R$ 1.000,00", response.CardDebt)
 	assert.Equal(t, "R$ 0,05", response.UnpaidInstallments)
 	assert.Equal(t, "R$ 2.765,39", response.SafeToSpend)
 	assert.Equal(t, "R$ 251,40", response.PerDay)

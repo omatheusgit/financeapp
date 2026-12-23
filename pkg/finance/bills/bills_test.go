@@ -199,6 +199,17 @@ func (s *fakeStore) ListUnpaidOccurrences(_ context.Context, uid, billId int64) 
 	return out, nil
 }
 
+func (s *fakeStore) ListUnpaidBefore(_ context.Context, uid int64, year, month int) ([]*Occurrence, error) {
+	var out []*Occurrence
+	for _, o := range s.occurrences {
+		if o.Uid == uid && !o.Paid && monthIndex(o.ReferenceYear, o.ReferenceMonth) < monthIndex(year, month) {
+			c := *o
+			out = append(out, &c)
+		}
+	}
+	return out, nil
+}
+
 func (s *fakeStore) GetOccurrence(_ context.Context, uid, occurrenceId int64) (*Occurrence, error) {
 	for _, o := range s.occurrences {
 		if o.Uid == uid && o.OccurrenceId == occurrenceId {
