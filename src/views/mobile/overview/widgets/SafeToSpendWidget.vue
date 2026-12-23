@@ -1,8 +1,5 @@
 <template>
-    <f7-card class="safe-to-spend-widget no-margin-top margin-bottom" :class="{ 'skeleton-text': loading && !forecast }">
-        <f7-card-content>
-            <div class="safe-to-spend-widget__title" v-if="showTitle">{{ title || tt('Safe to spend') }}</div>
-
+    <overview-block class="safe-to-spend-widget" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
             <template v-if="forecast">
                 <div class="safe-to-spend-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
                     {{ formatCents(forecast.safeToSpend) }}
@@ -46,11 +43,12 @@
             </template>
 
             <div class="safe-to-spend-widget__per-day" v-else-if="loadFailed">{{ tt('Unable to retrieve safe to spend') }}</div>
-        </f7-card-content>
-    </f7-card>
+    </overview-block>
 </template>
 
 <script setup lang="ts">
+import OverviewBlock from './OverviewBlock.vue';
+
 import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -68,7 +66,6 @@ import { getSafeToSpendSegments, type SafeToSpendSegments } from '@/lib/finance/
 defineProps<{
     loading: boolean;
     title?: string;
-    showTitle: boolean;
 }>();
 
 const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();

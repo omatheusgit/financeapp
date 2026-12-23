@@ -2,20 +2,20 @@
     <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
         <f7-navbar class="home-navbar">
             <f7-nav-left class="home-navbar-brand">
-                <img alt="" class="home-navbar-logo" :src="APPLICATION_LOGO_PATH" />
                 <span class="home-greeting">{{ greeting }}</span>
             </f7-nav-left>
             <f7-nav-right>
                 <f7-link :icon-f7="showAmountInHomePage ? 'eye' : 'eye_slash'"
                          :aria-label="showAmountInHomePage ? tt('Hide Values') : tt('Show Values')"
                          @click="showAmountInHomePage = !showAmountInHomePage"></f7-link>
-                <f7-link icon-f7="chart_pie" href="/statistic/transaction" :aria-label="tt('Statistics')"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 
         <new-login-banner mobile @error="showToast" />
 
         <install-prompt-card />
+
+        <daily-strip />
 
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
@@ -37,11 +37,11 @@ import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import InstallPromptCard from '@/components/mobile/InstallPromptCard.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
+import DailyStrip from './overview/DailyStrip.vue';
 import OnboardingPopup from './finance/OnboardingPopup.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
-import { f7ready } from 'framework7-vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
@@ -56,6 +56,8 @@ import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
 import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
+import { useFinanceUpcomingStore } from '@/stores/financeUpcoming.ts';
+import { useFinanceMonthStore } from '@/stores/financeMonth.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
 import {
@@ -64,7 +66,6 @@ import {
     MobileOverviewWidgetNavigationType
 } from '@/core/overview_layout.ts';
 import { MOBILE_OVERVIEW_WIDGET_DEFINITIONS, DEFAULT_MOBILE_OVERVIEW_LAYOUT } from '@/consts/overview_layout.ts';
-import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 
 import {
     getOverviewDataRequirements,
@@ -74,9 +75,7 @@ import {
     getOverviewAssetTrendMonths,
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
-    parseMobileOverviewLayout,
-    isDailyInsightsOptedOut,
-    withDailyInsightsWidgetMobile
+    parseMobileOverviewLayout
 } from '@/lib/overview_layout.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { getShareCacheImageBlob } from '@/lib/cache.ts';
@@ -88,7 +87,7 @@ const props = defineProps<{
     f7router: Router.Router;
 }>();
 
-const { tt, formatPercentToLocalizedNumerals } = useI18n();
+const { tt } = useI18n();
 const { showToast } = useI18nUIComponents();
 
 const settingsStore = useSettingsStore();
@@ -101,6 +100,8 @@ const financeLimitStatusStore = useFinanceLimitStatusStore();
 const financeSafeToSpendStore = useFinanceSafeToSpendStore();
 const financeCompanyStore = useFinanceCompanyStore();
 const financeInsightsStore = useFinanceInsightsStore();
+const financeUpcomingStore = useFinanceUpcomingStore();
+const financeMonthStore = useFinanceMonthStore();
 
 const tabBar = useTemplateRef<MainTabBarType>('tabBar');
 
@@ -120,7 +121,7 @@ const loading = ref<boolean>(true);
 
 const layout = computed<MobileOverviewLayout>(() => {
     try {
-        return withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut('mobile'));
+        return parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout);
     } catch (error) {
         logger.warn('failed to parse mobile overview page layout, fallback to default layout', error);
         return DEFAULT_MOBILE_OVERVIEW_LAYOUT;
@@ -145,31 +146,12 @@ function init(): void {
             }
 
             loading.value = false;
-            announceLimitAlerts();
         }).catch(error => {
             loading.value = false;
 
             if (!error.processed) {
                 showToast(error.message || error);
             }
-        });
-    }
-}
-
-// One toast per category and level, once per month: a limit that crossed 80% or 100%.
-function announceLimitAlerts(): void {
-    const texts = financeLimitStatusStore.consumeNewAlerts().slice(0, 3).map(alert => {
-        const category = transactionCategoriesStore.allTransactionCategoriesMap[alert.categoryId];
-
-        return tt(alert.level === 'exceeded' ? 'format.misc.limitAlertExceeded' : 'format.misc.limitAlertWarning', {
-            category: category?.name ?? '',
-            percent: formatPercentToLocalizedNumerals(alert.percent, 0, '<1')
-        });
-    });
-
-    if (texts.length) {
-        f7ready((f7) => {
-            f7.toast.create({ text: texts.join('\n'), position: 'center', closeTimeout: 3500 }).open();
         });
     }
 }
@@ -184,7 +166,6 @@ function reload(done?: () => void): void {
 
     Promise.all(promises).then(() => {
         done?.();
-        announceLimitAlerts();
 
         if (force) {
             showToast('Data has been updated');
@@ -254,8 +235,15 @@ function reloadOverviewData(force: boolean): Promise<unknown>[] {
         promises.push(financeCompanyStore.loadCompanyAccounts());
     }
 
-    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
-        promises.push(financeInsightsStore.loadDailyInsights());
+    // the day strip is not a block: it is always there
+    promises.push(financeInsightsStore.loadDailyInsights());
+
+    if (requirements[OverviewWidgetDataRequirement.UpcomingPayments]) {
+        promises.push(financeUpcomingStore.loadUpcoming());
+    }
+
+    if (requirements[OverviewWidgetDataRequirement.MonthSummary]) {
+        promises.push(financeMonthStore.loadMonth());
     }
 
     if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
@@ -295,89 +283,13 @@ init();
     text-transform: none;
 }
 
-.home-summary-card {
-    background-color: var(--f7-color-yellow);
-}
-
-.home-summary-card .home-summary-month {
-    font-size: 1.3em;
-}
-
-.home-summary-card .month-expense {
-    font-size: 1.5em;
-}
-
-.home-summary-card .home-summary-misc > span:not(.text-income):not(.text-expense) {
-    opacity: 0.72;
-}
-
-.home-summary-misc > span {
-    margin-inline-end: 4px;
-}
-
-.home-summary-misc > span:last-child {
-    margin-inline-end: 0;
-}
-
-.dark .home-summary-card {
-    background-color: var(--f7-theme-color);
-}
-
-.dark .home-summary-card a {
-    color: var(--f7-text-color);
-    opacity: 0.6;
-}
-
-.overview-transaction-list .item-title > div {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.overview-transaction-list .item-after {
-    max-width: 100%;
-}
-
-.overview-transaction-list .overview-transaction-footer {
-    padding-top: 6px;
-    font-size: var(--ebk-large-footer-font-size);
-    /* The week range does not fit on one line on a phone: wrap it instead of cutting the end date. */
-    white-space: normal;
-}
-
-.overview-transaction-list .overview-transaction-footer > span {
-    margin-inline-end: 4px;
-}
-
-.overview-transaction-list .overview-transaction-amount {
-    max-width: 100%;
-}
-
-.overview-transaction-list .overview-transaction-amount > div {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.home-navbar .home-navbar-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.home-navbar .home-navbar-logo {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 auto;
-    border-radius: 7px;
-}
-
 .home-navbar .home-greeting {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
     letter-spacing: -0.01em;
     padding-inline-start: 4px;
-    /* A long display name must not push the right icons off the screen. */
-    max-width: calc(100vw - 150px);
+    /* A long display name must not push the eye button off the screen. */
+    max-width: calc(100vw - 100px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -121,8 +121,27 @@ onMounted(() => {
     flex: 1 1 100%;
 }
 
+/* One sentence, the action as a link and the close button on the top corner. */
+.new-login-banner-mobile {
+    position: relative;
+    margin: 8px 16px 12px;
+    padding-inline-end: 44px;
+}
+
+.new-login-banner-mobile .new-login-banner-btn {
+    padding: 4px 0;
+    border: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--f7-theme-color);
+}
+
 .new-login-banner-mobile .new-login-banner-close {
-    margin-left: auto;
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    min-width: 44px;
+    min-height: 44px;
 }
 
 .new-login-banner-text {

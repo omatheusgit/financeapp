@@ -20,7 +20,7 @@ async function back(page: Page): Promise<void> {
 
 test('an expense typed on the number pad changes the balance and the list', async ({ page }) => {
     await addExpense(page, '42', 'Mercado de teste');
-    const account = current(page).getByRole('link', { name: /Conta do banco/ });
+    const account = current(page).locator('.home-account-row').filter({ hasText: 'Conta do banco' });
     await expect(account).toContainText(money('958,00'));
 
     await bar(page, 'Movimentações').click();
@@ -54,16 +54,6 @@ test('the bottom bar goes between its screens without stacking them', async ({ p
     await expect(current(page).locator('.navbar a.back')).toHaveCount(0);
     await bar(page, 'Início').click();
     await expect(current(page)).toContainText('Saldo das contas');
-
-    for (const name of ['Estatísticas']) {
-        await test.step(name, async () => {
-            const home = page.url();
-            await current(page).getByRole('link', { name, exact: true }).click();
-            await expect(page).not.toHaveURL(home);
-            await back(page);
-            await expect(bar(page, 'Nova movimentação')).toBeVisible();
-        });
-    }
 });
 
 // Screen -> its address, the bar item that leads to it and the title of its section.
@@ -104,7 +94,7 @@ test('a movement is not saved until a category is picked', async ({ page }) => {
     await expect(current(page)).toContainText('Escolha uma categoria');
     await current(page).locator('.quick-entry-category').filter({ hasText: 'Mercado' }).click();
     await saveMovement(page);
-    await expect(current(page).getByRole('link', { name: /Conta do banco/ })).toContainText(money('985,00'));
+    await expect(current(page).locator('.home-account-row').filter({ hasText: 'Conta do banco' })).toContainText(money('985,00'));
 });
 
 test('the movement tabs switch between list, calendar and review', async ({ page }) => {
@@ -148,4 +138,17 @@ test('the browser back button leaves a screen without leaving the app', async ({
     await arrive(page, 'Metas e caixinhas');
     await page.goBack();
     await arrive(page, 'Planejar');
+});
+
+test('a block removed in "Personalizar" leaves the home and can be added again', async ({ page }) => {
+    await current(page).locator('.home-customize-button').click();
+    await current(page).getByRole('link', { name: 'Remover Limites' }).click();
+    await current(page).getByRole('link', { name: 'Salvar' }).click();
+    await expect(current(page)).toContainText('Saldo das contas');
+    await expect(current(page).locator('.category-limits-widget')).toHaveCount(0);
+
+    await current(page).locator('.home-customize-button').click();
+    await current(page).getByRole('link', { name: 'Adicionar Limites' }).click();
+    await current(page).getByRole('link', { name: 'Salvar' }).click();
+    await expect(current(page).locator('.category-limits-widget')).toHaveCount(1);
 });

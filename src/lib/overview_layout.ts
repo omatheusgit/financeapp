@@ -428,6 +428,16 @@ export function isDefaultMobileOverviewLayout(layout: MobileOverviewLayout): boo
     return serializeMobileOverviewLayout(layout) === serializeMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
 }
 
+// Blocks that left the phone dashboard and the ones that took their place.
+const REPLACED_MOBILE_WIDGETS: PartialRecord<OverviewWidgetType, OverviewWidgetType> = {
+    [OverviewWidgetType.PeriodIncomeExpense]: OverviewWidgetType.TransactionCalendar,
+    [OverviewWidgetType.TransactionCalendarHeatmap]: OverviewWidgetType.TransactionCalendar,
+    [OverviewWidgetType.CurrentMonthOverview]: OverviewWidgetType.MonthSummary,
+    [OverviewWidgetType.CurrentMonthExpenseProgress]: OverviewWidgetType.MonthSummary,
+    [OverviewWidgetType.PeriodNetIncomeAndSavingsRate]: OverviewWidgetType.MonthSummary,
+    [OverviewWidgetType.NetAssetsTrend]: OverviewWidgetType.AssetSummary
+};
+
 export function normalizeMobileOverviewLayout(input: unknown): MobileOverviewLayout {
     if (!isObject(input)) {
         throw new Error('input is not an object');
@@ -442,6 +452,7 @@ export function normalizeMobileOverviewLayout(input: unknown): MobileOverviewLay
 
     const finalWidgets: MobileOverviewWidgetLayout[] = [];
     const existsIds: Record<string, boolean> = {};
+    const existsTypes: PartialRecord<OverviewWidgetType, boolean> = {};
 
     for (const item of sourceWidgets) {
         if (!isObject(item)) {
@@ -453,11 +464,12 @@ export function normalizeMobileOverviewLayout(input: unknown): MobileOverviewLay
         }
 
         const sourceWidget = item as Record<string, unknown>;
-        const type = sourceWidget['type'] as OverviewWidgetType;
+        const sourceType = sourceWidget['type'] as OverviewWidgetType;
+        const type = REPLACED_MOBILE_WIDGETS[sourceType] ?? sourceType;
         const definition = MOBILE_OVERVIEW_WIDGET_DEFINITIONS[type];
         const widgetId = sourceWidget['id'];
 
-        if (!definition || !widgetId || !isString(widgetId) || widgetId.length > 100 || existsIds[widgetId]) {
+        if (!definition || !widgetId || !isString(widgetId) || widgetId.length > 100 || existsIds[widgetId] || existsTypes[type]) {
             continue;
         }
 
@@ -468,6 +480,7 @@ export function normalizeMobileOverviewLayout(input: unknown): MobileOverviewLay
         }
 
         existsIds[widgetId] = true;
+        existsTypes[type] = true;
         finalWidgets.push(finalWidget);
     }
 
@@ -539,18 +552,4 @@ export function setDailyInsightsOptOut(layout: OverviewLayoutBase, platform: Dai
     } catch {
         // ignore storage errors
     }
-}
-
-export function withDailyInsightsWidgetMobile(layout: MobileOverviewLayout, optedOut: boolean): MobileOverviewLayout {
-    if (optedOut || isDefaultMobileOverviewLayout(layout) || layout.widgets.some(widget => widget.type === OverviewWidgetType.DailyInsights)) {
-        return layout;
-    }
-
-    const template = DEFAULT_MOBILE_OVERVIEW_LAYOUT.widgets.find(widget => widget.type === OverviewWidgetType.DailyInsights);
-
-    if (!template) {
-        return layout;
-    }
-
-    return { widgets: [cloneWidget(template), ...layout.widgets] };
 }

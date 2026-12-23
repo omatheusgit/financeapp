@@ -5,7 +5,6 @@
                           v-if="widget.type === OverviewWidgetType.AssetSummary" />
 
     <account-balance-list-widget :loading="loading" :title="widgetTitle"
-                                 :show-title="widget.settings['showTitle'] as boolean"
                                  :account-ids="widget.settings['accountIds'] as string[]"
                                  :item-count="widget.settings['itemCount'] as number"
                                  :sort-by="widget.settings['sortBy'] as string"
@@ -21,22 +20,6 @@
                                               :sort-by="widget.settings['sortBy'] as string"
                                               v-else-if="widget.type === OverviewWidgetType.AccountUnreconciledTransactions" />
 
-    <monthly-expense-overview-widget :loading="loading" :height="widget.settings['height'] as number"
-                                     :light-background-color="widget.settings['lightBackgroundColor'] as ColorValue"
-                                     :dark-background-color="widget.settings['darkBackgroundColor'] as ColorValue"
-                                     v-else-if="widget.type === OverviewWidgetType.CurrentMonthOverview" />
-
-    <monthly-expense-progress-widget :loading="loading" :title="widgetTitle"
-                                     :show-title="widget.settings['showTitle'] as boolean"
-                                     v-else-if="widget.type === OverviewWidgetType.CurrentMonthExpenseProgress" />
-
-    <period-income-expense-widget :loading="loading" :date-ranges="widget.settings['dateRanges'] as number[]"
-                                  v-else-if="widget.type === OverviewWidgetType.PeriodIncomeExpense" />
-
-    <period-net-income-and-savings-rate-widget :loading="loading" :title="widgetTitle"
-                                               :show-title="widget.settings['showTitle'] as boolean"
-                                               :date-type="widget.settings['dateRange'] as number"
-                                               v-else-if="widget.type === OverviewWidgetType.PeriodNetIncomeAndSavingsRate" />
 
     <expense-category-ranking-widget :loading="loading" :title="widgetTitle"
                                      :show-title="widget.settings['showTitle'] as boolean"
@@ -45,8 +28,7 @@
                                      :item-count="widget.settings['itemCount'] as number"
                                      v-else-if="widget.type === OverviewWidgetType.ExpenseCategoryRanking" />
 
-    <recent-transactions-widget :loading="loading" :editing="editing" :title="widgetTitle"
-                                :show-title="widget.settings['showTitle'] as boolean"
+    <recent-transactions-widget :loading="loading" :title="widgetTitle"
                                 :item-count="widget.settings['itemCount'] as number"
                                 :account-ids="widget.settings['accountIds'] as string[]"
                                 :category-ids="widget.settings['categoryIds'] as string[]"
@@ -63,24 +45,22 @@
                                  @navigate="onNavigate"
                                  v-else-if="widget.type === OverviewWidgetType.TransactionCalendar" />
 
-    <add-transaction-button-widget :widget-id="widget.id" @navigate="onNavigate"
-                                   :default-action="widget.settings['defaultAction'] as AddTransactionButtonDefaultAction"
-                                   :light-background-color="widget.settings['lightBackgroundColor'] as ColorValue"
-                                   :dark-background-color="widget.settings['darkBackgroundColor'] as ColorValue"
-                                   v-else-if="widget.type === OverviewWidgetType.AddTransactionButton" />
 
     <category-limits-widget :loading="loading" :title="widgetTitle"
-                            :show-title="widget.settings['showTitle'] as boolean"
                             :item-count="widget.settings['itemCount'] as number"
                             v-else-if="widget.type === OverviewWidgetType.CategoryLimits" />
 
     <safe-to-spend-widget :loading="loading" :title="widgetTitle"
-                          :show-title="widget.settings['showTitle'] as boolean"
                           v-else-if="widget.type === OverviewWidgetType.SafeToSpend" />
 
-    <daily-insights-widget :loading="loading" :title="widgetTitle"
-                           :show-title="widget.settings['showTitle'] as boolean"
-                           v-else-if="widget.type === OverviewWidgetType.DailyInsights" />
+    <upcoming-payments-widget :loading="loading" :title="widgetTitle"
+                              v-else-if="widget.type === OverviewWidgetType.UpcomingPayments" />
+
+    <my-month-widget :loading="loading" :title="widgetTitle"
+                     v-else-if="widget.type === OverviewWidgetType.MonthSummary" />
+
+    <income-expense-trend-widget :loading="loading" :title="widgetTitle"
+                                 v-else-if="widget.type === OverviewWidgetType.IncomeExpenseTrend" />
 </template>
 
 <script setup lang="ts">
@@ -89,24 +69,20 @@ import { computed } from 'vue';
 import AssetSummaryWidget from './widgets/AssetSummaryWidget.vue';
 import AccountBalanceListWidget from './widgets/AccountBalanceListWidget.vue';
 import AccountUnreconciledTransactionsWidget from './widgets/AccountUnreconciledTransactionsWidget.vue';
-import MonthlyExpenseOverviewWidget from './widgets/MonthlyExpenseOverviewWidget.vue';
-import MonthlyExpenseProgressWidget from './widgets/MonthlyExpenseProgressWidget.vue';
-import PeriodIncomeExpenseWidget from './widgets/PeriodIncomeExpenseWidget.vue';
-import PeriodNetIncomeAndSavingsRateWidget from './widgets/PeriodNetIncomeAndSavingsRateWidget.vue';
 import ExpenseCategoryRankingWidget from './widgets/ExpenseCategoryRankingWidget.vue';
 import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
 import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
-import DailyInsightsWidget from './widgets/DailyInsightsWidget.vue';
-import AddTransactionButtonWidget from './widgets/AddTransactionButtonWidget.vue';
+import UpcomingPaymentsWidget from './widgets/UpcomingPaymentsWidget.vue';
+import MyMonthWidget from './widgets/MyMonthWidget.vue';
+import IncomeExpenseTrendWidget from './widgets/IncomeExpenseTrendWidget.vue';
 
 import type { ColorValue } from '@/core/color.ts';
 import {
     type MobileOverviewWidgetLayout,
     OverviewWidgetType,
-    MobileOverviewWidgetNavigationType,
-    AddTransactionButtonDefaultAction
+    MobileOverviewWidgetNavigationType
 } from '@/core/overview_layout.ts';
 
 const props = defineProps<{

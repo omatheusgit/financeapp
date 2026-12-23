@@ -36,7 +36,7 @@ async function plan(page: Page, name: string): Promise<void> {
 
 async function expectBankBalance(page: Page, value: string): Promise<void> {
     await goHome(page);
-    await expect(current(page).getByRole('link', { name: new RegExp(BANK) })).toContainText(money(value));
+    await expect(current(page).locator('.home-account-row').filter({ hasText: BANK })).toContainText(money(value));
 }
 
 async function save(page: Page): Promise<void> {
