@@ -1,6 +1,6 @@
 # ADR-0008: IA pelo servidor MCP, só leitura primeiro
 
-- **Status:** aceita
+- **Status:** aceita; o item 3 (escrita) e as consequências sobre escrita foram substituídos pelo [ADR-0011](0011-escrita-via-mcp-em-dois-passos.md)
 - **Data:** 2026-12-21T12:00-03:00
 - **Decidido por:** dono do projeto (issue #92), registrado por Claude
 - **Substitui:** nenhuma
