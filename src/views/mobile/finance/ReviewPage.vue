@@ -1,9 +1,14 @@
 <template>
     <f7-page ptr @ptr:refresh="reloadWithDone" @page:afterin="onPageAfterIn">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
-            <f7-nav-title :title="tt('Review')"></f7-nav-title>
+            <f7-nav-left class="destination-title">{{ tt('Movements') }}</f7-nav-left>
         </f7-navbar>
+
+        <section-tabs current="/finance/review" />
+
+        <template #fixed>
+            <main-tab-bar active="movements" />
+        </template>
 
         <f7-block class="text-color-gray margin-bottom-half">{{ tt('reviewPageHint') }}</f7-block>
 
@@ -30,6 +35,8 @@
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import ReviewCardStack from '@/components/common/ReviewCardStack.vue';
 

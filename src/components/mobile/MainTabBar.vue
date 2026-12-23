@@ -8,7 +8,8 @@
             <span class="tabbar-label">{{ tt('Home') }}</span>
         </f7-link>
         <f7-link class="link main-tabbar-item main-tabbar-movements" :class="{ 'tab-link-active': active === 'movements' }"
-                 href="/transaction/list" :aria-label="tt('Movements')">
+                 href="#" :aria-label="tt('Movements')" :aria-current="active === 'movements' ? 'page' : undefined"
+                 @click="open(`/transaction/list?root=1&dateType=${DateRange.ThisMonth.type}`)">
             <f7-icon :f7="active === 'movements' ? 'square_list_fill' : 'square_list'" aria-hidden="true"></f7-icon>
             <span class="tabbar-label">{{ tt('Movements') }}</span>
         </f7-link>
@@ -80,6 +81,7 @@ import { isiOS } from '@/lib/ui/mobile.ts';
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 
+import { DateRange } from '@/core/datetime.ts';
 import { TransactionTemplate } from '@/models/transaction_template.ts';
 
 import { isFunction } from '@/lib/common.ts';
@@ -113,7 +115,7 @@ const hasAddMenuItems = computed<boolean>(() => isTransactionFromAITextRecogniti
 function open(url: string): void {
     const router = f7.views.main.router;
 
-    if (router.currentRoute.path === url) {
+    if (router.currentRoute.path === url.split('?')[0]) {
         const content = document.querySelector('.view-main .page-current .page-content');
         content?.scrollTo({ top: 0, behavior: 'smooth' });
         return;

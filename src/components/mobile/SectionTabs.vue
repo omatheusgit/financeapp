@@ -1,10 +1,11 @@
 <template>
     <div class="section-tabs">
         <nav ref="nav" :aria-label="tt(section.title)">
-            <f7-link class="section-tab" :class="{ 'section-tab-active': tab.path === current }"
-                     :href="tab.mobilePath || tab.path" :reload-current="tab.path !== current"
-                     :aria-current="tab.path === current ? 'page' : undefined"
-                     :key="tab.path" v-for="tab in section.tabs">{{ tt(tab.title) }}</f7-link>
+            <f7-link class="section-tab" :class="{ 'section-tab-active': isActive(tab) }"
+                     :href="getHref(tab)" :reload-current="!isActive(tab)"
+                     :aria-current="isActive(tab) ? 'page' : undefined"
+                     @click="onClick(tab)"
+                     :key="tab.title" v-for="tab in section.tabs">{{ tt(tab.title) }}</f7-link>
         </nav>
     </div>
 </template>
@@ -14,10 +15,17 @@ import { computed, onMounted, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
-import { type MenuSection, findMenuSection } from '@/lib/menu_sections.ts';
+import { DateRange } from '@/core/datetime.ts';
+import { type MenuSection, type MenuSectionTab, findMenuSection, isActiveTab } from '@/lib/menu_sections.ts';
 
 const props = defineProps<{
     current: string;
+    pageType?: string;
+}>();
+
+// Views of the screen already open are switched in place.
+const emit = defineEmits<{
+    select: [pageType: number];
 }>();
 
 const { tt } = useI18n();
@@ -25,6 +33,24 @@ const { tt } = useI18n();
 const section = computed<MenuSection>(() => findMenuSection(props.current) as MenuSection);
 
 const nav = useTemplateRef<HTMLElement>('nav');
+
+function isActive(tab: MenuSectionTab): boolean {
+    return isActiveTab(tab, props.current, props.pageType);
+}
+
+function getHref(tab: MenuSectionTab): string {
+    if (!tab.pageType) {
+        return tab.mobilePath || tab.path;
+    }
+
+    return tab.path === props.current ? '#' : `${tab.path}?root=1&pageType=${tab.pageType}&dateType=${DateRange.ThisMonth.type}`;
+}
+
+function onClick(tab: MenuSectionTab): void {
+    if (tab.pageType && tab.path === props.current && !isActive(tab)) {
+        emit('select', parseInt(tab.pageType));
+    }
+}
 
 // The tabs that do not fit scroll sideways: bring the open one into view.
 onMounted(() => {
