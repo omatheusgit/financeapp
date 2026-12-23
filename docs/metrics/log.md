@@ -30,3 +30,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-23 | #350 | Claude | merged | 0 | 0 | Phone add-movement screen with the keypad open and the effect on the limit. |
 | 2026-12-23 | #356 | Claude | merged | 0 | 0 | Phone bills and accounts lists. |
 | 2026-12-23 | #357 | Claude | merged | 0 | 0 | Phone home panel and Personalizar as a list. |
+| 2026-12-23 | SQLite lock | Claude | merged | 0 | 0 | No shared cache: parallel requests no longer answer HTTP 500 (#355). |
