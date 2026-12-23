@@ -26,9 +26,11 @@
                                   :key="primaryKeyField ? item[primaryKeyField] : item"
                                   v-for="item in filteredItems">
                     <template #media>
-                        <ItemIcon :icon-type="getIconType(primaryIconType, primaryIconTypeField ? item[primaryIconTypeField] : undefined)"
-                                  :icon-id="item[primaryIconField]"
-                                  :color="primaryColorField ? item[primaryColorField] : undefined" v-if="primaryIconField"></ItemIcon>
+                        <span v-if="primaryIconField" :class="getItemBadgeClass(primaryIconType, item)">
+                            <ItemIcon :icon-type="getIconType(primaryIconType, primaryIconTypeField ? item[primaryIconTypeField] : undefined)"
+                                      :icon-id="item[primaryIconField]"
+                                      :color="primaryColorField ? item[primaryColorField] : undefined"></ItemIcon>
+                        </span>
                     </template>
 
                     <f7-treeview-item selectable
@@ -38,9 +40,11 @@
                                       v-for="subItem in getFilteredSubItems(item)"
                                       @click="onSecondaryItemClicked(subItem)">
                         <template #media>
-                            <ItemIcon :icon-type="getIconType(secondaryIconType, secondaryIconTypeField ? (subItem as Record<string, unknown>)[secondaryIconTypeField] : undefined)"
-                                      :icon-id="(subItem as Record<string, unknown>)[secondaryIconField]"
-                                      :color="secondaryColorField ? (subItem as Record<string, unknown>)[secondaryColorField] : undefined" v-if="secondaryIconField"></ItemIcon>
+                            <span v-if="secondaryIconField" :class="getItemBadgeClass(secondaryIconType, subItem)">
+                                <ItemIcon :icon-type="getIconType(secondaryIconType, secondaryIconTypeField ? (subItem as Record<string, unknown>)[secondaryIconTypeField] : undefined)"
+                                          :icon-id="(subItem as Record<string, unknown>)[secondaryIconField]"
+                                          :color="secondaryColorField ? (subItem as Record<string, unknown>)[secondaryColorField] : undefined"></ItemIcon>
+                            </span>
                         </template>
                     </f7-treeview-item>
 
@@ -80,6 +84,7 @@ import { NormalizedText } from '@/core/text.ts';
 import { getIconType } from '@/lib/icon.ts';
 import { scrollToSelectedItem } from '@/lib/ui/common.ts';
 import { type Framework7Dom, scrollSheetToTop } from '@/lib/ui/mobile.ts';
+import { getItemBadgeClass } from '@/lib/tone.ts';
 
 interface MobileTwoLevelItemSelectionBaseProps extends TwoLevelItemSelectionBaseProps {
     show: boolean;

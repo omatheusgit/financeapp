@@ -300,7 +300,9 @@
                                       v-show="!category.hidden || queryAllFilterCategoryIds[category.id] || allCategories[query.categoryIds]?.parentId === category.id || hasSubCategoryInQuery(category)"
                         >
                             <template #media>
-                                <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color"></ItemIcon>
+                                <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(category.type)}`">
+                                    <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color"></ItemIcon>
+                                </span>
                             </template>
                             <f7-accordion-content>
                                 <f7-list dividers class="padding-inline-start">
@@ -323,7 +325,9 @@
                                                   @click="changeCategoryFilter(subCategory.id)"
                                     >
                                         <template #media>
-                                            <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" :icon-id="subCategory.icon" :color="subCategory.color"></ItemIcon>
+                                            <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(subCategory.type)}`">
+                                                <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" :icon-id="subCategory.icon" :color="subCategory.color"></ItemIcon>
+                                            </span>
                                         </template>
                                         <template #after>
                                             <f7-icon class="list-item-checked-icon"
@@ -374,7 +378,9 @@
                               @click="changeAccountFilter(account.id)"
                 >
                     <template #media>
-                        <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                        <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
+                            <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                        </span>
                     </template>
                     <template #after>
                         <f7-icon class="list-item-checked-icon"
@@ -546,7 +552,7 @@
 <script setup lang="ts">
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
-import { getTransactionTone } from '@/lib/tone.ts';
+import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import type { Router } from 'framework7/types';
 

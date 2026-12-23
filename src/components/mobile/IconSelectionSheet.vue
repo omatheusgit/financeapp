@@ -68,7 +68,7 @@ const props = defineProps<{
     iconType: IconType;
     show: boolean;
     columnCount?: number;
-    color: string;
+    color?: string;
     allSystemIconInfos: Record<string, SystemIconInfo>;
 }>();
 

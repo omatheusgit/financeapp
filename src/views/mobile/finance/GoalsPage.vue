@@ -23,15 +23,16 @@
             <f7-list-item swipeout link="#" class="finance-progress-item" :key="goal.id" v-for="goal in visibleGoals" :title="goal.name"
                           @click="openForm(goal)">
                 <template #media>
-                    <ItemIcon icon-type="account" :icon-id="goal.icon" :color="goal.color || DEFAULT_ACCOUNT_COLOR" />
+                    <span class="ebk-tone-badge ebk-tone--primary">
+                        <ItemIcon icon-type="account" :icon-id="goal.icon" :color="goal.color || DEFAULT_ACCOUNT_COLOR" />
+                    </span>
                 </template>
                 <template #after>
                     <span>{{ formatPercentToLocalizedNumerals(goal.progress?.percent ?? 0, 0, '<1') }}</span>
                 </template>
                 <template #footer>
                     <div>{{ tt('Saved') }} {{ formatCents(goal.progress?.saved ?? 0, currencyOf(goal.accountId)) }} / {{ formatCents(goal.targetAmount, currencyOf(goal.accountId)) }}</div>
-                    <f7-progressbar class="margin-top-half" :progress="Math.min(goal.progress?.percent ?? 0, 100)"
-                                    :style="{ '--f7-progressbar-progress-color': goal.progress?.reached ? 'var(--f7-color-green)' : '' }" />
+                    <f7-progressbar class="margin-top-half ebk-tone-bar--primary" :progress="Math.min(goal.progress?.percent ?? 0, 100)" />
                     <div class="margin-top-half finance-text-ok" v-if="goal.progress?.reached">{{ tt('Goal reached') }}</div>
                     <div class="margin-top-half finance-text-over" v-else-if="goal.progress?.overdue">
                         {{ tt('format.misc.goalOverdue', { date: formatDate(goal.targetUnixTime) }) }}

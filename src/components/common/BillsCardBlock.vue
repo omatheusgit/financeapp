@@ -1,7 +1,9 @@
 <template>
     <div class="bills-card">
         <div class="bills-card__head">
-            <ItemIcon size="36px" :icon-type="getAccountIconType(account?.iconType)" :icon-id="account?.icon ?? ''" :color="account?.color" />
+            <span class="ebk-tone-badge" :class="`ebk-tone--${getAccountTone()}`">
+                <ItemIcon size="36px" :icon-type="getAccountIconType(account?.iconType)" :icon-id="account?.icon ?? ''" :color="account?.color" />
+            </span>
             <div class="bills-card__title">
                 <div class="bills-card__name">{{ card.name }}</div>
                 <div class="bills-card__due" v-if="card.statement">{{ tt('format.misc.billsDueOn', { date: formatDate(card.statement.dueUnixTime) }) }}</div>
@@ -43,6 +45,7 @@ import { getAccountIconType } from '@/lib/icon.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { getCardLimitUsage } from '@/lib/bills_calendar.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 const props = defineProps<{
     card: CardResponse;

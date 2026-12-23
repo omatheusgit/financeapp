@@ -2,7 +2,9 @@
     <div class="drill-sheet" role="region" :aria-label="view?.name || tt('Biggest entries')" aria-live="polite">
         <template v-if="view">
             <div class="drill-sheet__head">
-                <ItemIcon size="36px" :icon-type="getCategoryIconType(view.iconType)" :icon-id="view.icon" :color="view.color" v-if="view.icon" />
+                <span class="ebk-tone-badge ebk-tone--primary" v-if="view.icon">
+                    <ItemIcon :icon-type="getCategoryIconType(view.iconType)" :icon-id="view.icon" :color="view.color" />
+                </span>
                 <div class="drill-sheet__title">
                     <span class="drill-sheet__name">{{ view.name }}</span>
                     <span class="drill-sheet__period">{{ periodText }}</span>

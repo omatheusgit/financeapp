@@ -13,29 +13,13 @@
             <f7-list-item class="list-item-with-header-and-title" header="Primary Category" title="Primary Category"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title list-item-with-multi-item">
                 <template #default>
-                    <div class="grid grid-cols-2">
+                    <div class="grid grid-cols-1">
                         <div class="list-item-subitem no-chevron">
                             <a class="item-link" href="#">
                                 <div class="item-content">
                                     <div class="item-inner">
                                         <div class="item-header">
                                             <span>Category Icon</span>
-                                        </div>
-                                        <div class="item-title">
-                                            <div class="list-item-custom-title no-padding">
-                                                <f7-icon f7="app_fill"></f7-icon>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="list-item-subitem no-chevron">
-                            <a class="item-link" href="#">
-                                <div class="item-content">
-                                    <div class="item-inner">
-                                        <div class="item-header">
-                                            <span>Category Color</span>
                                         </div>
                                         <div class="item-title">
                                             <div class="list-item-custom-title no-padding">
@@ -82,7 +66,7 @@
 
             <f7-list-item class="list-item-with-header-and-title list-item-with-multi-item">
                 <template #default>
-                    <div class="grid grid-cols-2">
+                    <div class="grid grid-cols-1">
                         <div class="list-item-subitem no-chevron">
                             <a class="item-link" href="#" @click="showIconSelectionSheet = true">
                                 <div class="item-content">
@@ -92,7 +76,9 @@
                                         </div>
                                         <div class="item-title">
                                             <div class="list-item-custom-title no-padding">
-                                                <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color"></ItemIcon>
+                                                <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(category.type)}`">
+                                                    <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color"></ItemIcon>
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
@@ -100,32 +86,10 @@
                             </a>
 
                             <icon-selection-sheet :all-system-icon-infos="ALL_CATEGORY_ICONS"
-                                                  :color="category.color"
                                                   v-model:show="showIconSelectionSheet"
                                                   v-model:icon-type="category.iconType"
                                                   v-model="category.icon"
                             ></icon-selection-sheet>
-                        </div>
-                        <div class="list-item-subitem no-chevron">
-                            <a class="item-link" href="#" @click="showColorSelectionSheet = true">
-                                <div class="item-content">
-                                    <div class="item-inner">
-                                        <div class="item-header">
-                                            <span>{{ tt('Category Color') }}</span>
-                                        </div>
-                                        <div class="item-title">
-                                            <div class="list-item-custom-title no-padding">
-                                                <ItemIcon icon-type="fixed-f7" icon-id="app_fill" :color="category.color"></ItemIcon>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-
-                            <color-selection-sheet :all-system-color-infos="ALL_CATEGORY_COLORS"
-                                                   v-model:show="showColorSelectionSheet"
-                                                   v-model="category.color"
-                            ></color-selection-sheet>
                         </div>
                     </div>
                 </template>
@@ -163,11 +127,11 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import type { ColorValue } from '@/core/color.ts';
 import { CategoryType } from '@/core/category.ts';
 import { ALL_CATEGORY_ICONS } from '@/consts/icon.ts';
-import { ALL_CATEGORY_COLORS } from '@/consts/color.ts';
 import { TransactionCategory } from '@/models/transaction_category.ts';
 
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 
 const props = defineProps<{
     f7route: Router.Route;
@@ -195,7 +159,6 @@ const transactionCategoriesStore = useTransactionCategoriesStore();
 const loadingError = ref<unknown | null>(null);
 const showPrimaryCategorySheet = ref<boolean>(false);
 const showIconSelectionSheet = ref<boolean>(false);
-const showColorSelectionSheet = ref<boolean>(false);
 
 function getPrimaryCategoryName(parentId: string): string | null {
     return TransactionCategory.findNameById(allAvailableCategories.value, parentId);

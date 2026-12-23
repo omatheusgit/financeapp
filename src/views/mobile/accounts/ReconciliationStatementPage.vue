@@ -188,7 +188,8 @@
                         </div>
                         <div class="display-flex no-padding-horizontal" v-if="item.type == 'transaction' && item.transaction">
                             <div class="item-media">
-                                <div class="transaction-icon display-flex align-items-center">
+                                <div class="transaction-icon display-flex align-items-center ebk-tone-badge"
+                                     :class="`ebk-tone--${getTransactionTone(item.transaction.category?.type, item.transaction.type)}`">
                                     <ItemIcon :icon-type="getCategoryIconType(item.transaction.category?.iconType)"
                                               :icon-id="item.transaction.category?.icon"
                                               :color="item.transaction.category?.color"
@@ -390,6 +391,7 @@ import {
     getDateRangeByLastReconciledTimeRangeDateType
 } from '@/lib/datetime.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
+import { getTransactionTone } from '@/lib/tone.ts';
 
 interface ReconciliationStatementVirtualListData {
     items: ReconciliationStatementVirtualListItem[],

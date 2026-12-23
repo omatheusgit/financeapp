@@ -123,12 +123,17 @@ onMounted(() => {
 
 /* One sentence, the action as a link and the close button on the top corner. */
 .new-login-banner-mobile {
+    /* Relative only to hold the close button: the floating offsets above must not move the box. */
     position: relative;
+    left: auto;
+    bottom: auto;
     margin: 8px 16px 12px;
     padding-inline-end: 44px;
 }
 
 .new-login-banner-mobile .new-login-banner-btn {
+    width: auto;
+    font-family: inherit;
     padding: 4px 0;
     border: 0;
     font-size: 14px;
@@ -140,6 +145,7 @@ onMounted(() => {
     position: absolute;
     top: 0;
     inset-inline-end: 0;
+    width: 44px;
     min-width: 44px;
     min-height: 44px;
 }

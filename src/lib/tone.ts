@@ -14,6 +14,21 @@ export function getAccountTone(): BadgeTone {
     return 'slate';
 }
 
+// For the generic selection lists: items are categories or accounts, anything else gets no badge.
+export function getItemBadgeClass(iconType: string | undefined, item: unknown): string {
+    let tone: BadgeTone;
+
+    if (iconType === 'category') {
+        tone = getCategoryTone((item as { type: CategoryType }).type);
+    } else if (iconType === 'account') {
+        tone = getAccountTone();
+    } else {
+        return '';
+    }
+
+    return `ebk-tone-badge ebk-tone-badge--xs ebk-tone--${tone}`;
+}
+
 // An entry without a category follows its own type.
 export function getTransactionTone(categoryType: CategoryType | undefined, transactionType: number): BadgeTone {
     if (categoryType !== undefined) {

@@ -23,10 +23,12 @@
             <f7-list-item class="finance-progress-item" link="#" no-chevron swipeout
                           :key="plan.id" v-for="plan in plans" :title="plan.description" @click="openActions(plan)">
                 <template #media>
-                    <ItemIcon :icon-type="getCategoryIconType(getCategory(plan.categoryId)?.iconType)"
-                              :icon-id="getCategory(plan.categoryId)?.icon ?? ''" :color="getCategory(plan.categoryId)?.color"
-                              v-if="getCategory(plan.categoryId)?.icon" />
-                    <f7-icon f7="calendar_badge_plus" v-else></f7-icon>
+                    <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(getCategory(plan.categoryId)?.type ?? CategoryType.Expense)}`">
+                        <ItemIcon :icon-type="getCategoryIconType(getCategory(plan.categoryId)?.iconType)"
+                                  :icon-id="getCategory(plan.categoryId)?.icon ?? ''" :color="getCategory(plan.categoryId)?.color"
+                                  v-if="getCategory(plan.categoryId)?.icon" />
+                        <f7-icon f7="calendar_badge_plus" v-else></f7-icon>
+                    </span>
                 </template>
                 <template #after>
                     <span>{{ plan.progress?.paid ?? 0 }}/{{ plan.count }}</span>
@@ -171,6 +173,7 @@ import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromU
 import { useI18n } from '@/locales/helpers.ts';
 import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 
 interface InstallmentForm {
     description: string;

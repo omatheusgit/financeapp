@@ -17,13 +17,17 @@
 
                 <div class="ebk-review__chips">
                     <span class="ebk-review__chip" v-if="category">
-                        <ItemIcon size="1.125rem" :icon-type="getCategoryIconType(category.iconType)"
-                                  :icon-id="category.icon" :color="category.color" />
+                        <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getTransactionTone(category.type, item.type)}`">
+                            <ItemIcon size="1.125rem" :icon-type="getCategoryIconType(category.iconType)"
+                                      :icon-id="category.icon" :color="category.color" />
+                        </span>
                         <span>{{ category.name }}</span>
                     </span>
                     <span class="ebk-review__chip" v-if="account">
-                        <ItemIcon size="1.125rem" :icon-type="getAccountIconType(account.iconType)"
-                                  :icon-id="account.icon" :color="account.color" />
+                        <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
+                            <ItemIcon size="1.125rem" :icon-type="getAccountIconType(account.iconType)"
+                                      :icon-id="account.icon" :color="account.color" />
+                        </span>
                         <span>{{ account.name }}</span>
                     </span>
                 </div>
@@ -54,12 +58,14 @@ import type { TransactionInfoResponse } from '@/models/transaction.ts';
 import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
 import { getSwipeThreshold } from '@/lib/review_queue.ts';
 import { useSwipeCard } from '@/lib/swipe_card.ts';
+import { getAccountTone, getTransactionTone } from '@/lib/tone.ts';
 
 interface ReviewChipSource {
     readonly name: string;
     readonly icon: string;
     readonly iconType: number;
     readonly color: string;
+    readonly type?: number;
 }
 
 defineProps<{

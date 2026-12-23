@@ -200,7 +200,8 @@
                                       v-if="!item.hidden">
                             <template #media>
                                 <div class="display-flex no-padding-horizontal">
-                                    <div class="display-flex align-items-center statistics-icon">
+                                    <div class="statistics-icon ebk-tone-badge"
+                                         :class="`ebk-tone--${queryChartDataCategory === 'account' ? getAccountTone() : getCategoryTone(CategoryType.Expense)}`">
                                         <ItemIcon :icon-type="getIconType(queryChartDataCategory, item.iconType)" :icon-id="item.icon" :color="item.color" v-if="item.icon"></ItemIcon>
                                         <f7-icon f7="pencil_ellipsis_rectangle" v-else-if="!item.icon"></f7-icon>
                                     </div>
@@ -221,7 +222,7 @@
                             <template #inner-end>
                                 <div class="statistics-item-end">
                                     <div class="statistics-percent-line">
-                                        <f7-progressbar :progress="item.percent >= 0 ? item.percent : 0" :style="{ '--f7-progressbar-progress-color': (item.color ? getTransactionCategoricalAnalysisDataItemDisplayColor(item) : '') } "></f7-progressbar>
+                                        <f7-progressbar class="ebk-tone-bar--primary" :progress="item.percent >= 0 ? item.percent : 0"></f7-progressbar>
                                     </div>
                                 </div>
                             </template>
@@ -398,6 +399,7 @@
 </template>
 
 <script setup lang="ts">
+import { CategoryType } from '@/core/category.ts';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
@@ -436,6 +438,7 @@ import {
 import { getIconType } from '@/lib/icon.ts';
 import { scrollToSelectedItem } from '@/lib/ui/common.ts';
 import { type Framework7Dom, useI18nUIComponents } from '@/lib/ui/mobile.ts';
+import { getAccountTone, getCategoryTone } from '@/lib/tone.ts';
 
 const props = defineProps<{
     f7router: Router.Router;
@@ -487,7 +490,6 @@ const {
     trendsAnalysisData,
     assetTrendsData,
     canShowCustomDateRange,
-    getTransactionCategoricalAnalysisDataItemDisplayColor,
     getDisplayAmount
 } = useStatisticsTransactionPageBase();
 

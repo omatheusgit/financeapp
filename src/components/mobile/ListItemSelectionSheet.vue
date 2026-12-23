@@ -23,9 +23,11 @@
                         <f7-icon class="list-item-checked-icon" f7="checkmark_alt" :style="{ 'color': isSelected(item, index) ? '' : 'transparent' }"></f7-icon>
                     </template>
                     <template #media v-if="iconField">
-                        <ItemIcon :icon-type="getIconType(iconType, iconTypeField ? (item as Record<string, unknown>)[iconTypeField] : undefined)"
-                                  :icon-id="(item as Record<string, unknown>)[iconField]"
-                                  :color="colorField ? (item as Record<string, unknown>)[colorField] : undefined"></ItemIcon>
+                        <span :class="getItemBadgeClass(iconType, item)">
+                            <ItemIcon :icon-type="getIconType(iconType, iconTypeField ? (item as Record<string, unknown>)[iconTypeField] : undefined)"
+                                      :icon-id="(item as Record<string, unknown>)[iconField]"
+                                      :color="colorField ? (item as Record<string, unknown>)[colorField] : undefined"></ItemIcon>
+                        </span>
                     </template>
                 </f7-list-item>
             </f7-list>
@@ -41,6 +43,7 @@ import { useI18n } from '@/locales/helpers.ts';
 import { getIconType } from '@/lib/icon.ts';
 import { scrollToSelectedItem } from '@/lib/ui/common.ts';
 import { type Framework7Dom } from '@/lib/ui/mobile.ts';
+import { getItemBadgeClass } from '@/lib/tone.ts';
 
 const props = defineProps<{
     modelValue: unknown;
