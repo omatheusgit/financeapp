@@ -144,5 +144,9 @@ func getPostgresConnectionString(dbConfig *settings.DatabaseConfig) (string, err
 }
 
 func getSqlite3ConnectionString(dbConfig *settings.DatabaseConfig) (string, error) {
-	return fmt.Sprintf("file:%s?cache=shared&mode=rwc", dbConfig.DatabasePath), nil
+	// financeapp: no shared cache. With it, a request that meets another one's write fails at once with
+	// "database table is locked" (HTTP 500), because the busy timeout does not apply. Each connection
+	// now waits its turn, and a transaction takes the write lock when it starts, so that two of them
+	// cannot block each other halfway.
+	return fmt.Sprintf("file:%s?mode=rwc&_busy_timeout=10000&_txlock=immediate", dbConfig.DatabasePath), nil
 }
