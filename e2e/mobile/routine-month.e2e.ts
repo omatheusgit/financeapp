@@ -109,7 +109,7 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
 
     await test.step('sets the closing and due days of the card', async () => {
         await goHome(page);
-        await plan(page, 'Contas e faturas');
+        await plan(page, 'Contas a pagar');
         await current(page).getByRole('button', { name: 'Definir dias' }).or(current(page).getByText('Definir dias')).first().click();
         await popup(page).locator('input').nth(0).fill('28');
         await popup(page).locator('input').nth(1).fill('10');

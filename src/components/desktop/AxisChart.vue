@@ -24,6 +24,7 @@ import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 
 import type { SortableTransactionStatisticDataItem } from '@/models/transaction.ts';
 
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { isArray, isNumber } from '@/lib/common.ts';
 import { BIG_DECIMAL_ZERO, BIG_DECIMAL_NEGATIVE_INFINITY, BIG_DECIMAL_POSITIVE_INFINITY, parseBigDecimal } from '@/lib/numeral.ts';
 import { getDisplayColor } from '@/lib/color.ts';
@@ -278,6 +279,9 @@ const yAxisWidth = computed<number>(() => {
 
 const chartOptions = computed<object>(() => {
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             trigger: 'axis',
             axisPointer: {

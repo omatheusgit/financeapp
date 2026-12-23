@@ -7,6 +7,8 @@ export interface MenuSectionTab {
     // only when the address differs from `path` on that app
     desktopLink?: string;
     mobilePath?: string;
+    // tells apart tabs that are views of the same screen
+    pageType?: string;
 }
 
 export interface MenuSection {
@@ -19,16 +21,18 @@ export const TRANSACTIONS_SECTION: MenuSection = {
     key: 'transactions',
     title: 'Transactions',
     tabs: [
-        { title: 'Transactions', path: '/transaction/list', desktopLink: '/transaction/list?pageType=0&dateType=7' },
+        { title: 'List', path: '/transaction/list', desktopLink: '/transaction/list?pageType=0&dateType=7', pageType: '0' },
+        { title: 'Calendar', path: '/transaction/list', desktopLink: '/transaction/list?pageType=1&dateType=7', pageType: '1' },
+        { title: 'Receipts', path: '/transaction/list', desktopLink: '/transaction/list?pageType=2&dateType=7', pageType: '2' },
         { title: 'Review', path: '/finance/review' }
     ]
 };
 
 export const ACCOUNTS_SECTION: MenuSection = {
     key: 'accounts',
-    title: 'Accounts',
+    title: 'Banks and cards',
     tabs: [
-        { title: 'Accounts', path: '/account/list' },
+        { title: 'Balances', path: '/account/list' },
         { title: 'Net worth', path: '/finance/net-worth' }
     ]
 };
@@ -37,7 +41,7 @@ export const BILLS_SECTION: MenuSection = {
     key: 'bills',
     title: 'Bills and statements',
     tabs: [
-        { title: 'Bills and statements', path: '/finance/bills' },
+        { title: 'Of the month', path: '/finance/bills' },
         { title: 'Installments', path: '/finance/installments' },
         { title: 'Subscriptions', path: '/finance/subscriptions' },
         { title: 'To receive back', path: '/finance/third-party' }
@@ -48,7 +52,7 @@ export const LIMITS_SECTION: MenuSection = {
     key: 'limits',
     title: 'Limits',
     tabs: [
-        { title: 'Limits', path: '/finance/limits' },
+        { title: 'Of the month', path: '/finance/limits' },
         { title: 'Trips', path: '/finance/trips' }
     ]
 };
@@ -66,9 +70,9 @@ export const REPORTS_SECTION: MenuSection = {
     key: 'reports',
     title: 'Reports',
     tabs: [
-        { title: 'Reports', path: '/finance/reports' },
+        { title: 'Summary', path: '/finance/reports' },
         { title: 'Projection', path: '/finance/projection' },
-        { title: 'Statistics', path: '/statistics/transaction', mobilePath: '/statistic/transaction' },
+        { title: 'Charts', path: '/statistics/transaction', mobilePath: '/statistic/transaction' },
         { title: 'Cash and accrual', path: '/finance/cash-basis' }
     ]
 };
@@ -84,4 +88,8 @@ export const MENU_SECTIONS: MenuSection[] = [
 
 export function findMenuSection(path: string): MenuSection | undefined {
     return MENU_SECTIONS.find(section => section.tabs.some(tab => tab.path === path));
+}
+
+export function isActiveTab(tab: MenuSectionTab, path: string, pageType?: string): boolean {
+    return tab.path === path && (!tab.pageType || tab.pageType === (pageType || '0'));
 }

@@ -5,9 +5,7 @@
     overflow: hidden;
     container: overview-widget / inline-size;
     border: 0;
-    background:
-        radial-gradient(ellipse at 100% 0, rgba(var(--v-theme-primary), 0.045), transparent 18rem),
-        rgb(var(--v-theme-surface));
+    background: rgb(var(--v-theme-surface));
 
     > .v-card-item {
         flex: 0 0 auto;
@@ -181,9 +179,6 @@
                 background: transparent;
             }
         }
-
-        &.ebk-tone--primary { --tone-bg: #0b7a8f; --tone-fg: #fff; }
-        &.ebk-tone--slate { --tone-bg: #3d5a6c; --tone-fg: #fff; }
     }
 
     .overview-widget__list-amount {
@@ -264,6 +259,8 @@
 }
 
 .monthly-expense-widget {
+    background: rgb(var(--v-theme-surface));
+
     .monthly-expense-widget__content {
         display: flex;
         flex-direction: column;
@@ -449,9 +446,4 @@
     .overview-monthly-chart-overlay {
         color: rgba(var(--v-theme-on-surface), 0.7);
     }
-}
-
-.v-theme--dark .overview-widget__item-icon {
-    &.ebk-tone--primary { --tone-bg: #4cc3d9; --tone-fg: #06323b; }
-    &.ebk-tone--slate { --tone-bg: #4a6578; --tone-fg: #fff; }
 }

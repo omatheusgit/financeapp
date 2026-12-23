@@ -1,26 +1,23 @@
 <template>
     <main-page-layout no-navbar>
+        <template #page-actions>
+            <v-btn density="compact" color="default" variant="text" class="ms-2"
+                   :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                   :loading="loading" @click="reload">
+                <template #loader>
+                    <v-progress-circular indeterminate size="20"/>
+                </template>
+                <v-icon :icon="mdiRefresh" size="24" />
+                <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+            </v-btn>
+            <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
+                   :disabled="loading || submitting" @click="openGoalDialog()">{{ tt('New goal') }}</v-btn>
+        </template>
+
         <template #content>
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <span>{{ tt('Goals') }}</span>
-                                <v-btn class="ms-3" color="primary" variant="flat" :prepend-icon="mdiPlus"
-                                       :disabled="loading || submitting" @click="openGoalDialog()">{{ tt('New goal') }}</v-btn>
-                                <v-btn density="compact" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
-                                       :loading="loading" @click="reload">
-                                    <template #loader>
-                                        <v-progress-circular indeterminate size="20"/>
-                                    </template>
-                                    <v-icon :icon="mdiRefresh" size="24" />
-                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                                </v-btn>
-                            </div>
-                        </template>
-
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('goalsPageHint') }}</div>
 
@@ -29,10 +26,12 @@
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="goal.id" v-for="goal in goals">
-                                    <v-card variant="tonal" class="h-100 d-flex flex-column">
+                                    <v-card variant="flat" class="ebk-inner-card h-100 d-flex flex-column">
                                         <v-card-item>
                                             <template #prepend>
-                                                <ItemIcon size="32px" icon-type="account" :icon-id="goal.icon" :color="goal.color || DEFAULT_ACCOUNT_COLOR" />
+                                                <span class="ebk-tone-badge ebk-tone-badge--sm ebk-tone--primary">
+                                                    <ItemIcon size="32px" icon-type="account" :icon-id="goal.icon" />
+                                                </span>
                                             </template>
                                             <v-card-title class="text-wrap">{{ goal.name }}</v-card-title>
                                             <v-card-subtitle v-if="goal.accountId && goal.accountId !== '0'">{{ getAccountName(goal.accountId) }}</v-card-subtitle>
@@ -55,8 +54,8 @@
                                                 <span class="text-h6">{{ formatCents(goal.progress?.saved ?? 0) }}</span>
                                                 <span>{{ goal.progress?.percent ?? 0 }}%</span>
                                             </div>
-                                            <v-progress-linear height="10" rounded
-                                                               :color="goal.progress?.reached ? 'success' : 'primary'"
+                                            <v-progress-linear height="6" rounded class="ebk-bar"
+                                                               color="primary"
                                                                :model-value="goal.progress?.percent ?? 0" />
                                             <div class="d-flex justify-space-between mt-3">
                                                 <span class="text-medium-emphasis">{{ tt('Saved') }}</span>
@@ -66,14 +65,14 @@
                                                 <span class="text-medium-emphasis">{{ tt('Remaining') }}</span>
                                                 <span>{{ formatCents(goal.progress?.remaining ?? 0) }}</span>
                                             </div>
-                                            <div class="mt-2 text-success" v-if="goal.progress?.reached">{{ tt('Goal reached') }}</div>
+                                            <div class="d-flex align-center mt-2 text-primary" v-if="goal.progress?.reached"><v-icon size="18" class="me-1" :icon="mdiCheckCircleOutline" />{{ tt('Goal reached') }}</div>
                                             <template v-else-if="goal.progress?.hasTargetDate">
                                                 <div class="mt-2 text-error" v-if="goal.progress.overdue">
                                                     {{ tt('format.misc.goalOverdue', { date: formatDate(goal.targetUnixTime) }) }}
                                                 </div>
                                                 <div class="mt-2" v-else>
                                                     {{ tt('format.misc.goalMonthlyNeeded', { amount: formatCents(goal.progress.monthlyNeeded), date: formatDate(goal.targetUnixTime) }) }}
-                                                    <v-chip size="x-small" class="ms-1" :color="goal.progress.onTrack ? 'success' : 'warning'">
+                                                    <v-chip size="x-small" class="ms-1" :color="goal.progress.onTrack ? 'primary' : 'warning'">
                                                         {{ goal.progress.onTrack ? tt('On track') : tt('Behind') }}
                                                     </v-chip>
                                                 </div>
@@ -134,11 +133,6 @@
                                                  :icon-type="IconType.System"
                                                  @update:icon-type="onIconTypeChanged"
                                                  v-model="goalForm.icon" />
-                                </v-col>
-                                <v-col cols="12" sm="6">
-                                    <color-select :all-system-color-infos="ALL_ACCOUNT_COLORS"
-                                                  :label="tt('Color')"
-                                                  v-model="goalForm.color" />
                                 </v-col>
                                 <v-col cols="12" v-if="goalForm.id">
                                     <v-select :label="tt('Status')" item-title="title" item-value="value"
@@ -261,7 +255,7 @@ import { IconType } from '@/core/icon.ts';
 import { KeywordMatchMode } from '@/core/text.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import { ALL_ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON_ID } from '@/consts/icon.ts';
-import { ALL_ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
+import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { GoalResponse, GoalSaveRequest, GoalStatus, GoalContributionResponse } from '@/models/finance_goal.ts';
 import type { TransactionInfoResponse } from '@/models/transaction.ts';
@@ -273,7 +267,7 @@ import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { CHALLENGE_WEEKS, getChallengeEndDate, getChallengeTarget, getChallengeWeekAmount } from '@/lib/finance/challenge52.ts';
 import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
-import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose } from '@mdi/js';
+import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose, mdiCheckCircleOutline } from '@mdi/js';
 
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
 

@@ -98,10 +98,10 @@
             <template #item.actualCategoryName="{ item }">
                 <div class="d-flex align-center" v-if="editingTransaction !== item || item.type === TransactionType.ModifyBalance">
                     <span v-if="item.type === TransactionType.ModifyBalance">-</span>
-                    <ItemIcon size="24px" :icon-type="getCategoryIconType(allCategoriesMap[item.categoryId]?.iconType)"
-                              :icon-id="allCategoriesMap[item.categoryId]?.icon ?? ''"
-                              :color="allCategoriesMap[item.categoryId]?.color ?? ''"
-                              v-if="item.type !== TransactionType.ModifyBalance && item.categoryId && item.categoryId !== '0' && allCategoriesMap[item.categoryId]"></ItemIcon>
+                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(allCategoriesMap[item.categoryId]!.type)}`" v-if="item.type !== TransactionType.ModifyBalance && item.categoryId && item.categoryId !== '0' && allCategoriesMap[item.categoryId]">
+                        <ItemIcon size="24px" :icon-type="getCategoryIconType(allCategoriesMap[item.categoryId]?.iconType)"
+                                  :icon-id="allCategoriesMap[item.categoryId]?.icon ?? ''"></ItemIcon>
+                    </span>
                     <span class="ms-1" v-if="item.type !== TransactionType.ModifyBalance && item.categoryId && item.categoryId !== '0' && allCategoriesMap[item.categoryId]">
                                         {{ allCategoriesMap[item.categoryId]?.name }}
                                     </span>
@@ -464,6 +464,7 @@ import {
     replaceAll,
     objectFieldToArrayItem
 } from '@/lib/common.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import {
     getUtcOffsetByUtcOffsetMinutes,

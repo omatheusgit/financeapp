@@ -1,184 +1,161 @@
 <template>
-    <main-page-layout>
-        <template #nav-items>
-            <div class="mb-2">
-                <btn-vertical-group :disabled="loading" :buttons="TransactionListPageType.values().map(item => {
-                    return {
-                        name: tt(item.name),
-                        value: item.type
-                    }
-                })" v-model="queryPageType" />
+    <main-page-layout no-navbar @select-tab="onSelectTab">
+        <template #page-actions>
+            <v-btn density="compact" color="default" variant="text" class="ms-2"
+                   :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload(true, false)">
+                <template #loader>
+                    <v-progress-circular indeterminate size="20"/>
+                </template>
+                <v-icon :icon="mdiRefresh" size="24" />
+                <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+            </v-btn>
+            <v-btn density="comfortable" color="default" variant="text"
+                   :aria-label="tt('More options for new entries')" :icon="true"
+                   :disabled="loading || !canAddTransaction">
+                <v-icon :icon="mdiDotsVertical" />
+                <v-menu activator="parent" max-height="500" :open-on-hover="true">
+                    <v-list>
+                        <v-list-item key="AddTransaction" :title="tt('Add')" :prepend-icon="mdiPlus"
+                                     @click="add()"></v-list-item>
+                        <v-list-item key="AddMultipleTransactions"
+                                     :title="tt('Add Multiple Transactions')"
+                                     :prepend-icon="mdiTablePlus"
+                                     @click="addMultiple"></v-list-item>
+                        <v-list-item key="AIClipboardTextRecognition"
+                                     :title="tt('AI Clipboard Text Recognition')"
+                                     :prepend-icon="mdiMagicStaff"
+                                     v-if="isTransactionFromAITextRecognitionEnabled()"
+                                     @click="addByRecognizingClipboardText"></v-list-item>
+                        <v-list-item key="AIImageRecognition"
+                                     :title="tt('AI Image Recognition')"
+                                     :prepend-icon="mdiMagicStaff"
+                                     v-if="isTransactionFromAIImageRecognitionEnabled()"
+                                     @click="addByRecognizingImage"></v-list-item>
+                        <v-divider class="my-1" v-if="allNormalTransactionTemplates && allNormalTransactionTemplates.length > 0" />
+                        <v-list-item :key="template.id"
+                                     :title="template.name"
+                                     :prepend-icon="mdiTextBoxOutline"
+                                     v-for="template in allNormalTransactionTemplates"
+                                     @click="add(template)"></v-list-item>
+                    </v-list>
+                </v-menu>
+            </v-btn>
+            <v-btn color="primary" variant="tonal" rounded="pill"
+                   :disabled="loading" @click="importTransaction"
+                   v-if="isDataImportingEnabled()">
+                {{ tt('Import') }}
+                <v-menu activator="parent" :open-on-hover="true" v-if="isDataExportingEnabled()">
+                    <v-list>
+                        <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
+                                     @click="exportTransactions('csv')">
+                            <v-list-item-title>{{ tt('Export to CSV (Comma-separated values) File') }}</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
+                                     @click="exportTransactions('tsv')">
+                            <v-list-item-title>{{ tt('Export to TSV (Tab-separated values) File') }}</v-list-item-title>
+                        </v-list-item>
+                    </v-list>
+                </v-menu>
+            </v-btn>
+            <v-btn color="primary" variant="tonal" rounded="pill"
+                   :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1" v-if="!isDataImportingEnabled() && isDataExportingEnabled()">
+                {{ tt('Export') }}
+                <v-menu activator="parent">
+                    <v-list>
+                        <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
+                                     @click="exportTransactions('csv')">
+                            <v-list-item-title>{{ tt('Export to CSV (Comma-separated values) File') }}</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
+                                     @click="exportTransactions('tsv')">
+                            <v-list-item-title>{{ tt('Export to TSV (Tab-separated values) File') }}</v-list-item-title>
+                        </v-list-item>
+                    </v-list>
+                </v-menu>
+            </v-btn>
+        </template>
+
+        <template #page-filters>
+            <div class="transaction-month-filter d-flex align-center">
+                <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Previous Period')"
+                       :disabled="loading || !query.minTime || !query.maxTime" @click="shiftDateRange(query.minTime, query.maxTime, -1)">
+                    <v-icon :icon="mdiChevronLeft" />
+                </v-btn>
+                <v-btn variant="text" color="default" :disabled="loading">
+                    {{ queryDateRangeLabel }}
+                    <v-menu activator="parent" max-height="500">
+                        <v-list>
+                            <v-list-item :key="idx" :title="recentDateRange.displayName"
+                                         :active="recentDateRangeIndex === idx"
+                                         v-for="(recentDateRange, idx) in recentMonthDateRanges"
+                                         @click="changeDateFilter(recentDateRange)"></v-list-item>
+                        </v-list>
+                    </v-menu>
+                </v-btn>
+                <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Next Period')"
+                       :disabled="loading || !query.minTime || !query.maxTime" @click="shiftDateRange(query.minTime, query.maxTime, 1)">
+                    <v-icon :icon="mdiChevronRight" />
+                </v-btn>
             </div>
-            <v-divider class="my-2" />
-            <div class="my-2">
-                <span class="mx-3 text-body-medium">{{ tt('Transaction Type') }}</span>
-                <v-select
-                    item-title="displayName"
-                    item-value="type"
-                    class="mt-1"
-                    density="compact"
-                    :disabled="loading"
-                    :items="[
-                        { displayName: tt('All Types'), type: 0 },
-                        { displayName: tt('Modify Balance'), type: 1 },
-                        { displayName: tt('Income'), type: 2 },
-                        { displayName: tt('Expense'), type: 3 },
-                        { displayName: tt('Transfer'), type: 4 }
-                    ]"
-                    v-model="queryType"
-                />
+            <v-select class="transaction-type-filter" density="compact" variant="outlined" hide-details
+                      item-title="displayName" item-value="type"
+                      :aria-label="tt('Transaction Type')" :disabled="loading"
+                      :items="[
+                          { displayName: tt('All Types'), type: 0 },
+                          { displayName: tt('Modify Balance'), type: 1 },
+                          { displayName: tt('Income'), type: 2 },
+                          { displayName: tt('Expense'), type: 3 },
+                          { displayName: tt('Transfer'), type: 4 }
+                      ]"
+                      v-model="queryType" />
+            <v-btn variant="outlined" color="default" :prepend-icon="mdiFilterOutline" :disabled="loading">
+                {{ tt('Filters') }}
+                <v-menu activator="parent">
+                    <v-list>
+                        <v-list-item :title="tt('Filter Accounts')" :active="!!query.accountIds"
+                                     @click="showFilterAccountDialog = true"></v-list-item>
+                        <v-list-item :title="tt('Filter Transaction Categories')" :active="!!query.categoryIds"
+                                     :disabled="query.type === 1" @click="showFilterCategoryDialog = true"></v-list-item>
+                        <v-list-item :title="tt('Filter Transaction Tags')" :active="!!query.tagFilter"
+                                     @click="showFilterTagDialog = true"></v-list-item>
+                        <v-divider class="my-1" />
+                        <v-list-item :title="tt('Clear filters')"
+                                     :disabled="!query.accountIds && !query.categoryIds && !query.tagFilter && !query.amountFilter"
+                                     @click="clearFilters"></v-list-item>
+                    </v-list>
+                </v-menu>
+            </v-btn>
+            <v-spacer />
+            <div class="transaction-keyword-filter">
+                <v-text-field autocomplete="off" density="compact" :disabled="loading"
+                              :prepend-inner-icon="mdiMagnify"
+                              :placeholder="tt('Search transaction description')"
+                              v-model="searchKeyword"
+                              @keyup.enter="changeKeywordFilter(searchKeyword)"
+                >
+                    <template #append-inner>
+                        <v-tooltip :text="tt('Search')" v-if="searchKeyword !== query.keyword">
+                            <template v-slot:activator="{ props }">
+                                <v-icon :icon="mdiCheck"
+                                        :aria-label="tt('Search')"
+                                        :disabled="loading"
+                                        @click="changeKeywordFilter(searchKeyword)"
+                                        @keydown.enter.stop.prevent="changeKeywordFilter(searchKeyword)"
+                                        @keydown.space.stop.prevent="changeKeywordFilter(searchKeyword)"
+                                        v-bind="props" />
+                            </template>
+                        </v-tooltip>
+                    </template>
+                </v-text-field>
             </div>
-            <div class="my-2" v-if="showMoreFilters && (pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type)">
-                <span class="mx-3 text-body-medium">{{ tt('Transactions Per Page') }}</span>
-                <v-select class="mt-1" density="compact"
-                          item-title="name"
-                          item-value="value"
-                          :disabled="loading"
-                          :items="allPageCounts"
-                          v-model="countPerPage"
-                />
-            </div>
-            <li class="nav-link" :key="idx" v-for="(recentDateRange, idx) in recentMonthDateRanges"
-                v-show="showMoreFilters || idx < 8 || idx === recentMonthDateRanges.length - 1 || recentDateRangeIndex === idx">
-                <a class="d-flex align-center cursor-pointer my-1"
-                   :class="{ 'router-link-active router-link-exact-active': recentDateRangeIndex === idx, 'disabled': loading }"
-                   @click="changeDateFilter(recentDateRange)">
-                    <span class="nav-item-title text-truncate">{{ recentDateRange.displayName }}</span>
-                </a>
-            </li>
-            <li class="nav-link">
-                <a class="d-flex align-center cursor-pointer my-1" @click="showMoreFilters = !showMoreFilters">
-                    <span class="nav-item-title text-truncate">{{ showMoreFilters ? tt('Fewer options') : tt('More options') }}</span>
-                </a>
-            </li>
         </template>
 
         <template #content>
             <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab">
                 <v-window-item value="transactionPage">
                     <v-card min-height="920">
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center text-no-wrap">
-                                <span>{{ tt('Transaction List') }}</span>
-                                <v-btn class="ms-3" color="default" variant="outlined"
-                                       :disabled="loading || !canAddTransaction" @click="add()">
-                                    {{ tt('Add') }}
-                                    <v-menu activator="parent" max-height="500" :open-on-hover="true">
-                                        <v-list>
-                                            <v-list-item key="AddMultipleTransactions"
-                                                         :title="tt('Add Multiple Transactions')"
-                                                         :prepend-icon="mdiTablePlus"
-                                                         @click="addMultiple"></v-list-item>
-                                            <v-list-item key="AIClipboardTextRecognition"
-                                                         :title="tt('AI Clipboard Text Recognition')"
-                                                         :prepend-icon="mdiMagicStaff"
-                                                         v-if="isTransactionFromAITextRecognitionEnabled()"
-                                                         @click="addByRecognizingClipboardText"></v-list-item>
-                                            <v-list-item key="AIImageRecognition"
-                                                         :title="tt('AI Image Recognition')"
-                                                         :prepend-icon="mdiMagicStaff"
-                                                         v-if="isTransactionFromAIImageRecognitionEnabled()"
-                                                         @click="addByRecognizingImage"></v-list-item>
-                                            <v-divider class="my-1" v-if="allNormalTransactionTemplates && allNormalTransactionTemplates.length > 0" />
-                                            <v-list-item :key="template.id"
-                                                         :title="template.name"
-                                                         :prepend-icon="mdiTextBoxOutline"
-                                                         v-for="template in allNormalTransactionTemplates"
-                                                         @click="add(template)"></v-list-item>
-                                        </v-list>
-                                    </v-menu>
-                                </v-btn>
-                                <v-btn class="ms-3" color="default" variant="outlined"
-                                       :disabled="loading" @click="importTransaction"
-                                       v-if="isDataImportingEnabled()">
-                                    {{ tt('Import') }}
-                                    <v-menu activator="parent" :open-on-hover="true" v-if="isDataExportingEnabled()">
-                                        <v-list>
-                                            <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
-                                                         @click="exportTransactions('csv')">
-                                                <v-list-item-title>{{ tt('Export to CSV (Comma-separated values) File') }}</v-list-item-title>
-                                            </v-list-item>
-                                            <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
-                                                         @click="exportTransactions('tsv')">
-                                                <v-list-item-title>{{ tt('Export to TSV (Tab-separated values) File') }}</v-list-item-title>
-                                            </v-list-item>
-                                        </v-list>
-                                    </v-menu>
-                                </v-btn>
-                                <v-btn class="ms-3" color="default" variant="outlined"
-                                       :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1" v-if="!isDataImportingEnabled() && isDataExportingEnabled()">
-                                    {{ tt('Export') }}
-                                    <v-menu activator="parent">
-                                        <v-list>
-                                            <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
-                                                         @click="exportTransactions('csv')">
-                                                <v-list-item-title>{{ tt('Export to CSV (Comma-separated values) File') }}</v-list-item-title>
-                                            </v-list-item>
-                                            <v-list-item :disabled="loading || exportingData || !transactions || !transactions.length || transactions.length < 1"
-                                                         @click="exportTransactions('tsv')">
-                                                <v-list-item-title>{{ tt('Export to TSV (Tab-separated values) File') }}</v-list-item-title>
-                                            </v-list-item>
-                                        </v-list>
-                                    </v-menu>
-                                </v-btn>
-                                <v-btn density="compact" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload(true, false)">
-                                    <template #loader>
-                                        <v-progress-circular indeterminate size="20"/>
-                                    </template>
-                                    <v-icon :icon="mdiRefresh" size="24" />
-                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                                </v-btn>
-                                <v-spacer/>
-                                <div class="transaction-keyword-filter ms-2">
-                                    <v-text-field autocomplete="off" density="compact" :disabled="loading"
-                                                  :prepend-inner-icon="mdiMagnify"
-                                                  :placeholder="tt('Search transaction description')"
-                                                  v-model="searchKeyword"
-                                                  @keyup.enter="changeKeywordFilter(searchKeyword)"
-                                    >
-                                        <template #append-inner>
-                                            <v-tooltip :text="tt('Search')" v-if="searchKeyword !== query.keyword">
-                                                <template v-slot:activator="{ props }">
-                                                    <v-icon :icon="mdiCheck"
-                                                            :aria-label="tt('Search')"
-                                                            :disabled="loading"
-                                                            @click="changeKeywordFilter(searchKeyword)"
-                                                            @keydown.enter.stop.prevent="changeKeywordFilter(searchKeyword)"
-                                                            @keydown.space.stop.prevent="changeKeywordFilter(searchKeyword)"
-                                                            v-bind="props" />
-                                                </template>
-                                            </v-tooltip>
-                                        </template>
-                                    </v-text-field>
-                                </div>
-                            </div>
-                        </template>
-
-                        <v-card-text class="pt-0">
+                        <v-card-text v-if="showTotalAmountInTransactionListPage && currentMonthTotalAmount">
                             <div class="transaction-list-datetime-range d-flex align-center">
-                                <span class="text-body-large">{{ tt('Date Range') }}</span>
-                                <div class="d-flex transaction-list-datetime-range-text ms-2"
-                                      v-if="!query.minTime && !query.maxTime">
-                                    <span class="text-body-medium">{{ tt('All') }}</span>
-                                </div>
-                                <div class="d-flex transaction-list-datetime-range-text ms-2"
-                                      v-else-if="query.minTime || query.maxTime">
-                                    <v-btn class="button-icon-with-direction" size="small"
-                                           density="compact" color="default" variant="outlined"
-                                           :aria-label="tt('Previous Period')" :disabled="loading" :icon="true"
-                                           @click="shiftDateRange(query.minTime, query.maxTime, -1)">
-                                        <v-icon :icon="mdiArrowLeft" size="14" />
-                                    </v-btn>
-                                    <span class="text-body-medium mx-1">{{ formatRange(queryMinTime, queryMaxTime) }}</span>
-                                    <v-btn class="button-icon-with-direction" size="small"
-                                           density="compact" color="default" variant="outlined"
-                                           :aria-label="tt('Next Period')" :disabled="loading" :icon="true"
-                                           @click="shiftDateRange(query.minTime, query.maxTime, 1)">
-                                        <v-icon :icon="mdiArrowRight" size="14" />
-                                    </v-btn>
-                                </div>
-                                <v-spacer/>
                                 <div class="skeleton-no-margin d-flex align-center" v-if="showTotalAmountInTransactionListPage && currentMonthTotalAmount">
                                     <span class="ms-2 text-body-large">{{ totalAmountTypeInTransactionListPage === TransactionAmountType.IncomeAndExpense ? tt('Total Income') : tt('Total Inflows') }}</span>
                                     <span class="text-income ms-2" v-if="loading">
@@ -309,7 +286,9 @@
                                                                      v-bind="props">
                                                             <v-list-item-title>
                                                                 <div class="d-flex align-center">
-                                                                    <ItemIcon :icon-type="getCategoryIconType(category.iconType)" size="24px" :icon-id="category.icon" :color="category.color"></ItemIcon>
+                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(category.type)}`">
+                                                                        <ItemIcon :icon-type="getCategoryIconType(category.iconType)" size="24px" :icon-id="category.icon"></ItemIcon>
+                                                                    </span>
                                                                     <span class="text-body-medium ms-2">{{ category.name }}</span>
                                                                 </div>
                                                             </v-list-item-title>
@@ -341,7 +320,9 @@
                                                             <v-list-item-title class="cursor-pointer"
                                                                                @click="changeCategoryFilter(subCategory.id)">
                                                                 <div class="d-flex align-center">
-                                                                    <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" size="24px" :icon-id="subCategory.icon" :color="subCategory.color"></ItemIcon>
+                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(subCategory.type)}`">
+                                                                        <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" size="24px" :icon-id="subCategory.icon"></ItemIcon>
+                                                                    </span>
                                                                     <span class="text-body-medium ms-2">{{ subCategory.name }}</span>
                                                                 </div>
                                                             </v-list-item-title>
@@ -452,7 +433,9 @@
                                                     <v-list-item-title class="cursor-pointer"
                                                                        @click="changeAccountFilter(account.id)">
                                                         <div class="d-flex align-center">
-                                                            <ItemIcon :icon-type="getAccountIconType(account.iconType)" size="24px" :icon-id="account.icon" :color="account.color"></ItemIcon>
+                                                            <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
+                                                                <ItemIcon :icon-type="getAccountIconType(account.iconType)" size="24px" :icon-id="account.icon"></ItemIcon>
+                                                            </span>
                                                             <span class="text-body-medium ms-2">{{ account.name }}</span>
                                                         </div>
                                                     </v-list-item-title>
@@ -684,8 +667,12 @@
                             </div>
                         </v-card-text>
 
-                        <div class="mt-2 mb-4" v-if="pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type">
-                            <pagination-buttons density="comfortable"
+                        <div class="mt-2 mb-4 px-4 d-flex align-center flex-wrap ga-4" v-if="pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type">
+                            <v-select class="transaction-page-size" density="compact" variant="outlined" hide-details
+                                      item-title="name" item-value="value"
+                                      :label="tt('Transactions Per Page')" :disabled="loading"
+                                      :items="allPageCounts" v-model="countPerPage" />
+                            <pagination-buttons density="comfortable" class="flex-grow-1"
                                                 :totalPageCount="totalPageCount" :disabled="loading"
                                                 v-model="paginationCurrentPage"></pagination-buttons>
                         </div>
@@ -728,7 +715,7 @@
 </template>
 
 <script setup lang="ts">
-import { getTransactionTone } from '@/lib/tone.ts';
+import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';
 import { VMenu } from 'vuetify/components/VMenu';
 import PaginationButtons from '@/components/desktop/PaginationButtons.vue';
 import EditDialog from './list/dialogs/EditDialog.vue';
@@ -768,6 +755,7 @@ import {
     DateRangeScene,
     DateRange
 } from '@/core/datetime.ts';
+import type { MenuSectionTab } from '@/lib/menu_sections.ts';
 import { AmountFilterType } from '@/core/numeral.ts';
 import { ThemeType } from '@/core/theme.ts';
 import { TransactionType, TransactionAmountType } from '@/core/transaction.ts';
@@ -831,14 +819,18 @@ import {
     mdiRefresh,
     mdiMenuDown,
     mdiPencilBoxOutline,
-    mdiArrowLeft,
-    mdiArrowRight,
     mdiPound,
     mdiImageOutline,
     mdiMagicStaff,
     mdiTablePlus,
     mdiTextBoxOutline,
-    mdiTextBoxEditOutline
+    mdiTextBoxEditOutline,
+    mdiArrowRight,
+    mdiChevronLeft,
+    mdiChevronRight,
+    mdiDotsVertical,
+    mdiPlus,
+    mdiFilterOutline
 } from '@mdi/js';
 
 interface TransactionListProps {
@@ -973,7 +965,6 @@ const showFilterTagDialog = ref<boolean>(false);
 const isDarkMode = computed<boolean>(() => theme.global.name.value === ThemeType.Dark);
 const allNormalTransactionTemplates = computed<TransactionTemplate[]>(() => transactionTemplatesStore.allVisibleNormalTemplates);
 const allPageCounts = computed<NameNumeralValue[]>(() => getTablePageOptions(DEFAULT_PAGE_COUNTS, undefined, false, true));
-const showMoreFilters = ref<boolean>(false);
 const recentMonthDateRanges = computed<LocalizedRecentMonthDateRange[]>(() => getAllRecentMonthDateRanges(pageType.value === TransactionListPageType.List.type || pageType.value === TransactionListPageType.Gallery.type, true));
 
 const allowCategoryTypes = computed<string>(() => {
@@ -1052,9 +1043,14 @@ const recentDateRangeIndex = computed<number>({
     }
 });
 
-const queryPageType = computed<number>({
-    get: () => pageType.value,
-    set: (value) => changePageType(value)
+const queryDateRangeLabel = computed<string>(() => {
+    if (!query.value.minTime && !query.value.maxTime) {
+        return tt('All');
+    }
+
+    const range = recentMonthDateRanges.value[recentDateRangeIndex.value];
+
+    return range?.isPreset ? range.displayName : formatRange(queryMinTime.value, queryMaxTime.value);
 });
 
 const queryType = computed<number>({
@@ -1188,6 +1184,16 @@ function updateUrlWhenChanged(changed: boolean): void {
         router.push(`/transaction/list?${transactionsStore.getTransactionListPageParams(pageType.value)}`);
     }
 }
+
+watch(() => desktopPageStore.showAddTransactionDialogInTransactionList, value => {
+    if (value && !loading.value) {
+        desktopPageStore.resetShowAddTransactionDialogInTransactionList();
+
+        if (canAddTransaction.value) {
+            add();
+        }
+    }
+});
 
 function init(initProps: TransactionListProps): void {
     let dateRange: TimeRangeAndDateType | null = getDateRangeByDateType(initProps.initDateType ? parseInt(initProps.initDateType) : undefined, firstDayOfWeek.value, fiscalYearStart.value);
@@ -1338,6 +1344,30 @@ function changePageType(type: number): void {
     }
 
     updateUrlWhenChanged(true);
+}
+
+// The tabs of the movements screen are views of one list, so switching keeps the filters.
+function onSelectTab(tab: MenuSectionTab, event: MouseEvent): void {
+    if (!tab.pageType || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (parseInt(tab.pageType) !== pageType.value) {
+        changePageType(parseInt(tab.pageType));
+    }
+}
+
+function clearFilters(): void {
+    const changed = transactionsStore.updateTransactionListFilter({
+        accountIds: '',
+        categoryIds: '',
+        tagFilter: '',
+        amountFilter: ''
+    });
+
+    updateUrlWhenChanged(changed);
 }
 
 function changeDateFilter(dateRange: TimeRangeAndDateType | number | null): void {
@@ -1892,6 +1922,14 @@ init(props);
 </script>
 
 <style>
+.transaction-type-filter {
+    flex: 0 0 13rem;
+}
+
+.transaction-page-size {
+    flex: 0 0 12rem;
+}
+
 .transaction-keyword-filter .v-input--density-compact {
     --v-input-control-height: 38px !important;
     --v-input-padding-top: 5px !important;

@@ -19,6 +19,7 @@ import type { ColorValue, ColorStyleValue } from '@/core/color.ts';
 import { ThemeType } from '@/core/theme.ts';
 import { type AxisChartSourceDataItem, ChartValueType } from '@/core/chart.ts';
 
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { BIG_DECIMAL_ZERO, isBigDecimal } from '@/lib/numeral.ts';
 import { max } from '@/lib/math.ts';
 import { getDisplayColor } from '@/lib/color.ts';
@@ -165,6 +166,9 @@ const radarData = computed<RadarChartData>(() => {
 
 const chartOptions = computed<object>(() => {
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             trigger: 'item',
             backgroundColor: isDarkMode.value ? '#333' : '#fff',

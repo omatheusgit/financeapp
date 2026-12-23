@@ -32,8 +32,10 @@
                                 <template #item="{ props, internalItem }">
                                     <v-list-item v-bind="props">
                                         <template #prepend>
-                                            <ItemIcon class="me-2" :icon-type="getCategoryIconType(internalItem.raw.iconType)"
-                                                      :icon-id="internalItem.raw.icon" :color="internalItem.raw.color"></ItemIcon>
+                                            <span class="ebk-tone-badge ebk-tone-badge--xs me-2" :class="`ebk-tone--${getCategoryTone(internalItem.raw.type)}`">
+                                                <ItemIcon :icon-type="getCategoryIconType(internalItem.raw.iconType)"
+                                                          :icon-id="internalItem.raw.icon"></ItemIcon>
+                                            </span>
                                         </template>
                                         <template #title>
                                             <div class="text-truncate">{{ internalItem.raw.name }}</div>
@@ -50,12 +52,6 @@
                                          :disabled="loading || submitting"
                                          v-model:icon-type="category.iconType"
                                          v-model="category.icon" />
-                        </v-col>
-                        <v-col cols="12" md="6">
-                            <color-select :all-system-color-infos="ALL_CATEGORY_COLORS"
-                                          :label="tt('Category Color')"
-                                          :disabled="loading || submitting"
-                                          v-model="category.color" />
                         </v-col>
                         <v-col cols="12" md="12">
                             <v-textarea
@@ -106,9 +102,9 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 import type { ColorValue } from '@/core/color.ts';
 import { CategoryType } from '@/core/category.ts';
 import { ALL_CATEGORY_ICONS } from '@/consts/icon.ts';
-import { ALL_CATEGORY_COLORS } from '@/consts/color.ts';
 import { TransactionCategory } from '@/models/transaction_category.ts';
 
+import { getCategoryTone } from '@/lib/tone.ts';
 import { isEquals } from '@/lib/common.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';

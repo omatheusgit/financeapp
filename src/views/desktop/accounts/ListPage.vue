@@ -1,322 +1,197 @@
 <template>
-    <main-page-layout nav-items-class="account-category-tabs my-3">
-        <template #nav-items>
-            <div class="mx-2 mb-2">
-                <span class="text-body-medium">{{ tt('Net assets') }}</span>
-                <div class="text-body-large text-primary text-truncate mt-1 mb-2">
-                    <span v-if="!loading || allAccountCount > 0">{{ netAssets }}</span>
-                    <span v-else-if="loading && allAccountCount <= 0">
-                        <v-skeleton-loader class="skeleton-no-margin mt-1 mb-2" type="text" :loading="true"></v-skeleton-loader>
-                    </span>
-                </div>
-                <span class="text-body-medium">{{ tt('Total liabilities') }}</span>
-                <div class="text-body-large text-expense text-truncate mt-1 mb-2">
-                    <span v-if="!loading || allAccountCount > 0">{{ totalLiabilities }}</span>
-                    <span v-else-if="loading && allAccountCount <= 0">
-                        <v-skeleton-loader class="skeleton-no-margin mt-1 mb-1" type="text" :loading="true"></v-skeleton-loader>
-                    </span>
-                </div>
-                <span class="text-body-medium">{{ tt('Total assets') }}</span>
-                <div class="text-body-large text-income mt-1">
-                    <span v-if="!loading || allAccountCount > 0">{{ totalAssets }}</span>
-                    <span v-else-if="loading && allAccountCount <= 0">
-                        <v-skeleton-loader class="skeleton-no-margin mt-3 mb-2 pb-1" type="text" :loading="true"></v-skeleton-loader>
-                    </span>
-                </div>
-            </div>
-
-            <v-divider class="my-2" />
-
-            <li class="nav-link"
-                :key="accountCategory.type"
-                v-for="accountCategory in AccountCategory.values(customAccountCategoryOrder)"
-                v-show="!hideAccountCategoriesWithoutAccounts || (allCategorizedAccountsMap[accountCategory.type] && allCategorizedAccountsMap[accountCategory.type]!.accounts.length > 0)">
-                <a class="d-flex align-center cursor-pointer"
-                   :class="{ 'router-link-active router-link-exact-active': activeAccountCategoryType === accountCategory.type, 'disabled': loading }"
-                   @click="activeAccountCategoryType = accountCategory.type">
-                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
-                        <ItemIcon size="16px" icon-type="account" :icon-id="accountCategory.defaultAccountIconId" />
-                    </span>
-                    <div class="nav-item-title d-flex flex-column text-truncate">
-                        <small class="text-truncate text-start smaller" :class="{ 'text-expense': accountCategory.isLiability }" v-if="!loading || allAccountCount > 0">{{ accountCategoryTotalBalance(accountCategory, false) }}</small>
-                        <small class="text-truncate text-start smaller mb-1" v-else-if="loading && allAccountCount <= 0">
-                            <v-skeleton-loader class="skeleton-no-margin"
-                                               width="100px" height="16" type="text" :loading="true"></v-skeleton-loader>
-                        </small>
-                        <span class="text-body-medium text-truncate text-start">{{ tt(accountCategory.name) }}</span>
-                    </div>
-                </a>
-            </li>
+    <main-page-layout no-navbar>
+        <template #page-actions>
+            <v-btn color="primary" variant="tonal" rounded="pill"
+                   :disabled="loading" @click="saveSortResult"
+                   v-if="displayOrderModified">{{ tt('Save Display Order') }}</v-btn>
+            <v-btn density="compact" color="default" variant="text"
+                   :aria-label="showAccountBalance ? tt('Hide Account Balance') : tt('Show Account Balance')"
+                   :icon="true" :disabled="loading"
+                   @click="showAccountBalance = !showAccountBalance">
+                <v-icon :icon="showAccountBalance ? mdiEyeOffOutline : mdiEyeOutline" size="22" />
+                <v-tooltip activator="parent">{{ showAccountBalance ? tt('Hide Account Balance') : tt('Show Account Balance') }}</v-tooltip>
+            </v-btn>
+            <v-btn density="compact" color="default" variant="text"
+                   :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload(true)">
+                <template #loader>
+                    <v-progress-circular indeterminate size="20"/>
+                </template>
+                <v-icon :icon="mdiRefresh" size="24" />
+                <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+            </v-btn>
+            <v-btn density="comfortable" color="default" variant="text"
+                   :aria-label="tt('More')" :disabled="loading" :icon="true">
+                <v-icon :icon="mdiDotsVertical" />
+                <v-menu activator="parent">
+                    <v-list>
+                        <v-list-item :prepend-icon="mdiEyeOutline"
+                                     :title="tt('Show Hidden Accounts')"
+                                     v-if="!showHidden" @click="showHidden = true"></v-list-item>
+                        <v-list-item :prepend-icon="mdiEyeOffOutline"
+                                     :title="tt('Hide Hidden Accounts')"
+                                     v-if="showHidden" @click="showHidden = false"></v-list-item>
+                        <v-divider class="my-2" v-if="hasAnyVisibleAccount"/>
+                        <v-list-item :prepend-icon="mdiCalculatorVariantOutline"
+                                     :title="tt('Set Accounts Included in Total')"
+                                     v-if="hasAnyVisibleAccount" @click="showAccountsIncludedInTotalDialog = true"></v-list-item>
+                    </v-list>
+                </v-menu>
+            </v-btn>
+            <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
+                   :disabled="loading" @click="add">{{ tt('New account') }}</v-btn>
         </template>
 
         <template #content>
             <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab">
                 <v-window-item value="accountPage">
-                    <v-card min-height="780">
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <span>{{ tt('Account List') }}</span>
-                                <v-btn class="ms-3" color="default" variant="outlined"
-                                       :disabled="loading" @click="add">{{ tt('Add') }}</v-btn>
-                                <v-btn class="ms-3" color="primary" variant="tonal"
-                                       :disabled="loading" @click="saveSortResult"
-                                       v-if="displayOrderModified">{{ tt('Save Display Order') }}</v-btn>
-                                <v-btn density="compact" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload(true)">
-                                    <template #loader>
-                                        <v-progress-circular indeterminate size="20"/>
-                                    </template>
-                                    <v-icon :icon="mdiRefresh" size="24" />
-                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                                </v-btn>
-                                <v-spacer/>
-                                <v-btn density="comfortable" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('More')" :disabled="loading" :icon="true">
-                                    <v-icon :icon="mdiDotsVertical" />
-                                    <v-menu activator="parent">
-                                        <v-list>
-                                            <v-list-item :prepend-icon="mdiEyeOutline"
-                                                         :title="tt('Show Hidden Accounts')"
-                                                         v-if="!showHidden" @click="showHidden = true"></v-list-item>
-                                            <v-list-item :prepend-icon="mdiEyeOffOutline"
-                                                         :title="tt('Hide Hidden Accounts')"
-                                                         v-if="showHidden" @click="showHidden = false"></v-list-item>
-                                            <v-divider class="my-2" v-if="hasAnyVisibleAccount"/>
-                                            <v-list-item :prepend-icon="mdiCalculatorVariantOutline"
-                                                         :title="tt('Set Accounts Included in Total')"
-                                                         v-if="hasAnyVisibleAccount" @click="showAccountsIncludedInTotalDialog = true"></v-list-item>
-                                        </v-list>
-                                    </v-menu>
-                                </v-btn>
-                            </div>
-                        </template>
+                    <v-row class="mb-0">
+                        <v-col cols="12" sm="4" :key="summary.title" v-for="summary in summaries">
+                            <v-card>
+                                <v-card-text>
+                                    <div class="text-body-medium text-medium-emphasis">{{ tt(summary.title) }}</div>
+                                    <v-skeleton-loader class="skeleton-no-margin my-2" width="120px" type="text" :loading="true"
+                                                       v-if="loading && allAccountCount <= 0"></v-skeleton-loader>
+                                    <div class="account-summary-amount text-truncate" :class="summary.color" v-else>{{ summary.amount }}</div>
+                                </v-card-text>
+                            </v-card>
+                        </v-col>
+                    </v-row>
 
-                        <v-card-text class="accounts-overview-title text-truncate pt-0">
-                            <div class="d-flex align-center">
-                                <span class="accounts-overview-subtitle">{{ activeAccountCategory?.isLiability ? tt('Outstanding Balance') : tt('Balance') }}</span>
-                                <v-skeleton-loader class="skeleton-no-margin ms-3" width="120px" type="text" :loading="true" v-if="loading && activeAccountCategory && !hasAccount(activeAccountCategory)"></v-skeleton-loader>
-                                <template v-else-if="!loading || !activeAccountCategory || hasAccount(activeAccountCategory)">
-                                    <span class="accounts-overview-amount ms-3" :class="{ 'text-expense': activeAccountCategory?.isLiability }">{{ activeAccountCategoryTotalBalance }}</span>
-                                    <template v-if="activeAccountCategory?.type === AccountCategory.CreditCard.type && activeCreditCardTotalAvailabeCredit">
-                                        <v-divider vertical class="mx-3 my-1" />
-                                        <span class="accounts-overview-subtitle">{{ tt('Available Credit') }}</span>
-                                        <span class="accounts-overview-amount ms-3">{{ activeCreditCardTotalAvailabeCredit }}</span>
-                                    </template>
-                                </template>
-                                <v-btn class="ms-2" density="compact" color="default" variant="text"
-                                       :aria-label="showAccountBalance ? tt('Hide Account Balance') : tt('Show Account Balance')"
-                                       :icon="true" :disabled="loading"
-                                       @click="showAccountBalance = !showAccountBalance">
-                                    <v-icon :icon="showAccountBalance ? mdiEyeOffOutline : mdiEyeOutline" size="20" />
-                                    <v-tooltip activator="parent">{{ showAccountBalance ? tt('Hide Account Balance') : tt('Show Account Balance') }}</v-tooltip>
-                                </v-btn>
-                            </div>
+                    <v-card class="mt-4" v-if="loading && allAccountCount <= 0">
+                        <v-card-text>
+                            <v-skeleton-loader class="skeleton-no-margin" type="text" :loading="true"></v-skeleton-loader>
                         </v-card-text>
+                    </v-card>
 
-                        <v-row class="ps-4 pe-4" v-if="loading && activeAccountCategory && !hasAccount(activeAccountCategory)">
-                            <v-col cols="12">
-                                <v-card border class="card-title-with-bg account-card mb-4 h-auto">
-                                    <template #title>
-                                        <div class="account-title d-flex align-center">
-                                            <v-icon class="disabled me-0" size="28px" :icon="mdiSquareRounded" />
-                                            <span class="account-name text-truncate ms-2">
-                                                <v-skeleton-loader class="skeleton-no-margin my-1"
-                                                                   width="120px" type="text" :loading="true"></v-skeleton-loader>
+                    <v-card class="mt-4" v-else-if="!accountGroups.length">
+                        <v-card-text>{{ tt('No available account') }}</v-card-text>
+                    </v-card>
+
+                    <v-card class="account-group mt-4" :key="group.category.type" v-for="group in accountGroups">
+                        <div class="account-group-header d-flex align-center ga-3 px-4">
+                            <h2 class="account-group-name text-truncate">{{ tt(group.category.name) }}</h2>
+                            <v-spacer />
+                            <span class="text-body-medium text-medium-emphasis text-no-wrap"
+                                  v-if="group.category.type === AccountCategory.CreditCard.type && accountCategoryTotalBalance(group.category, true)">
+                                {{ tt('Available Credit') }} {{ accountCategoryTotalBalance(group.category, true) }}
+                            </span>
+                            <span class="account-group-total text-no-wrap" :class="{ 'text-expense': group.category.isLiability }">
+                                {{ accountCategoryTotalBalance(group.category, false) }}
+                            </span>
+                        </div>
+                        <v-divider />
+                        <draggable-list
+                            class="list-group"
+                            item-key="id"
+                            handle=".drag-handle"
+                            ghost-class="dragging-item"
+                            :disabled="group.visibleCount <= 1"
+                            :list="group.accounts"
+                            @change="onMove"
+                        >
+                            <template #item="{ element }">
+                                <div class="list-group-item">
+                                    <div class="account-row" v-if="showHidden || !element.hidden">
+                                        <div class="d-flex align-center ga-3 px-4 py-2">
+                                            <v-icon class="drag-handle" :aria-label="tt('Drag to Reorder')" :icon="mdiDrag"
+                                                    v-if="!loading && group.visibleCount > 1"/>
+                                            <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
+                                                <ItemIcon size="1.25rem" :icon-type="getAccountIconType(element.iconType)" :icon-id="element.icon"
+                                                          :color="element.color" :hidden-status="element.hidden" />
                                             </span>
-                                            <v-spacer/>
-                                            <span class="align-self-center">
-                                                <v-icon class="disabled" :icon="mdiDrag"/>
-                                            </span>
-                                        </div>
-                                    </template>
-                                    <v-divider/>
-                                    <v-card-text>
-                                        <div class="d-flex account-toolbar align-center">
-                                            <v-btn class="px-2" density="comfortable" color="default" variant="text"
-                                                   :disabled="true" :prepend-icon="mdiListBoxOutline">
-                                                {{ tt('Transaction List') }}
+                                            <div class="account-title flex-grow-1">
+                                                <router-link class="account-name d-block text-truncate"
+                                                             :to="`/transaction/list?accountIds=${element.getAccountOrSubAccountId(activeSubAccount[element.id])}`">
+                                                    {{ element.name }}
+                                                </router-link>
+                                                <small class="account-note d-block text-truncate">
+                                                    {{ element.getAccountOrSubAccountComment(activeSubAccount[element.id]) || accountCurrency(element) }}
+                                                </small>
+                                            </div>
+                                            <div class="text-end text-no-wrap">
+                                                <div class="account-balance" :class="{ 'text-expense': element.isLiability }">{{ accountBalance(element, activeSubAccount[element.id], showAccountBalance) }}</div>
+                                                <small class="account-note"
+                                                       v-if="element.category === AccountCategory.CreditCard.type && !activeSubAccount[element.id] && canShowAvailableCredit(element) && accountAvailableCredit(element, showAccountBalance)">
+                                                    {{ tt('pageSpecific.accountListPage.availableBalance') }} {{ accountAvailableCredit(element, showAccountBalance) }}
+                                                </small>
+                                            </div>
+                                            <v-btn density="comfortable" color="default" variant="text" :icon="true"
+                                                   :aria-label="`${tt('Account actions')}: ${element.name}`" :disabled="loading">
+                                                <v-icon :icon="mdiDotsVertical" />
+                                                <v-menu activator="parent">
+                                                    <v-list>
+                                                        <v-list-item :prepend-icon="mdiListBoxOutline"
+                                                                     :title="tt('Transaction List')"
+                                                                     :to="`/transaction/list?accountIds=${element.getAccountOrSubAccountId(activeSubAccount[element.id])}`"></v-list-item>
+                                                        <v-list-item :prepend-icon="mdiInvoiceListOutline"
+                                                                     :append-icon="mdiChevronRight"
+                                                                     :title="tt('Reconciliation Statement')"
+                                                                     v-if="element.type === AccountType.SingleAccount.type || element.getSubAccount(activeSubAccount[element.id])">
+                                                            <v-menu activator="parent" location="start" :open-on-hover="true">
+                                                                <v-list>
+                                                                    <v-list-item density="compact" :key="dateRange.type" :title="dateRange.displayName"
+                                                                                 v-for="dateRange in accountReconciliationStatementDateRanges(element.getAccountOrSubAccount(activeSubAccount[element.id]))"
+                                                                                 @click="showReconciliationStatementDialog(element.getAccountOrSubAccount(activeSubAccount[element.id]), dateRange.type)"></v-list-item>
+                                                                </v-list>
+                                                            </v-menu>
+                                                        </v-list-item>
+                                                        <v-list-item :prepend-icon="mdiPencilOutline" :title="tt('Edit')"
+                                                                     v-if="!activeSubAccount[element.id] || element.getSubAccount(activeSubAccount[element.id])"
+                                                                     @click="edit(element)"></v-list-item>
+                                                        <v-list-item :prepend-icon="element.isAccountOrSubAccountHidden(activeSubAccount[element.id]) ? mdiEyeOutline : mdiEyeOffOutline"
+                                                                     :title="element.isAccountOrSubAccountHidden(activeSubAccount[element.id]) ? tt('Show') : tt('Hide')"
+                                                                     v-if="!activeSubAccount[element.id] || element.getSubAccount(activeSubAccount[element.id])"
+                                                                     @click="hide(element, element.getAccountOrSubAccount(activeSubAccount[element.id]), !element.isAccountOrSubAccountHidden(activeSubAccount[element.id]))"></v-list-item>
+                                                        <template v-if="element.type === AccountType.SingleAccount.type || element.getSubAccount(activeSubAccount[element.id])">
+                                                            <v-divider class="my-2" />
+                                                            <v-list-item :title="tt('Mark as Reconciled')"
+                                                                         :prepend-icon="mdiReceiptTextCheckOutline"
+                                                                         @click="updateLastReconciledTime(element.getAccountOrSubAccount(activeSubAccount[element.id]))"
+                                                                         v-if="useLastReconciledTime"></v-list-item>
+                                                            <v-list-item :title="tt('Move All Transactions')"
+                                                                         :prepend-icon="mdiSwapHorizontal"
+                                                                         @click="moveAllTransactions(element.getAccountOrSubAccount(activeSubAccount[element.id]))"></v-list-item>
+                                                            <v-list-item :title="tt('Clear All Transactions')"
+                                                                         :prepend-icon="mdiDeleteSweepOutline"
+                                                                         @click="clearAllTransactions(element.getAccountOrSubAccount(activeSubAccount[element.id]))"></v-list-item>
+                                                        </template>
+                                                        <v-list-item :prepend-icon="mdiDeleteOutline" :title="tt('Delete')"
+                                                                     v-if="!activeSubAccount[element.id] || element.getSubAccount(activeSubAccount[element.id])"
+                                                                     @click="remove(element)"></v-list-item>
+                                                    </v-list>
+                                                </v-menu>
                                             </v-btn>
-                                            <v-spacer/>
-                                            <span class="account-balance ms-2">
-                                                <v-skeleton-loader class="skeleton-no-margin"
-                                                                   width="100px" type="text" :loading="true"></v-skeleton-loader>
-                                            </span>
                                         </div>
-                                    </v-card-text>
-                                </v-card>
-                            </v-col>
-                        </v-row>
-
-                        <v-row class="ps-4 pe-2 pe-md-4" v-if="!loading && activeAccountCategory && !hasAccount(activeAccountCategory)">
-                            <v-col cols="12">
-                                <span class="text-body-medium">{{ tt('No available account') }}</span>
-                            </v-col>
-                        </v-row>
-
-                        <v-row class="ps-4 pe-4">
-                            <v-col cols="12">
-                                <draggable-list
-                                    class="list-group"
-                                    item-key="id"
-                                    handle=".drag-handle"
-                                    ghost-class="dragging-item"
-                                    :disabled="activeAccountCategoryVisibleAccountCount <= 1"
-                                    :list="allCategorizedAccountsMap[activeAccountCategory.type]!.accounts"
-                                    v-if="activeAccountCategory && allCategorizedAccountsMap[activeAccountCategory.type] && allCategorizedAccountsMap[activeAccountCategory.type]!.accounts && allCategorizedAccountsMap[activeAccountCategory.type]!.accounts.length"
-                                    @change="onMove"
-                                >
-                                    <template #item="{ element }">
-                                        <div class="list-group-item">
-                                            <v-card border class="card-title-with-bg account-card mb-4 h-auto" v-if="showHidden || !element.hidden">
-                                                <template #title>
-                                                    <div class="account-title d-flex align-center">
-                                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
-                                                            <ItemIcon size="1.25rem" :icon-type="getAccountIconType(element.iconType)" :icon-id="element.icon"
-                                                                      :color="element.color" :hidden-status="element.hidden" />
+                                        <div class="px-4 pb-2" v-if="element.type === AccountType.MultiSubAccounts.type">
+                                            <v-btn-toggle
+                                                class="account-subaccounts"
+                                                variant="outlined"
+                                                color="primary"
+                                                density="compact"
+                                                mandatory="force"
+                                                rounded="xl"
+                                                :disabled="loading"
+                                                v-model="activeSubAccount[element.id]"
+                                            >
+                                                <v-btn :value="''">
+                                                    <span>{{ tt('All') }}</span>
+                                                </v-btn>
+                                                <template :key="subAccount.id" v-for="subAccount in element.subAccounts">
+                                                    <v-btn :value="subAccount.id" v-if="showHidden || !subAccount.hidden">
+                                                        <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
+                                                            <ItemIcon size="16px" :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon"
+                                                                      :color="subAccount.color" :hidden-status="subAccount.hidden" />
                                                         </span>
-                                                        <span class="account-name text-truncate ms-2">{{ element.name }}</span>
-                                                        <small class="account-currency text-truncate ms-2 align-self-end">
-                                                            {{ accountCurrency(element) }}
-                                                        </small>
-                                                        <v-spacer/>
-                                                        <span class="align-self-center">
-                                                            <v-icon :class="!loading && activeAccountCategoryVisibleAccountCount > 1 ? 'drag-handle' : 'disabled'"
-                                                                    :aria-label="tt('Drag to Reorder')" :icon="mdiDrag"/>
-                                                            <v-tooltip activator="parent" v-if="!loading && activeAccountCategoryVisibleAccountCount > 1">{{ tt('Drag to Reorder') }}</v-tooltip>
-                                                        </span>
-                                                    </div>
-
-                                                    <div class="mt-4" v-if="element.type === AccountType.MultiSubAccounts.type">
-                                                        <v-btn-toggle
-                                                            class="account-subaccounts"
-                                                            variant="outlined"
-                                                            color="primary"
-                                                            density="compact"
-                                                            mandatory="force"
-                                                            rounded="xl"
-                                                            :disabled="loading"
-                                                            v-model="activeSubAccount[element.id]"
-                                                        >
-                                                            <v-btn :value="''">
-                                                                <span>{{ tt('All') }}</span>
-                                                            </v-btn>
-                                                            <template :key="subAccount.id" v-for="subAccount in element.subAccounts">
-                                                                <v-btn :value="subAccount.id" v-if="showHidden || !subAccount.hidden">
-                                                                    <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getAccountTone()}`">
-                                                                        <ItemIcon size="16px" :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon"
-                                                                                  :color="subAccount.color" :hidden-status="subAccount.hidden" />
-                                                                    </span>
-                                                                    <span class="ms-2">{{ subAccount.name }}</span>
-                                                                </v-btn>
-                                                            </template>
-                                                        </v-btn-toggle>
-                                                    </div>
+                                                        <span class="ms-2">{{ subAccount.name }}</span>
+                                                    </v-btn>
                                                 </template>
-
-                                                <v-divider/>
-
-                                                <v-card-text v-if="element.getAccountOrSubAccountComment(activeSubAccount[element.id])">
-                                                    {{ element.getAccountOrSubAccountComment(activeSubAccount[element.id]) }}
-                                                </v-card-text>
-
-                                                <v-card-text>
-                                                    <div class="d-flex account-toolbar align-center">
-                                                        <v-btn class="px-2" density="comfortable" color="default" variant="text"
-                                                               :disabled="loading" :prepend-icon="mdiListBoxOutline"
-                                                               :to="`/transaction/list?accountIds=${element.getAccountOrSubAccountId(activeSubAccount[element.id])}`">
-                                                            {{ tt('Transaction List') }}
-                                                        </v-btn>
-                                                        <v-btn class="ms-1" density="comfortable" color="default" variant="text"
-                                                               :disabled="loading" :prepend-icon="mdiInvoiceListOutline"
-                                                               @click="showReconciliationStatementDialog(element.getAccountOrSubAccount(activeSubAccount[element.id]))"
-                                                               v-if="element.type === AccountType.SingleAccount.type || element.getSubAccount(activeSubAccount[element.id])">
-                                                            {{ tt('Reconciliation Statement') }}
-                                                            <v-menu activator="parent" :open-on-hover="true">
-                                                                <v-list>
-                                                                    <template :key="dateRange.type"
-                                                                              v-for="dateRange in accountReconciliationStatementDateRanges(element.getAccountOrSubAccount(activeSubAccount[element.id]))">
-                                                                        <v-list-item class="text-body-medium" density="compact"
-                                                                                     :value="dateRange.type">
-                                                                            <v-list-item-title class="cursor-pointer"
-                                                                                               @click="showReconciliationStatementDialog(element.getAccountOrSubAccount(activeSubAccount[element.id]), dateRange.type)">
-                                                                                <div class="d-flex align-center">
-                                                                                    <span class="text-body-medium ms-3">{{ dateRange.displayName }}</span>
-                                                                                </div>
-                                                                            </v-list-item-title>
-                                                                        </v-list-item>
-                                                                    </template>
-                                                                </v-list>
-                                                            </v-menu>
-                                                        </v-btn>
-                                                        <v-btn class="ms-1" density="comfortable" color="default" variant="text"
-                                                               :class="{ 'd-none': loading, 'hover-display': !loading }"
-                                                               :disabled="loading"
-                                                               :prepend-icon="element.isAccountOrSubAccountHidden(activeSubAccount[element.id]) ? mdiEyeOutline : mdiEyeOffOutline"
-                                                               v-if="!activeSubAccount[element.id] || element.getSubAccount(activeSubAccount[element.id])"
-                                                               @click="hide(element, element.getAccountOrSubAccount(activeSubAccount[element.id]), !element.isAccountOrSubAccountHidden(activeSubAccount[element.id]))">
-                                                            {{ element.isAccountOrSubAccountHidden(activeSubAccount[element.id]) ? tt('Show') : tt('Hide') }}
-                                                        </v-btn>
-                                                        <v-btn class="ms-1" density="comfortable" color="default" variant="text"
-                                                               :class="{ 'd-none': loading, 'hover-display': !loading }"
-                                                               :disabled="loading" :prepend-icon="mdiPencilOutline"
-                                                               v-if="!activeSubAccount[element.id] || element.getSubAccount(activeSubAccount[element.id])"
-                                                               @click="edit(element)">
-                                                            {{ tt('Edit') }}
-                                                        </v-btn>
-                                                        <v-btn class="ms-1" density="comfortable" color="default" variant="text"
-                                                               :class="{ 'd-none': loading, 'hover-display': !loading }"
-                                                               :disabled="loading" :prepend-icon="mdiDotsHorizontalCircleOutline"
-                                                               v-if="element.type === AccountType.SingleAccount.type || element.getSubAccount(activeSubAccount[element.id])">
-                                                            {{ tt('More') }}
-                                                            <v-menu activator="parent" :open-on-hover="true">
-                                                                <v-list>
-                                                                    <v-list-item class="text-body-medium" density="compact"
-                                                                                 :title="tt('Mark as Reconciled')"
-                                                                                 :prepend-icon="mdiReceiptTextCheckOutline"
-                                                                                 @click="updateLastReconciledTime(element.getAccountOrSubAccount(activeSubAccount[element.id]))"
-                                                                                 v-if="useLastReconciledTime"></v-list-item>
-                                                                    <v-divider class="my-2" v-if="useLastReconciledTime" />
-                                                                    <v-list-item class="text-body-medium" density="compact"
-                                                                                 :title="tt('Move All Transactions')"
-                                                                                 :prepend-icon="mdiSwapHorizontal"
-                                                                                 @click="moveAllTransactions(element.getAccountOrSubAccount(activeSubAccount[element.id]))"></v-list-item>
-                                                                    <v-list-item class="text-body-medium" density="compact"
-                                                                                 :title="tt('Clear All Transactions')"
-                                                                                 :prepend-icon="mdiDeleteSweepOutline"
-                                                                                 @click="clearAllTransactions(element.getAccountOrSubAccount(activeSubAccount[element.id]))"></v-list-item>
-                                                                </v-list>
-                                                            </v-menu>
-                                                        </v-btn>
-                                                        <v-btn class="ms-1" density="comfortable" color="default" variant="text"
-                                                               :class="{ 'd-none': loading, 'hover-display': !loading }"
-                                                               :disabled="loading" :prepend-icon="mdiDeleteOutline"
-                                                               v-if="!activeSubAccount[element.id] || element.getSubAccount(activeSubAccount[element.id])"
-                                                               @click="remove(element)">
-                                                            {{ tt('Delete') }}
-                                                        </v-btn>
-                                                        <v-spacer/>
-                                                        <div class="d-flex align-center ms-2" v-if="element.category === AccountCategory.CreditCard.type">
-                                                            <div class="d-flex align-center">
-                                                                <span class="text-medium-emphasis me-3 pt-h1">{{ tt('pageSpecific.accountListPage.outstandingBalance') }}</span>
-                                                                <span class="account-balance text-expense">{{ accountBalance(element, activeSubAccount[element.id], showAccountBalance) }}</span>
-                                                            </div>
-                                                            <template v-if="!activeSubAccount[element.id] && canShowAvailableCredit(element) && accountAvailableCredit(element, showAccountBalance)">
-                                                                <v-divider vertical class="mx-3 my-1"/>
-                                                                <div class="d-flex align-center">
-                                                                    <span class="text-medium-emphasis me-3 pt-h1">{{ tt('pageSpecific.accountListPage.availableBalance') }}</span>
-                                                                    <span class="account-balance">{{ accountAvailableCredit(element, showAccountBalance) }}</span>
-                                                                </div>
-                                                            </template>
-                                                        </div>
-                                                        <span class="account-balance ms-2" :class="{ 'text-expense': element.isLiability }" v-else-if="element.category !== AccountCategory.CreditCard.type">{{ accountBalance(element, activeSubAccount[element.id], showAccountBalance) }}</span>
-                                                    </div>
-                                                </v-card-text>
-                                            </v-card>
+                                            </v-btn-toggle>
                                         </div>
-                                    </template>
-                                </draggable-list>
-                            </v-col>
-                        </v-row>
+                                        <v-divider />
+                                    </div>
+                                </div>
+                            </template>
+                        </draggable-list>
                     </v-card>
                 </v-window-item>
             </v-window>
@@ -349,8 +224,7 @@ import MoveAllTransactionsDialog from '@/views/desktop/accounts/list/dialogs/Mov
 import ClearAllTransactionsDialog from '@/views/desktop/accounts/list/dialogs/ClearAllTransactionsDialog.vue';
 import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountFilterSettingsDialog.vue';
 
-import { ref, computed, useTemplateRef, watch } from 'vue';
-import { useDisplay } from 'vuetify';
+import { ref, computed, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useAccountListPageBase } from '@/views/base/accounts/AccountListPageBase.ts';
@@ -380,9 +254,9 @@ import {
     mdiEyeOffOutline,
     mdiCalculatorVariantOutline,
     mdiRefresh,
-    mdiSquareRounded,
+    mdiPlus,
+    mdiChevronRight,
     mdiPencilOutline,
-    mdiDotsHorizontalCircleOutline,
     mdiReceiptTextCheckOutline,
     mdiSwapHorizontal,
     mdiDeleteSweepOutline,
@@ -393,13 +267,17 @@ import {
     mdiDotsVertical
 } from '@mdi/js';
 
+interface AccountGroup {
+    category: AccountCategory;
+    accounts: Account[];
+    visibleCount: number;
+}
+
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
 type EditDialogType = InstanceType<typeof EditDialog>;
 type ReconciliationStatementDialogType = InstanceType<typeof ReconciliationStatementDialog>;
 type MoveAllTransactionsDialogType = InstanceType<typeof MoveAllTransactionsDialog>;
 type ClearAllTransactionsDialogType = InstanceType<typeof ClearAllTransactionsDialog>;
-
-const { lgAndUp } = useDisplay();
 
 const { tt, getAllDateRanges, getCurrencyName, joinMultiText } = useI18n();
 
@@ -436,64 +314,30 @@ const reconciliationStatementDialog = useTemplateRef<ReconciliationStatementDial
 const moveAllTransactionsDialog = useTemplateRef<MoveAllTransactionsDialogType>('moveAllTransactionsDialog');
 const clearAllTransactionsDialog = useTemplateRef<ClearAllTransactionsDialogType>('clearAllTransactionsDialog');
 
-const activeAccountCategoryType = ref<number>(defaultAccountCategory.value.type);
 const activeTab = ref<string>('accountPage');
 const activeSubAccount = ref<Record<string, string>>({});
 const accountToShowReconciliationStatement = ref<Account | null>(null);
-const alwaysShowNav = ref<boolean>(lgAndUp.value);
-const showNav = ref<boolean>(lgAndUp.value);
 const showAccountsIncludedInTotalDialog = ref<boolean>(false);
 const showCustomDateRangeDialog = ref<boolean>(false);
 
-const hideAccountCategoriesWithoutAccounts = computed<boolean>(() => settingsStore.appSettings.hideCategoriesWithoutAccounts);
 const hasAnyVisibleAccount = computed<boolean>(() => accountsStore.allVisibleAccountsCount > 0);
-watch(allCategorizedAccountsMap, () => {
-    if (!hideAccountCategoriesWithoutAccounts.value) {
-        return;
-    }
 
-    const hasAccounts = (type: number): boolean => !!allCategorizedAccountsMap.value[type]?.accounts?.length;
+// One block for each kind of account that has something to show.
+const accountGroups = computed<AccountGroup[]>(() => AccountCategory.values(customAccountCategoryOrder.value).map(category => {
+    const accounts = allCategorizedAccountsMap.value[category.type]?.accounts ?? [];
 
-    if (hasAccounts(activeAccountCategoryType.value)) {
-        return;
-    }
+    return {
+        category: category,
+        accounts: accounts,
+        visibleCount: showHidden.value ? accounts.length : accounts.filter(account => !account.hidden).length
+    };
+}).filter(group => group.visibleCount > 0));
 
-    const first = AccountCategory.values(customAccountCategoryOrder.value).find(category => hasAccounts(category.type));
-
-    if (first) {
-        activeAccountCategoryType.value = first.type;
-    }
-}, { immediate: true });
-
-const activeAccountCategory = computed<AccountCategory | undefined>(() => AccountCategory.valueOf(activeAccountCategoryType.value));
-const activeAccountCategoryTotalBalance = computed<string>(() => accountCategoryTotalBalance(activeAccountCategory.value, false));
-const activeCreditCardTotalAvailabeCredit = computed<string>(() => accountCategoryTotalBalance(activeAccountCategory.value, true));
-
-const activeAccountCategoryVisibleAccountCount = computed<number>(() => {
-    if (!activeAccountCategory.value) {
-        return 0;
-    }
-
-    const categorizedAccounts = allCategorizedAccountsMap.value[activeAccountCategory.value.type];
-
-    if (!categorizedAccounts || !categorizedAccounts.accounts || !categorizedAccounts.accounts.length) {
-        return 0;
-    }
-
-    if (showHidden.value) {
-        return categorizedAccounts.accounts.length;
-    }
-
-    let visibleCount = 0;
-
-    for (const account of categorizedAccounts.accounts) {
-        if (!account.hidden) {
-            visibleCount++;
-        }
-    }
-
-    return visibleCount;
-});
+const summaries = computed(() => [
+    { title: 'Total assets', amount: totalAssets.value, color: 'text-income' },
+    { title: 'Total liabilities', amount: totalLiabilities.value, color: 'text-expense' },
+    { title: 'Net assets', amount: netAssets.value, color: '' }
+]);
 
 function reload(force: boolean): void {
     loading.value = true;
@@ -528,10 +372,6 @@ function reload(force: boolean): void {
     });
 }
 
-function hasAccount(accountCategory: AccountCategory): boolean {
-    return accountsStore.hasAccount(accountCategory, !showHidden.value);
-}
-
 function accountCurrency(account: Account): string | null {
     if (account.type === AccountType.SingleAccount.type) {
         return getCurrencyName(account.currency);
@@ -553,18 +393,9 @@ function accountReconciliationStatementDateRanges(account: Account): LocalizedDa
 }
 
 function add(): void {
-    const existingIds = new Set(accountsStore.allPlainAccounts.map(account => account.id));
-
     editDialog.value?.open({
-        category: activeAccountCategoryType.value
+        category: (accountGroups.value[0]?.category ?? defaultAccountCategory.value).type
     }).then(result => {
-        // Show the category of the new account, otherwise it looks like nothing was saved.
-        const added = accountsStore.allPlainAccounts.find(account => !existingIds.has(account.id));
-
-        if (added) {
-            activeAccountCategoryType.value = added.category;
-        }
-
         if (result && result.message) {
             desktopPageStore.addToast(result.message);
         }
@@ -808,110 +639,55 @@ function onShowDateRangeError(message: string): void {
     desktopPageStore.addErrorToast(message);
 }
 
-watch(lgAndUp, (newValue) => {
-    alwaysShowNav.value = newValue;
-
-    if (!showNav.value) {
-        showNav.value = newValue;
-    }
-});
-
 reload(false);
 </script>
 
 <style>
-.account-category-tabs .nav-link {
-    height: calc(var(--v-tabs-height) * 1.5);
-}
-
-.accounts-overview-title {
-    line-height: 2rem !important;
-    min-height: 52px;
-    display: flex;
-    align-items: flex-end;
-}
-
-.accounts-overview-amount {
-    font-size: 1.5rem;
-    color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.accounts-overview-subtitle {
-    font-size: 1rem;
+.account-summary-amount {
+    font-size: 1.375rem;
+    font-weight: 700;
     line-height: 1.75rem;
+    font-variant-numeric: tabular-nums;
 }
 
-.account-card {
-    > .v-card-item {
-        padding-top: 0.875rem;
-        padding-bottom: 0.875rem;
-    }
+.account-group-header {
+    min-height: 48px;
+}
 
-    .account-title {
-        font-size: 1rem;
-        line-height: 1.5rem !important;
-    }
+.account-group-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
 
-    .account-title .account-name {
-        color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
-    }
+.account-group-total,
+.account-row .account-balance {
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
 
-    .account-currency {
-        font-size: 0.8rem;
-        color: rgba(var(--v-theme-on-background), var(--v-medium-emphasis-opacity));
-    }
+.account-row .account-title {
+    min-width: 0;
+}
 
-    .account-subaccounts {
-        overflow-x: auto;
-        white-space: nowrap;
-        min-height: 34px;
+.account-row .account-name {
+    color: rgb(var(--v-theme-on-surface));
+    font-size: 0.875rem;
+    font-weight: 500;
+}
 
-        &.v-btn-toggle {
-            height: auto !important;
-            padding: 0;
-            border: none;
+.account-row .account-note {
+    font-size: 0.75rem;
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
 
-            > .v-btn {
-                width: auto !important;
-                border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+.account-row .drag-handle {
+    cursor: grab;
+}
 
-                &:not(:first-child) {
-                    border-top-left-radius: 0;
-                    border-bottom-left-radius: 0;
-                    border-left: none;
-                }
-
-                &:not(:last-child) {
-                    border-top-right-radius: 0;
-                    border-bottom-right-radius: 0;
-                }
-            }
-        }
-    }
-
-    .account-toolbar {
-        overflow-x: auto;
-        white-space: nowrap;
-
-        .v-btn {
-            padding: 0 12px;
-            min-height: 32px;
-        }
-
-        .hover-display {
-            display: none;
-        }
-
-        &:hover .hover-display {
-            display: inline-flex;
-        }
-    }
-
-    .account-balance {
-        font-size: 1.25rem;
-        color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
-    }
+.account-subaccounts {
+    overflow-x: auto;
+    white-space: nowrap;
+    min-height: 34px;
 }
 </style>

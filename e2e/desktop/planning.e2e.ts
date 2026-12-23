@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 async function addCard(page: Page): Promise<void> {
     await open(page, 'account/list');
-    await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
     const form = page.getByRole('dialog');
     await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
     await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');

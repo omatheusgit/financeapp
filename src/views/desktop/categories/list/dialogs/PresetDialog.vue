@@ -19,7 +19,9 @@
                                         @click="focusParentWhenClicked($event, 'v-list', '.v-card-text')">
                         <v-expansion-panel :key="idx" v-for="(category, idx) in categories">
                             <v-expansion-panel-title class="py-0 px-4">
-                                <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color"></ItemIcon>
+                                <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(category.type)}`">
+                                    <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon"></ItemIcon>
+                                </span>
                                 <span class="text-body-medium ms-2">{{ category.name }}</span>
                             </v-expansion-panel-title>
                             <v-expansion-panel-text v-if="category.subCategories.length">
@@ -28,7 +30,9 @@
                                               v-for="(subCategory, subIdx) in category.subCategories">
                                         <v-list-item>
                                             <template #prepend>
-                                                <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" :icon-id="subCategory.icon" :color="subCategory.color"></ItemIcon>
+                                                <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(subCategory.type)}`">
+                                                    <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" :icon-id="subCategory.icon"></ItemIcon>
+                                                </span>
                                             </template>
                                             <span class="text-body-medium ms-2">{{ subCategory.name }}</span>
                                         </v-list-item>
@@ -62,6 +66,7 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { type LocalizedPresetCategory, CategoryType } from '@/core/category.ts';
 
+import { getCategoryTone } from '@/lib/tone.ts';
 import { categorizedArrayToPlainArray } from '@/lib/common.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories } from '@/lib/category.ts';

@@ -1,36 +1,32 @@
 <template>
     <main-page-layout no-navbar>
+        <template #page-actions>
+            <v-btn density="compact" color="default" variant="text" class="ms-2"
+                   :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                   :loading="loading" @click="reload">
+                <template #loader>
+                    <v-progress-circular indeterminate size="20"/>
+                </template>
+                <v-icon :icon="mdiRefresh" size="24" />
+                <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+            </v-btn>
+            <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
+                   :disabled="loading || submitting" @click="openAddDialog">{{ tt('New installment purchase') }}</v-btn>
+            <v-btn color="default" variant="outlined" :disabled="loading || submitting"
+                   @click="generateNow">{{ tt('Post due installments now') }}</v-btn>
+        </template>
+
         <template #content>
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <span>{{ tt('Installments') }}</span>
-                                <v-btn class="ms-3" color="primary" variant="flat" :prepend-icon="mdiPlus"
-                                       :disabled="loading || submitting" @click="openAddDialog">{{ tt('New installment purchase') }}</v-btn>
-                                <v-btn density="compact" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
-                                       :loading="loading" @click="reload">
-                                    <template #loader>
-                                        <v-progress-circular indeterminate size="20"/>
-                                    </template>
-                                    <v-icon :icon="mdiRefresh" size="24" />
-                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                                </v-btn>
-                                <v-spacer/>
-                                <v-btn color="default" variant="outlined" :disabled="loading || submitting"
-                                       @click="generateNow">{{ tt('Post due installments now') }}</v-btn>
-                            </div>
-                        </template>
-
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('installmentsPageHint') }}</div>
 
                             <EmptyState illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')"
                                         v-if="!loading && plans.length < 1" />
 
-                            <v-card variant="tonal" class="mb-4" v-if="outlook && outlook.peak">
+                            <v-card variant="flat" class="ebk-inner-card mb-4" v-if="outlook && outlook.peak">
                                 <v-card-item>
                                     <v-card-title>{{ tt('installmentsOutlookTitle') }}</v-card-title>
                                     <v-card-subtitle class="text-wrap">
@@ -56,7 +52,7 @@
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
-                                    <v-card variant="tonal" class="h-100">
+                                    <v-card variant="flat" class="ebk-inner-card h-100">
                                         <v-card-item>
                                             <template #append>
                                                 <v-btn density="compact" color="default" variant="text" :icon="true" :aria-label="tt('Edit')"
@@ -79,7 +75,7 @@
                                                 <span class="text-h6">{{ plan.progress?.paid ?? 0 }}/{{ plan.count }}</span>
                                                 <span>{{ formatPercent(plan.progress?.percent ?? 0) }}</span>
                                             </div>
-                                            <v-progress-linear color="primary" height="10" rounded
+                                            <v-progress-linear color="primary" height="6" rounded class="ebk-bar"
                                                                :model-value="plan.progress?.percent ?? 0" />
                                             <div class="d-flex justify-space-between mt-3">
                                                 <span class="text-medium-emphasis">{{ tt('Paid') }}</span>

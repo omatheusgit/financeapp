@@ -116,7 +116,7 @@
             :value-type="ChartValueType.Amount"
             :style-type="currentExploration.chartType"
             :skeleton="true"
-            :use-custom-color="true"
+            :use-custom-color="false"
             v-if="loading"
         />
         <pie-chart

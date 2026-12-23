@@ -1,42 +1,41 @@
 <template>
     <main-page-layout no-navbar>
+        <template #page-actions>
+            <v-btn density="compact" color="default" variant="text" class="ms-2"
+                   :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
+                   :loading="loading" @click="reload">
+                <template #loader>
+                    <v-progress-circular indeterminate size="20"/>
+                </template>
+                <v-icon :icon="mdiRefresh" size="24" />
+                <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+            </v-btn>
+            <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
+                   :disabled="loading || submitting" @click="openAddDialog">{{ tt('New limit') }}</v-btn>
+        </template>
+
+        <template #page-filters>
+            <div class="d-flex align-center">
+                <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Previous month')"
+                       :disabled="loading" @click="changeMonth(-1)">
+                    <v-icon :icon="mdiChevronLeft" />
+                    <v-tooltip activator="parent">{{ tt('Previous month') }}</v-tooltip>
+                </v-btn>
+                <span class="text-subtitle-1 mx-2 limits-month-label">{{ monthLabel }}</span>
+                <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Next month')"
+                       :disabled="loading" @click="changeMonth(1)">
+                    <v-icon :icon="mdiChevronRight" />
+                    <v-tooltip activator="parent">{{ tt('Next month') }}</v-tooltip>
+                </v-btn>
+                <v-btn class="ms-2" variant="outlined" color="default" :disabled="loading || isCurrentMonth"
+                       @click="goToCurrentMonth">{{ tt('Current month') }}</v-btn>
+            </div>
+        </template>
+
         <template #content>
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center flex-wrap">
-                                <span>{{ tt('Limits') }}</span>
-                                <v-btn class="ms-3" color="primary" variant="flat" :prepend-icon="mdiPlus"
-                                       :disabled="loading || submitting" @click="openAddDialog">{{ tt('New limit') }}</v-btn>
-                                <v-btn density="compact" color="default" variant="text" class="ms-2"
-                                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
-                                       :loading="loading" @click="reload">
-                                    <template #loader>
-                                        <v-progress-circular indeterminate size="20"/>
-                                    </template>
-                                    <v-icon :icon="mdiRefresh" size="24" />
-                                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                                </v-btn>
-                                <v-spacer/>
-                                <div class="d-flex align-center">
-                                    <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Previous month')"
-                                           :disabled="loading" @click="changeMonth(-1)">
-                                        <v-icon :icon="mdiChevronLeft" />
-                                        <v-tooltip activator="parent">{{ tt('Previous month') }}</v-tooltip>
-                                    </v-btn>
-                                    <span class="text-subtitle-1 mx-2 limits-month-label">{{ monthLabel }}</span>
-                                    <v-btn density="comfortable" variant="text" :icon="true" :aria-label="tt('Next month')"
-                                           :disabled="loading" @click="changeMonth(1)">
-                                        <v-icon :icon="mdiChevronRight" />
-                                        <v-tooltip activator="parent">{{ tt('Next month') }}</v-tooltip>
-                                    </v-btn>
-                                    <v-btn class="ms-2" variant="outlined" color="default" :disabled="loading || isCurrentMonth"
-                                           @click="goToCurrentMonth">{{ tt('Current month') }}</v-btn>
-                                </div>
-                            </div>
-                        </template>
-
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('limitsPageHint') }}</div>
 
@@ -49,8 +48,14 @@
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="item.limitId" v-for="item in items">
-                                    <v-card variant="tonal" class="h-100">
+                                    <v-card variant="flat" class="ebk-inner-card h-100">
                                         <v-card-item>
+                                            <template #prepend>
+                                                <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
+                                                    <ItemIcon size="22px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
+                                                              :icon-id="getCategory(item.categoryId)?.icon ?? ''"></ItemIcon>
+                                                </span>
+                                            </template>
                                             <v-card-title class="text-wrap">{{ getCategoryTitle(item.categoryId) }}</v-card-title>
                                             <v-card-subtitle>{{ getValidFromText(item) }}</v-card-subtitle>
                                             <template #append>
@@ -71,7 +76,7 @@
                                                 <span class="text-h6">{{ formatCents(item.spent) }} / {{ formatCents(item.limit) }}</span>
                                                 <span :class="`text-${getLimitLevelColor(item.level)}`">{{ formatPercent(item.percent) }}</span>
                                             </div>
-                                            <v-progress-linear height="10" rounded
+                                            <v-progress-linear height="6" rounded class="ebk-bar"
                                                                :color="getLimitLevelColor(item.level)"
                                                                :model-value="getLimitProgressValue(item.percent)" />
                                             <div class="d-flex justify-space-between mt-3" v-if="item.remaining >= 0">
@@ -148,6 +153,8 @@ import { useUserStore } from '@/stores/user.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { CategoryType } from '@/core/category.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
+import { getCategoryIconType } from '@/lib/icon.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
@@ -274,6 +281,10 @@ function emptyForm(): LimitForm {
 function formatYearMonth(value: LimitYearMonth): string {
     const unixTime = Math.floor(new Date(value.year, value.month - 1, 1).getTime() / 1000);
     return formatDateTimeToGregorianLikeLongYearMonth(parseDateTimeFromUnixTimeWithBrowserTimezone(unixTime));
+}
+
+function getCategory(categoryId: string) {
+    return categoriesStore.allTransactionCategoriesMap[categoryId];
 }
 
 function getCategoryTitle(categoryId: string): string {

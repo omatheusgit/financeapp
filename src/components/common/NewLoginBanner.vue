@@ -87,9 +87,12 @@ onMounted(() => {
     border-radius: 8px;
     font-size: 13px;
     line-height: 1.3;
-    color: #5f2c00;
-    background: #fff3cd;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    /* Card surface with an amber edge: the app theme on desktop, the framework variables on mobile. */
+    color: rgb(var(--v-theme-on-surface, var(--ebk-banner-text, 22, 34, 42)));
+    background: rgb(var(--v-theme-surface, var(--ebk-banner-surface, 255, 255, 255)));
+    border: 1px solid rgba(var(--v-theme-on-surface, 22, 34, 42), 0.12);
+    border-inline-start: 4px solid #f2b134;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 .new-login-banner-in-flow {
@@ -107,6 +110,11 @@ onMounted(() => {
     max-width: none;
     /* Text on its own line, buttons below it, so a narrow screen never squeezes the text into a thin column. */
     flex-wrap: wrap;
+}
+
+:global(.dark) .new-login-banner-mobile {
+    --ebk-banner-text: 242, 242, 243;
+    --ebk-banner-surface: 22, 22, 24;
 }
 
 .new-login-banner-mobile .new-login-banner-text {

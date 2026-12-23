@@ -149,6 +149,7 @@ import '@/styles/desktop/index.scss';
 import '@/styles/desktop/amount-color.scss';
 import '@/styles/brand-icons.scss';
 import '@/styles/tone-badge.scss';
+import '@/styles/desktop/components/_surfaces.scss';
 
 import App from './DesktopApp.vue';
 
