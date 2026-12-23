@@ -1,14 +1,11 @@
 <template>
-    <asset-summary-widget :loading="loading" :title="widgetTitle"
-                          v-if="widget.type === OverviewWidgetType.AssetSummary" />
-
     <account-balance-list-widget :loading="loading" :title="widgetTitle"
                                  :account-ids="widget.settings['accountIds'] as string[]"
                                  :item-count="widget.settings['itemCount'] as number"
                                  :sort-by="widget.settings['sortBy'] as string"
                                  :always-show-amount="widget.settings['alwaysShowAmount'] as boolean"
                                  :show-available-credit-for-credit-card="widget.settings['showAvailableCreditForCreditCard'] as boolean"
-                                 v-else-if="widget.type === OverviewWidgetType.AccountBalanceList" />
+                                 v-if="widget.type === OverviewWidgetType.AccountBalanceList" />
 
     <account-unreconciled-transactions-widget :loading="loading" :title="widgetTitle"
                                               :account-ids="widget.settings['accountIds'] as string[]"
@@ -16,21 +13,6 @@
                                               :sort-by="widget.settings['sortBy'] as string"
                                               @refresh="emit('refresh', false)"
                                               v-else-if="widget.type === OverviewWidgetType.AccountUnreconciledTransactions" />
-
-    <monthly-expense-overview-widget :loading="loading"
-                                     @refresh="emit('refresh', true)"
-                                     v-else-if="widget.type === OverviewWidgetType.CurrentMonthOverview" />
-
-    <monthly-expense-progress-widget :loading="loading" :title="widgetTitle"
-                                     v-else-if="widget.type === OverviewWidgetType.CurrentMonthExpenseProgress" />
-
-    <period-income-expense-widget :loading="loading" :title="widgetTitle"
-                                  :date-type="widget.settings['dateRange'] as number"
-                                  v-else-if="widget.type === OverviewWidgetType.PeriodIncomeExpense" />
-
-    <period-net-income-and-savings-rate-widget :loading="loading" :title="widgetTitle"
-                                               :date-type="widget.settings['dateRange'] as number"
-                                               v-else-if="widget.type === OverviewWidgetType.PeriodNetIncomeAndSavingsRate" />
 
     <income-expense-trend-widget :loading="loading" :title="widgetTitle"
                                  :chart-type="widget.settings['chartType'] as number"
@@ -70,14 +52,6 @@
                                  :show-amount="widget.settings['showAmount'] as boolean"
                                  v-else-if="widget.type === OverviewWidgetType.TransactionCalendar" />
 
-    <transaction-calendar-heatmap-widget :loading="loading" :title="widgetTitle"
-                                         :transaction-type="widget.settings['transactionType'] as TransactionType"
-                                         :months="widget.settings['months'] as number"
-                                         :outlier-color-mode="widget.settings['outlierColorMode'] as TransactionCalendarHeatmapOutlierColorMode"
-                                         :outlier-top-count="widget.settings['outlierTopCount'] as number"
-                                         :outlier-amount-threshold="widget.settings['outlierAmountThreshold'] as number"
-                                         v-else-if="widget.type === OverviewWidgetType.TransactionCalendarHeatmap" />
-
     <category-limits-widget :loading="loading" :title="widgetTitle"
                             :item-count="widget.settings['itemCount'] as number"
                             v-else-if="widget.type === OverviewWidgetType.CategoryLimits" />
@@ -88,16 +62,15 @@
     <upcoming-payments-widget :loading="loading"
                               :title="widgetTitle" :item-count="5"
                               v-else-if="widget.type === OverviewWidgetType.UpcomingPayments" />
+
+    <my-month-widget :loading="loading"
+                     :title="widgetTitle"
+                     v-else-if="widget.type === OverviewWidgetType.MonthSummary" />
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import MonthlyExpenseOverviewWidget from './widgets/MonthlyExpenseOverviewWidget.vue';
-import MonthlyExpenseProgressWidget from './widgets/MonthlyExpenseProgressWidget.vue';
-import AssetSummaryWidget from './widgets/AssetSummaryWidget.vue';
-import PeriodIncomeExpenseWidget from './widgets/PeriodIncomeExpenseWidget.vue';
-import PeriodNetIncomeAndSavingsRateWidget from './widgets/PeriodNetIncomeAndSavingsRateWidget.vue';
 import IncomeExpenseTrendWidget from './widgets/IncomeExpenseTrendWidget.vue';
 import NetAssetsTrendWidget from './widgets/NetAssetsTrendWidget.vue';
 import AccountBalanceListWidget from './widgets/AccountBalanceListWidget.vue';
@@ -105,13 +78,11 @@ import AccountUnreconciledTransactionsWidget from './widgets/AccountUnreconciled
 import ExpenseCategoryRankingWidget from './widgets/ExpenseCategoryRankingWidget.vue';
 import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
-import TransactionCalendarHeatmapWidget from './widgets/TransactionCalendarHeatmapWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
 import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
 import UpcomingPaymentsWidget from './widgets/UpcomingPaymentsWidget.vue';
+import MyMonthWidget from './widgets/MyMonthWidget.vue';
 
-import { TransactionType } from '@/core/transaction.ts';
-import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';
 import {
     type DesktopOverviewWidgetLayout,
     OverviewWidgetType

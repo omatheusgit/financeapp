@@ -14,6 +14,7 @@
                             <ItemIcon size="22px" :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color" />
                         </span>
                     </template>
+                    <div class="text-truncate text-body-small text-medium-emphasis">{{ tt(getAccountGroup(account, companyStore.accountIds, boxIds)) }}</div>
                     <template #append>
                         <span class="overview-widget__list-amount overview-widget__amount" :class="{ 'text-expense': account.isLiability && !showAvailableCreditForCreditCard }">{{ accountBalanceOrAvailableCredit(account, undefined, showAvailableCreditForCreditCard, showAmount, accountIds) }}</span>
                     </template>
@@ -33,13 +34,14 @@
 <script setup lang="ts">
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useAccountListPageBase } from '@/views/base/accounts/AccountListPageBase.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useAccountsStore } from '@/stores/account.ts';
+import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 
 import { DateRange } from '@/core/datetime.ts';
 import type { Account } from '@/models/account.ts';
@@ -47,6 +49,9 @@ import type { Account } from '@/models/account.ts';
 import { getAccountIconType } from '@/lib/icon.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 import { useOverviewItemLimit } from '@/lib/overview_fit.ts';
+import { getAccountGroup } from '@/lib/finance/account_group.ts';
+import services from '@/lib/services.ts';
+import logger from '@/lib/logger.ts';
 
 import {
     mdiCreditCardOutline
@@ -71,6 +76,18 @@ const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
 
 const showAmount = computed<boolean>(() => !!props.alwaysShowAmount || settingsStore.appSettings.showAmountInHomePage);
-const limit = useOverviewItemLimit(() => props.itemCount, 48, 72);
+const companyStore = useFinanceCompanyStore();
+
+// accounts used as savings boxes hold money put aside, whatever their category
+const boxIds = ref<string[]>([]);
+
+companyStore.loadCompanyAccounts();
+services.getAllSavingsBoxes().then(response => {
+    boxIds.value = (response.data?.result ?? []).map(box => box.accountId);
+}).catch(error => {
+    logger.warn('failed to load the savings boxes for the account list', error);
+});
+
+const limit = useOverviewItemLimit(() => props.itemCount, 52, 72);
 const displayAccounts = computed<Account[]>(() => accountsStore.getSortedAccounts(props.accountIds, props.sortBy, limit.value));
 </script>
