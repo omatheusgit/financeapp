@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/trips"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -87,10 +88,17 @@ func (s BaseSpending) ExpenseByCategory(ctx context.Context, uid int64, year, mo
 		}
 	}
 
+	// What the company spends is not the user's spending.
+	companyIds, err := company.Default.AccountIds(ctx, uid)
+	if err != nil {
+		return nil, false, err
+	}
+	isCompany := company.ToSet(companyIds)
+
 	spent := make(map[int64]int64)
 	excluded := false
 	for _, t := range totals {
-		if t.Type != models.TRANSACTION_DB_TYPE_EXPENSE {
+		if t.Type != models.TRANSACTION_DB_TYPE_EXPENSE || isCompany[t.AccountId] {
 			continue
 		}
 

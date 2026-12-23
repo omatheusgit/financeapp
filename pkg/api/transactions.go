@@ -21,6 +21,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -887,16 +888,46 @@ func (a *TransactionsApi) TransactionAmountsHandler(c *core.WebContext) (any, *e
 		return nil, errs.Or(err, errs.ErrOperationFailed)
 	}
 
+	var companyIds []int64
+
+	if transactionAmountsReq.PersonalView {
+		companyIds, err = company.Default.AccountIds(c, uid)
+
+		if err != nil {
+			log.Errorf(c, "[transactions.TransactionAmountsHandler] failed to get company accounts for user \"uid:%d\", because %s", uid, err.Error())
+			return nil, errs.Or(err, errs.ErrOperationFailed)
+		}
+	}
+
 	amountsResp := orderedmap.New[string, *models.TransactionAmountsResponseItem]()
 
 	for i := 0; i < len(requestItems); i++ {
 		requestItem := requestItems[i]
 
-		incomeAmounts, expenseAmounts, err := a.transactions.GetAccountsTotalIncomeAndExpense(c, uid, requestItem.StartTime, requestItem.EndTime, excludeAccountIds, excludeCategoryIds, tagFilters, clientTimezone, transactionAmountsReq.UseTransactionTimezone)
+		incomeAmounts, expenseAmounts, err := a.transactions.GetAccountsTotalIncomeAndExpense(c, uid, requestItem.StartTime, requestItem.EndTime, append(companyIds, excludeAccountIds...), excludeCategoryIds, tagFilters, clientTimezone, transactionAmountsReq.UseTransactionTimezone)
 
 		if err != nil {
 			log.Errorf(c, "[transactions.TransactionAmountsHandler] failed to get transaction amounts item for user \"uid:%d\", because %s", uid, err.Error())
 			return nil, errs.Or(err, errs.ErrOperationFailed)
+		}
+
+		payments, err := company.Default.Payments(c, uid, companyIds, requestItem.StartTime, requestItem.EndTime, tagFilters)
+
+		if err != nil {
+			log.Errorf(c, "[transactions.TransactionAmountsHandler] failed to get company payments for user \"uid:%d\", because %s", uid, err.Error())
+			return nil, errs.Or(err, errs.ErrOperationFailed)
+		}
+
+		for _, payment := range payments {
+			if slices.Contains(excludeAccountIds, payment.AccountId) {
+				continue
+			}
+
+			if incomeAmounts[payment.AccountId] == nil {
+				incomeAmounts[payment.AccountId] = big.NewInt(0)
+			}
+
+			incomeAmounts[payment.AccountId].Add(incomeAmounts[payment.AccountId], big.NewInt(payment.Amount))
 		}
 
 		amountsMap := make(map[string]*models.TransactionAmountsAndCurrency)
@@ -1023,11 +1054,53 @@ func (a *TransactionsApi) TransactionDailyAmountsHandler(c *core.WebContext) (an
 		return nil, errs.Or(err, errs.ErrOperationFailed)
 	}
 
-	incomeAmounts, expenseAmounts, err := a.transactions.GetAccountsDailyIncomeAndExpense(c, uid, transactionAmountsReq.StartTime, transactionAmountsReq.EndTime, excludeAccountIds, excludeCategoryIds, tagFilters, clientTimezone, transactionAmountsReq.UseTransactionTimezone)
+	var companyIds []int64
+
+	if transactionAmountsReq.PersonalView {
+		companyIds, err = company.Default.AccountIds(c, uid)
+
+		if err != nil {
+			log.Errorf(c, "[transactions.TransactionDailyAmountsHandler] failed to get company accounts for user \"uid:%d\", because %s", uid, err.Error())
+			return nil, errs.Or(err, errs.ErrOperationFailed)
+		}
+	}
+
+	incomeAmounts, expenseAmounts, err := a.transactions.GetAccountsDailyIncomeAndExpense(c, uid, transactionAmountsReq.StartTime, transactionAmountsReq.EndTime, append(companyIds, excludeAccountIds...), excludeCategoryIds, tagFilters, clientTimezone, transactionAmountsReq.UseTransactionTimezone)
 
 	if err != nil {
 		log.Errorf(c, "[transactions.TransactionDailyAmountsHandler] failed to get daily amounts for user \"uid:%d\", because %s", uid, err.Error())
 		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	payments, err := company.Default.Payments(c, uid, companyIds, transactionAmountsReq.StartTime, transactionAmountsReq.EndTime, tagFilters)
+
+	if err != nil {
+		log.Errorf(c, "[transactions.TransactionDailyAmountsHandler] failed to get company payments for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	for _, payment := range payments {
+		if slices.Contains(excludeAccountIds, payment.AccountId) {
+			continue
+		}
+
+		timeZone := clientTimezone
+
+		if transactionAmountsReq.UseTransactionTimezone {
+			timeZone = time.FixedZone("Transaction Timezone", int(payment.UtcOffset)*60)
+		}
+
+		date := utils.FormatUnixTimeToNumericYearMonthDay(payment.UnixTime, timeZone)
+
+		if incomeAmounts[date] == nil {
+			incomeAmounts[date] = make(map[int64]*big.Int)
+		}
+
+		if incomeAmounts[date][payment.AccountId] == nil {
+			incomeAmounts[date][payment.AccountId] = big.NewInt(0)
+		}
+
+		incomeAmounts[date][payment.AccountId].Add(incomeAmounts[date][payment.AccountId], big.NewInt(payment.Amount))
 	}
 
 	allDates := make(map[int32]bool)

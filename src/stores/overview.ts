@@ -373,7 +373,7 @@ export const useOverviewStore = defineStore('overview', () => {
         const tagFilter: string = settingsStore.appSettings.overviewTransactionTagFilterInHomePage;
 
         return new Promise((resolve, reject) => {
-            services.getTransactionAmounts(requestParams, excludeAccountIds, excludeCategoryIds, tagFilter).then(response => {
+            services.getTransactionAmounts(requestParams, excludeAccountIds, excludeCategoryIds, tagFilter, true).then(response => {
                 const data = response.data;
 
                 if (!data || !data.success || !data.result) {
@@ -722,7 +722,8 @@ export const useOverviewStore = defineStore('overview', () => {
                 useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
                 excludeAccountIds: excludeAccountIds,
                 excludeCategoryIds: excludeCategoryIds,
-                tagFilter: settingsStore.appSettings.overviewTransactionTagFilterInHomePage
+                tagFilter: settingsStore.appSettings.overviewTransactionTagFilterInHomePage,
+                personalView: true
             }).then(response => {
                 const data = response.data;
 

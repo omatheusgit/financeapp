@@ -195,6 +195,11 @@
                                     <v-switch :disabled="loading || submitting"
                                               :label="tt('Visible')" v-model="selectedAccount.visible"/>
                                 </v-col>
+                                <v-col class="py-0" cols="12" md="12" v-if="currentAccountIndex < 0">
+                                    <v-switch :disabled="loading || submitting"
+                                              :label="tt('Company account')" :hint="tt('Its money only counts as yours when you transfer it to a personal account')"
+                                              persistent-hint v-model="isCompany"/>
+                                </v-col>
                             </v-row>
                         </v-form>
                     </v-window-item>
@@ -230,6 +235,7 @@ import { useAccountEditPageBase } from '@/views/base/accounts/AccountEditPageBas
 
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
+import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { itemAndIndex } from '@/core/base.ts';
@@ -284,6 +290,7 @@ const {
 
 const userStore = useUserStore();
 const accountsStore = useAccountsStore();
+const financeCompanyStore = useFinanceCompanyStore();
 const desktopPageStore = useDesktopPageStore();
 
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
@@ -297,6 +304,7 @@ const initAccountCategory = ref<AccountCategory>(defaultAccountCategory);
 const initAccount = ref<Account | null>(null);
 const showAccountTypeChoice = ref<boolean>(false);
 const currentAccountIndex = ref<number>(-1);
+const isCompany = ref<boolean>(false);
 
 const canShowBalanceTime = computed<boolean>(() => (!editAccountId.value || isNewAccount(selectedAccount.value)) && (account.value.type === AccountType.SingleAccount.type || currentAccountIndex.value >= 0));
 const canShowLastReconciledTime = computed<boolean>(() => useLastReconciledTime.value && !!editAccountId.value && !isNewAccount(selectedAccount.value) && (account.value.type === AccountType.SingleAccount.type || currentAccountIndex.value >= 0));
@@ -340,6 +348,15 @@ function open(options?: { id?: string, currentAccount?: Account, category?: numb
     subAccounts.value = [];
     currentAccountIndex.value = -1;
     clientSessionId.value = generateRandomUUID();
+    isCompany.value = false;
+
+    const openedAccountId = options?.id;
+
+    if (openedAccountId) {
+        financeCompanyStore.loadCompanyAccounts().then(() => {
+            isCompany.value = financeCompanyStore.isCompanyAccount(openedAccountId);
+        });
+    }
 
     if (options && options.id) {
         if (options.currentAccount) {
@@ -397,6 +414,12 @@ function save(): void {
         subAccounts: subAccounts.value,
         isEdit: !!editAccountId.value,
         clientSessionId: clientSessionId.value
+    }).then(savedAccount => {
+        if (isCompany.value === financeCompanyStore.isCompanyAccount(savedAccount.id)) {
+            return;
+        }
+
+        return financeCompanyStore.setCompanyAccount(savedAccount.id, isCompany.value);
     }).then(() => {
         submitting.value = false;
 

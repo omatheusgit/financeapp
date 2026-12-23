@@ -24,6 +24,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/capture"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cashbasis"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/insights"
@@ -558,6 +559,8 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/security/login_events/acknowledge.json", bindApi(loginevents.AcknowledgeHandler, config))
 
 			// Finance: trips with their own budget (issue #172)
+			apiV1Route.GET("/finance/company/accounts.json", bindApi(company.ListHandler, config))
+			apiV1Route.POST("/finance/company/set.json", bindApi(company.SetHandler, config))
 			apiV1Route.GET("/finance/trips/list.json", bindApi(trips.ListHandler, config))
 			apiV1Route.GET("/finance/trips/get.json", bindApi(trips.GetHandler, config))
 			apiV1Route.POST("/finance/trips/add.json", bindApi(trips.AddHandler, config))
