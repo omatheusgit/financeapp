@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Build backend binary file
 FROM golang:1.27.4-alpine3.24 AS be-builder
 ARG RELEASE_BUILD
@@ -6,6 +7,7 @@ ARG BUILD_UNIXTIME
 ARG BUILD_DATE
 ARG CHECK_3RD_API
 ARG SKIP_TESTS
+ARG SKIP_LINT
 ENV RELEASE_BUILD=$RELEASE_BUILD
 ENV BUILD_PIPELINE=$BUILD_PIPELINE
 ENV BUILD_UNIXTIME=$BUILD_UNIXTIME
@@ -13,10 +15,14 @@ ENV BUILD_DATE=$BUILD_DATE
 ENV CHECK_3RD_API=$CHECK_3RD_API
 ENV SKIP_TESTS=$SKIP_TESTS
 WORKDIR /go/src/github.com/mayswind/ezbookkeeping
+RUN apk add git gcc g++ libc-dev
+# Dependencies get their own layer: it is rebuilt only when go.mod or go.sum change.
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
 RUN docker/backend-build-pre-setup.sh
-RUN apk add git gcc g++ libc-dev
-RUN ./build.sh backend
+# The compile cache is a mount, so it does not end up in a layer.
+RUN --mount=type=cache,target=/root/.cache/go-build ./build.sh backend ${SKIP_LINT:+--no-lint}
 
 # Build frontend files
 FROM --platform=$BUILDPLATFORM node:26.13.1-alpine3.24 AS fe-builder
@@ -25,16 +31,21 @@ ARG BUILD_PIPELINE
 ARG BUILD_UNIXTIME
 ARG BUILD_DATE
 ARG BUILD_NODE_OPTIONS
+ARG SKIP_LINT
 ENV RELEASE_BUILD=$RELEASE_BUILD
 ENV BUILD_PIPELINE=$BUILD_PIPELINE
 ENV BUILD_UNIXTIME=$BUILD_UNIXTIME
 ENV BUILD_DATE=$BUILD_DATE
 ENV NODE_OPTIONS=$BUILD_NODE_OPTIONS
 WORKDIR /go/src/github.com/mayswind/ezbookkeeping
+RUN apk add git
+# Rebuilt only when the lockfile changes.
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 RUN docker/frontend-build-pre-setup.sh
-RUN apk add git
-RUN ./build.sh frontend
+# Without lint, the type check inside "vite build" is skipped too.
+RUN BUILD_SKIP_TYPECHECK="$SKIP_LINT" ./build.sh frontend ${SKIP_LINT:+--no-lint}
 
 # Package docker image
 FROM alpine:3.24.4
