@@ -2,12 +2,19 @@ name: CI
 
 # Policy (docs/adr/0010-ci-sempre-roda.md, replaces the gate of ADR-0004):
 # the repository is public, so Actions minutes are free. Every PR push runs the full CI.
+# It also runs on every push to main: that tests the merged result and is the only run that saves
+# the caches (Go, node_modules) that pull requests can read. Pull requests never write main's caches.
 # The Gemini review (the laptop reviewer) is advisory and never blocks.
 # "CI result" is the single required check and is green only when the needed jobs passed.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   schedule:
     - cron: "23 7 * * 1"
   workflow_dispatch:
@@ -17,7 +24,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Runs on main are not cancelled, or a busy day would never save a cache.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -98,9 +106,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - id: go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false
+      # Not setup-go's cache: its key only changes with go.sum, so the build cache never got newer.
+      - id: gocache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-backend-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-backend-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-
+            go-backend-${{ runner.os }}-${{ steps.go.outputs.go-version }}-
       - name: Build
         run: CGO_ENABLED=1 go build ./...
       - name: Vet
@@ -110,6 +131,14 @@ jobs:
           # Skip upstream tests that call third-party exchange rate APIs (upstream convention)
           BUILD_PIPELINE: "1"
         run: go test ./...
+      - name: Save the Go cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ steps.gocache.outputs.cache-primary-key }}
 
   frontend:
     name: Frontend (lint, test, build)
@@ -124,12 +153,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - id: node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: npm
+          package-manager-cache: false
+      - id: modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
       - name: Install
+        if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
+      - name: Save node_modules
+        if: github.ref == 'refs/heads/main' && steps.modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
       - name: Type check
         run: npx vue-tsc --noEmit
       - name: Lint
@@ -137,41 +179,87 @@ jobs:
       - name: Test
         run: npm test
       - name: Build
+        env:
+          # The "Type check" step above already ran.
+          BUILD_SKIP_TYPECHECK: "1"
         run: npm run build
 
   # Real browser against the built app and an empty database (docs/runbooks/e2e.md).
   e2e:
-    name: Browser tests (desktop and mobile)
+    name: Browser tests (${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.heavy == 'true' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Each shard has its own app and database, so tests still run one at a time against SQLite.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - id: go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          cache: false
+      # Not setup-go's cache: its key only changes with go.sum, so the build cache never got newer.
+      - id: gocache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-e2e-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-e2e-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-
+            go-e2e-${{ runner.os }}-${{ steps.go.outputs.go-version }}-
+      - id: node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: npm
+          package-manager-cache: false
+      - id: modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
       - name: Install
+        if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
+      - name: Save node_modules
+        if: github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
       - name: Build the app
+        env:
+          BUILD_SKIP_TYPECHECK: "1"
+          # Minifying was most of the build. Runs on main test the minified app, as published.
+          BUILD_SKIP_MINIFY: ${{ github.event_name == 'pull_request' && '1' || '' }}
         run: |
           npm run build
           CGO_ENABLED=1 go build -o ezbookkeeping .
+      - name: Save the Go cache
+        if: github.ref == 'refs/heads/main' && matrix.shard == 1
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ steps.gocache.outputs.cache-primary-key }}
       - name: Install the browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
       - name: Test
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
       - name: Keep the screenshots of what failed
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
