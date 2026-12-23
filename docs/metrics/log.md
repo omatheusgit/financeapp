@@ -24,3 +24,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-23 | #346 | Claude | merged | 0 | 0 | "Contas a vencer". One browser test of the offline queue failed once (its 20 s retry timer) and passed on re-run. |
 | 2026-12-23 | #349 | Claude | merged | 0 | 0 | "Meu mês", account groups and retired dashboard blocks. |
 | 2026-12-23 | #351 | Claude | merged | 0 | 0 | Daily strip with the reason of the mood and missing entries. |
+| 2026-12-23 | #353 | Claude | merged | 0 | 0 | Full desktop routine, limit and report tests; calendar block no longer cuts the day. |
