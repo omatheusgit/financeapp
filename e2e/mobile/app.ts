@@ -54,7 +54,7 @@ export async function typeOnPad(page: Page, field: Locator, digits: string): Pro
 
 // The bottom bar button, the number pad, then the check mark.
 export async function addMovement(page: Page, type: 'Saída' | 'Entrada', digits: string, description: string): Promise<void> {
-    await page.getByRole('link', { name: 'Nova movimentação' }).click();
+    await page.locator('.page-current').getByRole('link', { name: 'Nova movimentação' }).click();
     const form = page.locator('.page-current');
 
     if (type === 'Entrada') {
@@ -94,7 +94,7 @@ export async function swipeLeft(page: Page, row: Locator): Promise<void> {
     await touch.detach();
 }
 
-// Screens reached through a tab: screen -> the "Planejar" entry of its section.
+// Screens reached through a tab: screen -> the entry of its section.
 const TABS: Record<string, string> = {
     'Parcelas': 'Contas a pagar',
     'Assinaturas': 'Contas a pagar',
@@ -106,7 +106,7 @@ const TABS: Record<string, string> = {
     'Projeção': 'Relatórios'
 };
 
-// The address behind each "Planejar" entry. Their icons are part of the link's name, so tap by address.
+// The address behind each entry. Their icons are part of the link's name, so tap by address.
 const ENTRIES: Record<string, string> = {
     'Contas a pagar': '/finance/bills',
     'Limites': '/finance/limits',
@@ -115,10 +115,16 @@ const ENTRIES: Record<string, string> = {
     'Relatórios': '/finance/reports'
 };
 
-// From the "Planejar" screen: the entry of the section, then the tab when the screen is not its first.
+// Banks and cards and the reports are under "Mais"; the rest of the sections under "Planejar".
+const UNDER_MORE = ['Bancos e cartões', 'Relatórios'];
+
+// Opens a screen from the bottom bar: the entry of its section, then the tab when it is not the first.
 export async function openPlanned(page: Page, name: string): Promise<void> {
     const current = page.locator('.page-current');
     const entry = TABS[name] ?? name;
+    const group = UNDER_MORE.includes(entry) ? 'Mais' : 'Planejar';
+    await current.getByRole('link', { name: group, exact: true }).click();
+    await expect(current.locator(`a[href="${ENTRIES[entry]}"]`)).toBeVisible();
     await current.locator(`a[href="${ENTRIES[entry]}"]`).click();
 
     if (entry !== name && name !== 'Metas') {

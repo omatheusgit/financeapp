@@ -5,7 +5,7 @@
             <f7-nav-left v-else-if="sortable">
                 <f7-link icon-f7="xmark" :class="{ 'disabled': displayOrderSaving }" :aria-label="tt('Cancel')" @click="cancelSort"></f7-link>
             </f7-nav-left>
-            <f7-nav-title :title="tt('Account List')"></f7-nav-title>
+            <f7-nav-title :title="tt('Banks and cards')"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': !allAccountCount || sortable }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="plus" href="/account/add" :aria-label="tt('Add')" v-if="!sortable"></f7-link>
@@ -14,6 +14,10 @@
         </f7-navbar>
 
         <section-tabs current="/account/list" v-if="!sortable" />
+
+        <template #fixed>
+            <main-tab-bar active="more" v-if="!sortable" />
+        </template>
 
         <div class="margin-top-half margin-bottom">
             <asset-summary-widget scene="accountList" :loading="loading" :support-hide-account-balance="true" />
@@ -243,6 +247,7 @@
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import AssetSummaryWidget from '@/views/mobile/overview/widgets/AssetSummaryWidget.vue';
 

@@ -1,7 +1,7 @@
 <template>
     <f7-page ptr @ptr:refresh="reload">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
+            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Bills and statements')"></f7-nav-title>
             <f7-nav-right>
                 <f7-link icon-f7="plus" :aria-label="tt('New fixed bill')" :class="{ disabled: loading }" @click="openBill()"></f7-link>
@@ -9,6 +9,10 @@
         </f7-navbar>
 
         <section-tabs current="/finance/bills" />
+
+        <template #fixed>
+            <main-tab-bar active="plan" />
+        </template>
 
         <f7-block class="finance-month-switcher margin-vertical-half">
             <f7-link icon-f7="chevron_left" :aria-label="tt('Previous month')" @click="changeMonth(-1)"></f7-link>
@@ -256,6 +260,7 @@
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';

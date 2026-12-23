@@ -1,14 +1,18 @@
 <template>
     <f7-page ptr @ptr:refresh="reload">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
-            <f7-nav-title :title="tt('Goals')"></f7-nav-title>
+            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-title :title="tt('Goals and savings boxes')"></f7-nav-title>
             <f7-nav-right>
                 <f7-link icon-f7="plus" :aria-label="tt('New goal')" @click="openForm()"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 
         <section-tabs current="/finance/goals" />
+
+        <template #fixed>
+            <main-tab-bar active="plan" />
+        </template>
 
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !visibleGoals.length }">
             <f7-list-item v-if="!loading && !visibleGoals.length">
@@ -161,6 +165,7 @@
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';

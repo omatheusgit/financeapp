@@ -1,11 +1,15 @@
 <template>
     <f7-page ptr @ptr:refresh="reload">
         <f7-navbar>
-            <f7-nav-left :back-link="tt('Back')"><f7-link icon-f7="house" href="/" reload-all :aria-label="tt('Home')" class="margin-left-half"></f7-link></f7-nav-left>
-            <f7-nav-title :title="tt('Net worth')"></f7-nav-title>
+            <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-title :title="tt('Banks and cards')"></f7-nav-title>
         </f7-navbar>
 
         <section-tabs current="/finance/net-worth" />
+
+        <template #fixed>
+            <main-tab-bar active="more" />
+        </template>
 
         <f7-block class="margin-vertical-half" v-if="data">
             <div class="text-color-gray">{{ tt('Net worth') }}</div>
@@ -35,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
 

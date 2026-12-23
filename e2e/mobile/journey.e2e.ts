@@ -11,7 +11,7 @@ const current = (page: Page) => page.locator('.page-current');
 
 // Page transitions take a moment: wait for the new screen's title before the next tap.
 async function arrive(page: Page, title: string): Promise<void> {
-    await expect(current(page).locator('.navbar .title').first()).toContainText(title);
+    await expect(current(page).locator('.navbar .title, .navbar .destination-title').first()).toContainText(title);
 }
 
 async function back(page: Page): Promise<void> {
@@ -23,65 +23,79 @@ test('an expense typed on the number pad changes the balance and the list', asyn
     const account = current(page).getByRole('link', { name: /Conta do banco/ });
     await expect(account).toContainText(money('958,00'));
 
-    await page.getByRole('link', { name: 'Movimentações' }).click();
+    await bar(page, 'Movimentações').click();
     await expect(current(page)).toContainText('Mercado de teste');
     await expect(current(page)).toContainText(money('42,00'));
 });
 
-test('the bottom bar and the back button of each screen work', async ({ page }) => {
-    for (const tab of ['Movimentações', 'Planejar', 'Mais', 'Estatísticas']) {
-        await test.step(tab, async () => {
+const bar = (page: Page, name: string) => current(page).getByRole('link', { name, exact: true });
+
+async function expectActive(page: Page, name: string): Promise<void> {
+    await expect(current(page).locator('.main-tabbar .tab-link-active')).toContainText(name);
+}
+
+test('the bottom bar goes between its screens without stacking them', async ({ page }) => {
+    await bar(page, 'Planejar').click();
+    await arrive(page, 'Planejar');
+    await expectActive(page, 'Planejar');
+    await expect(current(page).locator('.navbar a.back')).toHaveCount(0);
+
+    await bar(page, 'Mais').click();
+    await arrive(page, 'Mais');
+    await expectActive(page, 'Mais');
+    await expect(current(page).locator('.navbar a.back')).toHaveCount(0);
+
+    await bar(page, 'Início').click();
+    await expect(current(page)).toContainText('Saldo das contas');
+
+    for (const name of ['Movimentações', 'Estatísticas']) {
+        await test.step(name, async () => {
             const home = page.url();
-            await page.getByRole('link', { name: tab, exact: true }).click();
+            await current(page).getByRole('link', { name, exact: true }).click();
             await expect(page).not.toHaveURL(home);
             await back(page);
-            await expect(page.getByRole('link', { name: 'Nova movimentação' })).toBeVisible();
+            await expect(bar(page, 'Nova movimentação')).toBeVisible();
         });
     }
 });
 
-// Screen -> its address. Each is reached through "Planejar", some through a tab of their section.
-const planning: [string, string][] = [
-    ['Contas a pagar', 'finance/bills'],
-    ['Parcelas', 'finance/installments'],
-    ['Assinaturas', 'finance/subscriptions'],
-    ['Limites', 'finance/limits'],
-    ['Viagens', 'finance/trips'],
-    ['Metas', 'finance/goals'],
-    ['Caixinhas', 'finance/savings'],
-    ['Patrimônio', 'finance/net-worth'],
-    ['Relatórios', 'finance/reports'],
-    ['Projeção', 'finance/projection']
+// Screen -> its address, the bar item that leads to it and the title of its section.
+const planning: [string, string, string, string][] = [
+    ['Contas a pagar', 'finance/bills', 'Planejar', 'Contas a pagar'],
+    ['Parcelas', 'finance/installments', 'Planejar', 'Contas a pagar'],
+    ['Assinaturas', 'finance/subscriptions', 'Planejar', 'Contas a pagar'],
+    ['Limites', 'finance/limits', 'Planejar', 'Limites'],
+    ['Viagens', 'finance/trips', 'Planejar', 'Limites'],
+    ['Metas', 'finance/goals', 'Planejar', 'Metas e caixinhas'],
+    ['Caixinhas', 'finance/savings', 'Planejar', 'Metas e caixinhas'],
+    ['Patrimônio', 'finance/net-worth', 'Mais', 'Bancos e cartões'],
+    ['Relatórios', 'finance/reports', 'Mais', 'Relatórios'],
+    ['Projeção', 'finance/projection', 'Mais', 'Relatórios']
 ];
 
-test('every planning screen opens and returns', async ({ page }) => {
-    await page.getByRole('link', { name: 'Planejar', exact: true }).click();
-
-    for (const [name, route] of planning) {
+test('every section screen opens with the bar and returns one step', async ({ page }) => {
+    for (const [name, route, group, title] of planning) {
         await test.step(name, async () => {
             await openPlanned(page, name);
             await expect(page).toHaveURL(new RegExp(route));
-            await arrive(page, name);
-            // Switching tabs replaces the screen, so one step back is always "Planejar".
+            await arrive(page, title);
+            await expectActive(page, group);
+            // Switching tabs replaces the screen, so one step back is always the bar item.
             await back(page);
-            await arrive(page, 'Planejamento');
+            await arrive(page, group);
         });
     }
 });
 
 test('the review queue opens from the movements list', async ({ page }) => {
-    await page.getByRole('link', { name: 'Movimentações' }).click();
+    await bar(page, 'Movimentações').click();
     await current(page).getByRole('link', { name: 'Revisar' }).click();
     await arrive(page, 'Revisar');
 });
 
 test('the browser back button leaves a screen without leaving the app', async ({ page }) => {
-    await page.getByRole('link', { name: 'Planejar', exact: true }).click();
-    await arrive(page, 'Planejamento');
     await openPlanned(page, 'Metas');
-    await arrive(page, 'Metas');
+    await arrive(page, 'Metas e caixinhas');
     await page.goBack();
-    await arrive(page, 'Planejamento');
-    await page.goBack();
-    await expect(page.getByRole('link', { name: 'Nova movimentação' })).toBeVisible();
+    await arrive(page, 'Planejar');
 });

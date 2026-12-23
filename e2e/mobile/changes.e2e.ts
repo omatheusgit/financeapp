@@ -22,7 +22,7 @@ async function expectBalance(page: Page, value: string): Promise<void> {
 // The expense row in the list, swiped open.
 async function swipeExpense(page: Page) {
     await addExpense(page, '40', 'Mercado de teste');
-    await page.getByRole('link', { name: 'Movimentações' }).click();
+    await page.locator('.page-current').getByRole('link', { name: 'Movimentações' }).click();
     await expect(current(page).locator('.navbar .title').first()).toContainText('Movimentações');
     const row = current(page).locator('li.swipeout').filter({ hasText: 'Mercado de teste' });
     await swipeLeft(page, row);
@@ -67,9 +67,8 @@ test('swiping an expense away gives the money back', async ({ page }) => {
 });
 
 test('an installment purchase can be corrected and deleted', async ({ page }) => {
-    await page.getByRole('link', { name: 'Planejar', exact: true }).click();
     await openPlanned(page, 'Parcelas');
-    await expect(current(page).locator('.navbar .title').first()).toContainText('Parcelas');
+    await expect(current(page).locator('.navbar .title').first()).toContainText('Contas a pagar');
     await current(page).getByRole('link', { name: 'Nova compra parcelada' }).click();
 
     const form = page.locator('.popup.modal-in');
@@ -103,8 +102,7 @@ test('an installment purchase can be corrected and deleted', async ({ page }) =>
 
 test('a fixed bill is created, paid from an account and listed on the phone', async ({ page }) => {
     const main = page.locator('.page-current');
-    await page.getByRole('link', { name: 'Planejar' }).click();
-    await main.getByRole('link', { name: /Contas a pagar/ }).click();
+    await openPlanned(page, 'Contas a pagar');
     await expect(main).toContainText('Contas fixas');
     await page.getByRole('link', { name: 'Nova conta fixa' }).click();
     const form = page.locator('.popup.modal-in');
