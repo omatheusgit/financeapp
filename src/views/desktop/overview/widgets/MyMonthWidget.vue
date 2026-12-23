@@ -197,6 +197,7 @@ function getDayUrl(day: number): string {
 
 .month-widget__axis,
 .month-widget__line {
+    align-items: baseline;
     display: flex;
     justify-content: space-between;
     gap: 8px;
@@ -214,6 +215,7 @@ function getDayUrl(day: number): string {
 }
 
 .month-widget__line {
+    align-items: baseline;
     font-size: 0.85rem;
     line-height: 1.4rem;
 }
