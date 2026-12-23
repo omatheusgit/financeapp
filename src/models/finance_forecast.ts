@@ -34,3 +34,19 @@ export interface ProjectionResponse {
     readonly months: ProjectionMonth[];
     readonly skippedCurrencies: string[];
 }
+
+// One payment of GET /api/v1/finance/forecast/upcoming.json. Amounts are in centavos.
+export interface UpcomingItem {
+    readonly kind: 'bill' | 'installment' | 'card';
+    readonly name: string;
+    readonly amount: number;
+    readonly currency: string;
+    readonly dueUnixTime: number;
+    readonly daysUntil: number;
+    readonly categoryId: string;
+    readonly accountId: string;
+}
+
+export interface UpcomingResponse {
+    readonly items: UpcomingItem[];
+}

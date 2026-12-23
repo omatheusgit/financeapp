@@ -20,5 +20,6 @@ export const OVERVIEW_WIDGET_DESCRIPTION_KEYS: Record<OverviewWidgetType, string
     [OverviewWidgetType.AddTransactionButton]: 'overviewWidgetHelp.addTransactionButton',
     [OverviewWidgetType.CategoryLimits]: 'overviewWidgetHelp.categoryLimits',
     [OverviewWidgetType.SafeToSpend]: 'overviewWidgetHelp.safeToSpend',
+    [OverviewWidgetType.UpcomingPayments]: 'overviewWidgetHelp.upcomingPayments',
     [OverviewWidgetType.DailyInsights]: 'overviewWidgetHelp.dailyInsights'
 };

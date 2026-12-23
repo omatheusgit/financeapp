@@ -293,7 +293,7 @@ import type {
 import type { CashBasisResponse } from '@/models/finance_cashbasis.ts';
 import type { ThirdPartyPendingResponse } from '@/models/finance_thirdparty.ts';
 import type { NetWorthResponse } from '@/models/finance_networth.ts';
-import type { ProjectionResponse, SafeToSpendResponse } from '@/models/finance_forecast.ts';
+import type { ProjectionResponse, SafeToSpendResponse, UpcomingResponse } from '@/models/finance_forecast.ts';
 import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
 import type { DailyInsightsResponse } from '@/models/finance_insights.ts';
 
@@ -988,6 +988,9 @@ export default {
     },
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');
+    },
+    getUpcomingPayments: (): ApiResponsePromise<UpcomingResponse> => {
+        return axios.get<ApiResponse<UpcomingResponse>>('v1/finance/forecast/upcoming.json');
     },
     getDailyInsights: (): ApiResponsePromise<DailyInsightsResponse> => {
         return axios.get<ApiResponse<DailyInsightsResponse>>('v1/finance/insights/daily.json');

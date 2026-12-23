@@ -18,3 +18,6 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-22 | #328 | Claude | merged | 0 | 0 | Browser tests as whole user routines. Found 3 app gaps, passed to the new-user thread. |
 | 2026-12-22 | #327 | Claude | merged | 0 | 0 | New-user round: net worth history, first-month projection, transfer defaults, to-receive tag. |
 | 2026-12-23 | #331 | Claude | merged | 0 | 0 | Trip mode: budget per trip, expenses left out of the monthly limits. |
+| 2026-12-23 | #338 | Claude | merged | 0 | 0 | "Quanto sobra": only money to spend and all card debt. |
+| 2026-12-23 | #340 | Claude | merged | 0 | 0 | Company accounts stay out of the personal numbers. |
+| 2026-12-23 | #345 | Claude | merged | 0 | 0 | Dashboard grid that always closes, new Personalizar and daily strip. |

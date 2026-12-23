@@ -535,6 +535,7 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: month forecast, safe to spend (issue #180)
 			apiV1Route.GET("/finance/forecast/safe-to-spend.json", bindApi(forecast.SafeToSpendHandler, config))
 			apiV1Route.GET("/finance/forecast/projection.json", bindApi(forecast.ProjectionHandler, config))
+			apiV1Route.GET("/finance/forecast/upcoming.json", bindApi(forecast.UpcomingHandler, config))
 
 			// Finance: spending by purchase month and by paid month (issue #183)
 			apiV1Route.GET("/finance/cashbasis/compare.json", bindApi(cashbasis.CompareHandler, config))

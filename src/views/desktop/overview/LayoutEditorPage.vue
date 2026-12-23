@@ -138,6 +138,7 @@ import {
     mdiApplicationExport,
     mdiApplicationImport,
     mdiBankOutline,
+    mdiCalendarClockOutline,
     mdiCalendarMonthOutline,
     mdiChartBarStacked,
     mdiChartDonut,
@@ -165,6 +166,7 @@ type JsonExportDialogType = InstanceType<typeof JsonExportDialog>;
 const WIDGET_ICONS: Partial<Record<OverviewWidgetType, string>> = {
     [OverviewWidgetType.SafeToSpend]: mdiWalletOutline,
     [OverviewWidgetType.CurrentMonthOverview]: mdiSwapVertical,
+    [OverviewWidgetType.UpcomingPayments]: mdiCalendarClockOutline,
     [OverviewWidgetType.CategoryLimits]: mdiSpeedometer,
     [OverviewWidgetType.AccountBalanceList]: mdiCreditCardOutline,
     [OverviewWidgetType.RecentTransactions]: mdiHistory,

@@ -254,6 +254,7 @@ func TestInstallmentsModule(t *testing.T) {
 	}
 
 	now := time.Date(2026, time.December, 20, 12, 0, 0, 0, brt)
+	december25 := time.Date(2026, time.December, 25, 12, 0, 0, 0, brt).Unix()
 
 	cases := []struct {
 		name    string
@@ -262,12 +263,12 @@ func TestInstallmentsModule(t *testing.T) {
 		now     time.Time
 		want    []Payable
 	}{
-		{"pending installment of the month", []*installments.Plan{plan(1, 1, 2)}, nil, now, []Payable{{AccountId: 1, Amount: 10000, Currency: "BRL"}}},
+		{"pending installment of the month", []*installments.Plan{plan(1, 1, 2)}, nil, now, []Payable{{AccountId: 1, Amount: 10000, Currency: "BRL", DueUnixTime: december25}}},
 		{"card plan stays inside statements", []*installments.Plan{plan(1, 2, 2)}, nil, now, []Payable{}},
 		{"already generated is not counted", []*installments.Plan{plan(1, 1, 2)}, map[int64][]int{1: {3}}, now, []Payable{}},
-		{"late and not generated still has to be paid", []*installments.Plan{plan(1, 1, 2)}, nil, time.Date(2026, time.December, 26, 9, 0, 0, 0, brt), []Payable{{AccountId: 1, Amount: 10000, Currency: "BRL"}}},
+		{"late and not generated still has to be paid", []*installments.Plan{plan(1, 1, 2)}, nil, time.Date(2026, time.December, 26, 9, 0, 0, 0, brt), []Payable{{AccountId: 1, Amount: 10000, Currency: "BRL", DueUnixTime: december25}}},
 		{"next installments fall in next months", []*installments.Plan{plan(1, 1, 2)}, map[int64][]int{1: {3}}, now, []Payable{}},
-		{"foreign currency keeps its currency", []*installments.Plan{plan(1, 3, 2)}, nil, now, []Payable{{AccountId: 3, Amount: 10000, Currency: "USD"}}},
+		{"foreign currency keeps its currency", []*installments.Plan{plan(1, 3, 2)}, nil, now, []Payable{{AccountId: 3, Amount: 10000, Currency: "USD", DueUnixTime: december25}}},
 		{"unknown account is ignored", []*installments.Plan{plan(1, 99, 2)}, nil, now, []Payable{}},
 		{"plan not due this month", []*installments.Plan{{PlanId: 5, AccountId: 1, TotalAmount: 40000, Count: 4, NextDueYear: 2027, NextDueMonth: 1, DueDay: 5, TimezoneUtcOffset: -180}}, nil, now, []Payable{}},
 	}
@@ -368,7 +369,7 @@ func TestOverdueInstallments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []Payable{{AccountId: 1, Amount: 10000, Currency: "BRL"}}; !reflect.DeepEqual(got, want) {
+	if want := []Payable{{AccountId: 1, Amount: 10000, Currency: "BRL", DueUnixTime: time.Date(2026, time.November, 25, 12, 0, 0, 0, brt).Unix()}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

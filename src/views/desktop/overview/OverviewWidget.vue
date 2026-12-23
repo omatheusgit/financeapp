@@ -84,6 +84,10 @@
 
     <safe-to-spend-widget :loading="loading" :title="widgetTitle"
                           v-else-if="widget.type === OverviewWidgetType.SafeToSpend" />
+
+    <upcoming-payments-widget :loading="loading"
+                              :title="widgetTitle" :item-count="5"
+                              v-else-if="widget.type === OverviewWidgetType.UpcomingPayments" />
 </template>
 
 <script setup lang="ts">
@@ -104,6 +108,7 @@ import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import TransactionCalendarHeatmapWidget from './widgets/TransactionCalendarHeatmapWidget.vue';
 import CategoryLimitsWidget from './widgets/CategoryLimitsWidget.vue';
 import SafeToSpendWidget from './widgets/SafeToSpendWidget.vue';
+import UpcomingPaymentsWidget from './widgets/UpcomingPaymentsWidget.vue';
 
 import { TransactionType } from '@/core/transaction.ts';
 import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';
