@@ -16,7 +16,8 @@
                 {{ formatCents(card.statement.status === 'paid' ? card.statement.paidAmount : card.statement.amount, card.currency) }}
             </div>
         </template>
-        <div class="bills-card__hint" v-else>{{ tt('Set the closing and due day to see the statement') }}</div>
+        <div class="bills-card__hint" v-if="declaredNote">{{ declaredNote }}</div>
+        <div class="bills-card__hint" v-if="!card.configured || !card.statement">{{ tt('Set the closing and due day to see the statement') }}</div>
 
         <div class="bills-card__limit" v-if="usage">
             <div class="bills-card__limit-row">
@@ -84,6 +85,18 @@ const statusText = computed<string>(() => {
     }
 
     return tt('Statement open');
+});
+
+const declaredNote = computed<string>(() => {
+    const statement = props.card.statement;
+
+    if (!statement?.declaredTotal) {
+        return '';
+    }
+
+    const total = formatCents(statement.declaredTotal, props.card.currency);
+
+    return tt(statement.amount > statement.declaredTotal ? 'format.misc.cardTotalExceeded' : 'format.misc.cardTotalInformed', { total });
 });
 
 function formatCents(cents: number, currency: string): string {

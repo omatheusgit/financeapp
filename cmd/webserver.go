@@ -517,6 +517,7 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/cards/settings/delete.json", bindApi(cards.DeleteSettingsHandler, config))
 			apiV1Route.POST("/finance/cards/statement/mark_paid.json", bindApi(cards.MarkPaidHandler, config))
 			apiV1Route.POST("/finance/cards/statement/unmark_paid.json", bindApi(cards.UnmarkPaidHandler, config))
+			apiV1Route.POST("/finance/cards/statement/set_total.json", bindApi(cards.SetTotalHandler, config))
 			apiV1Route.POST("/finance/cards/statement-check.json", bindApi(statementcheck.CheckHandler, config))
 
 			// Finance: category suggestion from past descriptions

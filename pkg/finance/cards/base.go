@@ -96,4 +96,4 @@ func (BaseTransfers) DeleteTransfer(ctx context.Context, uid, transactionId int6
 }
 
 // Default wires the service to the base database and services.
-var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Transfers: BaseTransfers{}}
+var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Transfers: BaseTransfers{}, Declared: BaseDeclared{}}

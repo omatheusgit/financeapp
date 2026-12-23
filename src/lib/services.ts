@@ -265,6 +265,7 @@ import type {
     CardStatementListItemResponse,
     CardStatementsRequest,
     CardStatementMarkPaidRequest,
+    CardStatementSetTotalRequest,
     CardStatementUnmarkPaidRequest,
     StatementCheckRequest,
     StatementCheckResponse,
@@ -1051,6 +1052,9 @@ export default {
     },
     unmarkFinanceCardStatementPaid: (req: CardStatementUnmarkPaidRequest): ApiResponsePromise<CardStatementResponse> => {
         return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/unmark_paid.json', req);
+    },
+    setFinanceCardStatementTotal: (req: CardStatementSetTotalRequest): ApiResponsePromise<CardStatementResponse> => {
+        return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/set_total.json', req);
     },
     checkFinanceCardStatementPdf: (req: StatementCheckRequest): ApiResponsePromise<StatementCheckResponse> => {
         return axios.postForm<ApiResponse<StatementCheckResponse>>('v1/finance/cards/statement-check.json', {

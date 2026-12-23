@@ -16,6 +16,8 @@ export interface CardStatementResponse {
     readonly paidUnixTime: number;
     readonly paymentTransactionId: string;
     readonly paymentTransferCreated: boolean;
+    /** Total informed without the purchases, 0 when none. */
+    readonly declaredTotal: number;
 }
 
 /** One item of cards/statements.json: a statement with the card it belongs to. */
@@ -77,6 +79,14 @@ export interface CardStatementUnmarkPaidRequest {
     readonly accountId: string;
     readonly year: number;
     readonly month: number;
+}
+
+export interface CardStatementSetTotalRequest {
+    readonly accountId: string;
+    readonly year: number;
+    readonly month: number;
+    /** Centavos; 0 removes the informed total. */
+    readonly total: number;
 }
 
 export interface RecurringBillResponse {

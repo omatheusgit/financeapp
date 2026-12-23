@@ -110,6 +110,7 @@
                 <f7-actions-button @click="payRow(actionRow)" v-if="actionRow.payable">{{ tt(actionRow.card ? 'Pay statement' : 'Pay bill') }}</f7-actions-button>
                 <f7-actions-button @click="unmarkRowPaid(actionRow)" v-if="actionRow.paid">{{ tt('Unmark as paid') }}</f7-actions-button>
                 <f7-actions-button @click="openBill(actionRow.bill)" v-if="actionRow.bill">{{ tt('Edit fixed bill') }}</f7-actions-button>
+                <f7-actions-button @click="openTotal(actionRow.card)" v-if="actionRow.card?.statement && actionRow.card.statement.status !== 'paid'">{{ tt('Inform total') }}</f7-actions-button>
                 <f7-actions-button @click="openStatementCheck(actionRow.card)" v-if="actionRow.card?.statement">{{ tt('Check statement PDF') }}</f7-actions-button>
                 <f7-actions-button @click="openCardDays(actionRow.card)" v-if="actionRow.card">
                     {{ actionRow.card.configured ? tt('format.misc.cardDays', { closing: actionRow.card.closingDay, due: actionRow.card.dueDay }) : tt('Set days') }}
@@ -212,6 +213,24 @@
                     </f7-list-input>
                 </f7-list>
                 <f7-block class="text-color-gray" v-if="billPayment.createExpense">{{ tt('billPaymentExpenseHint') }}</f7-block>
+            </f7-page>
+        </f7-popup>
+
+        <f7-popup push swipe-to-close :opened="showTotal" @popup:closed="showTotal = false">
+            <f7-page>
+                <f7-navbar>
+                    <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
+                    <f7-nav-title :title="tt('Statement total')"></f7-nav-title>
+                    <f7-nav-right>
+                        <f7-link :class="{ disabled: totalCents === null || submitting }" :text="tt('Save')" @click="saveTotal"></f7-link>
+                    </f7-nav-right>
+                </f7-navbar>
+                <f7-block-title>{{ totalForm.cardName }} · {{ totalForm.reference }}</f7-block-title>
+                <f7-list strong inset dividers>
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Statement total')"
+                                   :value="totalForm.totalText" @input="totalForm.totalText = $event.target.value" />
+                </f7-list>
+                <f7-block class="text-color-gray">{{ tt('cardTotalHint') }}</f7-block>
             </f7-page>
         </f7-popup>
 
@@ -374,6 +393,8 @@ const billPayment = ref<{ occurrence: RecurringBillOccurrenceResponse | null, am
 const showCardDays = ref<boolean>(false);
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
 
+const showTotal = ref<boolean>(false);
+const totalForm = ref<{ accountId: string, cardName: string, year: number, month: number, reference: string, totalText: string }>({ accountId: '', cardName: '', year: 0, month: 0, reference: '', totalText: '' });
 const showPayment = ref<boolean>(false);
 const showStatementCheck = ref<boolean>(false);
 const statementCheckCard = ref<CardResponse | null>(null);
@@ -699,6 +720,56 @@ function replaceCardStatement(accountId: string, statement: CardStatementRespons
 function openStatementCheck(card: CardResponse): void {
     statementCheckCard.value = card;
     showStatementCheck.value = true;
+}
+
+// An empty field removes the informed total.
+const totalCents = computed<number | null>(() => {
+    const amount = parseAmountTextToCents(totalForm.value.totalText || '0');
+    return amount !== null && amount >= 0 && amount <= TRANSACTION_MAX_AMOUNT ? amount : null;
+});
+
+function openTotal(card: CardResponse): void {
+    const statement = card.statement;
+
+    if (!statement) {
+        return;
+    }
+
+    totalForm.value = {
+        accountId: card.accountId,
+        cardName: card.name,
+        year: statement.year,
+        month: statement.month,
+        reference: `${String(statement.month).padStart(2, '0')}/${statement.year}`,
+        totalText: statement.declaredTotal ? toCentsText(statement.declaredTotal) : ''
+    };
+    showTotal.value = true;
+}
+
+function saveTotal(): void {
+    const f = totalForm.value;
+    const total = totalCents.value;
+
+    if (total === null || submitting.value) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.setFinanceCardStatementTotal({ accountId: f.accountId, year: f.year, month: f.month, total }).then(response => {
+        if (response.data?.result) {
+            replaceCardStatement(f.accountId, response.data.result);
+        }
+
+        invalidateLedgerStores();
+        showTotal.value = false;
+        // The card balance and the category created on first use come from the server.
+        return Promise.all([accountsStore.loadAllAccounts({ force: true }), categoriesStore.loadAllCategories({ force: true })]);
+    }).catch(error => {
+        handleError(error, 'Unable to update the statement');
+    }).finally(() => {
+        submitting.value = false;
+    });
 }
 
 function openPayment(card: CardResponse): void {

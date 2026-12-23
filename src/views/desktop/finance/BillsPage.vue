@@ -81,6 +81,9 @@
                                                             :disabled="submitting"
                                                             @update:model-value="toggleCardPaid(card, !!$event)" />
                                         </template>
+                                        <v-btn size="small" variant="tonal" :prepend-icon="mdiCashEdit"
+                                               :disabled="submitting" v-if="card.statement && card.statement.status !== 'paid'"
+                                               @click="openTotalDialog(card)">{{ tt('Inform total') }}</v-btn>
                                         <v-spacer/>
                                         <v-btn size="small" variant="text" :prepend-icon="mdiFilePdfBox"
                                                :disabled="submitting" v-if="card.configured"
@@ -336,6 +339,22 @@
                 </v-card>
             </v-dialog>
 
+            <v-dialog width="460" v-model="showTotalDialog">
+                <v-card class="pa-2">
+                    <template #title>{{ tt('Statement total') }}</template>
+                    <template #subtitle>{{ totalForm.cardName }} · {{ totalForm.reference }}</template>
+                    <v-card-text>
+                        <amount-input :label="tt('Statement total')" :currency="totalForm.currency" :show-currency="true"
+                                      :persistent-placeholder="true" v-model="totalForm.total" />
+                        <div class="text-caption text-medium-emphasis mt-3">{{ tt('cardTotalHint') }}</div>
+                    </v-card-text>
+                    <v-card-actions class="justify-end">
+                        <v-btn variant="text" :disabled="submitting" @click="showTotalDialog = false">{{ tt('Cancel') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSaveTotal || submitting" @click="saveTotal">{{ tt('Save') }}</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </v-dialog>
+
             <v-dialog width="420" v-model="showCardDialog">
                 <v-card class="pa-2">
                     <template #title>{{ cardForm.name }}</template>
@@ -436,7 +455,8 @@ import {
     mdiPencilOutline,
     mdiDeleteOutline,
     mdiCalendarEdit,
-    mdiFilePdfBox
+    mdiFilePdfBox,
+    mdiCashEdit
 } from '@mdi/js';
 
 interface PaymentForm {
@@ -479,6 +499,8 @@ const showBillDialog = ref<boolean>(false);
 const showCardDialog = ref<boolean>(false);
 const billForm = ref<BillForm>(emptyBillForm(year.value, month.value));
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
+const showTotalDialog = ref<boolean>(false);
+const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, total: number }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', total: 0 });
 const showPaymentDialog = ref<boolean>(false);
 const showStatementCheck = ref<boolean>(false);
 const statementCheckCard = ref<CardResponse | null>(null);
@@ -656,6 +678,51 @@ function shiftMonth(delta: number): void {
 
 function replaceCardStatement(accountId: string, statement: CardStatementResponse): void {
     cards.value = cards.value.map(card => card.accountId === accountId ? { ...card, statement } : card);
+}
+
+const canSaveTotal = computed<boolean>(() => totalForm.value.total >= 0 && totalForm.value.total <= TRANSACTION_MAX_AMOUNT);
+
+function openTotalDialog(card: CardResponse): void {
+    const statement = card.statement;
+
+    if (!statement) {
+        return;
+    }
+
+    totalForm.value = {
+        accountId: card.accountId,
+        cardName: card.name,
+        currency: card.currency,
+        year: statement.year,
+        month: statement.month,
+        reference: `${String(statement.month).padStart(2, '0')}/${statement.year}`,
+        total: statement.declaredTotal
+    };
+    showTotalDialog.value = true;
+}
+
+function saveTotal(): void {
+    const f = totalForm.value;
+
+    if (!canSaveTotal.value) {
+        return;
+    }
+
+    submitting.value = true;
+
+    services.setFinanceCardStatementTotal({ accountId: f.accountId, year: f.year, month: f.month, total: f.total }).then(response => {
+        if (response.data?.result) {
+            replaceCardStatement(f.accountId, response.data.result);
+        }
+        invalidateLedgerStores();
+        showTotalDialog.value = false;
+        // The card balance and the category created on first use come from the server.
+        return Promise.all([accountsStore.loadAllAccounts({ force: true }), categoriesStore.loadAllCategories({ force: true })]);
+    }).catch(error => {
+        handleError(error, 'Unable to update the statement');
+    }).finally(() => {
+        submitting.value = false;
+    });
 }
 
 function toggleCardPaid(card: CardResponse, paid: boolean): void {
