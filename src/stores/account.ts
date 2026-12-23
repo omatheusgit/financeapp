@@ -23,6 +23,7 @@ import {
 import { isDefined, isArray, arrayItemToObjectField } from '@/lib/common.ts';
 import { BIG_DECIMAL_ZERO, isBigDecimal, parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategorizedAccountsMap, getAllFilteredAccountsBalance } from '@/lib/account.ts';
+import { isServerUnreachable } from '@/lib/offline_queue.ts';
 import services from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
 
@@ -948,6 +949,12 @@ export const useAccountsStore = defineStore('accounts', () => {
                     logger.error('failed to force load account list', error);
                 } else {
                     logger.error('failed to load account list', error);
+                }
+
+                // offline, the list already in memory still serves the entry forms (issue #165)
+                if (!force && isServerUnreachable(error) && allAccounts.value.length > 0) {
+                    resolve(allAccounts.value);
+                    return;
                 }
 
                 if (error.response && error.response.data && error.response.data.errorMessage) {

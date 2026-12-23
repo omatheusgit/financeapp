@@ -1,6 +1,7 @@
 <template>
     <f7-app v-bind="f7params">
         <offline-banner />
+        <offline-queue />
         <f7-view id="main-view" main url="/"></f7-view>
     </f7-app>
 </template>
@@ -9,6 +10,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 
 import OfflineBanner from '@/components/mobile/OfflineBanner.vue';
+import OfflineQueue from '@/components/common/OfflineQueue.vue';
 
 import type { Framework7Parameters, Notification, Actions, Dialog, Popover, Popup, Sheet } from 'framework7/types';
 import { f7ready } from 'framework7-vue';

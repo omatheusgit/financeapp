@@ -15,6 +15,7 @@ import {
 import { isDefined, isEquals } from '@/lib/common.ts';
 
 import logger from '@/lib/logger.ts';
+import { isServerUnreachable } from '@/lib/offline_queue.ts';
 import services, { type ApiResponsePromise } from '@/lib/services.ts';
 
 export const useTransactionTemplatesStore = defineStore('transactionTemplates', () =>{
@@ -141,6 +142,12 @@ export const useTransactionTemplatesStore = defineStore('transactionTemplates', 
                     logger.error('failed to force load template list', error);
                 } else {
                     logger.error('failed to load template list', error);
+                }
+
+                // offline, the list already in memory still serves the entry forms (issue #165)
+                if (!force && isServerUnreachable(error)) {
+                    resolve(allNormalTransactionTemplates.value || []);
+                    return;
                 }
 
                 if (error.response && error.response.data && error.response.data.errorMessage) {

@@ -548,6 +548,7 @@ import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
+import { useOfflineQueueStore } from '@/stores/offlineQueue.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
@@ -692,6 +693,7 @@ const { suggestion, applySuggestion } = useCategorySuggestion(() => transaction.
 
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();
+const offlineQueueStore = useOfflineQueueStore();
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTagsStore = useTransactionTagsStore();
@@ -1003,9 +1005,15 @@ function save(afterAction: AfterSaveAction): void {
             }).then(savedTransaction => {
                 submitting.value = false;
                 submitted.value = true;
+                const addedMessage = offlineQueueStore.isQueued(savedTransaction) ? 'Saved on this device. It will be sent when the connection is back' : 'You have added a new transaction';
 
                 if (mode.value === TransactionEditPageMode.Add) {
-                    linkTransactionToGoal(savedTransaction);
+                    if (offlineQueueStore.isQueued(savedTransaction)) {
+                        offlineQueueStore.linkGoalLater(savedTransaction, goalId.value);
+                    } else {
+                        linkTransactionToGoal(savedTransaction);
+                    }
+
                     goalId.value = '';
                 }
 
@@ -1014,14 +1022,14 @@ function save(afterAction: AfterSaveAction): void {
                 }
 
                 if (mode.value === TransactionEditPageMode.Add && (afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction)) {
-                    desktopPageStore.addToast('You have added a new transaction');
+                    desktopPageStore.addToast(addedMessage);
                     updateTransactionModelByAfterSaveAction(afterAction, initOptions.value);
                     clientSessionId.value = generateRandomUUID();
                 } else {
                     if (resolveFunc) {
                         if (mode.value === TransactionEditPageMode.Add) {
                             resolveFunc({
-                                message: 'You have added a new transaction'
+                                message: addedMessage
                             });
                         } else if (mode.value === TransactionEditPageMode.Edit) {
                             resolveFunc({
