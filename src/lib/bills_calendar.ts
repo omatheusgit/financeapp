@@ -206,7 +206,7 @@ export function buildCalendarItems(
  * Total still to pay and overdue count. Installments are left out: they are charged on the
  * card or posted as transactions, so adding them would count the same money twice.
  */
-export function summarizeBills(items: readonly BillsCalendarItem[], year: number, month: number, resolver: DateTimeResolver = parseDateTimeFromUnixTime): BillsSummary {
+export function summarizeBills(items: readonly BillsCalendarItem[], year: number, month: number, resolver: DateTimeResolver = parseDateTimeFromUnixTime, carriesLate = false): BillsSummary {
     const toPayByCurrency: Record<string, number> = {};
     let openCount = 0;
     let overdueCount = 0;
@@ -219,7 +219,10 @@ export function summarizeBills(items: readonly BillsCalendarItem[], year: number
 
         const date = getItemDate(item.dueUnixTime, resolver);
 
-        if (date.year !== year || date.month !== month) {
+        // With carriesLate, the late bills of earlier months listed with this one are still to be paid.
+        const fromBefore = date.year * 12 + date.month < year * 12 + month;
+
+        if ((date.year !== year || date.month !== month) && !(carriesLate && fromBefore && item.overdue)) {
             continue;
         }
 

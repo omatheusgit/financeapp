@@ -301,6 +301,23 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 	return result, nil
 }
 
+// ListForScreen is what the bills pages show: the month and, on the current one, the unpaid bills
+// of the months before it, oldest first, so a late bill does not vanish when the month turns.
+// The forecast reads ListMonth and ListUnpaidBefore apart, so nothing is counted twice.
+func (s *Service) ListForScreen(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]*OccurrenceView, *errs.Error) {
+	items, e := s.ListMonth(ctx, uid, year, month, now, loc)
+	if local := now.In(loc); e != nil || year != local.Year() || month != int(local.Month()) {
+		return items, e
+	}
+
+	late, e := s.ListUnpaidBefore(ctx, uid, year, month, now, loc)
+	if e != nil {
+		return nil, e
+	}
+
+	return append(late, items...), nil
+}
+
 // ListUnpaidBefore returns the unpaid occurrences of the months before year/month, oldest first.
 // It only reads what was already generated: it never creates occurrences for past months.
 func (s *Service) ListUnpaidBefore(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]*OccurrenceView, *errs.Error) {
