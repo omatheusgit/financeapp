@@ -1,7 +1,7 @@
 // Pure helpers for the "Dica do dia" widget. The rules live in pkg/finance/insights; these only
 // choose the greeting, the icons, the theme colors and the locale key of each tip.
 
-import type { DailyInsight, InsightKind, InsightMood, InsightSeverity } from '@/models/finance_insights.ts';
+import type { DailyInsight, InsightKind, InsightMood, InsightSeverity, MoodReason } from '@/models/finance_insights.ts';
 
 // Morning from 05:00, afternoon from 12:00, evening from 18:00 until 04:59.
 export function getGreetingKey(hour: number): string {
@@ -25,6 +25,24 @@ export function getMoodTextKey(mood: InsightMood): string {
     };
 
     return keys[mood];
+}
+
+const REASON_TEXT_KEYS: Record<MoodReason['kind'], string> = {
+    safe_negative: 'insights.reasonSafeNegative',
+    overdue_bills: 'insights.reasonOverdueBills',
+    goal_overdue: 'insights.reasonGoalOverdue',
+    limits_over: 'insights.reasonLimitsOver',
+    limits_near: 'insights.reasonLimitsNear',
+    goal_behind: 'insights.reasonGoalBehind',
+    goal_reached: 'insights.reasonGoalReached'
+};
+
+// Bills and limits have their own text for one and for many.
+export function getReasonTextKey(reason: MoodReason): string {
+    const key = REASON_TEXT_KEYS[reason.kind];
+    const countable = reason.kind === 'overdue_bills' || reason.kind === 'limits_over';
+
+    return countable && reason.count === 1 ? `${key}One` : key;
 }
 
 // Vuetify theme color names only, never fixed hex values, so the palette can change.

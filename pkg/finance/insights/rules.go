@@ -75,8 +75,56 @@ type Insight struct {
 
 // Daily is the response of daily.json.
 type Daily struct {
-	Mood     string    `json:"mood"`
+	Mood string `json:"mood"`
+	// Reason says why the mood is what it is; nil when there is nothing to say.
+	Reason   *Reason   `json:"reason,omitempty"`
 	Insights []Insight `json:"insights"`
+	// Tip is the most important insight that no dashboard block already says (limits have
+	// their own block, and missing entries have Missing).
+	Tip *Insight `json:"tip,omitempty"`
+	// Missing is an entry the user probably forgot to record.
+	Missing *Missing `json:"missing,omitempty"`
+}
+
+// Reason kinds of a mood.
+const (
+	ReasonSafeNegative = "safe_negative"
+	ReasonOverdueBills = "overdue_bills"
+	ReasonGoalOverdue  = "goal_overdue"
+	ReasonLimitsOver   = "limits_over"
+	ReasonLimitsNear   = "limits_near"
+	ReasonGoalBehind   = "goal_behind"
+	ReasonGoalReached  = "goal_reached"
+)
+
+// Reason is why the mood is what it is. Count is how many bills or limits, 0 otherwise.
+type Reason struct {
+	Kind  string `json:"kind"`
+	Count int    `json:"count"`
+}
+
+// Missing kinds.
+const (
+	MissingRecurring = "recurring"
+	MissingNoEntries = "no_entries"
+)
+
+// recurringLateDays is how long after its expected date a repeated expense is asked about.
+const recurringLateDays = 3
+
+// Missing asks about an entry that may not have been recorded. Name and Day (of the month) are
+// those of a repeated expense; Id identifies this occurrence so the user can dismiss it.
+type Missing struct {
+	Id   string `json:"id"`
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	Day  int    `json:"day"`
+}
+
+// Expected is a repeated expense and when it should happen next.
+type Expected struct {
+	Name     string
+	NextUnix int64
 }
 
 // LimitItem is the month status of one limited category. Amounts are in centavos.
@@ -115,16 +163,23 @@ type Input struct {
 	Savings []SavingsItem
 	// TotalTransactions counts every transaction of the user (only needed when RecentTransactions is 0).
 	TotalTransactions int64
+	// SafeNegative is true when what the month still has to pay is more than the money to spend.
+	SafeNegative bool
+	// OverdueBills counts the late payments.
+	OverdueBills int
+	// Expected are the repeated expenses still active, without the ones registered as bills.
+	Expected []Expected
 }
 
 // Compute applies the rules. Insights are ordered by priority (most urgent first) and cut to
-// MaxInsights, but the mood is decided on all of them.
+// MaxInsights, but the mood and the tip are decided on all of them.
 //
 // Mood:
 //   - neutral when the user has no goals, limits or transactions (nothing to judge);
-//   - worried when any limit_over or goal_overdue fired;
-//   - neutral when any other warning fired;
-//   - great when something positive fired and no warning did;
+//   - worried when the money does not cover the month, a payment is late, a goal is overdue or
+//     two or more limits are over;
+//   - neutral when one limit is over or any other warning fired;
+//   - great when something positive fired and nothing above did;
 //   - good otherwise (only info, or nothing).
 func Compute(in Input) Daily {
 	var all []Insight
@@ -134,15 +189,25 @@ func Compute(in Input) Daily {
 	all = append(all, entryInsights(in)...)
 	all = append(all, savingsInsights(in)...)
 
-	hasData := len(in.Goals) > 0 || len(in.Limits) > 0 || in.TotalTransactions > 0 || in.RecentTransactions > 0
+	hasData := len(in.Goals) > 0 || len(in.Limits) > 0 || in.TotalTransactions > 0 || in.RecentTransactions > 0 ||
+		in.SafeNegative || in.OverdueBills > 0
 	result := Daily{Mood: MoodNeutral, Insights: []Insight{}}
 	if !hasData {
 		return result
 	}
 
-	result.Mood = moodOf(all)
-
 	sort.SliceStable(all, func(i, j int) bool { return all[i].priority < all[j].priority })
+	result.Mood, result.Reason = moodOf(in, all)
+	result.Missing = missingOf(in)
+
+	for _, i := range all {
+		if i.Kind != KindLimitOver && i.Kind != KindLimitNear && i.Kind != KindNoEntriesDays {
+			tip := i
+			result.Tip = &tip
+			break
+		}
+	}
+
 	if len(all) > MaxInsights {
 		all = all[:MaxInsights]
 	}
@@ -153,30 +218,61 @@ func Compute(in Input) Daily {
 	return result
 }
 
-func moodOf(all []Insight) string {
-	warning, positive := false, false
+func moodOf(in Input, all []Insight) (string, *Reason) {
+	count := map[string]int{}
+	warning := false
 
 	for _, i := range all {
-		if i.Kind == KindLimitOver || i.Kind == KindGoalOverdue {
-			return MoodWorried
-		}
-
-		switch i.Severity {
-		case SeverityWarning:
-			warning = true
-		case SeverityPositive:
-			positive = true
-		}
+		count[i.Kind]++
+		warning = warning || i.Severity == SeverityWarning
 	}
 
 	switch {
+	case in.SafeNegative:
+		return MoodWorried, &Reason{Kind: ReasonSafeNegative}
+	case in.OverdueBills > 0:
+		return MoodWorried, &Reason{Kind: ReasonOverdueBills, Count: in.OverdueBills}
+	case count[KindLimitOver] >= 2:
+		return MoodWorried, &Reason{Kind: ReasonLimitsOver, Count: count[KindLimitOver]}
+	case count[KindGoalOverdue] > 0:
+		return MoodWorried, &Reason{Kind: ReasonGoalOverdue}
+	case count[KindLimitOver] == 1:
+		return MoodNeutral, &Reason{Kind: ReasonLimitsOver, Count: 1}
+	case count[KindLimitNear] > 0:
+		return MoodNeutral, &Reason{Kind: ReasonLimitsNear, Count: count[KindLimitNear]}
 	case warning:
-		return MoodNeutral
-	case positive:
-		return MoodGreat
+		return MoodNeutral, &Reason{Kind: ReasonGoalBehind}
+	case count[KindGoalReached] > 0:
+		return MoodGreat, &Reason{Kind: ReasonGoalReached}
 	default:
-		return MoodGood
+		return MoodGood, nil
 	}
+}
+
+// missingOf asks about the repeated expense that is late the longest (but not for more than a
+// month), or else about a few days without any entry.
+func missingOf(in Input) *Missing {
+	var late *Expected
+
+	for i, e := range in.Expected {
+		idle := daysBetween(time.Unix(e.NextUnix, 0), in.Now)
+		if idle >= recurringLateDays && idle <= noDepositsDays && (late == nil || e.NextUnix < late.NextUnix) {
+			late = &in.Expected[i]
+		}
+	}
+
+	if late != nil {
+		return &Missing{
+			Id:   MissingRecurring + ":" + late.Name + ":" + strconv.FormatInt(late.NextUnix, 10),
+			Kind: MissingRecurring, Name: late.Name, Day: time.Unix(late.NextUnix, 0).In(in.Now.Location()).Day(),
+		}
+	}
+
+	if in.RecentTransactions == 0 && in.TotalTransactions > 0 {
+		return &Missing{Id: MissingNoEntries + ":" + in.Now.Format("2006-01-02"), Kind: MissingNoEntries, Day: NoEntriesDays}
+	}
+
+	return nil
 }
 
 // Priorities (lower first).

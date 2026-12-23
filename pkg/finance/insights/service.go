@@ -2,6 +2,7 @@ package insights
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
@@ -30,12 +31,26 @@ type Transactions interface {
 	Count(ctx context.Context, uid int64, minUnix, maxUnix int64) (int64, error)
 }
 
+// Money reads how the month stands.
+type Money interface {
+	// Status says whether the money does not cover the month, how many payments are late and the
+	// names of the registered bills.
+	Status(ctx context.Context, uid int64, now time.Time) (safeNegative bool, overdue int, billNames []string, err error)
+}
+
+// Repeated reads the expenses that repeat every month.
+type Repeated interface {
+	Expected(ctx context.Context, uid int64, now time.Time) ([]Expected, error)
+}
+
 // Service gathers the rule inputs.
 type Service struct {
 	Goals        Goals
 	Limits       Limits
 	Transactions Transactions
-	Savings      Savings // optional
+	Savings      Savings  // optional
+	Money        Money    // optional
+	Repeated     Repeated // optional
 }
 
 // Daily returns the insights and the mood for now (in the client's time zone).
@@ -82,6 +97,32 @@ func (s *Service) Daily(ctx context.Context, uid int64, now time.Time) (*Daily, 
 	if in.RecentTransactions == 0 {
 		if in.TotalTransactions, err = s.Transactions.Count(ctx, uid, 0, 0); err != nil {
 			return nil, err
+		}
+	}
+
+	var billNames []string
+	if s.Money != nil {
+		if in.SafeNegative, in.OverdueBills, billNames, err = s.Money.Status(ctx, uid, now); err != nil {
+			return nil, err
+		}
+	}
+
+	if s.Repeated != nil {
+		expected, err := s.Repeated.Expected(ctx, uid, now)
+		if err != nil {
+			return nil, err
+		}
+
+		// What is also a bill is asked about in the bills block, not twice.
+		isBill := make(map[string]bool, len(billNames))
+		for _, name := range billNames {
+			isBill[strings.ToLower(strings.TrimSpace(name))] = true
+		}
+
+		for _, e := range expected {
+			if !isBill[strings.ToLower(strings.TrimSpace(e.Name))] {
+				in.Expected = append(in.Expected, e)
+			}
 		}
 	}
 
