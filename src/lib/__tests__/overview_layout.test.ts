@@ -27,8 +27,7 @@ import {
     parseMobileOverviewLayout,
     serializeMobileOverviewLayout,
     isDailyInsightsOptedOut,
-    setDailyInsightsOptOut,
-    withDailyInsightsWidgetMobile
+    setDailyInsightsOptOut
 } from '../overview_layout.ts';
 
 describe('desktop overview layout', () => {
@@ -213,55 +212,37 @@ describe('desktop overview layout', () => {
 });
 
 describe('mobile overview layout', () => {
-    test('keeps the single-column order and ignores duplicate widgets', () => {
+    test('replaces the blocks that left, keeps one of each type and the order', () => {
         const layout = normalizeMobileOverviewLayout({
             widgets: [
                 { id: 'period', type: OverviewWidgetType.PeriodIncomeExpense, settings: { invalid: true } },
-                { id: 'asset-summary', type: OverviewWidgetType.AssetSummary },
-                { id: 'accounts', type: OverviewWidgetType.AccountBalanceList },
                 { id: 'month', type: OverviewWidgetType.CurrentMonthOverview },
-                { id: 'period', type: OverviewWidgetType.CurrentMonthOverview }
+                { id: 'progress', type: OverviewWidgetType.CurrentMonthExpenseProgress },
+                { id: 'tip', type: OverviewWidgetType.DailyInsights },
+                { id: 'add', type: OverviewWidgetType.AddTransactionButton },
+                { id: 'trend', type: OverviewWidgetType.NetAssetsTrend },
+                { id: 'accounts', type: OverviewWidgetType.AccountBalanceList }
             ]
         });
 
-        expect(layout.widgets).toEqual([
-            {
-                id: 'period',
-                type: OverviewWidgetType.PeriodIncomeExpense,
-                settings: { dateRanges: [DateRange.Today.type, DateRange.ThisWeek.type, DateRange.ThisMonth.type, DateRange.ThisYear.type] }
-            },
-            {
-                id: 'asset-summary',
-                type: OverviewWidgetType.AssetSummary,
-                settings: { height: 3, lightBackgroundColor: 'dcf0f4', darkBackgroundColor: '202024' }
-            },
-            {
-                id: 'accounts',
-                type: OverviewWidgetType.AccountBalanceList,
-                settings: { accountIds: [], itemCount: 4, showTitle: false, sortBy: 'displayOrder', alwaysShowAmount: false, showAvailableCreditForCreditCard: false }
-            },
-            {
-                id: 'month',
-                type: OverviewWidgetType.CurrentMonthOverview,
-                settings: { height: 3, lightBackgroundColor: 'dcf0f4', darkBackgroundColor: '202024' }
-            }
+        expect(layout.widgets.map(widget => [widget.id, widget.type])).toEqual([
+            ['period', OverviewWidgetType.TransactionCalendar],
+            ['month', OverviewWidgetType.MonthSummary],
+            ['trend', OverviewWidgetType.AssetSummary],
+            ['accounts', OverviewWidgetType.AccountBalanceList]
         ]);
     });
 
     test('normalizes mobile widget settings', () => {
         const layout = normalizeMobileOverviewLayout({
             widgets: [
-                { id: 'small-month', type: OverviewWidgetType.CurrentMonthOverview, settings: { height: 1, lightBackgroundColor: '112233', darkBackgroundColor: 'abcdef' } },
-                { id: 'invalid-month', type: OverviewWidgetType.CurrentMonthOverview, settings: { height: 99, lightBackgroundColor: 'invalid', darkBackgroundColor: '#ffffff' } },
-                { id: 'selected-periods', type: OverviewWidgetType.PeriodIncomeExpense, settings: { dateRanges: [DateRange.ThisYear.type, DateRange.Today.type] } },
-                { id: 'empty-periods', type: OverviewWidgetType.PeriodIncomeExpense, settings: { dateRanges: [] } }
+                { id: 'asset', type: OverviewWidgetType.AssetSummary, settings: { height: 2, lightBackgroundColor: '112233', darkBackgroundColor: 'invalid' } },
+                { id: 'limits', type: OverviewWidgetType.CategoryLimits, settings: { itemCount: 99, showTitle: false } }
             ]
         });
 
-        expect(layout.widgets[0]?.settings).toEqual({ height: 1, lightBackgroundColor: '112233', darkBackgroundColor: 'abcdef' });
-        expect(layout.widgets[1]?.settings).toEqual({ height: 3, lightBackgroundColor: 'dcf0f4', darkBackgroundColor: '202024' });
-        expect(layout.widgets[2]?.settings).toEqual({ dateRanges: [DateRange.ThisYear.type, DateRange.Today.type] });
-        expect(layout.widgets[3]?.settings).toEqual({ dateRanges: [DateRange.Today.type, DateRange.ThisWeek.type, DateRange.ThisMonth.type, DateRange.ThisYear.type] });
+        expect(layout.widgets[0]?.settings).toEqual({ height: 2, lightBackgroundColor: '112233', darkBackgroundColor: '202024' });
+        expect(layout.widgets[1]?.settings).toEqual({ itemCount: 3 });
     });
 
     test('round trips layout and collects registered data requirements', () => {
@@ -271,11 +252,12 @@ describe('mobile overview layout', () => {
         expect(serializeMobileOverviewLayout(layout)).toBe(serializeMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT));
         expect(getOverviewDataRequirements(layout, MOBILE_OVERVIEW_WIDGET_DEFINITIONS)).toEqual({
             [OverviewWidgetDataRequirement.Accounts]: true,
-            [OverviewWidgetDataRequirement.TransactionOverview]: true,
             [OverviewWidgetDataRequirement.TransactionCategories]: true,
             [OverviewWidgetDataRequirement.CategoryLimitStatus]: true,
             [OverviewWidgetDataRequirement.SafeToSpend]: true,
-            [OverviewWidgetDataRequirement.DailyInsights]: true
+            [OverviewWidgetDataRequirement.UpcomingPayments]: true,
+            [OverviewWidgetDataRequirement.MonthSummary]: true,
+            [OverviewWidgetDataRequirement.RecentTransactions]: true
         });
     });
 
@@ -285,25 +267,6 @@ describe('mobile overview layout', () => {
         expect(isDefaultMobileOverviewLayout(layout)).toBe(true);
         expect(layout).not.toBe(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
         expect(layout.widgets).not.toBe(DEFAULT_MOBILE_OVERVIEW_LAYOUT.widgets);
-    });
-});
-
-describe('withDailyInsightsWidget', () => {
-    const customMobile = {
-        widgets: [{ id: 'a', type: OverviewWidgetType.SafeToSpend, settings: {} }]
-    };
-
-    test('mobile injects the widget at the start', () => {
-        const result = withDailyInsightsWidgetMobile(customMobile as never, false);
-        expect(result.widgets.map(w => w.type)).toEqual([OverviewWidgetType.DailyInsights, OverviewWidgetType.SafeToSpend]);
-        expect(customMobile.widgets).toHaveLength(1);
-    });
-
-    test('mobile leaves default, opted out and already containing layouts alone', () => {
-        expect(withDailyInsightsWidgetMobile(DEFAULT_MOBILE_OVERVIEW_LAYOUT, false)).toBe(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
-        expect(withDailyInsightsWidgetMobile(customMobile as never, true)).toBe(customMobile);
-        const injected = withDailyInsightsWidgetMobile(customMobile as never, false);
-        expect(withDailyInsightsWidgetMobile(injected, false)).toBe(injected);
     });
 });
 

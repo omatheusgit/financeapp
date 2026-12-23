@@ -1,100 +1,65 @@
 <template>
-    <f7-list strong inset dividers class="overview-widget-list category-limits-widget no-margin-top margin-bottom">
-        <f7-list-item group-title v-if="showTitle">
-            <small>{{ title || tt('Limits') }}</small>
-        </f7-list-item>
-
-        <f7-list-item class="skeleton-text" :key="idx" title="Category Name" after="000%"
-                      v-for="idx in loading && !loaded && !items.length ? itemCount : 0"></f7-list-item>
-
-        <f7-list-item :title="tt('Unable to retrieve limits')"
-                      v-if="!loading && loadFailed && !items.length"></f7-list-item>
-
-        <f7-list-item :title="tt('No limits for this month')"
-                      v-if="!loading && loaded && !loadFailed && !items.length"></f7-list-item>
-
-        <f7-list-item class="statistics-list-item item-no-divider" link="#" @click="openCategory(item)" :key="item.limitId" v-for="item in visibleItems">
-            <template #media>
-                <div class="display-flex no-padding-horizontal">
-                    <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
-                        <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
-                                  :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color"
-                                  v-if="getCategory(item.categoryId)?.icon" />
-                        <f7-icon f7="gauge" v-else></f7-icon>
-                    </div>
-                </div>
-            </template>
-
-            <template #title>
-                <div class="category-limits-widget-title">
-                    <span>
-                        {{ getCategoryName(item.categoryId) }}
-                        <span class="category-limits-widget-badge" :class="`category-limits-widget-badge-${getLimitAlertLevel(item)}`"
-                              v-if="getLimitAlertLevel(item)">
-                            {{ getLimitAlertLevel(item) === 'exceeded' ? tt('Limit exceeded') : tt('Close to the limit') }}
-                        </span>
+    <overview-block class="category-limits-widget" :title="title || tt('Limits')" href="/finance/limits"
+                    :link-text="tt('See all')" :loading="loading && !loaded">
+        <a href="#" class="home-row" :key="item.limitId" v-for="item in visibleItems" @click.prevent="openCategory(item)">
+            <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
+                <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
+                          :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color"
+                          v-if="getCategory(item.categoryId)?.icon" />
+                <f7-icon f7="gauge" v-else></f7-icon>
+            </span>
+            <div class="home-row-main home-limit">
+                <div class="home-limit-head">
+                    <span class="home-row-name">{{ getCategory(item.categoryId)?.name ?? '' }}</span>
+                    <span class="home-limit-state" :class="{ 'home-note-over': item.remaining < 0, 'home-note-warning': item.remaining >= 0 && getLimitAlertLevel(item) }">
+                        {{ item.remaining < 0 ? tt('format.misc.limitOverBy', { amount: formatCents(-item.remaining) }) : tt('format.misc.limitRemaining', { amount: formatCents(item.remaining) }) }}
                     </span>
-                    <small class="category-limits-widget-amounts"><span class="text-expense">{{ formatCents(item.spent) }}</span> / {{ formatCents(item.limit) }}</small>
                 </div>
-            </template>
-
-            <template #after>
-                <span :class="`category-limits-widget-level-${getLimitAlertLevel(item) === 'exceeded' ? 'over' : item.level}`">{{ formatPercent(item.percent) }}</span>
-            </template>
-
-            <template #inner-end>
-                <div class="statistics-item-end">
-                    <div class="statistics-percent-line">
-                        <f7-progressbar :progress="getLimitProgressValue(item.percent)"
-                                        :class="`category-limits-widget-bar-${getLimitAlertLevel(item) === 'exceeded' ? 'over' : item.level}`"></f7-progressbar>
-                    </div>
-                </div>
-            </template>
-        </f7-list-item>
-    </f7-list>
+                <f7-progressbar :progress="getLimitProgressValue(item.percent)"
+                                :class="`home-limit-bar-${getLimitAlertLevel(item) ?? 'ok'}`"></f7-progressbar>
+                <div class="home-row-note">{{ tt('format.misc.limitSpentOf', { spent: formatCents(item.spent), limit: formatCents(item.limit) }) }}</div>
+            </div>
+        </a>
+        <div class="home-empty" v-if="loaded && !items.length">
+            {{ loadFailed ? tt('Unable to retrieve limits') : tt('No limits for this month') }}
+        </div>
+    </overview-block>
     <category-drill-sheet-mobile ref="drillSheet" />
 </template>
 
 <script setup lang="ts">
+import OverviewBlock from './OverviewBlock.vue';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
 
 import { computed, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useCategoryDrillBase } from '@/views/base/finance/CategoryDrillBase.ts';
+import { useHomeAmount } from './useHomeAmount.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
-import { useUserStore } from '@/stores/user.ts';
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
-
-import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
 
-import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { CategoryType } from '@/core/category.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
-import {
-    getLimitProgressValue,
-    sortLimitItemsByUrgency
-} from '@/lib/finance/limits.ts';
+import { getLimitProgressValue, sortLimitItemsByUrgency } from '@/lib/finance/limits.ts';
 import { getLimitAlertLevel } from '@/lib/finance_limit_alerts.ts';
 
 const props = defineProps<{
     loading: boolean;
     title?: string;
-    showTitle: boolean;
     itemCount: number;
 }>();
 
-const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatPercentToLocalizedNumerals } = useI18n();
+const { tt } = useI18n();
+const { formatCents } = useHomeAmount();
 
 const categoriesStore = useTransactionCategoriesStore();
-const userStore = useUserStore();
-
 const settingsStore = useSettingsStore();
 const limitStatusStore = useFinanceLimitStatusStore();
 
@@ -114,100 +79,43 @@ const visibleItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByU
 function getCategory(categoryId: string): TransactionCategory | undefined {
     return categoriesStore.allTransactionCategoriesMap[categoryId];
 }
-
-function getCategoryName(categoryId: string): string {
-    return getCategory(categoryId)?.name ?? '';
-}
-
-function formatCents(cents: number): string {
-    const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;
-    return formatAmountToLocalizedNumeralsWithCurrency(amount, userStore.currentUserDefaultCurrency);
-}
-
-function formatPercent(percent: number): string {
-    return formatPercentToLocalizedNumerals(percent, 0, '<1');
-}
 </script>
 
 <style>
-.category-limits-widget .category-limits-widget-badge {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 0 7px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 16px;
-    vertical-align: middle;
+.home-limit {
+    padding: 6px 0;
 }
 
-.category-limits-widget .category-limits-widget-badge-warning {
-    background: #f2b134;
-    color: #2c1f00;
+.home-limit-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
 }
 
-.category-limits-widget .category-limits-widget-badge-exceeded {
-    background: #c62a2f;
-    color: #fff;
+.home-limit-head .home-row-name {
+    min-width: 0;
 }
 
-.category-limits-widget .progressbar {
-    height: 5px;
+.home-limit-state {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.home-limit .progressbar {
+    height: 6px;
+    margin: 4px 0 2px;
     border-radius: 3px;
 }
 
-.category-limits-widget .category-limits-widget-title {
-    display: flex;
-    flex-direction: column;
-    padding-bottom: 6px;
-    line-height: 1.3;
+.home-limit .home-limit-bar-ok {
+    --f7-progressbar-progress-color: var(--f7-theme-color);
 }
 
-.category-limits-widget .category-limits-widget-amounts {
-    opacity: 0.6;
-}
-
-.category-limits-widget .category-limits-widget-level-ok {
-    color: #047857;
-}
-
-.category-limits-widget .category-limits-widget-level-warning {
-    color: #a16207;
-}
-
-.category-limits-widget .category-limits-widget-level-over {
-    color: #c62a2f;
-}
-
-.dark .category-limits-widget .category-limits-widget-level-ok {
-    color: #2fc18f;
-}
-
-.dark .category-limits-widget .category-limits-widget-level-warning {
-    color: #f2b134;
-}
-
-.dark .category-limits-widget .category-limits-widget-level-over {
-    color: #ff6369;
-}
-
-.category-limits-widget .category-limits-widget-bar-ok {
-    --f7-progressbar-progress-color: #0b7a8f;
-}
-
-.dark .category-limits-widget .category-limits-widget-bar-ok {
-    --f7-progressbar-progress-color: #4cc3d9;
-}
-
-.category-limits-widget .category-limits-widget-bar-warning {
+.home-limit .home-limit-bar-warning {
     --f7-progressbar-progress-color: #f2b134;
 }
 
-.category-limits-widget .category-limits-widget-bar-over {
-    --f7-progressbar-progress-color: #c62a2f;
-}
-
-.dark .category-limits-widget .category-limits-widget-bar-over {
-    --f7-progressbar-progress-color: #ff6369;
+.home-limit .home-limit-bar-exceeded {
+    --f7-progressbar-progress-color: var(--f7-color-red);
 }
 </style>

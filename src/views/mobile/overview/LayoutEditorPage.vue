@@ -1,86 +1,58 @@
 <template>
     <f7-page>
-        <f7-navbar>
-            <f7-nav-left :class="{ 'disabled': loadingOverview }">
-                <f7-link icon-f7="xmark" :aria-label="tt('Cancel')" @click="cancel"></f7-link>
+        <f7-navbar class="layout-editor-navbar">
+            <f7-nav-left>
+                <f7-link :text="tt('Cancel')" @click="cancel"></f7-link>
             </f7-nav-left>
-            <f7-nav-title :title="tt('Home Page Layout')"></f7-nav-title>
-            <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loadingOverview }">
-                <f7-link icon-f7="ellipsis" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
-                <f7-link icon-f7="checkmark_alt" :class="{ disabled: !isModified }" :aria-label="tt('Save')" @click="save"></f7-link>
+            <f7-nav-title :title="tt('Customize')"></f7-nav-title>
+            <f7-nav-right>
+                <f7-link :class="{ disabled: !isModified }" :text="tt('Save')" @click="save"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 
-        <f7-block class="layout-editor-intro">
-            <p class="layout-editor-hint">{{ tt('homeEditorHint') }}</p>
-            <div class="layout-editor-actions" :class="{ 'disabled': loadingOverview }">
-                <f7-button small tonal round icon-f7="plus" :text="tt('Add Widget')" @click="showAddWidgetPopup = true"></f7-button>
-                <f7-button small tonal round icon-f7="arrow_counterclockwise" :text="tt('Restore default')" @click="resetLayout"></f7-button>
-            </div>
-        </f7-block>
+        <div class="layout-editor-head">
+            <span>{{ tt('On your dashboard') }}</span>
+            <f7-link :text="tt('Restore default')" @click="resetLayout"></f7-link>
+        </div>
 
-        <f7-list sortable sortable-enabled sortable-tap-hold class="overview-layout-editor no-margin margin-bottom"
-                 :class="{ 'disabled': loadingOverview }"
+        <f7-list strong inset dividers sortable sortable-enabled class="layout-editor-list sortable-opposite no-margin"
                  :sortable-move-elements="false" @sortable:sort="onSort" v-if="draftLayout.widgets.length">
-            <li class="mobile-overview-dashboard-item cursor-pointer" :key="widget.id" v-for="widget in draftLayout.widgets">
-                <overview-widget editing class="overview-widget-editor-content" :widget="widget" :loading="loadingOverview" />
-                <div class="overview-widget-drag-area" @click="showWidgetActions(widget)"></div>
-            </li>
+            <f7-list-item :key="widget.id" v-for="widget in draftLayout.widgets"
+                          :title="tt(getMobileWidgetName(widget.type))" :footer="tt(OVERVIEW_WIDGET_DESCRIPTION_KEYS[widget.type])"
+                          @click="configureWidget(widget)">
+                <template #media>
+                    <span class="layout-editor-icon"><f7-icon :f7="getIcon(widget.type)"></f7-icon></span>
+                </template>
+                <template #after>
+                    <f7-link class="layout-editor-button" icon-f7="xmark" :aria-label="`${tt('Remove')} ${tt(getMobileWidgetName(widget.type))}`"
+                             @click.stop="removeWidget(widget.id)"></f7-link>
+                </template>
+            </f7-list-item>
         </f7-list>
+        <f7-block class="text-color-gray" v-else>{{ tt('No widgets') }}</f7-block>
 
-        <f7-list strong inset dividers class="margin-vertical" v-if="!draftLayout.widgets.length">
-            <f7-list-item :title="tt('No widgets')"></f7-list-item>
-            <f7-list-button :title="tt('Add Widget')" @click="showAddWidgetPopup = true"></f7-list-button>
-        </f7-list>
+        <template v-if="availableDefinitions.length">
+            <div class="layout-editor-head">
+                <span>{{ tt('Blocks to add') }}</span>
+            </div>
+            <f7-list strong inset dividers class="layout-editor-list no-margin">
+                <f7-list-item :key="definition.type" v-for="definition in availableDefinitions"
+                              :title="tt(definition.name)" :footer="tt(OVERVIEW_WIDGET_DESCRIPTION_KEYS[definition.type])">
+                    <template #media>
+                        <span class="layout-editor-icon"><f7-icon :f7="getIcon(definition.type)"></f7-icon></span>
+                    </template>
+                    <template #after>
+                        <f7-link class="layout-editor-button" icon-f7="plus_circle_fill"
+                                 :aria-label="`${tt('Add')} ${tt(definition.name)}`" @click="addWidget(definition.type)"></f7-link>
+                    </template>
+                </f7-list-item>
+            </f7-list>
+        </template>
 
-        <f7-actions close-by-outside-click close-on-escape :opened="showWidgetActionSheet" @actions:closed="showWidgetActionSheet = false; selectedWidget = null">
-            <f7-actions-group>
-                <f7-actions-label v-if="selectedWidget">{{ tt(getMobileWidgetName(selectedWidget.type)) }}</f7-actions-label>
-                <f7-actions-button @click="showConfigureWidgetPopup = true" v-if="selectedWidget && hasWidgetSettings(selectedWidget.type)">{{ tt('Settings') }}</f7-actions-button>
-                <f7-actions-button @click="duplicateSelectedWidget">{{ tt('Duplicate') }}</f7-actions-button>
-                <f7-actions-button color="red" @click="removeSelectedWidget">{{ tt('Delete') }}</f7-actions-button>
-            </f7-actions-group>
-            <f7-actions-group>
-                <f7-actions-button bold close>{{ tt('Cancel') }}</f7-actions-button>
-            </f7-actions-group>
-        </f7-actions>
-
-        <f7-actions close-by-outside-click close-on-escape :opened="showMoreActionSheet" @actions:closed="showMoreActionSheet = false">
-            <f7-actions-group>
-                <f7-actions-button @click="showAddWidgetPopup = true">{{ tt('Add Widget') }}</f7-actions-button>
-                <f7-actions-button @click="resetLayout">{{ tt('Restore default') }}</f7-actions-button>
-                <f7-actions-button :class="{ disabled: !draftLayout.widgets.length }" @click="clearLayout">{{ tt('Clear Layout') }}</f7-actions-button>
-            </f7-actions-group>
-            <f7-actions-group>
-                <f7-actions-button @click="openImportSheet">{{ tt('Import Layout') }}</f7-actions-button>
-                <f7-actions-button @click="showExportSheet = true">{{ tt('Export Layout') }}</f7-actions-button>
-            </f7-actions-group>
-            <f7-actions-group>
-                <f7-actions-button bold close>{{ tt('Cancel') }}</f7-actions-button>
-            </f7-actions-group>
-        </f7-actions>
-
-        <f7-popup push swipe-to-close :opened="showAddWidgetPopup" @popup:closed="showAddWidgetPopup = false">
-            <f7-page>
-                <f7-navbar>
-                    <div class="swipe-handler"></div>
-                    <f7-nav-title>{{ tt('Add Widget') }}</f7-nav-title>
-                </f7-navbar>
-                <f7-page-content class="no-padding-vertical">
-                    <f7-list strong inset dividers class="margin-vertical">
-                        <f7-list-item link="#" no-chevron :key="definition.type"
-                                      :title="tt(definition.name)"
-                                      :footer="tt(OVERVIEW_WIDGET_DESCRIPTION_KEYS[definition.type])"
-                                      v-for="definition in mobileWidgetDefinitions"
-                                      @click="addWidget(definition.type)">
-                            <template #after>
-                                <f7-icon f7="plus"></f7-icon>
-                            </template>
-                        </f7-list-item>
-                    </f7-list>
-                </f7-page-content>
-            </f7-page>
-        </f7-popup>
+        <f7-block class="layout-editor-transfer">
+            <f7-link :text="tt('Import Layout')" @click="openImportSheet"></f7-link>
+            <f7-link :text="tt('Export Layout')" @click="showExportSheet = true"></f7-link>
+        </f7-block>
 
         <f7-sheet swipe-to-close swipe-handler=".swipe-handler" style="height:auto"
                   :opened="showImportSheet" @sheet:closed="showImportSheet = false">
@@ -127,7 +99,6 @@
 </template>
 
 <script setup lang="ts">
-import OverviewWidget from './OverviewWidget.vue';
 import WidgetSettingsPopup from './WidgetSettingsPopup.vue';
 
 import { ref, computed } from 'vue';
@@ -136,37 +107,18 @@ import type { Router } from 'framework7/types';
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
-import { useAccountsStore } from '@/stores/account.ts';
-import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
-import { useOverviewStore } from '@/stores/overview.ts';
-import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
-import { useFinanceSafeToSpendStore } from '@/stores/financeSafeToSpend.ts';
-import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
-import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { type PartialRecord, itemAndIndex } from '@/core/base.ts';
 import {
-    type OverviewWidgetType,
+    OverviewWidgetType,
     type MobileOverviewLayout,
     type MobileOverviewWidgetDefinition,
-    type MobileOverviewWidgetLayout,
-    OverviewWidgetDataRequirement
+    type MobileOverviewWidgetLayout
 } from '@/core/overview_layout.ts';
 import { MOBILE_OVERVIEW_WIDGET_DEFINITIONS, DEFAULT_MOBILE_OVERVIEW_LAYOUT } from '@/consts/overview_layout.ts';
 
 import {
-    cloneWidget,
-    getOverviewDataRequirements,
-    getOverviewTransactionOverviewMonths,
-    getOverviewUnreconciledTransactionAccountIds,
-    getOverviewRecentTransactionsQueries,
-    getOverviewAssetTrendMonths,
-    getOverviewCalendarHeatmapMonths,
-    getOverviewTransactionCategoryStatisticDateTypes,
     isDefaultMobileOverviewLayout,
-    isDailyInsightsOptedOut,
-    setDailyInsightsOptOut,
-    withDailyInsightsWidgetMobile,
     cloneMobileOverviewLayout,
     parseMobileOverviewLayout,
     serializeMobileOverviewLayout
@@ -184,13 +136,6 @@ const { tt } = useI18n();
 const { showToast, showConfirm } = useI18nUIComponents();
 
 const settingsStore = useSettingsStore();
-const accountsStore = useAccountsStore();
-const transactionCategoriesStore = useTransactionCategoriesStore();
-const overviewStore = useOverviewStore();
-const financeLimitStatusStore = useFinanceLimitStatusStore();
-const financeSafeToSpendStore = useFinanceSafeToSpendStore();
-const financeCompanyStore = useFinanceCompanyStore();
-const financeInsightsStore = useFinanceInsightsStore();
 
 const layoutJsonPlaceholder: string = `{
     "widgets": [
@@ -202,12 +147,8 @@ const layoutJsonPlaceholder: string = `{
     ]
 }`;
 
-const loadingOverview = ref<boolean>(true);
-const showMoreActionSheet = ref<boolean>(false);
 const showImportSheet = ref<boolean>(false);
 const showExportSheet = ref<boolean>(false);
-const showWidgetActionSheet = ref<boolean>(false);
-const showAddWidgetPopup = ref<boolean>(false);
 const showConfigureWidgetPopup = ref<boolean>(false);
 const initialLayout = ref<MobileOverviewLayout>(getInitialLayout());
 const draftLayout = ref<MobileOverviewLayout>(cloneMobileOverviewLayout(initialLayout.value));
@@ -217,13 +158,33 @@ const importText = ref<string>('');
 
 const isModified = computed<boolean>(() => serializeMobileOverviewLayout(draftLayout.value) !== initialJson.value);
 const exportText = computed<string>(() => serializeMobileOverviewLayout(draftLayout.value, true));
-const mobileWidgetDefinitions = computed<MobileOverviewWidgetDefinition[]>(() => Object.values(MOBILE_OVERVIEW_WIDGET_DEFINITIONS).filter(Boolean) as MobileOverviewWidgetDefinition[]);
+// A block is on the dashboard or in the list to add, never both.
+const availableDefinitions = computed<MobileOverviewWidgetDefinition[]>(() => (Object.values(MOBILE_OVERVIEW_WIDGET_DEFINITIONS) as MobileOverviewWidgetDefinition[])
+    .filter(definition => !draftLayout.value.widgets.some(widget => widget.type === definition.type)));
+
+const WIDGET_ICONS: PartialRecord<OverviewWidgetType, string> = {
+    [OverviewWidgetType.SafeToSpend]: 'money_dollar_circle',
+    [OverviewWidgetType.UpcomingPayments]: 'doc_text',
+    [OverviewWidgetType.CategoryLimits]: 'gauge',
+    [OverviewWidgetType.MonthSummary]: 'chart_bar',
+    [OverviewWidgetType.AccountBalanceList]: 'creditcard',
+    [OverviewWidgetType.RecentTransactions]: 'square_list',
+    [OverviewWidgetType.TransactionCalendar]: 'calendar',
+    [OverviewWidgetType.IncomeExpenseTrend]: 'arrow_up_arrow_down',
+    [OverviewWidgetType.ExpenseCategoryRanking]: 'chart_bar_fill',
+    [OverviewWidgetType.AssetSummary]: 'chart_pie',
+    [OverviewWidgetType.AccountUnreconciledTransactions]: 'checkmark_circle'
+};
+
+function getIcon(type: OverviewWidgetType): string {
+    return WIDGET_ICONS[type] ?? 'square_grid_2x2';
+}
 
 function getInitialLayout(): MobileOverviewLayout {
     let initialLayout: MobileOverviewLayout;
 
     try {
-        initialLayout = withDailyInsightsWidgetMobile(parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout), isDailyInsightsOptedOut('mobile'));
+        initialLayout = parseMobileOverviewLayout(settingsStore.appSettings.mobileOverviewPageLayout);
     } catch (error) {
         logger.warn('failed to parse mobile overview page layout in editor', error);
         initialLayout = cloneMobileOverviewLayout(DEFAULT_MOBILE_OVERVIEW_LAYOUT);
@@ -236,112 +197,12 @@ function getMobileWidgetName(type: OverviewWidgetType): string {
     return MOBILE_OVERVIEW_WIDGET_DEFINITIONS[type]?.name ?? 'Unknown';
 }
 
-function hasWidgetSettings(type: OverviewWidgetType): boolean {
-    return !!MOBILE_OVERVIEW_WIDGET_DEFINITIONS[type]?.supportsSettings.length;
-}
-
-function reload(force: boolean): void {
-    loadingOverview.value = true;
-
-    const requirements: PartialRecord<OverviewWidgetDataRequirement, boolean> = getOverviewDataRequirements(draftLayout.value, MOBILE_OVERVIEW_WIDGET_DEFINITIONS);
-    const promises: Promise<unknown>[] = [
-        accountsStore.loadAllAccounts({ force: false }),
-        transactionCategoriesStore.loadAllCategories({ force: false })
-    ];
-
-    if (requirements[OverviewWidgetDataRequirement.TransactionOverview]) {
-        promises.push(overviewStore.loadTransactionOverview({
-            force: force,
-            months: getOverviewTransactionOverviewMonths(draftLayout.value)
-        }));
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.AccountUnreconciledTransactionCounts]) {
-        promises.push(overviewStore.loadTransactionUnreconciledCounts({
-            force: force,
-            accountIds: getOverviewUnreconciledTransactionAccountIds(draftLayout.value)
-        }));
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.TransactionCategoryStatistics]) {
-        for (const dateType of getOverviewTransactionCategoryStatisticDateTypes(draftLayout.value)) {
-            promises.push(overviewStore.loadTransactionCategoryStatistics({
-                force: force,
-                dateType: dateType
-            }));
-        }
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.AssetTrends]) {
-        promises.push(overviewStore.loadTransactionAssetTrends({
-            force: force,
-            months: getOverviewAssetTrendMonths(draftLayout.value)
-        }));
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.RecentTransactions]) {
-        promises.push(overviewStore.loadRecentTransactions({
-            force: force,
-            queries: getOverviewRecentTransactionsQueries(draftLayout.value)
-        }));
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.CurrentMonthTransactions]) {
-        promises.push(overviewStore.loadCurrentMonthTransactions({
-            force: force
-        }));
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.CategoryLimitStatus]) {
-        promises.push(financeLimitStatusStore.loadCurrentMonthStatus());
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.SafeToSpend]) {
-        promises.push(financeSafeToSpendStore.loadSafeToSpend());
-        promises.push(financeCompanyStore.loadCompanyAccounts());
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.DailyInsights]) {
-        promises.push(financeInsightsStore.loadDailyInsights());
-    }
-
-    if (requirements[OverviewWidgetDataRequirement.DailyTransactionAmounts]) {
-        promises.push(overviewStore.loadTransactionDailyAmounts({
-            force: force,
-            months: getOverviewCalendarHeatmapMonths(draftLayout.value)
-        }));
-    }
-
-    Promise.all(promises).then(() => {
-        loadingOverview.value = false;
-
-        if (force) {
-            showToast('Data has been updated');
-        }
-    }).catch(error => {
-        loadingOverview.value = false;
-
-        if (!error.processed && !error.isUpToDate) {
-            showToast(error.message || error);
-        }
-    });
-}
-
 function addWidget(type: OverviewWidgetType): void {
     const definition = MOBILE_OVERVIEW_WIDGET_DEFINITIONS[type];
 
-    if (!definition) {
-        return;
+    if (definition) {
+        draftLayout.value.widgets.push({ id: generateRandomUUID(), type: type, settings: { ...definition.defaultSettings } });
     }
-
-    draftLayout.value.widgets.push({
-        id: generateRandomUUID(),
-        type: type,
-        settings: { ...definition.defaultSettings }
-    });
-
-    showAddWidgetPopup.value = false;
-    reload(false);
 }
 
 function removeWidget(id: string): void {
@@ -353,35 +214,10 @@ function removeWidget(id: string): void {
     }
 }
 
-function showWidgetActions(widget: MobileOverviewWidgetLayout): void {
-    selectedWidget.value = widget;
-    showWidgetActionSheet.value = true;
-}
-
-function duplicateSelectedWidget(): void {
-    const widget = selectedWidget.value;
-
-    if (!widget) {
-        return;
-    }
-
-    for (const [currentWidget, index] of itemAndIndex(draftLayout.value.widgets)) {
-        if (currentWidget.id === widget.id) {
-            draftLayout.value.widgets.splice(index + 1, 0, {
-                ...cloneWidget(widget),
-                id: generateRandomUUID()
-            });
-            reload(false);
-            break;
-        }
-    }
-}
-
-function removeSelectedWidget(): void {
-    const widgetId = selectedWidget.value?.id;
-
-    if (widgetId) {
-        removeWidget(widgetId);
+function configureWidget(widget: MobileOverviewWidgetLayout): void {
+    if (MOBILE_OVERVIEW_WIDGET_DEFINITIONS[widget.type]?.supportsSettings.length) {
+        selectedWidget.value = widget;
+        showConfigureWidgetPopup.value = true;
     }
 }
 
@@ -392,14 +228,6 @@ function updateWidgetSettings(updatedWidget: MobileOverviewWidgetLayout): void {
             break;
         }
     }
-
-    reload(false);
-}
-
-function clearLayout(): void {
-    showConfirm('Clear all widgets from the layout?', () => {
-        draftLayout.value.widgets.length = 0;
-    });
 }
 
 function resetLayout(): void {
@@ -428,7 +256,6 @@ function save(): void {
         return;
     }
 
-    setDailyInsightsOptOut(draftLayout.value, 'mobile');
     settingsStore.setMobileOverviewPageLayout(isDefaultMobileOverviewLayout(draftLayout.value) ? '' : serializeMobileOverviewLayout(draftLayout.value));
     initialJson.value = serializeMobileOverviewLayout(draftLayout.value);
     props.f7router.back();
@@ -458,84 +285,50 @@ function onSort(event: { from: number, to: number }): void {
 function onLayoutCopied(): void {
     showToast('Data copied');
 }
-
-reload(false);
 </script>
 
 <style>
-.layout-editor-hint {
-    margin-block: 8px 12px;
-    opacity: 0.7;
-}
-
-.layout-editor-actions {
-    margin-bottom: 4px;
+.layout-editor-head {
     display: flex;
+    justify-content: space-between;
     gap: 8px;
-    flex-wrap: wrap;
+    margin: 12px 32px 6px;
+    font-size: 14px;
+    font-weight: 600;
 }
 
-.layout-editor-actions .button {
-    width: auto;
-    padding-inline: 14px;
-    text-transform: none;
+.layout-editor-head .link {
+    min-height: 32px;
 }
 
-.overview-layout-editor {
-    --f7-list-bg-color: transparent;
-    --f7-sortable-sorting-item-bg-color: transparent;
-    --f7-sortable-sorting-item-box-shadow: none;
-    --f7-sortable-handler-width: var(--f7-list-item-padding-horizontal);
-
-    .overview-widget-drag-area {
-        position: absolute;
-        z-index: 1;
-        inset: 0;
-        width: auto;
-        height: auto;
-        cursor: grab;
-
-        &::after {
-            display: none;
-        }
-    }
-
-    > ul > li .overview-widget-editor-content {
-        transition: transform 180ms ease, filter 180ms ease;
-        transform-origin: center;
-    }
-
-    > ul > li.sorting .overview-widget-editor-content {
-        transform: translateY(-4px) scale(1.015);
-        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.22));
-    }
-
-    li.sorting .overview-widget-drag-area {
-        cursor: grabbing;
-    }
-
-    .overview-widget-editor-content {
-        pointer-events: none;
-    }
-
-    &.sortable-enabled:not(.sortable-opposite) > ul > li .overview-widget-editor-content .item-link .item-inner::before {
-        display: block;
-    }
+.layout-editor-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(var(--f7-theme-color-rgb), 0.12);
+    color: var(--f7-theme-color);
 }
 
-.overview-layout-editor > ul > li > .list > ul {
-    padding-inline-start: 0;
+.layout-editor-icon i {
+    font-size: 20px;
 }
 
-html:not([dir="rtl"]) .overview-layout-editor {
-    &.sortable-enabled:not(.sortable-opposite) > ul > li .overview-widget-editor-content .item-link .item-inner {
-        padding-right: calc(var(--f7-list-chevron-icon-area) + var(--f7-list-item-padding-horizontal) + var(--f7-safe-area-right));
-    }
+.layout-editor-list .item-title {
+    white-space: normal;
 }
 
-html[dir="rtl"] .overview-layout-editor {
-    &.sortable-enabled:not(.sortable-opposite) > ul > li .overview-widget-editor-content .item-link .item-inner {
-        padding-left: calc(var(--f7-list-chevron-icon-area) + var(--f7-list-item-padding-horizontal) + var(--f7-safe-area-left));
-    }
+.layout-editor-list .layout-editor-button {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.layout-editor-transfer {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
 }
 </style>

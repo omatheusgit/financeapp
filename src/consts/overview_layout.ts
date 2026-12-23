@@ -13,13 +13,11 @@ import {
     type MobileOverviewWidgetDefinition,
     OverviewWidgetType,
     OverviewWidgetDataRequirement,
-    AddTransactionButtonDefaultAction
 } from '@/core/overview_layout.ts';
 
 import {
     DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR,
     DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR,
-    DEFAULT_MOBILE_ADD_TRANSACTION_BUTTON_BACKGROUND_COLOR
 } from '@/consts/color.ts';
 
 export const DESKTOP_OVERVIEW_LAYOUT_COLUMNS: number = 12;
@@ -565,7 +563,7 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
 export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetType, MobileOverviewWidgetDefinition> = {
     [OverviewWidgetType.AssetSummary]: {
         type: OverviewWidgetType.AssetSummary,
-        name: 'Asset Summary',
+        name: 'Net Worth',
         supportsSettings: [
             {
                 settingType: 'customSelect',
@@ -580,7 +578,7 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             ...WIDGET_BACKGROUND_COLOR_SETTINGS
         ],
         defaultSettings: {
-            height: 3,
+            height: 1,
             lightBackgroundColor: DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR,
             darkBackgroundColor: DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR
         },
@@ -593,7 +591,6 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
         name: 'Account Balance List',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
-            WIDGET_SHOW_TITLE_SETTING,
             {
                 settingType: 'accountSelect',
                 settingName: 'accountIds',
@@ -633,9 +630,8 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             }
         ],
         defaultSettings: {
-            showTitle: false,
             accountIds: [],
-            itemCount: 4,
+            itemCount: 3,
             sortBy: 'displayOrder',
             alwaysShowAmount: false,
             showAvailableCreditForCreditCard: false
@@ -684,7 +680,7 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             }
         ],
         defaultSettings: {
-            showTitle: false,
+            showTitle: true,
             accountIds: [],
             itemCount: 4,
             sortBy: 'displayOrder',
@@ -693,103 +689,6 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
         dataRequirements: [
             OverviewWidgetDataRequirement.Accounts,
             OverviewWidgetDataRequirement.AccountUnreconciledTransactionCounts
-        ]
-    },
-    [OverviewWidgetType.CurrentMonthOverview]: {
-        type: OverviewWidgetType.CurrentMonthOverview,
-        name: 'This Month\'s Income and Expense Overview',
-        supportsSettings: [
-            {
-                settingType: 'customSelect',
-                settingName: 'height',
-                displayName: 'Widget Height',
-                selectValues: [
-                    { name: 'Small', value: 1 },
-                    { name: 'Medium', value: 2 },
-                    { name: 'Large', value: 3 }
-                ]
-            },
-            ...WIDGET_BACKGROUND_COLOR_SETTINGS
-        ],
-        defaultSettings: {
-            height: 3,
-            lightBackgroundColor: DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR,
-            darkBackgroundColor: DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverview
-        ]
-    },
-    [OverviewWidgetType.CurrentMonthExpenseProgress]: {
-        type: OverviewWidgetType.CurrentMonthExpenseProgress,
-        name: 'This Month\'s Expense Progress',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            WIDGET_SHOW_TITLE_SETTING
-        ],
-        defaultSettings: {
-            showTitle: false
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverviewLast2Months
-        ]
-    },
-    [OverviewWidgetType.PeriodIncomeExpense]: {
-        type: OverviewWidgetType.PeriodIncomeExpense,
-        name: 'Period Income and Expense',
-        supportsSettings: [
-            {
-                settingType: 'customSelect',
-                settingName: 'dateRanges',
-                displayName: 'Date Range',
-                selectValues: [
-                    DateRange.Today,
-                    DateRange.ThisWeek,
-                    DateRange.ThisMonth,
-                    DateRange.ThisYear
-                ].map(dateRange => ({
-                    name: dateRange.name,
-                    value: dateRange.type
-                })),
-                multiple: true
-            }
-        ],
-        defaultSettings: {
-            dateRanges: [
-                DateRange.Today.type,
-                DateRange.ThisWeek.type,
-                DateRange.ThisMonth.type,
-                DateRange.ThisYear.type
-            ]
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverview
-        ]
-    },
-    [OverviewWidgetType.PeriodNetIncomeAndSavingsRate]: {
-        type: OverviewWidgetType.PeriodNetIncomeAndSavingsRate,
-        name: 'Period Net Income and Savings Rate',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            WIDGET_SHOW_TITLE_SETTING,
-            {
-                settingType: 'customSelect',
-                settingName: 'dateRange',
-                displayName: 'Date Range',
-                selectValues: [
-                    DateRange.Today,
-                    DateRange.ThisWeek,
-                    DateRange.ThisMonth,
-                    DateRange.ThisYear
-                ].map(dateRange => ({ name: dateRange.name, value: dateRange.type }))
-            }
-        ],
-        defaultSettings: {
-            showTitle: false,
-            dateRange: DateRange.ThisMonth.type
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.TransactionOverview
         ]
     },
     [OverviewWidgetType.ExpenseCategoryRanking]: {
@@ -833,7 +732,7 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             }
         ],
         defaultSettings: {
-            showTitle: false,
+            showTitle: true,
             dateRange: DateRange.ThisMonth.type,
             categoryLevel: 'primary',
             itemCount: 4
@@ -849,7 +748,6 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
         name: 'Recent Transactions',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
-            WIDGET_SHOW_TITLE_SETTING,
             {
                 settingType: 'itemCountSelect',
                 settingName: 'itemCount',
@@ -884,7 +782,6 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             }
         ],
         defaultSettings: {
-            showTitle: false,
             itemCount: RECENT_TRANSACTIONS_WIDGET_DEFAULT_ITEM_COUNT,
             accountIds: [],
             categoryIds: [],
@@ -973,66 +870,16 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             OverviewWidgetDataRequirement.CurrentMonthTransactions
         ]
     },
-    [OverviewWidgetType.AddTransactionButton]: {
-        type: OverviewWidgetType.AddTransactionButton,
-        name: 'Add Transaction Button',
-        supportsSettings: [
-            {
-                settingType: 'customSelect',
-                settingName: 'defaultAction',
-                displayName: 'Default Action',
-                selectValues: [
-                    {
-                        name: 'Add Transaction',
-                        value: AddTransactionButtonDefaultAction.AddTransaction
-                    },
-                    {
-                        name: 'AI Clipboard Text Recognition',
-                        value: AddTransactionButtonDefaultAction.AIClipboardTextRecognition,
-                        disabled: (settings, context) => !context.aiTextRecognitionEnabled
-                    },
-                    {
-                        name: 'AI Image Recognition',
-                        value: AddTransactionButtonDefaultAction.AIImageRecognition,
-                        disabled: (settings, context) => !context.aiImageRecognitionEnabled
-                    }
-                ]
-            },
-            ...WIDGET_BACKGROUND_COLOR_SETTINGS
-        ],
-        defaultSettings: {
-            defaultAction: AddTransactionButtonDefaultAction.AddTransaction,
-            lightBackgroundColor: DEFAULT_MOBILE_ADD_TRANSACTION_BUTTON_BACKGROUND_COLOR,
-            darkBackgroundColor: DEFAULT_MOBILE_ADD_TRANSACTION_BUTTON_BACKGROUND_COLOR
-        },
-        dataRequirements: []
-    },
     [OverviewWidgetType.SafeToSpend]: {
         type: OverviewWidgetType.SafeToSpend,
         name: 'Safe to Spend',
         supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            WIDGET_SHOW_TITLE_SETTING
+            WIDGET_TITLE_SETTING
         ],
         defaultSettings: {
-            showTitle: false
         },
         dataRequirements: [
             OverviewWidgetDataRequirement.SafeToSpend
-        ]
-    },
-    [OverviewWidgetType.DailyInsights]: {
-        type: OverviewWidgetType.DailyInsights,
-        name: 'Daily Insights',
-        supportsSettings: [
-            WIDGET_TITLE_SETTING,
-            WIDGET_SHOW_TITLE_SETTING
-        ],
-        defaultSettings: {
-            showTitle: false
-        },
-        dataRequirements: [
-            OverviewWidgetDataRequirement.DailyInsights
         ]
     },
     [OverviewWidgetType.CategoryLimits]: {
@@ -1040,7 +887,6 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
         name: 'Category Limits',
         supportsSettings: [
             WIDGET_TITLE_SETTING,
-            WIDGET_SHOW_TITLE_SETTING,
             {
                 settingType: 'itemCountSelect',
                 settingName: 'itemCount',
@@ -1049,66 +895,90 @@ export const MOBILE_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTyp
             }
         ],
         defaultSettings: {
-            showTitle: true,
             itemCount: 3
         },
         dataRequirements: [
             OverviewWidgetDataRequirement.TransactionCategories,
             OverviewWidgetDataRequirement.CategoryLimitStatus
         ]
+    },
+    [OverviewWidgetType.UpcomingPayments]: {
+        type: OverviewWidgetType.UpcomingPayments,
+        name: 'Bills coming due',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        dataRequirements: [
+            OverviewWidgetDataRequirement.Accounts,
+            OverviewWidgetDataRequirement.TransactionCategories,
+            OverviewWidgetDataRequirement.UpcomingPayments
+        ]
+    },
+    [OverviewWidgetType.MonthSummary]: {
+        type: OverviewWidgetType.MonthSummary,
+        name: 'My month',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        dataRequirements: [
+            OverviewWidgetDataRequirement.MonthSummary
+        ]
+    },
+    [OverviewWidgetType.IncomeExpenseTrend]: {
+        type: OverviewWidgetType.IncomeExpenseTrend,
+        name: 'Income and Expense Trends',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {
+            months: 3
+        },
+        dataRequirements: [
+            OverviewWidgetDataRequirement.TransactionOverviewLast12Months
+        ]
     }
 };
 
-// Short home: what is left in the month, the month, today and this week, the main accounts, then the limits closest to
-// running out.
+// Short home, in the order of the desktop: what is left, what is due, the limits, the month, the
+// accounts and the latest movements.
 export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
     widgets: [
         {
-            id: 'default-daily-insights',
-            type: OverviewWidgetType.DailyInsights,
-            settings: {
-                showTitle: false
-            }
-        },
-        {
             id: 'default-safe-to-spend',
             type: OverviewWidgetType.SafeToSpend,
-            settings: {
-                showTitle: false
-            }
+            settings: {}
         },
         {
-            id: 'default-current-month-overview',
-            type: OverviewWidgetType.CurrentMonthOverview,
-            settings: {
-                height: 1
-            }
-        },
-        {
-            id: 'default-period-income-expense',
-            type: OverviewWidgetType.PeriodIncomeExpense,
-            settings: {
-                dateRanges: [
-                    DateRange.Today.type,
-                    DateRange.ThisWeek.type
-                ]
-            }
-        },
-        {
-            id: 'default-account-balance-list',
-            type: OverviewWidgetType.AccountBalanceList,
-            settings: {
-                showTitle: true,
-                itemCount: 3,
-                sortBy: 'balance'
-            }
+            id: 'default-upcoming-payments',
+            type: OverviewWidgetType.UpcomingPayments,
+            settings: {}
         },
         {
             id: 'default-category-limits',
             type: OverviewWidgetType.CategoryLimits,
             settings: {
-                showTitle: true,
-                itemCount: 2
+                itemCount: 3
+            }
+        },
+        {
+            id: 'default-month-summary',
+            type: OverviewWidgetType.MonthSummary,
+            settings: {}
+        },
+        {
+            id: 'default-account-balance-list',
+            type: OverviewWidgetType.AccountBalanceList,
+            settings: {
+                itemCount: 3
+            }
+        },
+        {
+            id: 'default-recent-transactions',
+            type: OverviewWidgetType.RecentTransactions,
+            settings: {
+                itemCount: 3
             }
         }
     ]

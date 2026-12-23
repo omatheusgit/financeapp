@@ -16,7 +16,7 @@ async function goHome(page: Page): Promise<void> {
 }
 
 async function expectBalance(page: Page, value: string): Promise<void> {
-    await expect(current(page).getByRole('link', { name: /Conta do banco/ })).toContainText(money(value));
+    await expect(current(page).locator('.home-account-row').filter({ hasText: 'Conta do banco' })).toContainText(money(value));
 }
 
 // The expense row in the list, swiped open.
