@@ -20,6 +20,7 @@ import type { ColorValue, ColorStyleValue } from '@/core/color.ts';
 import { ThemeType } from '@/core/theme.ts';
 import { type AxisChartSourceDataItem, ChartValueType } from '@/core/chart.ts';
 
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { isArray, isString, isNumber } from '@/lib/common.ts';
 import { BIG_DECIMAL_ZERO, parseBigDecimal, isBigDecimal } from '@/lib/numeral.ts';
 import { getDisplayColor } from '@/lib/color.ts';
@@ -211,6 +212,9 @@ const chartOptions = computed<object>(() => {
     }
 
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             backgroundColor: isDarkMode.value ? '#333' : '#fff',
             borderColor: isDarkMode.value ? '#333' : '#fff',

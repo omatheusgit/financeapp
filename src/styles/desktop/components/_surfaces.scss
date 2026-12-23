@@ -1,0 +1,25 @@
+// Surfaces and progress bars of the desktop visual direction (docs/design/direcao-visual.md, item 2).
+
+// A card inside a card: plain page color, no grey tint.
+.v-card.ebk-inner-card {
+    background: rgb(var(--v-theme-background));
+    box-shadow: none;
+}
+
+.v-theme--dark .v-card.ebk-inner-card {
+    background: #202024;
+}
+
+.v-progress-linear.ebk-bar .v-progress-linear__background {
+    background: #e1eef1;
+    opacity: 1;
+}
+
+.v-theme--dark .v-progress-linear.ebk-bar .v-progress-linear__background {
+    background: #26343a;
+}
+
+// Amber has no contrast as text on a light surface.
+.v-theme--light .text-warning {
+    color: #8a5a00 !important;
+}

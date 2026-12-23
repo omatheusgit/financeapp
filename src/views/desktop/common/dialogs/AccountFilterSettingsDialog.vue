@@ -74,8 +74,9 @@
                                                             :indeterminate="isAccountOrSubAccountsHasButNotAllChecked(account, filterAccountIds)"
                                                             @update:model-value="updateAccountOrSubAccountsSelected(account, $event)">
                                                     <template #label>
-                                                        <ItemIcon class="d-flex ms-1" :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon"
-                                                                  :color="account.color" :hidden-status="account.hidden"></ItemIcon>
+                                                        <span class="ebk-tone-badge ebk-tone-badge--xs ms-1" :class="`ebk-tone--${getAccountTone()}`">
+                                                            <ItemIcon :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :hidden-status="account.hidden"></ItemIcon>
+                                                        </span>
                                                         <span class="text-body-medium ms-2">{{ account.name }}</span>
                                                     </template>
                                                 </v-checkbox>
@@ -95,8 +96,9 @@
                                                         <v-checkbox :model-value="isAccountChecked(subAccount, filterAccountIds)"
                                                                     @update:model-value="updateAccountSelected(subAccount, $event)">
                                                             <template #label>
-                                                                <ItemIcon class="d-flex ms-1" :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon"
-                                                                          :color="subAccount.color" :hidden-status="subAccount.hidden"></ItemIcon>
+                                                                <span class="ebk-tone-badge ebk-tone-badge--xs ms-1" :class="`ebk-tone--${getAccountTone()}`">
+                                                                    <ItemIcon :icon-type="getAccountIconType(subAccount.iconType)" :icon-id="subAccount.icon" :hidden-status="subAccount.hidden"></ItemIcon>
+                                                                </span>
                                                                 <span class="text-body-medium ms-2">{{ subAccount.name }}</span>
                                                             </template>
                                                         </v-checkbox>
@@ -131,6 +133,7 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 import { AccountType, AccountCategory } from '@/core/account.ts';
 import type { Account } from '@/models/account.ts';
 
+import { getAccountTone } from '@/lib/tone.ts';
 import { getAccountIconType } from '@/lib/icon.ts';
 import {
     selectAccountOrSubAccounts,

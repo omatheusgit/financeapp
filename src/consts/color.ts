@@ -33,16 +33,16 @@ export const DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR: ColorValue =
 export const DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR: ColorValue = '202024';
 export const DEFAULT_MOBILE_ADD_TRANSACTION_BUTTON_BACKGROUND_COLOR: ColorValue = '0b7a8f';
 
-// Cohesive chart palette built strictly from the 3 harmonic hues (petrol, slate, amber)
+// Petrol and slate only: amber is kept for warnings (docs/design/direcao-visual.md, item 2).
 export const DEFAULT_CHART_COLORS: ColorValue[] = [
     '0b7a8f',
-    '3d5a6c',
-    'f2b134',
-    '4cc3d9',
-    '5c7c90',
-    'd99a1e',
+    '8aa5b5',
     '085d6e',
-    '7b97a8',
-    'f7c96b',
-    '248fa3'
+    '3f9aab',
+    '3d5a6c',
+    '7fbcc8',
+    '5c7c90',
+    'c3ced5',
+    '248fa3',
+    '7b97a8'
 ];

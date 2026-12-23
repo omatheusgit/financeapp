@@ -13,7 +13,6 @@ import type { CallbackDataParams } from 'echarts/types/dist/shared';
 
 import { useI18n } from '@/locales/helpers.ts';
 
-import { useUserStore } from '@/stores/user.ts';
 
 import {
     type TransactionCategoricalOverviewAnalysisDataItem,
@@ -25,9 +24,10 @@ import { values } from '@/core/base.ts';
 import type { BigDecimal } from '@/core/numeral.ts';
 import { ThemeType } from '@/core/theme.ts';
 
+import { getChartFontFamily, getChartPalette } from '@/lib/ui/chart.ts';
+import { FLOW_LEFT_OVER_ID } from '@/lib/finance_flow.ts';
 import { isString, isNumber } from '@/lib/common.ts';
 import { BIG_DECIMAL_ZERO } from '@/lib/numeral.ts';
-import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 
 enum SankeyChartDepth {
     PrimaryIncomeCategory = 0,
@@ -98,7 +98,6 @@ const {
     formatPercentToLocalizedNumerals
 } = useI18n();
 
-const userStore = useUserStore();
 
 const overviewDataItemTypeSankeyChartNodeItemTypeMap: Record<TransactionCategoricalOverviewAnalysisDataItemType, SankeyChartNodeItemType> = {
     [TransactionCategoricalOverviewAnalysisDataItemType.IncomeByPrimaryCategory]: SankeyChartNodeItemType.Category,
@@ -153,6 +152,12 @@ const sankeyData = computed<SankeyChartData>(() => {
             percent: item.percent,
             depth: depth
         };
+
+        if (item.id === FLOW_LEFT_OVER_ID) {
+            nodeItem.itemStyle = {
+                color: getChartPalette(isDarkMode.value).leftOver
+            };
+        }
 
         if (!isNumber(nodeItem.percent) && nodeItem.dateItemType === TransactionCategoricalOverviewAnalysisDataItemType.IncomeByAccount) {
             nodeItem.itemStyle = {
@@ -238,9 +243,12 @@ const sankeyData = computed<SankeyChartData>(() => {
 });
 
 const chartOptions = computed<object>(() => {
-    const expenseIncomeAmountColor = getExpenseAndIncomeAmountColor(userStore.currentUserExpenseAmountColor, userStore.currentUserIncomeAmountColor, isDarkMode.value);
+    const palette = getChartPalette(isDarkMode.value);
 
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             trigger: 'item',
             backgroundColor: isDarkMode.value ? '#333' : '#fff',
@@ -320,67 +328,67 @@ const chartOptions = computed<object>(() => {
                     {
                         depth: SankeyChartDepth.PrimaryIncomeCategory,
                         itemStyle: {
-                            color: expenseIncomeAmountColor.incomeAmountColor,
+                            color: palette.income,
                             opacity: 0.6
                         },
                         lineStyle: {
                             color: 'source',
-                            opacity: 0.3
+                            opacity: 0.25
                         }
                     },
                     {
                         depth: SankeyChartDepth.SecondaryIncomeCategory,
                         itemStyle: {
-                            color: expenseIncomeAmountColor.incomeAmountColor,
+                            color: palette.income,
                             opacity: 0.4
                         },
                         lineStyle: {
                             color: 'source',
-                            opacity: 0.2
+                            opacity: 0.25
                         }
                     },
                     {
                         depth: SankeyChartDepth.AccountForIncome,
                         itemStyle: {
-                            color: '#c07d43',
+                            color: palette.account,
                             opacity: 0.5
                         },
                         lineStyle: {
                             color: 'source',
-                            opacity: 0.2
+                            opacity: 0.25
                         }
                     },
                     {
                         depth: SankeyChartDepth.AccountForExpense,
                         itemStyle: {
-                            color: '#c07d43',
+                            color: palette.account,
                             opacity: 0.5
                         },
                         lineStyle: {
                             color: 'source',
-                            opacity: 0.2
+                            opacity: 0.25
                         }
                     },
                     {
                         depth: SankeyChartDepth.SecondaryExpenseCategory,
                         itemStyle: {
-                            color: expenseIncomeAmountColor.expenseAmountColor,
+                            color: palette.expense,
                             opacity: 0.4
                         },
                         lineStyle: {
                             color: 'source',
-                            opacity: 0.2
+                            opacity: 0.25
                         }
                     },
                     {
                         depth: SankeyChartDepth.PrimaryExpenseCategory,
                         itemStyle: {
-                            color: expenseIncomeAmountColor.expenseAmountColor,
+                            color: palette.expense,
                             opacity: 0.6
                         },
                         lineStyle: {
                             color: 'source',
-                            opacity: 0.3
+                            opacity: 0.25
                         }
                     }
                 ],

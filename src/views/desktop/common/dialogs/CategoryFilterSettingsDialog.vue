@@ -76,8 +76,9 @@
                                                             :indeterminate="isSubCategoriesHasButNotAllChecked(category, filterCategoryIds)"
                                                             @update:model-value="updateAllSubCategoriesSelected(category, $event)">
                                                     <template #label>
-                                                        <ItemIcon class="d-flex ms-1" :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon"
-                                                                  :color="category.color" :hidden-status="category.hidden"></ItemIcon>
+                                                        <span class="ebk-tone-badge ebk-tone-badge--xs ms-1" :class="`ebk-tone--${getCategoryTone(category.type)}`">
+                                                            <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :hidden-status="category.hidden"></ItemIcon>
+                                                        </span>
                                                         <span class="text-body-medium ms-2">{{ category.name }}</span>
                                                     </template>
                                                 </v-checkbox>
@@ -97,8 +98,9 @@
                                                         <v-checkbox :model-value="isCategoryChecked(subCategory, filterCategoryIds)"
                                                                     @update:model-value="updateCategorySelected(subCategory, $event)">
                                                             <template #label>
-                                                                <ItemIcon class="d-flex ms-1" :icon-type="getCategoryIconType(subCategory.iconType)" :icon-id="subCategory.icon"
-                                                                          :color="subCategory.color" :hidden-status="subCategory.hidden"></ItemIcon>
+                                                                <span class="ebk-tone-badge ebk-tone-badge--xs ms-1" :class="`ebk-tone--${getCategoryTone(subCategory.type)}`">
+                                                                    <ItemIcon :icon-type="getCategoryIconType(subCategory.iconType)" :icon-id="subCategory.icon" :hidden-status="subCategory.hidden"></ItemIcon>
+                                                                </span>
                                                                 <span class="text-body-medium ms-2">{{ subCategory.name }}</span>
                                                             </template>
                                                         </v-checkbox>
@@ -133,6 +135,7 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 import { CategoryType } from '@/core/category.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 
+import { getCategoryTone } from '@/lib/tone.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import {
     selectAllSubCategories,

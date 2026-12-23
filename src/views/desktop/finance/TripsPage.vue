@@ -25,7 +25,7 @@
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="trip.id" v-for="trip in trips">
-                                    <v-card variant="tonal" class="h-100 d-flex flex-column trip-card">
+                                    <v-card variant="flat" class="ebk-inner-card h-100 d-flex flex-column trip-card">
                                         <v-card-item>
                                             <v-card-title class="text-wrap">{{ trip.name }}</v-card-title>
                                             <v-card-subtitle class="text-wrap">{{ getPeriod(trip) }} · {{ getPhaseName(trip) }}</v-card-subtitle>
@@ -47,7 +47,7 @@
                                                 <span class="text-h6 text-expense">{{ formatCents(trip.spent) }}</span>
                                                 <span>{{ formatPercent(getTripPercent(trip)) }}</span>
                                             </div>
-                                            <v-progress-linear height="10" rounded :color="getColor(trip)"
+                                            <v-progress-linear height="6" rounded class="ebk-bar" :color="getColor(trip)"
                                                                :model-value="Math.min(getTripPercent(trip), 100)" />
                                             <div class="mt-3">{{ getRemainingText(trip) }}</div>
                                             <div class="text-medium-emphasis">{{ tt('format.misc.tripBudget', { amount: formatCents(trip.budget) }) }}</div>
@@ -160,7 +160,7 @@ const {
 
 function getColor(trip: TripSummaryResponse): string {
     const level = getTripLevel(trip);
-    return level === 'over' ? 'error' : level === 'warning' ? 'warning' : 'success';
+    return level === 'over' ? 'error' : level === 'warning' ? 'warning' : 'primary';
 }
 
 function handleError(error: unknown, fallback: string): void {

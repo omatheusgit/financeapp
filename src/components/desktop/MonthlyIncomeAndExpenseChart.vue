@@ -15,14 +15,16 @@
             </div>
         </v-card-text>
 
-        <v-chart autoresize class="overview-monthly-chart-container" :class="{ 'readonly': !hasAnyData }"
-                 :option="chartOptions" :update-options="{ notMerge: true }"
-                 @click="clickItem"/>
+        <div ref="chartElement" class="overview-monthly-chart-measure">
+            <v-chart autoresize class="overview-monthly-chart-container" :class="{ 'readonly': !hasAnyData }"
+                     :option="chartOptions" :update-options="{ notMerge: true }"
+                     @click="clickItem"/>
+        </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import type { ECElementEvent } from 'echarts/core';
 import type { CallbackDataParams } from 'echarts/types/dist/shared';
 
@@ -39,7 +41,9 @@ import { DISPLAY_HIDDEN_AMOUNT, INCOMPLETE_AMOUNT_SUFFIX } from '@/consts/numera
 
 import { type TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
-import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
+import { getValueAxisCap, getVisibleMonthStart } from '@/lib/chart_months.ts';
+import { getChartFontFamily, getChartPalette } from '@/lib/ui/chart.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { getExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 
@@ -69,6 +73,7 @@ const emit = defineEmits<{
 const {
     tt,
     getCurrentLanguageTextDirection,
+    getCurrentLanguageTag,
     formatDateTimeToGregorianLikeShortMonth,
     formatAmountToLocalizedNumeralsWithCurrency
 } = useI18n();
@@ -96,52 +101,93 @@ const hasAnyData = computed<boolean>(() => {
     return false;
 });
 
+const amountColors = computed(() => getExpenseAndIncomeAmountColor(userStore.currentUserExpenseAmountColor, userStore.currentUserIncomeAmountColor, props.isDarkMode));
+
+const chartElement = useTemplateRef<HTMLElement>('chartElement');
+const chartWidth = ref<number>(0);
+let resizeObserver: ResizeObserver | null = null;
+
+onMounted(() => {
+    const element = chartElement.value;
+
+    if (element) {
+        resizeObserver = new ResizeObserver(entries => chartWidth.value = entries[0]?.contentRect.width ?? 0);
+        resizeObserver.observe(element);
+    }
+});
+
+onBeforeUnmount(() => resizeObserver?.disconnect());
+
+const visibleData = computed<TransactionMonthlyIncomeAndExpenseData[]>(() => {
+    const data = props.data ?? [];
+    const start = getVisibleMonthStart(data.map(item => ({
+        income: showIncome.value ? item.incomeAmount.toDoubleNumber() : 0,
+        expense: showExpense.value ? item.expenseAmount.toDoubleNumber() : 0
+    })), chartWidth.value);
+
+    return data.slice(start);
+});
+
 const chartOptions = computed<object>(() => {
-    const monthNames: string[] = [];
-    const incomeAmounts: number[] = []; // only used for echarts rendering, the actual value is in props.data
-    const expenseAmounts: number[] = []; // only used for echarts rendering, the actual value is in props.data
-    let minAmount: BigDecimal = BIG_DECIMAL_ZERO;
-    let maxAmount: BigDecimal = BIG_DECIMAL_ZERO;
-
-    const expenseIncomeAmountColor = getExpenseAndIncomeAmountColor(userStore.currentUserExpenseAmountColor, userStore.currentUserIncomeAmountColor, props.isDarkMode);
-
-    if (props.data) {
-        for (const item of props.data) {
-            const monthStartDateTime = parseDateTimeFromUnixTime(item.monthStartTime);
-            const monthShortName = formatDateTimeToGregorianLikeShortMonth(monthStartDateTime);
-
-            monthNames.push(monthShortName);
-
-            if (showIncome.value) {
-                incomeAmounts.push(item.incomeAmount.toDoubleNumber());
-
-                if (item.incomeAmount.greaterThan(maxAmount)) {
-                    maxAmount = item.incomeAmount;
-                }
-
-                if (item.incomeAmount.lessThan(minAmount)) {
-                    minAmount = item.incomeAmount;
-                }
-            }
-
-            if (showExpense.value) {
-                const expenseAmount = showIncomeAndExpense.value ? item.expenseAmount.negate() : item.expenseAmount;
-                expenseAmounts.push(expenseAmount.toDoubleNumber());
-
-                if (expenseAmount.greaterThan(maxAmount)) {
-                    maxAmount = expenseAmount;
-                }
-
-                if (expenseAmount.lessThan(minAmount)) {
-                    minAmount = expenseAmount;
-                }
-            }
-        }
+    const palette = getChartPalette(props.isDarkMode);
+    const isArea = props.chartType === TrendChartType.Area.type;
+    const data = visibleData.value;
+    const monthNames: string[] = data.map(item => formatDateTimeToGregorianLikeShortMonth(parseDateTimeFromUnixTime(item.monthStartTime)));
+    // only used for echarts rendering, the actual value is in props.data
+    const incomeAmounts: number[] = data.map(item => item.incomeAmount.toDoubleNumber());
+    const expenseAmounts: number[] = data.map(item => item.expenseAmount.toDoubleNumber());
+    const shownAmounts = [ ...(showIncome.value ? incomeAmounts : []), ...(showExpense.value ? expenseAmounts : []) ];
+    const cap = isArea ? undefined : getValueAxisCap(shownAmounts);
+    const isOverspent = (index: number): boolean => showIncomeAndExpense.value && expenseAmounts[index]! > incomeAmounts[index]!;
+    const hasOverspentMonth = !isArea && data.some((_, index) => isOverspent(index));
+    // the values are written on the bars when each month has room for two of them
+    const showLabels = !isArea && showAmountInHomePage.value && chartWidth.value / Math.max(3, data.length) >= 90;
+    // fewer than three months stay aligned to the left
+    while (!isArea && monthNames.length > 0 && monthNames.length < 3) {
+        monthNames.push('');
     }
 
-    const amountGap = maxAmount.subtract(minAmount);
+    const barSeries = (amounts: number[], color: (index: number) => string, labelColor: string) => ({
+        type: isArea ? 'line' : 'bar',
+        areaStyle: isArea ? {} : undefined,
+        smooth: props.smoothCurve,
+        showSymbol: false,
+        itemStyle: {
+            color: color(-1),
+            borderRadius: isArea ? undefined : [ 4, 4, 0, 0 ]
+        },
+        emphasis: {
+            focus: 'series',
+            labelLine: {
+                show: false
+            }
+        },
+        barMinWidth: isArea ? undefined : 8,
+        barMaxWidth: isArea ? undefined : 44,
+        barGap: '6%',
+        barCategoryGap: '30%',
+        data: amounts.map((amount, index) => {
+            const capped = cap !== undefined && amount > cap;
+
+            return {
+                value: capped ? cap : amount,
+                itemStyle: isArea ? undefined : { color: color(index) },
+                label: {
+                    show: showLabels || (capped && showAmountInHomePage.value),
+                    position: 'top',
+                    color: labelColor,
+                    fontSize: 12,
+                    // amounts are stored in cents
+                    formatter: () => formatCompactAmount(amount / 100)
+                }
+            };
+        })
+    });
 
     return {
+        textStyle: {
+            fontFamily: getChartFontFamily()
+        },
         tooltip: {
             trigger: 'axis',
             axisPointer: props.chartType === TrendChartType.Area.type ? {
@@ -168,7 +214,7 @@ const chartOptions = computed<object>(() => {
 
                 for (const param of params) {
                     const dataIndex = param.dataIndex;
-                    const data = props.data[dataIndex] as TransactionMonthlyIncomeAndExpenseData;
+                    const data = visibleData.value[dataIndex] as TransactionMonthlyIncomeAndExpenseData;
 
                     if (param.seriesId === 'seriesIncome') {
                         incomeAmount = getDisplayIncomeAmount(data);
@@ -208,135 +254,85 @@ const chartOptions = computed<object>(() => {
             itemWidth: 14,
             itemHeight: 14,
             textStyle: {
-                color: props.isDarkMode ? '#eee' : '#333'
+                color: palette.secondaryText,
+                fontSize: 12
             },
             icon: 'circle',
             data: [
                 ...(showIncome.value ? [tt('Income')] : []),
-                ...(showExpense.value ? [tt('Expense')] : [])
+                ...(showExpense.value ? [tt('Expense')] : []),
+                ...(hasOverspentMonth ? [tt('Spent more than earned')] : [])
             ]
         },
         grid: {
             left: props.noMargin ? 0 : 10,
             right: props.noMargin ? 0 : 10,
-            top: props.noMargin ? 5 : (showIncomeAndExpense.value ? 10 : 5),
-            bottom: props.chartType === TrendChartType.Area.type
-                ? props.noMargin ? 0 : (!props.hideXAxisLabels ? 30 : 10) + (!props.hideLegend ? 25 : 0)
-                : props.noMargin ? 10 : ((!props.hideXAxisLabels ? 20 : 0) + (!props.hideLegend ? 25 : 0) + (showIncomeAndExpense.value ? 20 : 10)),
+            top: showLabels || cap !== undefined ? 20 : (props.noMargin ? 5 : 10),
+            bottom: (!props.hideXAxisLabels ? 24 : 8) + (!props.hideLegend ? 25 : 0)
         },
-        xAxis: [
-            {
-                type: 'category',
-                data: monthNames,
-                boundaryGap: props.chartType !== TrendChartType.Area.type,
-                inverse: textDirection.value === TextDirection.RTL,
-                axisLine: {
-                    show: false
-                },
-                axisTick: {
-                    show: false
-                },
-                axisLabel: {
-                    show: !props.hideXAxisLabels,
-                    padding: [ (props.chartType === TrendChartType.Column.type && showIncomeAndExpense.value ? 10 : 0), 0, 0, 0 ]
-                }
-            }
-        ],
-        yAxis: props.chartType === TrendChartType.Area.type || !showIncomeAndExpense.value ? [
-            {
-                type: 'value',
-                min: minAmount.toDoubleNumber(),
-                max: maxAmount.toDoubleNumber(),
-                splitNumber: 10,
-                axisLabel: {
-                    show: false
-                },
-                axisPointer: props.chartType === TrendChartType.Area.type ? {
-                    label: {
-                        show: showAmountInHomePage.value,
-                        formatter: (params: CallbackDataParams) => {
-                            return getDisplayAmount(parseBigDecimal(params.value as number).truncate(), false);
-                        }
-                    }
-                } : undefined,
-                splitLine: {
-                    show: false
-                }
-            }
-        ] : [
-            {
-                type: 'value',
-                min: minAmount.subtract(amountGap.divide(20)).toDoubleNumber(),
-                max: maxAmount.toDoubleNumber(),
-                splitNumber: 10,
-                axisLabel: {
-                    show: false
-                },
-                splitLine: {
-                    show: false
-                }
+        xAxis: {
+            type: 'category',
+            data: monthNames,
+            boundaryGap: !isArea,
+            inverse: textDirection.value === TextDirection.RTL,
+            axisLine: {
+                show: false
             },
-            {
-                type: 'value',
-                min: minAmount.toDoubleNumber(),
-                max: maxAmount.add(amountGap.divide(20)).toDoubleNumber(),
-                splitNumber: 10,
-                axisLabel: {
-                    show: false
-                },
-                splitLine: {
-                    show: false
+            axisTick: {
+                show: false
+            },
+            axisLabel: {
+                show: !props.hideXAxisLabels,
+                color: palette.secondaryText,
+                fontSize: 12
+            }
+        },
+        yAxis: {
+            type: 'value',
+            max: cap,
+            axisLabel: {
+                show: false
+            },
+            axisPointer: isArea ? {
+                label: {
+                    show: showAmountInHomePage.value,
+                    formatter: (params: CallbackDataParams) => {
+                        return getDisplayAmount(parseBigDecimal(params.value as number).truncate(), false);
+                    }
+                }
+            } : undefined,
+            splitLine: {
+                lineStyle: {
+                    color: palette.grid,
+                    width: 1
                 }
             }
-        ],
+        },
         series: [
             ...(showIncome.value ? [{
-                type: props.chartType === TrendChartType.Area.type ? 'line' : 'bar',
+                ...barSeries(incomeAmounts, () => showIncomeAndExpense.value ? palette.income : palette.single, amountColors.value.incomeAmountColor),
                 id: 'seriesIncome',
-                name: tt('Income'),
-                yAxisIndex: 0,
-                stack: props.chartType === TrendChartType.Column.type && showIncomeAndExpense.value ? 'Total' : undefined,
-                areaStyle: props.chartType === TrendChartType.Area.type ? {} : undefined,
-                smooth: props.smoothCurve,
-                showSymbol: false,
-                itemStyle: {
-                    color: expenseIncomeAmountColor.incomeAmountColor,
-                    borderRadius: props.chartType === TrendChartType.Area.type ? undefined : 16
-                },
-                emphasis: {
-                    focus: 'series',
-                    labelLine: {
-                        show: false
-                    }
-                },
-                barMaxWidth: props.chartType === TrendChartType.Area.type ? undefined : 16,
-                data: incomeAmounts
+                name: tt('Income')
             }] : []),
             ...(showExpense.value ? [{
-                type: props.chartType === TrendChartType.Area.type ? 'line' : 'bar',
+                ...barSeries(expenseAmounts, index => !showIncomeAndExpense.value ? palette.single : (index >= 0 && isOverspent(index) ? palette.overspent : palette.expense), amountColors.value.expenseAmountColor),
                 id: 'seriesExpense',
-                name: tt('Expense'),
-                yAxisIndex: props.chartType === TrendChartType.Column.type && showIncomeAndExpense.value ? 1 : 0,
-                stack: props.chartType === TrendChartType.Column.type && showIncomeAndExpense.value ? 'Total' : undefined,
-                areaStyle: props.chartType === TrendChartType.Area.type ? {} : undefined,
-                smooth: props.smoothCurve,
-                showSymbol: false,
-                itemStyle: {
-                    color: expenseIncomeAmountColor.expenseAmountColor,
-                    borderRadius: props.chartType === TrendChartType.Area.type ? undefined : 16
-                },
-                emphasis: {
-                    focus: 'series',
-                    labelLine: {
-                        show: false
-                    }
-                },
-                barMaxWidth: props.chartType === TrendChartType.Area.type ? undefined : 16,
-                data: expenseAmounts
+                name: tt('Expense')
+            }] : []),
+            // legend entry only, explaining the amber bar
+            ...(hasOverspentMonth ? [{
+                type: 'line',
+                name: tt('Spent more than earned'),
+                itemStyle: { color: palette.overspent },
+                data: []
             }] : [])
         ]
     };
 });
+
+function formatCompactAmount(amount: number): string {
+    return new Intl.NumberFormat(getCurrentLanguageTag(), { notation: 'compact', maximumFractionDigits: 1 }).format(amount);
+}
 
 function getDisplayCurrency(value: BigDecimal | HiddenAmount, currencyCode: string): string {
     return formatAmountToLocalizedNumeralsWithCurrency(value, currencyCode);
@@ -363,7 +359,7 @@ function clickItem(e: ECElementEvent): void {
         return;
     }
 
-    const clickData = props.data[e.dataIndex];
+    const clickData = visibleData.value[e.dataIndex];
 
     if (clickData && e.seriesId === 'seriesIncome') {
         emit('click', {
@@ -384,6 +380,13 @@ function clickItem(e: ECElementEvent): void {
     flex: 1 1 0;
     min-height: 0;
     position: relative;
+}
+
+.overview-monthly-chart-measure {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
 }
 
 .overview-monthly-chart-overlay {

@@ -197,11 +197,11 @@
                     </template>
                     <template #item.categoryName="{ item }">
                         <div class="d-flex align-center">
-                            <ItemIcon size="24px" :icon-type="getCategoryIconType(item.category?.iconType)"
-                                      :icon-id="item.category?.icon ?? ''"
-                                      :color="item.category?.color ?? ''"
-                                      v-if="item.category && item.category?.color"></ItemIcon>
-                            <v-icon size="24" :icon="mdiPencilBoxOutline" v-else-if="!item.category || !item.category?.color" />
+                            <span class="ebk-tone-badge ebk-tone-badge--xs" :class="`ebk-tone--${getCategoryTone(item.category.type)}`" v-if="item.category">
+                                <ItemIcon size="24px" :icon-type="getCategoryIconType(item.category?.iconType)"
+                                          :icon-id="item.category?.icon ?? ''"></ItemIcon>
+                            </span>
+                            <v-icon size="24" :icon="mdiPencilBoxOutline" v-else />
                             <span class="ms-1" v-if="item.type === TransactionType.ModifyBalance">
                                 {{ tt('Modify Balance') }}
                             </span>
@@ -344,6 +344,7 @@ import { TRANSACTION_MIN_AMOUNT, TRANSACTION_MAX_AMOUNT } from '@/consts/transac
 
 import { Transaction, type TransactionReconciliationStatementResponseItem } from '@/models/transaction.ts';
 
+import { getCategoryTone } from '@/lib/tone.ts';
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
 import { getCurrentUnixTime } from '@/lib/datetime.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';

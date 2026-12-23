@@ -24,18 +24,18 @@
                             <EmptyState illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('emptyStateSavingsHint')"
                                         v-if="!loading && boxes.length < 1" />
 
-                            <v-card variant="tonal" class="mb-4" v-if="reserve">
+                            <v-card variant="flat" class="ebk-inner-card mb-4" v-if="reserve">
                                 <v-card-item :title="tt('Emergency reserve')" />
                                 <v-card-text>
                                     <div class="text-h6 mb-2">{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</div>
-                                    <v-progress-linear height="10" rounded color="primary" class="mb-2" :model-value="reserve.progress" />
+                                    <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
                                     <div class="text-medium-emphasis">
                                         {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total, defaultCurrency), average: formatCents(reserve.averageExpense, defaultCurrency), target: RESERVE_TARGET_MONTHS }) }}
                                     </div>
                                 </v-card-text>
                             </v-card>
 
-                            <v-card variant="tonal" class="mb-4" v-if="yieldByClass.months.length">
+                            <v-card variant="flat" class="ebk-inner-card mb-4" v-if="yieldByClass.months.length">
                                 <v-card-item :title="tt('Yield by month')" :subtitle="tt('savingsYieldChartHint')" />
                                 <v-card-text>
                                     <v-chart autoresize class="savings-yield-chart" :option="yieldChartOptions"
@@ -45,10 +45,12 @@
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="box.accountId" v-for="box in boxes">
-                                    <v-card variant="tonal" class="h-100 d-flex flex-column">
+                                    <v-card variant="flat" class="ebk-inner-card h-100 d-flex flex-column">
                                         <v-card-item>
                                             <template #prepend>
-                                                <ItemIcon size="32px" icon-type="account" :icon-id="box.icon" :color="box.color || DEFAULT_ACCOUNT_COLOR" />
+                                                <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
+                                                    <ItemIcon size="32px" icon-type="account" :icon-id="box.icon" />
+                                                </span>
                                             </template>
                                             <v-card-title class="text-wrap">{{ box.name }}</v-card-title>
                                             <v-card-subtitle class="text-wrap">{{ yieldLabel(box) }} · {{ taxLabel(box.taxKind) }} · {{ assetClassLabel(box.assetClass) }}</v-card-subtitle>
@@ -313,7 +315,6 @@ import { NEW_SAVINGS_ACCOUNT, createSavingsAccount } from '@/views/base/finance/
 import { useUserStore } from '@/stores/user.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
-import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type {
     SavingsBoxResponse,
@@ -327,6 +328,9 @@ import type {
     SavingsYieldKind
 } from '@/models/finance_savings.ts';
 
+import { DEFAULT_CHART_COLORS } from '@/consts/color.ts';
+import { getChartFontFamily } from '@/lib/ui/chart.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 import services from '@/lib/services.ts';
 import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
@@ -597,6 +601,8 @@ const yieldChartOptions = computed<object>(() => {
     const currency = defaultCurrency.value;
 
     return {
+        textStyle: { fontFamily: getChartFontFamily() },
+        color: DEFAULT_CHART_COLORS.map(color => `#${color}`),
         grid: { left: 16, right: 16, top: 32, bottom: 8, containLabel: true },
         legend: { top: 0 },
         tooltip: {
