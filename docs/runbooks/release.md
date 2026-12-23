@@ -1,10 +1,13 @@
 # Versões e rollback
 
-Atualizado em 2026-12-21.
+Atualizado em 2026-12-23.
 
 ## Criar uma versão
-Actions > **Release** > Run workflow, na `main`, com a versão (ex.: `0.1.0`). Ou: `gh workflow run release.yml -f version=0.1.0`.
-O workflow cria a tag `v0.1.0`, a release no GitHub (com notas geradas dos PRs) e publica `ghcr.io/omatheusgit/financeapp:0.1.0` e `:latest`, com atestado de origem.
+Automático: todo dia às 04:17 (Brasília), o workflow **Release** publica o commit mais novo da `main` com CI verde, se desde a última tag entrou algum `feat` (sobe o número do meio) ou `fix` (sobe o último). Sem isso, não faz nada.
+
+Na mão: Actions > **Release** > Run workflow, na `main`, ou `gh workflow run release.yml` (com `-f version=1.0.0` para escolher o número).
+
+Ele cria a tag `vX.Y.Z`, a release no GitHub (notas geradas dos PRs) e publica `ghcr.io/omatheusgit/financeapp:X.Y.Z` e `:latest`, com atestado de origem. As versões `v0.0.x`, `v0.2.0`, `v0.3.0` e `v0.4.0` são marcos registrados depois, sem imagem própria.
 
 ## Voltar para uma versão
 1. Veja as versões em Releases ou `git tag`.
