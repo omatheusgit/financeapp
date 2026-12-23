@@ -133,6 +133,7 @@ type MCPTool struct {
 	Title        string              `json:"title,omitempty"`
 	Description  string              `json:"description,omitempty"`
 	Annotations  *MCPToolAnnotations `json:"annotations,omitempty"`
+	Meta         map[string]any      `json:"_meta,omitempty"`
 }
 
 // MCPToolAnnotations defines the behavior hints of a tool in the MCP

@@ -1,6 +1,6 @@
 # pkg/finance
 
-> **Updated:** 2026-12-22 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0007, ADR-0008, ADR-0009
+> **Updated:** 2026-12-23 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0011
 > **Summary:** New backend modules (accounts, cards, installments, bills, limits, goals, savings, schedules) on top of ezBookkeeping. Own tables, own routes, money in int64 centavos, new tables only through additive numbered SQL migrations (`goose`); upstream tables keep the base's automatic sync.
 
 New finance modules that extend ezBookkeeping. Read the root `AGENTS.md` first.
@@ -26,6 +26,7 @@ New finance modules that extend ezBookkeeping. Read the root `AGENTS.md` first.
 - Every business rule has a table-driven test. Reference cases in `testdata/finance/` change only with owner review.
 - Upstream hook points stay small: `cmd/database.go`, `cmd/webserver.go`, `pkg/cron/cron_jobs.go`, `pkg/cron/cron_container.go`, `pkg/api/transactions.go`, `pkg/api/accounts.go`, `pkg/api/authorizations.go`, `pkg/datastore/database.go`, `pkg/services/transactions.go` (scheduled hook and `OnAccountsChanged`), `pkg/api/model_context_protocols.go`, `pkg/mcp/*`, `pkg/core/mcp_tool.go`.
 - Every module that changes data records it with `audit.Record*` after the change succeeds (never passwords, tokens, comments, pictures; use `audit.Snapshot`). A failed audit write never fails the request. No update/delete in `audit`.
-- MCP tools (ADR-0008) are read-only and reach modules through the interfaces in `pkg/mcp/finance.go`; modules never import `pkg/mcp`. A new tool needs a `core.MCP_TOOL_TYPE_*`, an entry in `src/consts/mcp.ts` and locale keys.
+- MCP finance tools (ADR-0008) are read-only and reach modules through the interfaces in `pkg/mcp/finance.go`; modules never import `pkg/mcp`. A new tool needs a `core.MCP_TOOL_TYPE_*`, an entry in `src/consts/mcp.ts` and locale keys.
+- The only MCP write is adding a transaction in two steps (ADR-0011): `add_transaction` never saves, `confirm_transaction` saves once (idempotency key + audit). No MCP tool edits or deletes.
 - Per-module detail (goals, installments, recurring, limits, savings, statement check, audit, MCP): `docs/domain/finance-modules.md`.
 - **Savings tips in the daily insights (2026-12-21).** `insights.Input.Savings` (from the optional `Savings` reader = `savings.ListBoxes`) feeds two info tips, at most one box each: `savings_check_stale` (box with yield and money, last value check or setup older than 30 days; the longest idle box) and `savings_iof_soon` (money still inside the IOF days whose whole amount is free in 1 to 7 days; the soonest). Params: `accountId`, `boxName`, `days`, and `amount` (centavos, formatted by `getInsightText`). Info severity: they never change the mood.

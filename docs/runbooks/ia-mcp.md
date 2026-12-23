@@ -1,91 +1,74 @@
-# Runbook: IA pelo servidor MCP (consulta no celular)
+# Runbook: IA pelo servidor MCP (consultar e lançar gastos)
 
-> **Atualizado:** 2026-12-21 · **Decisões em vigor:** ADR-0001, ADR-0002, ADR-0008
+> **Atualizado:** 2026-12-23 · **Decisões em vigor:** ADR-0001, ADR-0002, ADR-0008, ADR-0011
 
-O app tem um servidor MCP (Model Context Protocol) que deixa um cliente de IA, como o app do Claude no celular, consultar seus dados em linguagem natural. Nesta entrega as ferramentas são **só de leitura**; nada é lançado, alterado ou apagado pela IA (ADR-0008). O modelo fica no cliente de IA: o app não usa nem exige chave de API paga.
+O app tem um servidor MCP (Model Context Protocol) para um cliente de IA consultar seus dados e lançar gastos em conversa. A IA não edita nem apaga. O modelo fica no cliente de IA: o app não usa chave de API paga.
 
-## Ferramentas disponíveis
+## Ferramentas
 
-| Ferramenta | Responde |
+| Ferramenta | O que faz |
 |---|---|
-| `query_finance_safe_to_spend` | Quanto ainda posso gastar neste mês (saldo menos contas, faturas e parcelas a pagar) e quanto por dia. |
-| `query_finance_category_limits` | Limites por categoria no mês (ano e mês opcionais): limite, gasto, restante e nível. |
-| `query_finance_card_statements` | Para cada cartão, a fatura que vence neste mês e a do mês seguinte: fechamento, vencimento, total e se está paga. |
-| `query_finance_goals` | Metas: alvo, guardado, falta, percentual, valor mensal necessário e parcelas ligadas à meta. |
+| `add_transaction` | **Só prepara**: mostra a prévia, avisa possíveis duplicatas e devolve um `confirmation_id` (15 min). Não salva. |
+| `confirm_transaction` | Salva a prévia, uma única vez, e registra na auditoria. |
+| `query_finance_safe_to_spend` | Quanto ainda posso gastar neste mês. |
+| `query_finance_category_limits` | Limites por categoria no mês. |
+| `query_finance_card_statements` | Faturas deste mês e do próximo. |
+| `query_finance_goals` | Metas. |
 
-Também continuam disponíveis as ferramentas da base (contas, saldos, categorias, tags, cotações, consulta, inclusão e exclusão de transações). Ao criar o token você escolhe quais ficam ativas; para uso só de consulta, deixe **desmarcadas** `add_transaction` e `delete_transaction`.
+Há também as consultas da base (contas, saldos, categorias, tags, cotações, transações). Ao criar o token você escolhe o que fica ativo: marcar `add_transaction` libera também `confirm_transaction`; para só consultar, deixe desmarcada.
+
+Compra **parcelada** não é suportada: lance no app.
 
 ## 1. Ligar o MCP
 
-O MCP vem desligado. No `deploy/.env` (ou no ambiente do container) defina:
+O MCP vem desligado. No ambiente do container (no seu caso, o compose em `~/teste-ezbk`) defina e suba de novo (`docker compose up -d`):
 
 ```
 EBK_MCP_ENABLE_MCP=true
-# opcional: lista de IPs que podem chamar o MCP (vazio = qualquer IP)
-EBK_MCP_MCP_ALLOWED_REMOTE_IPS=100.64.*
 ```
 
-Sem o Docker, no `conf/ezbookkeeping.ini`:
-
-```
-[mcp]
-enable_mcp = true
-mcp_allowed_remote_ips = 100.64.*
-```
-
-- `mcp_allowed_remote_ips` é uma lista separada por vírgula; `*` vale como curinga (`192.168.1.*`). Com o acesso pelo Tailscale, use a faixa da tailnet (`100.64.*`) ou o IP do Tailscale do celular. Atrás de um proxy no mesmo notebook, o IP visto pelo app é o do proxy: confira o log antes de restringir.
-- Depois de mudar, reinicie o app (`docker compose up -d` em `deploy/`).
+Sem Docker: `[mcp] enable_mcp = true` no `ezbookkeeping.ini`. A opção `mcp_allowed_remote_ips` (vazio = qualquer IP) restringe quem chama; atrás do Docker ou de um proxy o IP visto não é o do cliente, então confira o log antes.
 
 ## 2. Gerar o token MCP
 
-1. Entre no app pelo navegador (HTTPS, veja a seção 3) e abra as configurações do usuário, na parte de sessões e tokens (botão **Gerar Token**).
-2. Em **Tipo de Token** escolha **Token MCP**, escolha as ferramentas que ele pode usar (marque as quatro `query_finance_*` e as de consulta da base) e confirme com a senha.
-3. Copie o token na hora; ele não é mostrado de novo. Guarde-o só no gerenciador de senhas ou direto no cliente de IA. Nunca em repositório, mensagem ou print.
+No app: configurações do usuário, sessões e tokens, **Gerar Token**, tipo **Token MCP**, escolha as ferramentas e confirme com a senha. O token aparece uma vez só. Nunca o coloque em repositório, mensagem ou print.
 
-Tokens MCP criados antes da versão que trouxe as ferramentas `query_finance_*` não as habilitam: gere um token novo.
+## 3. Claude Code no notebook (funciona hoje)
 
-## 3. Acesso de fora do notebook
-
-O MCP não deve ser exposto em HTTP puro. Use o Tailscale Serve, como em `docs/runbooks/remote-access-tls.md`:
+No WSL, com o app rodando:
 
 ```
-tailscale serve --bg --https=443 http://127.0.0.1:8080
+claude mcp add --transport http financeapp http://localhost:8080/mcp --header "Authorization: Bearer <token>"
 ```
 
-O endereço do MCP fica `https://<nome-do-notebook>.<tailnet>.ts.net/mcp`. Não use `tailscale funnel`. O celular precisa estar na mesma tailnet (app do Tailscale ligado).
+O cadastro vale para a pasta em que foi feito (`--scope user` vale em todas) e o token fica em texto no `~/.claude.json`. Confira com `claude mcp list`.
 
-## 4. Conectar no app do Claude (celular)
+**Trava:** o servidor não sabe se você disse "sim", por isso marca `confirm_transaction` como ferramenta que exige você na tela: o Claude Code pergunta em toda chamada, mesmo em modo automático, sem a opção "não perguntar de novo" ([docs](https://code.claude.com/docs/en/mcp#require-approval-for-a-specific-tool)). Antes de aprovar, confira a prévia (valor, conta, data, duplicatas). Em outro cliente de IA, não libere essa ferramenta automaticamente.
 
-O Claude no celular usa os conectores já cadastrados na sua conta; o cadastro de um conector personalizado costuma ser feito no Claude pelo navegador ou pelo app desktop, em **Configurações > Conectores > Adicionar conector personalizado**. Os nomes de menu mudam com as versões do app, então confira a ajuda atual do Claude.
+Exemplo: "gastei 25,90 no mercado hoje, conta corrente" → a IA mostra a prévia → você responde "pode salvar" → aprova o pedido de permissão.
 
-1. Endereço do servidor: `https://<nome-do-notebook>.<tailnet>.ts.net/mcp`.
-2. Autenticação: envie o token MCP como `Authorization: Bearer <token>`. Se o cliente só aceitar OAuth, ele não serve para este servidor.
-3. Se o cliente rodar nos servidores do provedor (e não no celular), ele não alcança a tailnet. Nesse caso use um cliente que chame o MCP a partir do próprio celular ou do notebook; não abra o MCP para a internet só para isso.
-4. Abra uma conversa nova, ative o conector e pergunte.
+## 4. Pelo celular
+
+Use o [Remote Control](https://code.claude.com/docs/en/remote-control): na sessão do Claude Code do notebook, rode `/remote-control` e abra a sessão no app do Claude do celular. O pedido de permissão também chega lá. Exige login com plano do claude.ai (chave de API não serve) e o notebook ligado, acordado, com a sessão e o app rodando.
+
+Conectores personalizados do app do Claude e do claude.ai conectam **a partir da nuvem da Anthropic**: precisariam de uma URL HTTPS pública. O Tailscale sozinho **não** os faz funcionar, e não exponha o MCP à internet (nada de `tailscale funnel`).
 
 ## 5. Perguntas de exemplo
 
 - "Quanto posso gastar este mês?"
-- "Como estão meus limites por categoria? Algum estourou?"
-- "Como estavam os limites em novembro?" (usa ano e mês)
-- "Quando vencem as faturas dos meus cartões e quanto é cada uma?"
-- "Como estão minhas metas? Alguma está atrasada?"
-- "Quanto preciso guardar por mês para a meta da viagem?"
+- "Algum limite por categoria estourou?"
+- "Quando vencem as faturas e quanto é cada uma?"
+- "Como estão minhas metas?"
 
 ## 6. Privacidade
 
 - **Os dados consultados vão para o provedor de IA que você conectou** (por exemplo a Anthropic, no Claude), dentro da conversa. Cada resposta de ferramenta inclui nomes de contas, cartões, categorias e metas e os valores. Leia a política do provedor e a conta que você usa (plano, retenção, treino) antes de ligar.
 - O app não envia nada por conta própria: só responde quando o cliente chama o MCP com o seu token.
 - Consulte só o necessário e evite colar documentos ou extratos na conversa. Veja `docs/runbooks/privacy-lgpd.md` (o que o app guarda e registra; o log de requisição registra o IP e o caminho da chamada, não o corpo).
-- O token MCP vale como uma senha de leitura dos dados liberados. Se vazar, desligue-o (seção 7).
+- O token MCP vale como uma senha: lê os dados liberados e, com `add_transaction`, lança movimentações. Se vazar, revogue-o (seção 7).
 
 ## 7. Desligar e revogar
 
 - Revogar um token: nas configurações do usuário (sessões e tokens), apague o token MCP. O cliente perde o acesso na hora.
 - Desligar o servidor: `EBK_MCP_ENABLE_MCP=false` (ou `enable_mcp = false`) e reinicie. A rota `/mcp` deixa de existir.
 - Troque também o segredo se suspeitar de vazamento do `.env` (`openssl rand -hex 32`, veja `deploy/.env.example`).
-
-## Limites desta entrega
-
-- Só leitura. Lançar gastos pela IA virá depois, com confirmação, `Idempotency-Key` e auditoria (ADR-0008).
-- Limites e metas aparecem em reais (BRL). O fuso usado é o enviado pelo cliente (`X-Timezone-Name`); sem ele, o do servidor.
