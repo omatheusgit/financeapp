@@ -96,22 +96,22 @@ export async function swipeLeft(page: Page, row: Locator): Promise<void> {
 
 // Screens reached through a tab: screen -> the "Planejar" entry of its section.
 const TABS: Record<string, string> = {
-    'Parcelas': 'Contas e faturas',
-    'Assinaturas': 'Contas e faturas',
-    'A receber': 'Contas e faturas',
+    'Parcelas': 'Contas a pagar',
+    'Assinaturas': 'Contas a pagar',
+    'Me devem': 'Contas a pagar',
     'Viagens': 'Limites',
     'Metas': 'Metas e caixinhas',
     'Caixinhas': 'Metas e caixinhas',
-    'Patrimônio': 'Contas',
+    'Patrimônio': 'Bancos e cartões',
     'Projeção': 'Relatórios'
 };
 
 // The address behind each "Planejar" entry. Their icons are part of the link's name, so tap by address.
 const ENTRIES: Record<string, string> = {
-    'Contas e faturas': '/finance/bills',
+    'Contas a pagar': '/finance/bills',
     'Limites': '/finance/limits',
     'Metas e caixinhas': '/finance/goals',
-    'Contas': '/account/list',
+    'Bancos e cartões': '/account/list',
     'Relatórios': '/finance/reports'
 };
 
