@@ -41,8 +41,13 @@ type Statement struct {
 	// PaymentTransferCreated is true when the module created the payment transfer itself, so
 	// unmarking the statement deletes it. A transfer linked by the user is never deleted.
 	PaymentTransferCreated bool `xorm:"NOT NULL"`
-	CreatedUnixTime        int64
-	UpdatedUnixTime        int64
+	// DeclaredTotal is the total informed by the user (0: none); DeclaredAmount is the part not
+	// detailed, held by the expense DeclaredTransactionId. Only SaveDeclared writes them.
+	DeclaredTotal         int64 `xorm:"NOT NULL"`
+	DeclaredAmount        int64 `xorm:"NOT NULL"`
+	DeclaredTransactionId int64 `xorm:"NOT NULL"`
+	CreatedUnixTime       int64
+	UpdatedUnixTime       int64
 }
 
 // TableName returns the database table name.

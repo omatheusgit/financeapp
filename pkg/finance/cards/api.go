@@ -52,6 +52,14 @@ type MarkPaidBody struct {
 	CategoryId      int64 `json:"categoryId,string" binding:"min=0"`
 }
 
+// SetTotalBody is the body of statement/set_total.json. Total is in centavos; 0 removes it.
+type SetTotalBody struct {
+	AccountId int64 `json:"accountId,string" binding:"required,min=1"`
+	Year      int   `json:"year" binding:"required,min=2000,max=9999"`
+	Month     int   `json:"month" binding:"required,min=1,max=12"`
+	Total     int64 `json:"total" binding:"min=0"`
+}
+
 // UnmarkBody is the body of statement/unmark_paid.json.
 type UnmarkBody struct {
 	AccountId int64 `json:"accountId,string" binding:"required,min=1"`
@@ -198,6 +206,25 @@ func UnmarkPaidHandler(c *core.WebContext) (any, *errs.Error) {
 	return view, nil
 }
 
+// SetTotalHandler informs the total of a statement without its purchases.
+func SetTotalHandler(c *core.WebContext) (any, *errs.Error) {
+	var req SetTotalBody
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	uid := c.GetCurrentUid()
+	before := statementAuditFields(c, uid, req.AccountId, req.Year, req.Month)
+
+	view, e := Default.SetTotal(c, uid, req.AccountId, req.Year, req.Month, req.Total, time.Now(), clientLocation(c))
+	if e != nil {
+		return nil, e
+	}
+
+	recordStatement(c, uid, req.AccountId, req.Year, req.Month, before)
+	return view, nil
+}
+
 // statementKey is the audit entity id of a statement: account id and reference month.
 func statementKey(accountId int64, year, month int) string {
 	return fmt.Sprintf("%d:%04d-%02d", accountId, year, month)
@@ -212,6 +239,7 @@ func statementAuditFields(c *core.WebContext, uid, accountId int64, year, month 
 
 	return map[string]any{
 		"status":               st.Status,
+		"declaredTotal":        st.DeclaredTotal,
 		"closedAmount":         st.ClosedAmount,
 		"paidAmount":           st.PaidAmount,
 		"paidUnixTime":         st.PaidUnixTime,
