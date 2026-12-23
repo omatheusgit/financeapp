@@ -3203,6 +3203,7 @@
     "You can scan the QR code below on your mobile device.": "You can scan the QR code below on your mobile device.",
     "Failed to load QR code": "Failed to load QR code",
     "Switch to Mobile Version": "Switch to Mobile Version",
+    "This computer opens the app as \"localhost\", an address that does not work on your phone. Open the app here by the computer's network or Tailscale address, or set \"mobile_url\" on the server.": "This computer opens the app as \"localhost\", an address that does not work on your phone. Open the app here by the computer's network or Tailscale address, or set \"mobile_url\" on the server.",
     "Switch to Desktop Version": "Switch to Desktop Version",
     "Are you sure you want to switch to desktop version?": "Are you sure you want to switch to desktop version?",
     "About": "About",
