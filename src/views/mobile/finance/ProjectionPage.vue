@@ -5,6 +5,8 @@
             <f7-nav-title :title="tt('Projection')"></f7-nav-title>
         </f7-navbar>
 
+        <section-tabs current="/finance/projection" />
+
         <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</f7-block>
         <f7-block class="margin-vertical-half finance-text-over" v-if="firstNegative >= 0">
             {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
@@ -62,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

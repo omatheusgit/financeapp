@@ -8,6 +8,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <section-tabs current="/finance/goals" />
+
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !visibleGoals.length }">
             <f7-list-item v-if="!loading && !visibleGoals.length">
                 <template #inner>
@@ -159,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 

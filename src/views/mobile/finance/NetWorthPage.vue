@@ -5,6 +5,8 @@
             <f7-nav-title :title="tt('Net worth')"></f7-nav-title>
         </f7-navbar>
 
+        <section-tabs current="/finance/net-worth" />
+
         <f7-block class="margin-vertical-half" v-if="data">
             <div class="text-color-gray">{{ tt('Net worth') }}</div>
             <div class="text-h5" :class="{ 'finance-text-over': data.netWorth < 0 }">{{ formatCents(data.netWorth) }}</div>
@@ -33,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';

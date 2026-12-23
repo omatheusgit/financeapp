@@ -151,6 +151,7 @@
             <div :class="{ 'layout-content-wrapper': !noNavbar }">
                 <div class="layout-page-content">
                     <div class="page-content-container">
+                        <section-tabs />
                         <slot name="content" />
                     </div>
                 </div>
@@ -169,6 +170,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/desktop/SectionTabs.vue';
 import AboutDialog from '@/views/desktop/common/dialogs/AboutDialog.vue';
 
 import { ref, computed, watch } from 'vue';
@@ -186,6 +188,17 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 import { ThemeType } from '@/core/theme.ts';
 
+import {
+    type MenuSection,
+    type MenuSectionTab,
+    TRANSACTIONS_SECTION,
+    ACCOUNTS_SECTION,
+    BILLS_SECTION,
+    LIMITS_SECTION,
+    GOALS_SECTION,
+    REPORTS_SECTION,
+    findMenuSection
+} from '@/lib/menu_sections.ts';
 import { getSystemTheme, setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 
 import {
@@ -198,33 +211,16 @@ import {
     mdiHomeVariantOutline,
     mdiSwapHorizontal,
     mdiSwapHorizontalBold,
-    mdiCards,
-    mdiCardsOutline,
     mdiWallet,
     mdiWalletOutline,
-    mdiCalendarCheck,
-    mdiCalendarCheckOutline,
     mdiPiggyBank,
-    mdiSafeSquare,
-    mdiSafeSquareOutline,
-    mdiBagSuitcaseOutline,
-    mdiBagSuitcase,
     mdiPiggyBankOutline,
     mdiReceiptText,
     mdiReceiptTextOutline,
     mdiSpeedometer,
-    mdiAutorenew,
-    mdiCashClock,
-    mdiHandCoin,
-    mdiScaleBalance,
-    mdiChartTimelineVariant,
     mdiSpeedometerMedium,
-    mdiChartPie,
-    mdiChartPieOutline,
     mdiChartBox,
     mdiChartBoxOutline,
-    mdiCompass,
-    mdiCompassOutline,
     mdiPlus,
     mdiCellphone,
     mdiThemeLightDark,
@@ -262,7 +258,8 @@ const SETTINGS_PAGE_PATHS: string[] = [
     '/schedule/list',
     '/custom_icon/list',
     '/presets/import/list',
-    '/exchange_rate'
+    '/exchange_rate',
+    '/insights/explorer'
 ];
 
 function loadMainMenuRail(): boolean {
@@ -353,38 +350,33 @@ const mainMenuGroups = computed<MainMenuGroup[]>(() => [
         key: 'main',
         items: [
             buildMainMenuItem('home', 'Home', '/', mdiHomeVariantOutline, mdiHomeVariant, route.path === '/'),
-            buildMainMenuItem('transactions', 'Transactions', '/transaction/list?pageType=0&dateType=7', mdiSwapHorizontal, mdiSwapHorizontalBold, route.path === '/transaction/list'),
-            buildMainMenuItem('review', 'Review', '/finance/review', mdiCardsOutline, mdiCards, route.path === '/finance/review'),
-            buildMainMenuItem('accounts', 'Accounts', '/account/list', mdiWalletOutline, mdiWallet, route.path === '/account/list')
+            buildSectionMenuItem(TRANSACTIONS_SECTION, mdiSwapHorizontal, mdiSwapHorizontalBold),
+            buildSectionMenuItem(ACCOUNTS_SECTION, mdiWalletOutline, mdiWallet)
         ]
     },
     {
         key: 'planning',
         title: 'Planning',
         items: [
-            buildMainMenuItem('installments', 'Installments', '/finance/installments', mdiCalendarCheckOutline, mdiCalendarCheck, route.path === '/finance/installments'),
-            buildMainMenuItem('bills', 'Bills and statements', '/finance/bills', mdiReceiptTextOutline, mdiReceiptText, route.path === '/finance/bills'),
-            buildMainMenuItem('subscriptions', 'Subscriptions', '/finance/subscriptions', mdiAutorenew, mdiAutorenew, route.path === '/finance/subscriptions'),
-            buildMainMenuItem('thirdparty', 'To receive back', '/finance/third-party', mdiHandCoin, mdiHandCoin, route.path === '/finance/third-party'),
-            buildMainMenuItem('limits', 'Limits', '/finance/limits', mdiSpeedometerMedium, mdiSpeedometer, route.path === '/finance/limits'),
-            buildMainMenuItem('trips', 'Trips', '/finance/trips', mdiBagSuitcaseOutline, mdiBagSuitcase, route.path === '/finance/trips'),
-            buildMainMenuItem('goals', 'Goals', '/finance/goals', mdiPiggyBankOutline, mdiPiggyBank, route.path === '/finance/goals'),
-            buildMainMenuItem('savings', 'Savings boxes', '/finance/savings', mdiSafeSquareOutline, mdiSafeSquare, route.path === '/finance/savings')
+            buildSectionMenuItem(BILLS_SECTION, mdiReceiptTextOutline, mdiReceiptText),
+            buildSectionMenuItem(LIMITS_SECTION, mdiSpeedometerMedium, mdiSpeedometer),
+            buildSectionMenuItem(GOALS_SECTION, mdiPiggyBankOutline, mdiPiggyBank)
         ]
     },
     {
         key: 'analysis',
         title: 'Analysis',
         items: [
-            buildMainMenuItem('projection', 'Projection', '/finance/projection', mdiChartTimelineVariant, mdiChartTimelineVariant, route.path === '/finance/projection'),
-            buildMainMenuItem('networth', 'Net worth', '/finance/net-worth', mdiScaleBalance, mdiScaleBalance, route.path === '/finance/net-worth'),
-            buildMainMenuItem('cashbasis', 'Cash and accrual', '/finance/cash-basis', mdiCashClock, mdiCashClock, route.path === '/finance/cash-basis'),
-            buildMainMenuItem('reports', 'Reports', '/finance/reports', mdiChartBoxOutline, mdiChartBox, route.path === '/finance/reports'),
-            buildMainMenuItem('statistics', 'Statistics', '/statistics/transaction', mdiChartPieOutline, mdiChartPie, route.path.startsWith('/statistics/')),
-            buildMainMenuItem('explorer', 'Explorer', '/insights/explorer', mdiCompassOutline, mdiCompass, route.path.startsWith('/insights/'))
+            buildSectionMenuItem(REPORTS_SECTION, mdiChartBoxOutline, mdiChartBox)
         ]
     }
 ]);
+
+function buildSectionMenuItem(section: MenuSection, icon: string, activeIcon: string): MainMenuItem {
+    const first = section.tabs[0] as MenuSectionTab;
+    const active = findMenuSection(route.path) === section;
+    return buildMainMenuItem(section.key, section.title, first.desktopLink || first.path, icon, activeIcon, active);
+}
 
 function buildMainMenuItem(key: string, title: string, to: string, icon: string, activeIcon: string, active: boolean): MainMenuItem {
     return { key, title, to, icon, activeIcon, active };

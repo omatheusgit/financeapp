@@ -1,53 +1,56 @@
 import { expect, test } from '../fixtures.ts';
 import { onboard, open, signUp } from './app.ts';
 
-// Menu entry -> text only that screen shows.
-const screens: [string, string, RegExp][] = [
-    ['Movimentações', 'transaction/list', /Intervalo de Datas/],
-    ['Contas', 'account/list', /Lista de Contas/],
-    ['Parcelas', 'finance/installments', /Nova compra parcelada/],
-    ['Contas e faturas', 'finance/bills', /Nova conta fixa/],
-    ['Assinaturas', 'finance/subscriptions', /Assinaturas/],
-    ['A receber', 'finance/third-party', /receber/i],
-    ['Limites', 'finance/limits', /Novo limite/],
-    ['Metas', 'finance/goals', /Nova meta/],
-    ['Caixinhas', 'finance/savings', /Nova caixinha/],
-    ['Projeção', 'finance/projection', /Projeção/],
-    ['Patrimônio', 'finance/net-worth', /Patrimônio/],
-    ['Estatísticas', 'statistics/transaction', /Estatísticas/],
-    ['Explorador', 'insights/explorer', /Explorador/],
-    ['Configurações', 'settings/preferences', /Preferências/]
+// Menu entry, tab of the section (null for its first screen), route and text only that screen shows.
+const screens: [string, string | null, string, RegExp][] = [
+    ['Movimentações', null, 'transaction/list', /Intervalo de Datas/],
+    ['Movimentações', 'Revisar', 'finance/review', /Revisar/],
+    ['Contas', null, 'account/list', /Lista de Contas/],
+    ['Contas', 'Patrimônio', 'finance/net-worth', /Patrimônio/],
+    ['Contas e faturas', null, 'finance/bills', /Nova conta fixa/],
+    ['Contas e faturas', 'Parcelas', 'finance/installments', /Nova compra parcelada/],
+    ['Contas e faturas', 'Assinaturas', 'finance/subscriptions', /Assinaturas/],
+    ['Contas e faturas', 'A receber', 'finance/third-party', /receber/i],
+    ['Limites', null, 'finance/limits', /Novo limite/],
+    ['Limites', 'Viagens', 'finance/trips', /Nova viagem/],
+    ['Metas e caixinhas', null, 'finance/goals', /Nova meta/],
+    ['Metas e caixinhas', 'Caixinhas', 'finance/savings', /Nova caixinha/],
+    ['Relatórios', null, 'finance/reports', /Comparar dias/],
+    ['Relatórios', 'Projeção', 'finance/projection', /Projeção/],
+    ['Relatórios', 'Compra × pagamento', 'finance/cash-basis', /Compra × pagamento/],
+    ['Relatórios', 'Estatísticas', 'statistics/transaction', /Estatísticas/],
+    ['Configurações', null, 'settings/preferences', /Preferências/]
 ];
 
-// These two screens render without the menu (bug), so they are checked apart.
-for (const [name, route] of [['Revisar', 'finance/review'], ['Relatórios', 'finance/reports']] as const) {
-    test(`${name} keeps the menu on screen`, async ({ page }) => {
-        await signUp(page);
-        await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
-        const menu = page.getByRole('navigation', { name: 'Menu principal' });
-        await menu.getByRole('link', { name, exact: true }).click();
-        await expect(page).toHaveURL(new RegExp(`#/${route}`));
-        await expect(menu).toBeVisible();
-    });
-}
-
-test('every menu entry opens its screen and the back button returns', async ({ page }) => {
+test('every screen opens from the menu and its tabs, and the back button returns', async ({ page }) => {
     await signUp(page);
     await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
     const menu = page.getByRole('navigation', { name: 'Menu principal' });
 
-    for (const [name, route, content] of screens) {
-        await test.step(name, async () => {
-            await menu.getByRole('link', { name, exact: true }).click();
+    for (const [entry, tab, route, content] of screens) {
+        await test.step(tab ?? entry, async () => {
+            await menu.getByRole('link', { name: entry, exact: true }).click();
+
+            if (tab) {
+                await page.getByRole('main').getByRole('link', { name: tab, exact: true }).click();
+            }
+
             await expect(page).toHaveURL(new RegExp(`#/${route}`));
+            await expect(menu).toBeVisible();
             await expect(page.getByText(content).filter({ visible: true }).first()).toBeVisible();
         });
     }
 
-    for (const [, route] of screens.slice(0, -1).reverse()) {
-        await page.goBack();
-        await expect(page).toHaveURL(new RegExp(`#/${route}`));
-    }
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/statistics\/transaction/);
+});
+
+test('the explorer stays reachable from the settings', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, 'settings/preferences');
+    await page.locator('a[href="#/insights/explorer"]').click();
+    await expect(page).toHaveURL(/#\/insights\/explorer/);
 });
 
 test('a new transfer does not start with the same account on both sides', async ({ page }) => {

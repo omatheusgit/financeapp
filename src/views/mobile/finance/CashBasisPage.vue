@@ -5,6 +5,8 @@
             <f7-nav-title :title="tt('Cash and accrual')"></f7-nav-title>
         </f7-navbar>
 
+        <section-tabs current="/finance/cash-basis" />
+
         <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('cashBasisPageHint') }}</f7-block>
         <f7-block class="margin-vertical-half" v-if="data?.unconfiguredCards">
             <a href="/finance/bills">{{ tt('cashBasisUnconfigured', { count: data.unconfiguredCards }) }}</a>
@@ -27,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';

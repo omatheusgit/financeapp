@@ -8,6 +8,8 @@
             </f7-nav-right>
         </f7-navbar>
 
+        <section-tabs current="/finance/savings" />
+
         <f7-block strong inset class="margin-vertical-half" v-if="reserve">
             <div class="text-color-gray">{{ tt('Emergency reserve') }}</div>
             <strong>{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</strong>
@@ -222,6 +224,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 

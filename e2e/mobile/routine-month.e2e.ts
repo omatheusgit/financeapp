@@ -2,7 +2,7 @@
 // purchase, a purchase on a credit card, then the reports and the net worth. Each stage is checked on the screens it affects.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, signUp, swipeLeft, typeOnPad } from './app.ts';
+import { addMovement, onboard, openPlanned, signUp, swipeLeft, typeOnPad } from './app.ts';
 
 const BANK = 'Conta do banco';
 const CARD = 'Cartão de teste';
@@ -25,7 +25,7 @@ async function plan(page: Page, name: string): Promise<void> {
     await goHome(page);
     await page.getByRole('link', { name: 'Planejar', exact: true }).click();
     await arrive(page, 'Planejamento');
-    await current(page).getByRole('link', { name }).first().click();
+    await openPlanned(page, name);
     await arrive(page, name);
 }
 

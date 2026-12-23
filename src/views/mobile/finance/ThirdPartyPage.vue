@@ -5,6 +5,8 @@
             <f7-nav-title :title="tt('To receive back')"></f7-nav-title>
         </f7-navbar>
 
+        <section-tabs current="/finance/third-party" />
+
         <f7-block class="margin-vertical-half" v-if="data?.tagFound">
             <div class="text-color-gray">{{ tt('thirdPartyTotal') }}</div>
             <div class="text-h5">{{ formatCents(data.total) }}</div>
@@ -31,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref } from 'vue';
 

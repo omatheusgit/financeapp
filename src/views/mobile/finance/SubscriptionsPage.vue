@@ -5,6 +5,8 @@
             <f7-nav-title :title="tt('Subscriptions')"></f7-nav-title>
         </f7-navbar>
 
+        <section-tabs current="/finance/subscriptions" />
+
         <f7-block class="margin-vertical-half" v-if="activeItems.length">
             <div class="text-color-gray">{{ tt('subscriptionsMonthlyTotal') }}</div>
             <div class="text-h5">{{ formatCents(data?.monthlyTotal ?? 0) }}</div>
@@ -45,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 

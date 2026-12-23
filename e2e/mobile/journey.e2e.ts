@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addExpense, onboard, signUp } from './app.ts';
+import { addExpense, onboard, openPlanned, signUp } from './app.ts';
 
 test.beforeEach(async ({ page }) => {
     await signUp(page);
@@ -40,33 +40,45 @@ test('the bottom bar and the back button of each screen work', async ({ page }) 
     }
 });
 
-const planning: [string, string, string][] = [
-    ['Parcelas', 'finance/installments', 'Parcelas'],
-    ['Contas e faturas', 'finance/bills', 'Contas e faturas'],
-    ['Limites', 'finance/limits', 'Limites'],
-    ['Metas', 'finance/goals', 'Metas'],
-    ['Caixinhas', 'finance/savings', 'Caixinhas'],
-    ['Relatórios', 'finance/reports', 'Relatórios']
+// Screen -> its address. Each is reached through "Planejar", some through a tab of their section.
+const planning: [string, string][] = [
+    ['Contas e faturas', 'finance/bills'],
+    ['Parcelas', 'finance/installments'],
+    ['Assinaturas', 'finance/subscriptions'],
+    ['Limites', 'finance/limits'],
+    ['Viagens', 'finance/trips'],
+    ['Metas', 'finance/goals'],
+    ['Caixinhas', 'finance/savings'],
+    ['Patrimônio', 'finance/net-worth'],
+    ['Relatórios', 'finance/reports'],
+    ['Projeção', 'finance/projection']
 ];
 
 test('every planning screen opens and returns', async ({ page }) => {
     await page.getByRole('link', { name: 'Planejar', exact: true }).click();
 
-    for (const [name, route, content] of planning) {
+    for (const [name, route] of planning) {
         await test.step(name, async () => {
-            await current(page).getByRole('link', { name }).first().click();
+            await openPlanned(page, name);
             await expect(page).toHaveURL(new RegExp(route));
-            await arrive(page, content);
+            await arrive(page, name);
+            // Switching tabs replaces the screen, so one step back is always "Planejar".
             await back(page);
             await arrive(page, 'Planejamento');
         });
     }
 });
 
+test('the review queue opens from the movements list', async ({ page }) => {
+    await page.getByRole('link', { name: 'Movimentações' }).click();
+    await current(page).getByRole('link', { name: 'Revisar' }).click();
+    await arrive(page, 'Revisar');
+});
+
 test('the browser back button leaves a screen without leaving the app', async ({ page }) => {
     await page.getByRole('link', { name: 'Planejar', exact: true }).click();
     await arrive(page, 'Planejamento');
-    await current(page).getByRole('link', { name: 'Metas' }).first().click();
+    await openPlanned(page, 'Metas');
     await arrive(page, 'Metas');
     await page.goBack();
     await arrive(page, 'Planejamento');
