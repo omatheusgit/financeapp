@@ -80,7 +80,8 @@ func InitializeMCPHandlers(config *settings.Config) error {
 	registerMCPTextContentToolHandler(container, MCPQueryLatestExchangeRatesToolHandler)
 	registerMCPTextContentToolHandler(container, MCPQueryTransactionsToolHandler)
 	registerMCPTextContentToolHandler(container, MCPAddTransactionToolHandler)
-	registerMCPTextContentToolHandler(container, MCPDeleteTransactionToolHandler)
+	registerMCPTextContentToolHandler(container, MCPConfirmTransactionToolHandler)
+	// MCPDeleteTransactionToolHandler stays unregistered: the AI must not delete (ADR-0011).
 	registerMCPTextContentToolHandler(container, MCPQueryFinanceSafeToSpendToolHandler)
 	registerMCPTextContentToolHandler(container, MCPQueryFinanceCategoryLimitsToolHandler)
 	registerMCPTextContentToolHandler(container, MCPQueryFinanceCardStatementsToolHandler)
@@ -174,6 +175,12 @@ func createNewMCPToolInfo[T MCPTextContent | MCPImageContent | MCPAudioContent |
 		Anonymous:      true,
 		DoNotReference: true,
 		ExpandedStruct: true,
+	}
+
+	// Claude Code asks the user on every call of a tool marked like this, whatever the permission
+	// mode or allow rules (ADR-0011). Other clients ignore it.
+	if name == MCPConfirmTransactionToolHandler.Name() {
+		mcpTool.Meta = map[string]any{"anthropic/requiresUserInteraction": true}
 	}
 
 	if handler.InputType() != nil {

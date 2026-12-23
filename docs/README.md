@@ -1,6 +1,6 @@
 # Documentação
 
-> **Atualizado:** 2026-12-17 · **Decisões em vigor:** ADR-0001, ADR-0002
+> **Atualizado:** 2026-12-23 · **Decisões em vigor:** ADR-0001, ADR-0002
 
 Mapa da documentação e de como as decisões ficam registradas, para pessoas e agentes.
 
@@ -33,6 +33,7 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0005](adr/0005-imagem-e-atualizacao-automatica.md) | proposta | Imagem no GHCR e atualização com rollback |
 | [0006](adr/0006-caixinhas.md) | proposta | Caixinhas: conferência, aportes, CDI e impostos |
 | [0007](adr/0007-aportes-de-metas-por-conta.md) | proposta | Aportes de metas por conta e parcelas ligadas |
-| [0008](adr/0008-ia-via-mcp.md) | aceita | IA pelo servidor MCP, só leitura |
+| [0008](adr/0008-ia-via-mcp.md) | aceita (escrita: ver 0011) | IA pelo servidor MCP, só leitura |
 | [0009](adr/0009-conferencia-de-fatura-pdf.md) | aceita | Conferência de fatura em PDF |
-| [0010](adr/0010-ci-sempre-roda.md) | aceita | CI sempre roda, Gemini consultivo, tags (era 0009, renumerada; próxima é 0011) |
+| [0010](adr/0010-ci-sempre-roda.md) | aceita | CI sempre roda, Gemini consultivo, tags (era 0009, renumerada) |
+| [0011](adr/0011-escrita-via-mcp-em-dois-passos.md) | aceita | Escrita via MCP em dois passos (próxima é 0012) |

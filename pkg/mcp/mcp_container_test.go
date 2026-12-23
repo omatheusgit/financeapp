@@ -30,14 +30,25 @@ func initializeMCPContainerTest(t *testing.T) {
 func TestMCPContainerGetMCPTools(t *testing.T) {
 	initializeMCPContainerTest(t)
 	var allTools int64
+	toolsOfBit := make(map[int64][]string)
 
 	for _, tool := range Container.GetMCPTools() {
 		bit := int64(1) << (tool.ToolType - 1)
-		assert.Equal(t, int64(0), allTools&bit)
+		toolsOfBit[bit] = append(toolsOfBit[bit], tool.Name)
 		allTools |= bit
 	}
 
-	assert.Equal(t, core.MCPAllTools, allTools)
+	// Only the two steps of adding a transaction share a permission bit.
+	for bit, names := range toolsOfBit {
+		if bit == int64(1)<<(core.MCP_TOOL_TYPE_ADD_TRANSACTION-1) {
+			assert.Equal(t, []string{"add_transaction", "confirm_transaction"}, names)
+		} else {
+			assert.Len(t, names, 1)
+		}
+	}
+
+	// The delete bit stays reserved (existing tokens may carry it) but no tool uses it.
+	assert.Equal(t, core.MCPAllTools&^(int64(1)<<(core.MCP_TOOL_TYPE_DELETE_TRANSACTION-1)), allTools)
 }
 
 func TestMCPContainerHandleTool_DisabledTool(t *testing.T) {

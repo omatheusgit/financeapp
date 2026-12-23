@@ -1,6 +1,6 @@
 # AGENTS.md
 
-> **Updated:** 2026-12-23 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0010 (CI)
+> **Updated:** 2026-12-23 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0010 (CI), ADR-0011 (MCP writes)
 > **Summary:** Personal finance app built on the ezBookkeeping core (path B). Keep the backend, add finance modules in `pkg/finance/`, replace name, texts and look in stages. Read `docs/README.md` for how decisions and context are kept.
 
 Rules for every coding agent in this repository. This is the only versioned agent instruction file; `CLAUDE.md`, `GEMINI.md` and similar are ignored by Git and may only point here.
