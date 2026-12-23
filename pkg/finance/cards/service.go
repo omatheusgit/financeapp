@@ -47,6 +47,8 @@ type Ledger interface {
 	Transactions(ctx context.Context, uid, accountId int64, start, end time.Time) ([]*models.Transaction, error)
 	// TransactionExists reports whether the transaction exists and belongs to uid.
 	TransactionExists(ctx context.Context, uid, transactionId int64) (bool, error)
+	// OpeningBalance returns the opening balance entry of the account, or nil.
+	OpeningBalance(ctx context.Context, uid, accountId int64) (*models.Transaction, error)
 }
 
 // Service holds the card rules.
@@ -88,6 +90,10 @@ type CardView struct {
 	ClosingDay int            `json:"closingDay"`
 	DueDay     int            `json:"dueDay"`
 	Statement  *StatementView `json:"statement,omitempty"`
+	// OpeningDebt is what the card was created owing, while it still owes something: informing a
+	// statement total on top of it would count that debt twice.
+	OpeningDebt          int64 `json:"openingDebt"`
+	OpeningTransactionId int64 `json:"openingTransactionId,string"`
 }
 
 // CheckCardAccount returns an error when the account cannot have card settings:
@@ -256,6 +262,17 @@ func (s *Service) ListCards(ctx context.Context, uid int64, year, month int, now
 				return nil, err
 			}
 			card.Statement = view
+		}
+
+		if account.Balance < 0 {
+			opening, err := s.Ledger.OpeningBalance(ctx, uid, account.AccountId)
+			if err != nil {
+				return nil, err
+			}
+			if opening != nil && opening.Amount < 0 {
+				card.OpeningDebt = -opening.Amount
+				card.OpeningTransactionId = opening.TransactionId
+			}
 		}
 
 		result = append(result, card)

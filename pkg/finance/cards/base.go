@@ -38,6 +38,16 @@ func (BaseLedger) Transactions(ctx context.Context, uid, accountId int64, start,
 	return services.Transactions.GetAllSpecifiedTransactions(coreContext(ctx), uid, maxTime, minTime, 0, nil, []int64{accountId}, nil, false, "", "", core.MATCH_MODE_DEFAULT, false, ledgerPageSize, false)
 }
 
+// OpeningBalance implements Ledger.
+func (BaseLedger) OpeningBalance(ctx context.Context, uid, accountId int64) (*models.Transaction, error) {
+	list, err := services.Transactions.GetAllSpecifiedTransactions(coreContext(ctx), uid, 0, 0, models.TRANSACTION_TYPE_MODIFY_BALANCE, nil, []int64{accountId}, nil, false, "", "", core.MATCH_MODE_DEFAULT, false, ledgerPageSize, false)
+	if err != nil || len(list) == 0 {
+		return nil, err
+	}
+
+	return list[0], nil
+}
+
 // TransactionExists implements Ledger.
 func (BaseLedger) TransactionExists(ctx context.Context, uid, transactionId int64) (bool, error) {
 	t, err := services.Transactions.GetTransactionByTransactionId(coreContext(ctx), uid, transactionId)

@@ -124,4 +124,20 @@ func TestStatementInformedByTotal(t *testing.T) {
 	set(5000)
 	set(0)
 	expect("total removed", 0, 0, 0)
+
+	// A card created owing money is flagged, so the debt is not informed again on top of it.
+	old := b.account(u.Uid, "Cartão antigo", true, -70000).AccountId
+	list, err := svc.ListCards(b.ctx, u.Uid, 2027, 1, now, brt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range list {
+		want := int64(0)
+		if c.AccountId == old {
+			want = 70000
+		}
+		if c.OpeningDebt != want || (want > 0) != (c.OpeningTransactionId > 0) {
+			t.Fatalf("card %s: opening debt %d, id %d, want %d", c.Name, c.OpeningDebt, c.OpeningTransactionId, want)
+		}
+	}
 }

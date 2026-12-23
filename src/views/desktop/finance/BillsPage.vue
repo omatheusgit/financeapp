@@ -82,8 +82,8 @@
                                                             @update:model-value="toggleCardPaid(card, !!$event)" />
                                         </template>
                                         <v-btn size="small" variant="tonal" :prepend-icon="mdiCashEdit"
-                                               :disabled="submitting" v-if="card.statement && card.statement.status !== 'paid'"
-                                               @click="openTotalDialog(card)">{{ tt('Inform total') }}</v-btn>
+                                               :disabled="submitting" v-if="!card.configured || (card.statement && card.statement.status !== 'paid')"
+                                               @click="informTotal(card)">{{ tt('Inform total') }}</v-btn>
                                         <v-spacer/>
                                         <v-btn size="small" variant="text" :prepend-icon="mdiFilePdfBox"
                                                :disabled="submitting" v-if="card.configured"
@@ -344,6 +344,10 @@
                     <template #title>{{ tt('Statement total') }}</template>
                     <template #subtitle>{{ totalForm.cardName }} · {{ totalForm.reference }}</template>
                     <v-card-text>
+                        <v-alert class="mb-4" type="warning" variant="tonal" density="compact" v-if="totalForm.openingDebt > 0">
+                            <div>{{ tt('format.misc.cardOpeningDebtWarning', { amount: formatCents(totalForm.openingDebt, totalForm.currency) }) }}</div>
+                            <v-btn class="mt-2" size="small" variant="outlined" :disabled="submitting" @click="clearOpeningDebt">{{ tt('Clear opening balance') }}</v-btn>
+                        </v-alert>
                         <amount-input :label="tt('Statement total')" :currency="totalForm.currency" :show-currency="true"
                                       :persistent-placeholder="true" v-model="totalForm.total" />
                         <div class="text-caption text-medium-emphasis mt-3">{{ tt('cardTotalHint') }}</div>
@@ -359,6 +363,7 @@
                 <v-card class="pa-2">
                     <template #title>{{ cardForm.name }}</template>
                     <v-card-text>
+                        <div class="text-medium-emphasis mb-4" v-if="totalAfterDays">{{ tt('cardTotalNeedsDays') }}</div>
                         <v-row>
                             <v-col cols="6">
                                 <v-text-field :label="tt('Closing day')" type="number" min="1" max="31" v-model.number="cardForm.closingDay" />
@@ -500,7 +505,9 @@ const showCardDialog = ref<boolean>(false);
 const billForm = ref<BillForm>(emptyBillForm(year.value, month.value));
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
 const showTotalDialog = ref<boolean>(false);
-const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, total: number }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', total: 0 });
+const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, total: number, openingDebt: number, openingTransactionId: string }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', total: 0, openingDebt: 0, openingTransactionId: '' });
+// The days dialog was opened by "Inform total": the total is asked right after it.
+const totalAfterDays = ref<boolean>(false);
 const showPaymentDialog = ref<boolean>(false);
 const showStatementCheck = ref<boolean>(false);
 const statementCheckCard = ref<CardResponse | null>(null);
@@ -696,9 +703,35 @@ function openTotalDialog(card: CardResponse): void {
         year: statement.year,
         month: statement.month,
         reference: `${String(statement.month).padStart(2, '0')}/${statement.year}`,
-        total: statement.declaredTotal
+        total: statement.declaredTotal,
+        openingDebt: card.openingDebt,
+        openingTransactionId: card.openingTransactionId
     };
     showTotalDialog.value = true;
+}
+
+function informTotal(card: CardResponse): void {
+    if (card.configured) {
+        openTotalDialog(card);
+        return;
+    }
+
+    openCardDialog(card);
+    totalAfterDays.value = true;
+}
+
+function clearOpeningDebt(): void {
+    submitting.value = true;
+
+    services.deleteTransaction({ id: totalForm.value.openingTransactionId }).then(() => {
+        totalForm.value.openingDebt = 0;
+        invalidateLedgerStores();
+        return Promise.all([accountsStore.loadAllAccounts({ force: true }), reload()]);
+    }).catch(error => {
+        handleError(error, 'Unable to update the statement');
+    }).finally(() => {
+        submitting.value = false;
+    });
 }
 
 function saveTotal(): void {
@@ -949,6 +982,7 @@ function deleteBill(bill: RecurringBillResponse): void {
 }
 
 function openCardDialog(card: CardResponse): void {
+    totalAfterDays.value = false;
     cardForm.value = {
         accountId: card.accountId,
         name: card.name,
@@ -970,7 +1004,13 @@ function saveCardSettings(): void {
     services.saveFinanceCardSettings({ accountId: f.accountId, closingDay: f.closingDay, dueDay: f.dueDay }).then(() => {
         showCardDialog.value = false;
         desktopPageStore.addToast('Card days saved');
-        return reload();
+        return reload().then(() => {
+            const card = cards.value.find(c => c.accountId === f.accountId);
+
+            if (totalAfterDays.value && card) {
+                openTotalDialog(card);
+            }
+        });
     }).catch(error => {
         handleError(error, 'Unable to save the card days');
     }).finally(() => {

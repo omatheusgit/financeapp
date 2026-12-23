@@ -42,6 +42,9 @@ export interface CardResponse {
     readonly closingDay: number;
     readonly dueDay: number;
     readonly statement?: CardStatementResponse;
+    /** What the card was created owing, while it still owes something; 0 when none. */
+    readonly openingDebt: number;
+    readonly openingTransactionId: string;
 }
 
 export interface YearMonthRequest {

@@ -226,6 +226,10 @@
                     </f7-nav-right>
                 </f7-navbar>
                 <f7-block-title>{{ totalForm.cardName }} · {{ totalForm.reference }}</f7-block-title>
+                <f7-block strong inset v-if="totalForm.openingDebt > 0">
+                    <p class="text-color-orange">{{ tt('format.misc.cardOpeningDebtWarning', { amount: formatCents(totalForm.openingDebt, totalForm.currency) }) }}</p>
+                    <f7-button tonal round :class="{ disabled: submitting }" @click="clearOpeningDebt">{{ tt('Clear opening balance') }}</f7-button>
+                </f7-block>
                 <f7-list strong inset dividers>
                     <f7-list-input type="text" inputmode="decimal" :label="tt('Statement total')"
                                    :value="totalForm.totalText" @input="totalForm.totalText = $event.target.value" />
@@ -249,6 +253,10 @@
                     <f7-list-input type="number" min="1" max="31" :label="tt('Due day')"
                                    :value="cardForm.dueDay" @input="cardForm.dueDay = Number($event.target.value)" />
                 </f7-list>
+                <f7-block v-if="!cardForm.configured">
+                    <p class="text-color-gray">{{ tt('cardTotalNeedsDays') }}</p>
+                    <f7-button tonal round :class="{ disabled: !canSaveCardForm(cardForm) || submitting }" @click="saveDaysAndInformTotal">{{ tt('Set days and inform total') }}</f7-button>
+                </f7-block>
                 <f7-block class="text-color-gray" v-if="cardDaysHintKey(cardForm)">{{ tt(cardDaysHintKey(cardForm)) }}</f7-block>
                 <f7-block v-if="cardForm.configured">
                     <f7-button color="red" :class="{ disabled: submitting }" @click="deleteCardDays">{{ tt('Remove') }}</f7-button>
@@ -394,7 +402,7 @@ const showCardDays = ref<boolean>(false);
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
 
 const showTotal = ref<boolean>(false);
-const totalForm = ref<{ accountId: string, cardName: string, year: number, month: number, reference: string, totalText: string }>({ accountId: '', cardName: '', year: 0, month: 0, reference: '', totalText: '' });
+const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, totalText: string, openingDebt: number, openingTransactionId: string }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', totalText: '', openingDebt: 0, openingTransactionId: '' });
 const showPayment = ref<boolean>(false);
 const showStatementCheck = ref<boolean>(false);
 const statementCheckCard = ref<CardResponse | null>(null);
@@ -738,12 +746,30 @@ function openTotal(card: CardResponse): void {
     totalForm.value = {
         accountId: card.accountId,
         cardName: card.name,
+        currency: card.currency,
         year: statement.year,
         month: statement.month,
         reference: `${String(statement.month).padStart(2, '0')}/${statement.year}`,
-        totalText: statement.declaredTotal ? toCentsText(statement.declaredTotal) : ''
+        totalText: statement.declaredTotal ? toCentsText(statement.declaredTotal) : '',
+        openingDebt: card.openingDebt,
+        openingTransactionId: card.openingTransactionId
     };
     showTotal.value = true;
+}
+
+function clearOpeningDebt(): void {
+    submitting.value = true;
+
+    services.deleteTransaction({ id: totalForm.value.openingTransactionId }).then(() => {
+        totalForm.value.openingDebt = 0;
+        invalidateLedgerStores();
+        reload();
+        return accountsStore.loadAllAccounts({ force: true });
+    }).catch(error => {
+        handleError(error, 'Unable to update the statement');
+    }).finally(() => {
+        submitting.value = false;
+    });
 }
 
 function saveTotal(): void {
@@ -996,12 +1022,12 @@ function openCardDays(card: CardResponse): void {
     showCardDays.value = true;
 }
 
-function changeCardSettings(request: ReturnType<typeof services.saveFinanceCardSettings> | ReturnType<typeof services.deleteFinanceCardSettings>): void {
+function changeCardSettings(request: ReturnType<typeof services.saveFinanceCardSettings> | ReturnType<typeof services.deleteFinanceCardSettings>, done?: () => void): void {
     submitting.value = true;
 
     request.then(() => {
         showCardDays.value = false;
-        reload();
+        reload(done);
     }).catch(error => {
         handleError(error, 'Unable to save the card days');
     }).finally(() => {
@@ -1014,6 +1040,20 @@ function saveCardDays(): void {
 
     if (canSaveCardForm(f) && !submitting.value) {
         changeCardSettings(services.saveFinanceCardSettings({ accountId: f.accountId, closingDay: f.closingDay, dueDay: f.dueDay }));
+    }
+}
+
+function saveDaysAndInformTotal(): void {
+    const f = cardForm.value;
+
+    if (canSaveCardForm(f) && !submitting.value) {
+        changeCardSettings(services.saveFinanceCardSettings({ accountId: f.accountId, closingDay: f.closingDay, dueDay: f.dueDay }), () => {
+            const card = cards.value.find(c => c.accountId === f.accountId);
+
+            if (card) {
+                openTotal(card);
+            }
+        });
     }
 }
 

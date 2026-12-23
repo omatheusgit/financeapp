@@ -633,3 +633,7 @@ func (s *fakeStore) SaveDeclared(_ context.Context, st *Statement) error {
 	}
 	return nil
 }
+
+func (f fakeLedger) OpeningBalance(_ context.Context, _, _ int64) (*models.Transaction, error) {
+	return nil, nil
+}
