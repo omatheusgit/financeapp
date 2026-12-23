@@ -95,3 +95,26 @@ func TestServiceTotals(t *testing.T) {
 		t.Fatalf("unexpected result %+v", res)
 	}
 }
+
+type fakeInstallments []int64
+
+func (f fakeInstallments) TransactionIds(context.Context, int64) ([]int64, error) { return f, nil }
+
+func TestServiceLeavesInstallmentsOut(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, loc)
+	entries := monthly("Geladeira", 1, []int64{30000, 30000, 30000, 30000}, 8, 5)
+	posted := make(fakeInstallments, 0, len(entries))
+	for i := range entries {
+		entries[i].TransactionId = int64(i + 1)
+		posted = append(posted, int64(i+1))
+	}
+
+	res, err := (&Service{Source: fakeSource{entries}, Installments: posted}).Detect(context.Background(), 7, now, loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(res.Items) != 0 || res.AnnualTotal != 0 {
+		t.Fatalf("unexpected result %+v", res)
+	}
+}
