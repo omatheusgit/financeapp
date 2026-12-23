@@ -284,6 +284,12 @@ import type {
     CategoryLimitDeleteRequest,
     CategoryLimitMonthStatusResponse
 } from '@/models/finance_limit.ts';
+import type {
+    TripResponse,
+    TripSummaryResponse,
+    TripDetailResponse,
+    TripSaveRequest
+} from '@/models/finance_trip.ts';
 import type { CashBasisResponse } from '@/models/finance_cashbasis.ts';
 import type { ThirdPartyPendingResponse } from '@/models/finance_thirdparty.ts';
 import type { NetWorthResponse } from '@/models/finance_networth.ts';
@@ -985,6 +991,18 @@ export default {
     },
     getDailyInsights: (): ApiResponsePromise<DailyInsightsResponse> => {
         return axios.get<ApiResponse<DailyInsightsResponse>>('v1/finance/insights/daily.json');
+    },
+    getTrips: (): ApiResponsePromise<TripSummaryResponse[]> => {
+        return axios.get<ApiResponse<TripSummaryResponse[]>>('v1/finance/trips/list.json');
+    },
+    getTrip: (id: string): ApiResponsePromise<TripDetailResponse> => {
+        return axios.get<ApiResponse<TripDetailResponse>>(`v1/finance/trips/get.json?id=${id}`);
+    },
+    saveTrip: (req: TripSaveRequest): ApiResponsePromise<TripResponse> => {
+        return axios.post<ApiResponse<TripResponse>>(req.id ? 'v1/finance/trips/modify.json' : 'v1/finance/trips/add.json', req);
+    },
+    deleteTrip: (id: string): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/trips/delete.json', { id });
     },
     getCategoryLimitMonthStatus: ({ year, month }: { year: number, month: number }): ApiResponsePromise<CategoryLimitMonthStatusResponse> => {
         return axios.get<ApiResponse<CategoryLimitMonthStatusResponse>>(`v1/finance/limits/status.json?year=${year}&month=${month}`);

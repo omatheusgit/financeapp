@@ -29,6 +29,9 @@
             <f7-list-item link="/finance/limits" :title="tt('Limits')">
                 <template #media><f7-icon f7="gauge"></f7-icon></template>
             </f7-list-item>
+            <f7-list-item link="/finance/trips" :title="tt('Trips')">
+                <template #media><f7-icon f7="airplane"></f7-icon></template>
+            </f7-list-item>
             <f7-list-item link="/finance/goals" :title="tt('Goals')">
                 <template #media><f7-icon f7="flag"></f7-icon></template>
             </f7-list-item>

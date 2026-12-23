@@ -32,6 +32,7 @@ const (
 	EntityScheduleOverride  = "schedule_override"
 	EntityAccount           = "account"
 	EntityGoal              = "goal"
+	EntityTrip              = "trip"
 	EntityGoalContribution  = "goal_contribution"
 	EntitySavingsCheck      = "savings_check"
 	EntitySavingsBox        = "savings_box"
