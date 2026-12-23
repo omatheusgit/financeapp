@@ -9,14 +9,18 @@ Os valores das telas propostas são fictícios. O conteúdo do painel (quais blo
 
 **A regra em uma frase: petróleo é o que você ganha ou gasta, ardósia é onde o dinheiro está ou por onde ele passa, e âmbar nunca é ícone de categoria, só aviso.**
 
-| O que o selo mostra | Cor | Selo claro (fundo / ícone) | Selo escuro (fundo / ícone) |
-|---|---|---|---|
-| Categoria de saída ou de entrada, principal ou subcategoria | petróleo | `#0b7a8f` / `#ffffff` | `#4cc3d9` / `#06323b` |
-| Categoria de transferência (inclui pagamento de fatura e pró-labore) | ardósia | `#3d5a6c` / `#ffffff` | `#4a6578` / `#ffffff` |
-| Conta, cartão, poupança ou caixinha sem logo | ardósia | igual | igual |
-| Meta e viagem | petróleo | igual | igual |
-| Marca (Nubank, Inter, iFood, Netflix) | a arte da marca | sem fundo próprio | sem fundo próprio |
+O selo tem **fundo claro e desenho colorido**, nunca fundo cheio. Fundo cheio fica só para o botão principal.
 
+| O que o selo mostra | Cor | Claro (fundo / desenho) | Escuro (fundo / desenho) |
+|---|---|---|---|
+| Categoria de saída ou de entrada, principal ou subcategoria; meta; viagem | petróleo | `#e1eff2` / `#0b7a8f` | `#17303a` / `#4cc3d9` |
+| Categoria de transferência (inclui pagamento de fatura e pró-labore) | ardósia | `#e9edf0` / `#3d5a6c` | `#272d32` / `#a9bcc8` |
+| Conta, cartão, poupança ou caixinha sem logo | ardósia | igual | igual |
+| Marca (Nubank, Inter, iFood, Netflix) ou imagem enviada pela pessoa | a arte da marca | fundo `#f3f7f8` | fundo `#202024` |
+
+- **Logo de marca não ocupa o selo inteiro.** Fica no centro: 24 px no selo de 36, 22 px no de 32, 18 px no de 28, com raio 7. Assim a cor forte do banco identifica a conta sem pesar mais que o resto da lista.
+- **Desenho sempre preenchido**, da mesma família (Material Design Icons), nunca de contorno. No menu lateral, contorno é o item normal e preenchido é o item ativo.
+- Contraste do desenho com o fundo: de 4,3:1 a 7,1:1 (o mínimo para ícone é 3:1).
 - A cor vem do **tipo**, nunca do id, do valor, do nome ou da posição na lista. Subcategoria tem o mesmo tipo da categoria, então tem a mesma cor.
 - Quem diferencia uma categoria da outra é o **desenho** do ícone e o nome. Com 15 categorias e 3 cores, a cor nunca conseguiria.
 - A cor guardada em cada categoria ou conta deixa de aparecer na tela. O dado continua no banco. O campo "Cor" sai dos formulários de categoria e de conta no computador, porque escolher uma cor que não aparece confunde.
@@ -32,7 +36,7 @@ Para programar (`src/lib/tone.ts`): trocar `getCategoryTone(id)` por duas funç�
 | Cor | Claro | Escuro | Significa | Onde aparece |
 |---|---|---|---|---|
 | Petróleo | `#0b7a8f` | `#4cc3d9` | principal | botão, link, item ativo, barra normal, série única de gráfico |
-| Ardósia | `#3d5a6c` | `#4a6578` | apoio | selo de conta e de transferência |
+| Ardósia | `#3d5a6c` | `#4a6578` | apoio | barra de apoio; o selo de conta e de transferência usa os tons da seção 1 |
 | Âmbar | `#f2b134` | `#f2b134` | atenção: está perto, falta fazer algo | barra entre 80% e 100%, conta que vence em até 3 dias, aviso |
 | Vermelho | `#c62a2f` | `#ff6369` | dinheiro que saiu, dívida, limite estourado, conta atrasada | número, e a barra do limite estourado |
 | Verde | `#047857` | `#2fc18f` | dinheiro que entrou | só número |
@@ -214,6 +218,31 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 - "Conta" continua no formulário de lançamento, com o sentido de conta do banco.
 - Os endereços das telas não mudam. Lista, Calendário e Comprovantes usam o `pageType` 0, 1 e 2 que já existe. O menu lateral mantém ícones, grupos e ordem.
 - O celular lê os mesmos nomes de `src/lib/menu_sections.ts`: a troca aparece lá também. Conferir se cabem em 360 px.
+
+### O que tem em cada menu e submenu
+
+| Menu | Aba | O que a pessoa faz ali |
+|---|---|---|
+| Início | sem abas | vê o resumo e adiciona gasto |
+| Movimentações | Lista | vê, busca e edita tudo o que entrou e saiu |
+| | Calendário | vê o gasto de cada dia |
+| | Comprovantes | vê as fotos anexadas |
+| | Revisar | confere os lançamentos recentes |
+| Bancos e cartões | Saldos | vê e cadastra contas, poupança e cartões |
+| | Patrimônio | vê o que tem menos o que deve, ao longo do tempo |
+| Contas a pagar | Do mês | vê e paga faturas e contas fixas |
+| | Parcelas | vê o que ainda falta pagar de cada compra |
+| | Assinaturas | vê o que se repete e o que subiu de preço |
+| | Me devem | vê o que outras pessoas vão devolver |
+| Limites | Do mês | define e acompanha quanto gastar por categoria |
+| | Viagens | define o orçamento de uma viagem |
+| Metas e caixinhas | Metas | define quanto juntar e até quando |
+| | Caixinhas | confere o dinheiro guardado e o rendimento |
+| Relatórios | Resumo | compara meses, dias e categorias |
+| | Projeção | vê os próximos meses |
+| | Gráficos | monta gráficos por categoria, conta e período |
+| | Compra × pagamento | compara quando comprou com quando pagou |
+| Configurações | coluna lateral | perfil, segurança, categorias, tags, modelos, dados e preferências |
 
 ## 7. Medidas
 
