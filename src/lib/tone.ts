@@ -1,14 +1,24 @@
-export type CategoryTone = 'primary' | 'slate' | 'accent';
+import { CategoryType } from '@/core/category.ts';
+import { TransactionType } from '@/core/transaction.ts';
 
-// Rule 50/30/20: half of the badges use the main color, 30% the neutral slate, 20% the accent.
-export function getCategoryTone(key: string | number | undefined | null): CategoryTone {
-    const text = String(key ?? '');
-    let hash = 0;
+// Badge color rule: primary is what you earn or spend, slate is where the money is or passes through.
+// The color comes from the type only, never from the id, the amount, the name or the list position.
+export type BadgeTone = 'primary' | 'slate';
 
-    for (let i = 0; i < text.length; i++) {
-        hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+export function getCategoryTone(type: CategoryType): BadgeTone {
+    return type === CategoryType.Transfer ? 'slate' : 'primary';
+}
+
+// Accounts, cards, savings and pots without a brand logo.
+export function getAccountTone(): BadgeTone {
+    return 'slate';
+}
+
+// An entry without a category follows its own type.
+export function getTransactionTone(categoryType: CategoryType | undefined, transactionType: number): BadgeTone {
+    if (categoryType !== undefined) {
+        return getCategoryTone(categoryType);
     }
 
-    const slot = hash % 10;
-    return slot < 5 ? 'primary' : slot < 8 ? 'slate' : 'accent';
+    return transactionType === TransactionType.Transfer ? 'slate' : 'primary';
 }

@@ -45,7 +45,7 @@
                           v-show="showHidden || !category.hidden"
                           @taphold="setSortable()">
                 <template #media>
-                    <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(category.id)}`">
+                    <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(category.type)}`">
                         <ItemIcon :icon-type="getCategoryIconType(category.iconType)" :icon-id="category.icon" :color="category.color">
                             <f7-badge color="gray" class="right-bottom-icon" v-if="category.hidden">
                                 <f7-icon f7="eye_slash_fill"></f7-icon>

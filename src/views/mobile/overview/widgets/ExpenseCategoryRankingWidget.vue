@@ -43,7 +43,7 @@
             >
                 <template #media>
                     <div class="display-flex no-padding-horizontal">
-                        <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(item.id)}`">
+                        <div class="display-flex align-items-center statistics-icon ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
                             <ItemIcon :icon-type="getCategoryIconType(item.iconType)" :icon-id="item.icon" :color="item.color" v-if="item.icon" />
                             <f7-icon f7="pencil_ellipsis_rectangle" v-else-if="!item.icon"></f7-icon>
                         </div>
@@ -64,7 +64,7 @@
                 <template #inner-end>
                     <div class="statistics-item-end">
                         <div class="statistics-percent-line">
-                            <f7-progressbar :progress="item.percent >= 0 ? item.percent : 0" :class="`ebk-tone-bar--${getCategoryTone(item.id)}`"></f7-progressbar>
+                            <f7-progressbar :progress="item.percent >= 0 ? item.percent : 0" class="ebk-tone-bar--primary"></f7-progressbar>
                         </div>
                     </div>
                 </template>
@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import { CategoryType } from '@/core/category.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
 

@@ -10,7 +10,7 @@
                              :to="`/transaction/list?accountIds=${account.id}&dateType=${DateRange.All.type}`"
                              v-for="account in displayAccounts">
                     <template #prepend>
-                        <span class="overview-widget__item-icon" :class="`ebk-tone--${getCategoryTone(account.id)}`">
+                        <span class="overview-widget__item-icon" :class="`ebk-tone--${getAccountTone()}`">
                             <ItemIcon size="22px" :icon-type="getAccountIconType(account.iconType)" :icon-id="account.icon" :color="account.color" />
                         </span>
                     </template>
@@ -45,7 +45,7 @@ import { DateRange } from '@/core/datetime.ts';
 import type { Account } from '@/models/account.ts';
 
 import { getAccountIconType } from '@/lib/icon.ts';
-import { getCategoryTone } from '@/lib/tone.ts';
+import { getAccountTone } from '@/lib/tone.ts';
 
 import {
     mdiCreditCardOutline

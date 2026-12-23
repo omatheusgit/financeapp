@@ -1,4 +1,4 @@
-// Solid badges for category and account icons: three harmonic tones (50/30/20), see src/lib/tone.ts.
+// Solid badges for category and account icons: the color comes from the type, see src/lib/tone.ts.
 .ebk-tone-badge {
     --tone-bg: #0b7a8f;
     --tone-fg: #fff;
@@ -58,12 +58,9 @@
 
     &.ebk-tone--primary { --tone-bg: #0b7a8f; --tone-fg: #fff; }
     &.ebk-tone--slate { --tone-bg: #3d5a6c; --tone-fg: #fff; }
-    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #2c1f00; }
 }
 
 .ebk-tone-bar--primary { --f7-progressbar-progress-color: #0b7a8f; }
-.ebk-tone-bar--slate { --f7-progressbar-progress-color: #3d5a6c; }
-.ebk-tone-bar--accent { --f7-progressbar-progress-color: #f2b134; }
 
 .v-theme--dark .ebk-tone-badge,
 :root.dark .ebk-tone-badge {
@@ -72,11 +69,8 @@
 
     &.ebk-tone--primary { --tone-bg: #4cc3d9; --tone-fg: #06323b; }
     &.ebk-tone--slate { --tone-bg: #4a6578; --tone-fg: #fff; }
-    &.ebk-tone--accent { --tone-bg: #f2b134; --tone-fg: #2c1f00; }
 }
 
 :root.dark {
     .ebk-tone-bar--primary { --f7-progressbar-progress-color: #4cc3d9; }
-    .ebk-tone-bar--slate { --f7-progressbar-progress-color: #4a6578; }
-    .ebk-tone-bar--accent { --f7-progressbar-progress-color: #f2b134; }
 }

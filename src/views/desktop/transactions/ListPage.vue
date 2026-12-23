@@ -585,7 +585,7 @@
                                     </td>
                                     <td class="transaction-table-column-category">
                                         <div class="d-flex align-center">
-                                            <span class="ebk-tone-badge ebk-tone-badge--sm me-2" :class="`ebk-tone--${getCategoryTone(transaction.category?.id ?? transaction.id)}`">
+                                            <span class="ebk-tone-badge ebk-tone-badge--sm me-2" :class="`ebk-tone--${getTransactionTone(transaction.category?.type, transaction.type)}`">
                                             <ItemIcon size="18px" :icon-type="getCategoryIconType(transaction.category.iconType)"
                                                       :icon-id="transaction.category.icon"
                                                       :color="transaction.category.color"
@@ -728,7 +728,7 @@
 </template>
 
 <script setup lang="ts">
-import { getCategoryTone } from '@/lib/tone.ts';
+import { getTransactionTone } from '@/lib/tone.ts';
 import { VMenu } from 'vuetify/components/VMenu';
 import PaginationButtons from '@/components/desktop/PaginationButtons.vue';
 import EditDialog from './list/dialogs/EditDialog.vue';
