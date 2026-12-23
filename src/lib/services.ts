@@ -737,7 +737,7 @@ export default {
 
         return axios.get<ApiResponse<TransactionStatisticAssetTrendsResponseItem[]>>('v1/transactions/statistics/asset_trends.json' + (queryParams.length ? '?' + queryParams.join('&') : ''));
     },
-    getTransactionAmounts: (params: TransactionAmountsRequestParams, excludeAccountIds: string[], excludeCategoryIds: string[], tagFilter: string): ApiResponsePromise<TransactionAmountsResponse> => {
+    getTransactionAmounts: (params: TransactionAmountsRequestParams, excludeAccountIds: string[], excludeCategoryIds: string[], tagFilter: string, personalView?: boolean): ApiResponsePromise<TransactionAmountsResponse> => {
         const req = TransactionAmountsRequest.of(params);
         let queryParams = req.buildQuery();
 
@@ -753,7 +753,7 @@ export default {
             queryParams = queryParams + `&tag_filter=${encodeURIComponent(tagFilter)}`;
         }
 
-        return axios.get<ApiResponse<TransactionAmountsResponse>>(`v1/transactions/amounts.json?${queryParams}`);
+        return axios.get<ApiResponse<TransactionAmountsResponse>>(`v1/transactions/amounts.json?${queryParams}${personalView ? '&personal_view=true' : ''}`);
     },
     getTransactionDailyAmounts: (req: TransactionDailyAmountsRequest): ApiResponsePromise<TransactionDailyAmountsResponseItem[]> => {
         const queryParams: string[] = [
@@ -774,7 +774,7 @@ export default {
             queryParams.push(`tag_filter=${encodeURIComponent(req.tagFilter)}`);
         }
 
-        return axios.get<ApiResponse<TransactionDailyAmountsResponseItem[]>>(`v1/transactions/amounts/daily.json?${queryParams.join('&')}`);
+        return axios.get<ApiResponse<TransactionDailyAmountsResponseItem[]>>(`v1/transactions/amounts/daily.json?${queryParams.join('&')}${req.personalView ? '&personal_view=true' : ''}`);
     },
     getTransaction: ({ id, withPictures }: { id: string, withPictures: boolean | undefined }): ApiResponsePromise<TransactionInfoResponse> => {
         if (!isDefined(withPictures)) {
@@ -991,6 +991,12 @@ export default {
     },
     getDailyInsights: (): ApiResponsePromise<DailyInsightsResponse> => {
         return axios.get<ApiResponse<DailyInsightsResponse>>('v1/finance/insights/daily.json');
+    },
+    getCompanyAccounts: (): ApiResponsePromise<{ accountIds: string[] }> => {
+        return axios.get<ApiResponse<{ accountIds: string[] }>>('v1/finance/company/accounts.json');
+    },
+    setCompanyAccount: (accountId: string, company: boolean): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/company/set.json', { accountId, company });
     },
     getTrips: (): ApiResponsePromise<TripSummaryResponse[]> => {
         return axios.get<ApiResponse<TripSummaryResponse[]>>('v1/finance/trips/list.json');

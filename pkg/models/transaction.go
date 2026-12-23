@@ -199,7 +199,7 @@ type TransactionModifyRequest struct {
 
 // TransactionCreateBatchRequest represents all parameters of transaction creation batch request
 type TransactionCreateBatchRequest struct {
-	Transactions    []*TransactionCreateRequest `json:"transactions"`
+	Transactions []*TransactionCreateRequest `json:"transactions"`
 }
 
 // TransactionImportRequest represents all parameters of transaction import request
@@ -335,6 +335,7 @@ type TransactionAmountsRequest struct {
 	ExcludeCategoryIds     string `form:"exclude_category_ids"`
 	TagFilter              string `form:"tag_filter"`
 	UseTransactionTimezone bool   `form:"use_transaction_timezone"`
+	PersonalView           bool   `form:"personal_view"` // company accounts out, their pay in
 }
 
 // TransactionDailyAmountsRequest represents all parameters of transaction daily amounts request
@@ -345,6 +346,7 @@ type TransactionDailyAmountsRequest struct {
 	ExcludeCategoryIds     string `form:"exclude_category_ids"`
 	TagFilter              string `form:"tag_filter"`
 	UseTransactionTimezone bool   `form:"use_transaction_timezone"`
+	PersonalView           bool   `form:"personal_view"` // company accounts out, their pay in
 }
 
 // TransactionAmountsRequestItem represents an item of transaction amounts request

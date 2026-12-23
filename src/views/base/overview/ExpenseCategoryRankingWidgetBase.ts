@@ -7,6 +7,7 @@ import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
+import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
@@ -49,6 +50,7 @@ export function useExpenseCategoryRankingWidgetBase(props: CommonExpenseCategory
     const accountsStore = useAccountsStore();
     const categoriesStore = useTransactionCategoriesStore();
     const overviewStore = useOverviewStore();
+    const financeCompanyStore = useFinanceCompanyStore();
     const exchangeRatesStore = useExchangeRatesStore();
 
     const showAmountInHomePage = computed<boolean>(() => settingsStore.appSettings.showAmountInHomePage);
@@ -128,7 +130,7 @@ export function useExpenseCategoryRankingWidgetBase(props: CommonExpenseCategory
 
     function isAccountExcluded(account: Account): boolean {
         const excludedAccounts = settingsStore.appSettings.overviewAccountFilterInHomePage;
-        return !!excludedAccounts[account.id] || (account.parentId !== '0' && !!excludedAccounts[account.parentId]);
+        return financeCompanyStore.isCompanyAccount(account.id) || !!excludedAccounts[account.id] || (account.parentId !== '0' && !!excludedAccounts[account.parentId]);
     }
 
     function isCategoryExcluded(category: TransactionCategory): boolean {

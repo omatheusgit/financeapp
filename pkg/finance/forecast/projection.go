@@ -7,6 +7,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -30,7 +31,8 @@ type MonthTotals struct {
 	Adjustment int64
 }
 
-// History reads the income and expense totals of past months. Transfers are not counted.
+// History reads the income and expense totals of past months. Transfers are not counted, except
+// the company paying the user.
 type History interface {
 	// MonthTotals returns the totals of year/month in the user's default currency.
 	MonthTotals(ctx context.Context, uid int64, year, month int, currency string, loc *time.Location) (MonthTotals, error)
@@ -131,11 +133,15 @@ func BuildProjection(in ProjectionInput) ([]ProjectionMonth, int64) {
 	return months, variable
 }
 
-// BaseHistory reads month totals through the base statistics service.
-type BaseHistory struct{}
+// BaseHistory reads month totals through the base statistics service. With Company, the
+// company accounts are left out and their transfers to personal accounts are income. Net worth
+// uses it without, since company money is still part of the balances it walks back.
+type BaseHistory struct {
+	Company Company
+}
 
 // MonthTotals implements History.
-func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, currency string, loc *time.Location) (MonthTotals, error) {
+func (h BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, currency string, loc *time.Location) (MonthTotals, error) {
 	c := coreContext(ctx)
 	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc)
 	end := start.AddDate(0, 1, 0).Unix() - 1
@@ -160,9 +166,19 @@ func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, 
 		inCurrency[a.AccountId] = a.Currency == currency
 	}
 
+	isCompany := map[int64]bool{}
+	if h.Company != nil {
+		ids, err := h.Company.AccountIds(ctx, uid)
+		if err != nil {
+			return MonthTotals{}, err
+		}
+
+		isCompany = company.ToSet(ids)
+	}
+
 	var result MonthTotals
 	for _, t := range totals {
-		if t.Amount == nil || !inCurrency[t.AccountId] {
+		if t.Amount == nil || !inCurrency[t.AccountId] || isCompany[t.AccountId] {
 			continue
 		}
 
@@ -171,6 +187,10 @@ func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, 
 			result.Income += t.Amount.Int64()
 		case models.TRANSACTION_DB_TYPE_EXPENSE:
 			result.Expense += t.Amount.Int64()
+		case models.TRANSACTION_DB_TYPE_TRANSFER_IN:
+			if company.IsPay(isCompany, t.RelatedAccountId, t.AccountId) {
+				result.Income += t.Amount.Int64()
+			}
 		case models.TRANSACTION_DB_TYPE_MODIFY_BALANCE:
 			result.Adjustment += t.Amount.Int64()
 		}
@@ -185,7 +205,7 @@ func (BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int, 
 	}
 
 	for _, t := range adjustments {
-		if inCurrency[t.AccountId] {
+		if inCurrency[t.AccountId] && !isCompany[t.AccountId] {
 			result.Adjustment += t.RelatedAccountAmount
 		}
 	}

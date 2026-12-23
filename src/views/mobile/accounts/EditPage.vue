@@ -293,6 +293,12 @@
                 </template>
             </f7-list-item>
 
+            <f7-list-item :title="tt('Company account')">
+                <template #after>
+                    <f7-toggle :checked="isCompany" @toggle:change="isCompany = $event"></f7-toggle>
+                </template>
+            </f7-list-item>
+
             <f7-list-input
                 type="textarea"
                 style="height: auto"
@@ -432,6 +438,12 @@
             <f7-list-item :title="tt('Visible')" v-if="editAccountId">
                 <template #after>
                     <f7-toggle :checked="account.visible" @toggle:change="account.visible = $event"></f7-toggle>
+                </template>
+            </f7-list-item>
+
+            <f7-list-item :title="tt('Company account')">
+                <template #after>
+                    <f7-toggle :checked="isCompany" @toggle:change="isCompany = $event"></f7-toggle>
                 </template>
             </f7-list-item>
 
@@ -658,6 +670,7 @@ import { useI18nUIComponents, showLoading, hideLoading } from '@/lib/ui/mobile.t
 import { useAccountEditPageBase } from '@/views/base/accounts/AccountEditPageBase.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
+import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 
 import { itemAndIndex } from '@/core/base.ts';
 import type { LocalizedCurrencyInfo } from '@/core/currency.ts';
@@ -731,6 +744,7 @@ const {
 } = useAccountEditPageBase();
 
 const accountsStore = useAccountsStore();
+const financeCompanyStore = useFinanceCompanyStore();
 
 const DEFAULT_ACCOUNT_CONTEXT: AccountContext = {
     showIconSelectionSheet: false,
@@ -780,6 +794,8 @@ function formatTime(unixTime?: number): string {
     return formatDateTimeToLongTime(dateTime);
 }
 
+const isCompany = ref<boolean>(false);
+
 function init(): void {
     const query = props.f7route.query;
     clientSessionId.value = generateRandomUUID();
@@ -788,6 +804,11 @@ function init(): void {
         loading.value = true;
 
         editAccountId.value = query['id'];
+
+        const openedAccountId = query['id'];
+        financeCompanyStore.loadCompanyAccounts().then(() => {
+            isCompany.value = financeCompanyStore.isCompanyAccount(openedAccountId);
+        });
 
         accountsStore.getAccount({
             accountId: editAccountId.value
@@ -830,6 +851,12 @@ function save(): void {
         subAccounts: subAccounts.value,
         isEdit: !!editAccountId.value,
         clientSessionId: clientSessionId.value
+    }).then(savedAccount => {
+        if (isCompany.value === financeCompanyStore.isCompanyAccount(savedAccount.id)) {
+            return;
+        }
+
+        return financeCompanyStore.setCompanyAccount(savedAccount.id, isCompany.value);
     }).then(() => {
         submitting.value = false;
         hideLoading();

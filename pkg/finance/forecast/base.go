@@ -9,6 +9,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
@@ -216,7 +217,8 @@ var Default = &Service{
 	Cards:        CardsModule{},
 	Installments: InstallmentsModule{Store: installments.XormStore{}, Accounts: BaseAccounts{}},
 	Boxes:        BoxesModule{Store: savings.XormStore{}},
-	History:      BaseHistory{},
+	Company:      company.Default,
+	History:      BaseHistory{Company: company.Default},
 }
 
 // SafeToSpendHandler returns the safe-to-spend numbers of the current month for the current user.

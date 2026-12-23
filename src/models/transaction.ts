@@ -1070,6 +1070,7 @@ export interface TransactionDailyAmountsRequest {
     readonly excludeAccountIds: string[];
     readonly excludeCategoryIds: string[];
     readonly tagFilter: string;
+    readonly personalView?: boolean;
 }
 
 export interface TransactionDailyAmountsResponseItem {

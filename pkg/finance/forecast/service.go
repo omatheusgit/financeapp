@@ -18,6 +18,11 @@ type Boxes interface {
 	BoxAccountIds(ctx context.Context, uid int64) ([]int64, error)
 }
 
+// Company reads which accounts belong to the user's company.
+type Company interface {
+	AccountIds(ctx context.Context, uid int64) ([]int64, error)
+}
+
 // Bills reads the recurring bills.
 type Bills interface {
 	// MonthBills returns the amount of every bill occurrence of year/month and whether it is paid.
@@ -59,6 +64,8 @@ type Service struct {
 	Installments Installments
 	// Boxes is optional; nil means no savings boxes.
 	Boxes Boxes
+	// Company is optional; nil means no company accounts.
+	Company Company
 	// History is optional; nil means no past months, so the projection has no income or variable estimate.
 	History History
 }
@@ -130,12 +137,13 @@ func SumAvailable(accounts []*models.Account, leftOut map[int64]bool, currency s
 }
 
 // SumCardDebt adds what the credit cards owe now, whatever the statement or due day, in the
-// default currency. Hidden cards still owe; a card in credit adds nothing.
-func SumCardDebt(accounts []*models.Account, currency string, skipped map[string]bool) int64 {
+// default currency. Hidden cards still owe; a card in credit and a left out (company) card add
+// nothing.
+func SumCardDebt(accounts []*models.Account, leftOut map[int64]bool, currency string, skipped map[string]bool) int64 {
 	var total int64
 
 	for _, a := range accounts {
-		if a.Deleted || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || a.Category != models.ACCOUNT_CATEGORY_CREDIT_CARD || a.Balance >= 0 {
+		if a.Deleted || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || a.Category != models.ACCOUNT_CATEGORY_CREDIT_CARD || a.Balance >= 0 || leftOut[a.AccountId] {
 			continue
 		}
 
@@ -184,7 +192,21 @@ func (s *Service) leftOut(ctx context.Context, uid int64, accounts []*models.Acc
 		}
 	}
 
-	return LeftOutAccounts(accounts, boxes), nil
+	leftOut := LeftOutAccounts(accounts, boxes)
+
+	if s.Company != nil {
+		ids, err := s.Company.AccountIds(ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+
+		// Company cards too: their debt and what they pay are the company's.
+		for _, id := range ids {
+			leftOut[id] = true
+		}
+	}
+
+	return leftOut, nil
 }
 
 // SafeToSpend computes what uid can still spend in the month of now in loc.
@@ -235,7 +257,7 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 	skipped := map[string]bool{}
 	in := Input{
 		Available:          SumAvailable(accounts, leftOut, currency, skipped),
-		CardDebt:           SumCardDebt(accounts, currency, skipped),
+		CardDebt:           SumCardDebt(accounts, leftOut, currency, skipped),
 		UnpaidBills:        SumUnpaid(append(bills, overdueBills...), leftOut, currency, skipped),
 		UnpaidInstallments: SumUnpaid(installments, leftOut, currency, skipped),
 		DaysLeft:           DaysLeft(now, loc),
