@@ -6,8 +6,8 @@
                     <v-card>
                         <template #title>
                             <div class="title-and-toolbar d-flex align-center">
-                                <v-icon :icon="mdiCalendarWeek" class="me-2" />
-                                <span>{{ tt('Compare days') }}</span>
+                                <v-icon :icon="mdiChartBar" class="me-2" />
+                                <span>{{ tt('Where the money went') }}</span>
                                 <v-btn density="compact" color="default" variant="text" class="ms-2"
                                        :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload">
                                     <template #loader>
@@ -17,13 +17,177 @@
                                     <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
                                 </v-btn>
                                 <v-spacer/>
+                                <v-btn density="comfortable" variant="text" class="me-1" :icon="true" :aria-label="tt('Previous month')"
+                                       :disabled="flowLoading || !canShiftFlowBack" @click="shiftFlowMonth(-1)">
+                                    <v-icon :icon="mdiChevronLeft" />
+                                </v-btn>
                                 <v-select density="compact" variant="outlined" hide-details class="reports-period-select"
-                                          item-title="displayName" item-value="type"
-                                          :disabled="loading" :items="weekCountOptions" v-model="weekCount" />
+                                          item-title="title" item-value="value" :aria-label="tt('Month')"
+                                          :disabled="flowLoading" :items="flowMonthOptions" v-model="flowMonth" />
+                                <v-btn density="comfortable" variant="text" class="ms-1" :icon="true" :aria-label="tt('Next month')"
+                                       :disabled="flowLoading || !canShiftFlowForward" @click="shiftFlowMonth(1)">
+                                    <v-icon :icon="mdiChevronRight" />
+                                </v-btn>
                             </div>
                         </template>
 
                         <v-card-text>
+                            <v-row>
+                                <v-col cols="12" sm="4">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Inflows') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(flow.incomeTotal) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="4">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Outflows') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(flow.expenseTotal) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="4">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Left over') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :class="{ 'text-error': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</span>
+                                    </div>
+                                </v-col>
+                            </v-row>
+
+                            <div class="reports-flow-focus mt-2" tabindex="0" role="group" :aria-label="tt('Where the money went')" @keydown="onFlowKeydown">
+                                <v-progress-linear indeterminate class="mt-4" v-if="flowLoading" />
+                                <p class="text-body-medium text-error mt-4" v-else-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
+                                <p class="text-body-medium mt-4" v-else-if="!spendingRows.length">{{ tt('No spending in this month.') }}</p>
+                                <template v-else>
+                                    <p class="text-body-small text-medium-emphasis mt-2 mb-1">{{ comparisonText }}</p>
+                                    <button type="button" class="reports-spending-row" :key="row.id" v-for="row in spendingRows"
+                                            @click="openCategory(row.id)">
+                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
+                                            <ItemIcon size="1.25rem" :icon-type="getCategoryIconType(getCategory(row.id)?.iconType)"
+                                                      :icon-id="getCategory(row.id)?.icon ?? ''" />
+                                        </span>
+                                        <span class="reports-spending-main">
+                                            <span class="d-flex align-baseline">
+                                                <span class="text-truncate">{{ getCategory(row.id)?.name ?? '-' }}</span>
+                                                <span class="text-body-small text-medium-emphasis ms-2">{{ formatPercent(row.percent) }}</span>
+                                            </span>
+                                            <v-progress-linear rounded height="6" color="primary" class="ebk-bar mt-1" :model-value="row.percent" />
+                                        </span>
+                                        <span class="reports-spending-value">{{ formatCentavos(row.cents) }}</span>
+                                        <span class="reports-spending-change text-body-small" :class="changeClass(row.changePercent)">
+                                            {{ row.changePercent === null ? tt('newSpending') : formatChange(row.changePercent) }}
+                                        </span>
+                                    </button>
+                                </template>
+                            </div>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+
+                <v-col cols="12">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center">
+                                <v-icon :icon="mdiCalendarMonth" class="me-2" />
+                                <span>{{ tt('Month by month') }}</span>
+                                <v-spacer/>
+                                <v-switch density="compact" color="primary" hide-details class="me-4 flex-grow-0"
+                                          :label="tt('Show by payment month')" v-model="showPaymentMonth" v-if="hasPaymentMonths" />
+                                <v-btn density="comfortable" variant="text" :prepend-icon="mdiDownload" :disabled="loading || !monthlyTotals.length"
+                                       @click="exportMonthlyCsv">{{ tt('Export CSV') }}</v-btn>
+                            </div>
+                        </template>
+
+                        <monthly-income-and-expense-chart class="reports-monthly-chart" :data="monthlyChartData"
+                                                          :is-dark-mode="isDarkMode" :loading="loading" :disabled="loading"
+                                                          :enable-click-item="false" :chart-type="TrendChartType.Column.type"
+                                                          :transaction-types="[ TransactionType.Income, TransactionType.Expense ]" />
+
+                        <v-card-text class="text-body-small text-medium-emphasis py-2" v-if="showPaymentMonth">
+                            {{ tt('paymentMonthHint') }}
+                            <router-link to="/finance/bills" v-if="unconfiguredCardPurchases">{{ tt('cashBasisUnconfigured', { count: unconfiguredCardPurchases }) }}</router-link>
+                        </v-card-text>
+
+                        <v-table density="compact" class="table-striped">
+                            <thead>
+                            <tr>
+                                <th>{{ tt('Month') }}</th>
+                                <th class="text-right">{{ tt('Inflows') }}</th>
+                                <th class="text-right">{{ tt('Outflows') }}</th>
+                                <th class="text-right" v-if="showPaymentMonth">{{ tt('cashBasisCash') }}</th>
+                                <th class="text-right">{{ tt('Left over') }}</th>
+                                <th class="text-right">{{ tt('Outflows vs previous month') }}</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr :key="month.month" v-for="month in reversedMonthlyTotals">
+                                <td>{{ formatMonth(month.month) }}</td>
+                                <td class="text-right text-no-wrap">{{ formatAmount(month.income) }}</td>
+                                <td class="text-right text-no-wrap">{{ formatAmount(month.expense) }}</td>
+                                <td class="text-right text-no-wrap" v-if="showPaymentMonth">{{ formatPaymentMonth(month.month) }}</td>
+                                <td class="text-right text-no-wrap" :class="{ 'text-error': month.net.isNegative() }">{{ formatAmount(month.net) }}</td>
+                                <td class="text-right" :class="changeClass(month.expenseChangePercent)">{{ formatChange(month.expenseChangePercent) }}</td>
+                            </tr>
+                            </tbody>
+                        </v-table>
+                    </v-card>
+                </v-col>
+
+                <v-col cols="12" v-if="hasBusiness">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center">
+                                <v-icon :icon="mdiBriefcaseOutline" class="me-2" />
+                                <span>{{ tt('Business (last 12 months)') }}</span>
+                            </div>
+                        </template>
+
+                        <v-card-text>
+                            <p class="text-body-medium text-error" v-if="businessFailed">{{ tt('Could not load the business summary.') }}</p>
+                            <template v-else-if="business">
+                                <v-row>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Business revenue') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(business.revenue) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('DAS paid') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.das) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Other business expenses') }}</span>
+                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.otherExpense) }}</span>
+                                    </div>
+                                </v-col>
+                                <v-col cols="12" sm="6" md="3">
+                                    <div class="reports-tile">
+                                        <span class="text-body-small">{{ tt('Business result') }}</span>
+                                        <span class="text-headline-small font-weight-bold">{{ formatCentavos(business.result) }}</span>
+                                    </div>
+                                </v-col>
+                                </v-row>
+                                <p class="text-body-medium mt-4" v-if="business.proLabore">{{ tt('Pro-labore received') }}: <b>{{ formatCentavos(business.proLabore) }}</b></p>
+                                <p class="text-body-small mt-2">{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</p>
+                            </template>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+
+                <v-col cols="12">
+                    <v-expansion-panels multiple>
+                        <v-expansion-panel>
+                            <v-expansion-panel-title>
+                                <v-icon :icon="mdiCalendarWeek" class="me-2" />{{ tt('Compare days') }}
+                            </v-expansion-panel-title>
+                            <v-expansion-panel-text>
+                        <v-card-text class="px-0">
+                            <v-select density="compact" variant="outlined" hide-details class="reports-period-select mb-3"
+                                      item-title="displayName" item-value="type" :aria-label="tt('Period')"
+                                      :disabled="loading" :items="weekCountOptions" v-model="weekCount" />
                             <v-chip-group mandatory selected-class="text-primary" v-model="weekday">
                                 <v-chip filter variant="outlined" :value="item.type" :key="item.type"
                                         v-for="item in weekdayOptions">{{ item.displayName }}</v-chip>
@@ -61,12 +225,14 @@
                             <v-chart autoresize class="reports-weekday-chart mt-4" :option="weekdayChartOptions"
                                      :update-options="{ notMerge: true }" @click="clickWeekdayChart" />
                         </v-card-text>
-                    </v-card>
-                </v-col>
-
-                <v-col cols="12" md="5">
-                    <v-card :title="tt('Day against day')">
-                        <v-card-text>
+                            </v-expansion-panel-text>
+                        </v-expansion-panel>
+                        <v-expansion-panel>
+                            <v-expansion-panel-title>
+                                <v-icon :icon="mdiCalendarMonth" class="me-2" />{{ tt('Day against day') }}
+                            </v-expansion-panel-title>
+                            <v-expansion-panel-text>
+                        <v-card-text class="px-0 reports-day-against-day">
                             <v-row>
                                 <v-col cols="6">
                                     <v-text-field type="date" density="compact" variant="outlined" hide-details
@@ -127,216 +293,9 @@
                                 </tbody>
                             </v-table>
                         </v-card-text>
-                    </v-card>
-                </v-col>
-
-                <v-col cols="12" md="7">
-                    <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <v-icon :icon="mdiCalendarMonth" class="me-2" />
-                                <span>{{ tt('Month by month') }}</span>
-                                <v-spacer/>
-                                <v-btn density="comfortable" variant="text" :prepend-icon="mdiDownload" :disabled="loading || !monthlyTotals.length"
-                                       @click="exportMonthlyCsv">{{ tt('Export CSV') }}</v-btn>
-                            </div>
-                        </template>
-
-                        <monthly-income-and-expense-chart class="reports-monthly-chart" :data="monthlyChartData"
-                                                          :is-dark-mode="isDarkMode" :loading="loading" :disabled="loading"
-                                                          :enable-click-item="false" :chart-type="TrendChartType.Column.type"
-                                                          :transaction-types="[ TransactionType.Income, TransactionType.Expense ]" />
-
-                        <v-table density="compact" class="table-striped">
-                            <thead>
-                            <tr>
-                                <th>{{ tt('Month') }}</th>
-                                <th class="text-right">{{ tt('Inflows') }}</th>
-                                <th class="text-right">{{ tt('Outflows') }}</th>
-                                <th class="text-right">{{ tt('Left over') }}</th>
-                                <th class="text-right">{{ tt('Outflows vs previous month') }}</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr :key="month.month" v-for="month in reversedMonthlyTotals">
-                                <td>{{ formatMonth(month.month) }}</td>
-                                <td class="text-right text-no-wrap">{{ formatAmount(month.income) }}</td>
-                                <td class="text-right text-no-wrap">{{ formatAmount(month.expense) }}</td>
-                                <td class="text-right text-no-wrap" :class="{ 'text-error': month.net.isNegative() }">{{ formatAmount(month.net) }}</td>
-                                <td class="text-right" :class="changeClass(month.expenseChangePercent)">{{ formatChange(month.expenseChangePercent) }}</td>
-                            </tr>
-                            </tbody>
-                        </v-table>
-                    </v-card>
-                </v-col>
-
-                <v-col cols="12">
-                    <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <v-icon :icon="mdiChartSankey" class="me-2" />
-                                <span>{{ tt('Flow') }}</span>
-                                <v-spacer/>
-                                <v-btn density="comfortable" variant="text" class="me-1" :icon="true" :aria-label="tt('Previous month')"
-                                       :disabled="flowLoading || !canShiftFlowBack" @click="shiftFlowMonth(-1)">
-                                    <v-icon :icon="mdiChevronLeft" />
-                                </v-btn>
-                                <v-select density="compact" variant="outlined" hide-details class="reports-period-select"
-                                          item-title="title" item-value="value" :aria-label="tt('Month')"
-                                          :disabled="flowLoading" :items="flowMonthOptions" v-model="flowMonth" />
-                                <v-btn density="comfortable" variant="text" class="ms-1" :icon="true" :aria-label="tt('Next month')"
-                                       :disabled="flowLoading || !canShiftFlowForward" @click="shiftFlowMonth(1)">
-                                    <v-icon :icon="mdiChevronRight" />
-                                </v-btn>
-                            </div>
-                        </template>
-
-                        <v-card-text>
-                            <v-row>
-                                <v-col cols="12" sm="4">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Inflows') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(flow.incomeTotal) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="4">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Outflows') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(flow.expenseTotal) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="4">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Left over') }}</span>
-                                        <span class="text-headline-small font-weight-bold">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</span>
-                                    </div>
-                                </v-col>
-                            </v-row>
-
-                            <div class="reports-flow-focus" tabindex="0" role="group" :aria-label="tt('Flow')" @keydown="onFlowKeydown">
-                                <v-progress-linear indeterminate class="mt-4" v-if="flowLoading" />
-                                <p class="text-body-medium text-error mt-4" v-else-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
-                                <p class="text-body-medium mt-4" v-else-if="!flowSankeyItems.length">{{ tt('No income or spending in this month.') }}</p>
-                                <template v-else>
-                                    <p class="text-body-small mt-4 mb-2">{{ tt('Each category is paid by the income sources in proportion to what each one brought in. Click a category or a flow to open its entries.') }}</p>
-                                    <transition name="reports-period" appear>
-                                        <account-and-category-sankey-chart class="reports-flow-chart" :items="flowSankeyItems"
-                                                                           :enable-click-item="true" @click="clickFlow" />
-                                    </transition>
-                                </template>
-                            </div>
-                        </v-card-text>
-                    </v-card>
-                </v-col>
-
-                <v-col cols="12" v-if="hasBusiness">
-                    <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <v-icon :icon="mdiBriefcaseOutline" class="me-2" />
-                                <span>{{ tt('Business (last 12 months)') }}</span>
-                            </div>
-                        </template>
-
-                        <v-card-text>
-                            <p class="text-body-medium text-error" v-if="businessFailed">{{ tt('Could not load the business summary.') }}</p>
-                            <template v-else-if="business">
-                                <v-row>
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Business revenue') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(business.revenue) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('DAS paid') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.das) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Other business expenses') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(business.otherExpense) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Business result') }}</span>
-                                        <span class="text-headline-small font-weight-bold">{{ formatCentavos(business.result) }}</span>
-                                    </div>
-                                </v-col>
-                                </v-row>
-                                <p class="text-body-medium mt-4" v-if="business.proLabore">{{ tt('Pro-labore received') }}: <b>{{ formatCentavos(business.proLabore) }}</b></p>
-                                <p class="text-body-small mt-2">{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</p>
-                            </template>
-                        </v-card-text>
-                    </v-card>
-                </v-col>
-
-                <v-col cols="12">
-                    <v-card>
-                        <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
-                                <v-icon :icon="mdiCreditCardOutline" class="me-2" />
-                                <span>{{ tt('Cards') }}</span>
-                            </div>
-                        </template>
-
-                        <v-card-text>
-                            <p class="text-body-medium" v-if="!cards.length">{{ tt('No credit cards yet') }}</p>
-                            <v-row v-else>
-                                <v-col cols="12" sm="6" md="4" :key="card.account.id" v-for="card in cards">
-                                    <div class="reports-tile">
-                                        <div class="d-flex align-center">
-                                            <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getAccountTone()}`">
-                                                <ItemIcon size="1.5rem" :icon-type="getAccountIconType(card.account.iconType)"
-                                                          :icon-id="card.account.icon" />
-                                            </span>
-                                            <span class="text-title-medium text-truncate ms-2">{{ card.account.name }}</span>
-                                        </div>
-                                        <v-progress-linear rounded height="6" class="ebk-bar mt-2"
-                                                           :color="(card.usage.usedPercent ?? 0) > 100 ? 'error' : (card.usage.usedPercent ?? 0) >= 80 ? 'warning' : 'primary'"
-                                                           :model-value="Math.min(card.usage.usedPercent ?? 0, 100)" />
-                                        <div class="d-flex text-body-small mt-1">
-                                            <span>{{ tt('Used') }}: <b>{{ formatAmount(card.usage.used, card.currency) }}</b></span>
-                                            <v-spacer />
-                                            <span v-if="card.usage.available">{{ tt('Limit') }}: {{ formatAmount(card.limit, card.currency) }}</span>
-                                        </div>
-                                        <template v-if="card.bills">
-                                            <v-divider class="my-3" />
-                                            <div class="d-flex text-body-small" v-if="card.bills.open">
-                                                <span>{{ tt('Bill open') }}: <b>{{ formatCentavos(card.bills.open.amount, card.currency) }}</b></span>
-                                                <v-spacer />
-                                                <span>{{ tt('format.misc.billDueOn', { date: formatUnixDate(card.bills.open.dueUnixTime) }) }}</span>
-                                            </div>
-                                            <div class="d-flex text-body-small mt-1" v-if="card.bills.lastClosed">
-                                                <span>{{ tt('Last bill') }}: <b>{{ formatCentavos(card.bills.lastClosed.amount, card.currency) }}</b>
-                                                    <span :class="changeClass(card.bills.lastClosedChangePercent)" v-if="card.bills.lastClosedChangePercent !== null"> ({{ formatChange(card.bills.lastClosedChangePercent) }})</span>
-                                                </span>
-                                                <v-spacer />
-                                                <v-chip size="x-small" :color="card.bills.lastClosed.overdue ? 'error' : card.bills.lastClosed.status === 'paid' ? 'success' : 'warning'">
-                                                    {{ getBillStatusName(card.bills.lastClosed.status, card.bills.lastClosed.overdue) }}
-                                                </v-chip>
-                                            </div>
-                                            <div class="reports-bill-bars mt-3">
-                                                <div class="reports-bill-bar-column" :key="`${statement.year}-${statement.month}`" v-for="statement in card.bills.statements">
-                                                    <div class="reports-bill-bar-track">
-                                                        <div class="reports-bill-bar" :class="{ 'reports-bill-bar-open': statement.status === 'open' }"
-                                                             :style="{ height: billBarHeight(card.bills.statements, statement.amount) + '%', backgroundColor: 'rgb(var(--v-theme-primary))' }"></div>
-                                                    </div>
-                                                    <span class="text-label-small">{{ formatBillMonth(statement.year, statement.month) }}</span>
-                                                    <v-tooltip activator="parent">{{ formatBillMonth(statement.year, statement.month) }}: {{ formatCentavos(statement.amount, card.currency) }} · {{ getBillStatusName(statement.status, statement.overdue) }}</v-tooltip>
-                                                </div>
-                                            </div>
-                                            <div class="text-body-small mt-1" v-if="card.bills.averageClosed !== null">{{ tt('Average bill') }}: {{ formatCentavos(card.bills.averageClosed, card.currency) }}</div>
-                                        </template>
-                                        <router-link class="text-body-small mt-2" to="/finance/bills" v-else-if="!cardStatementsFailed">{{ tt('Set closing and due days to see bills') }}</router-link>
-                                    </div>
-                                </v-col>
-                            </v-row>
-                        </v-card-text>
-                    </v-card>
+                            </v-expansion-panel-text>
+                        </v-expansion-panel>
+                    </v-expansion-panels>
                 </v-col>
             </v-row>
         </template>
@@ -349,7 +308,6 @@
 <script setup lang="ts">
 import MainPageLayout from '@/components/desktop/MainPageLayout.vue';
 import SnackBar from '@/components/desktop/SnackBar.vue';
-import AccountAndCategorySankeyChart from '@/components/desktop/AccountAndCategorySankeyChart.vue';
 import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
 
 import { computed, useTemplateRef } from 'vue';
@@ -367,19 +325,18 @@ import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
 import { getChartFontFamily, getChartPalette } from '@/lib/ui/chart.ts';
-import { getCategoryTone, getAccountTone } from '@/lib/tone.ts';
+import { getCategoryTone } from '@/lib/tone.ts';
 import { CategoryType } from '@/core/category.ts';
 import { getYearMonthFirstUnixTime } from '@/lib/datetime.ts';
 import { getMonthDeltaOfKey } from '@/lib/category_drill.ts';
-import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
+import { getCategoryIconType } from '@/lib/icon.ts';
 
 import {
     mdiRefresh,
     mdiCalendarWeek,
     mdiCalendarMonth,
     mdiDownload,
-    mdiChartSankey,
-    mdiCreditCardOutline,
+    mdiChartBar,
     mdiBriefcaseOutline,
     mdiChevronLeft,
     mdiChevronRight
@@ -409,14 +366,17 @@ const {
     hasDateOutsideHistory,
     dayAgainstDayText,
     monthlyTotals,
-    cards,
-    cardStatementsFailed,
+    hasPaymentMonths,
+    showPaymentMonth,
+    unconfiguredCardPurchases,
+    getPaymentMonthAmount,
     categoryRows,
     categoryRowsLoading,
     flowMonth,
     flowMonthOptions,
     flow,
-    flowSankeyItems,
+    spendingRows,
+    comparisonText,
     flowLoading,
     flowFailed,
     business,
@@ -433,10 +393,7 @@ const {
     formatDate,
     formatDateWithWeekday,
     formatMonth,
-    formatUnixDate,
     formatCentavos,
-    formatBillMonth,
-    getBillStatusName,
     exportMonthlyCsv,
     loadData
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
@@ -508,11 +465,6 @@ const weekdayChartOptions = computed<object>(() => {
     };
 });
 
-function billBarHeight(statements: { amount: number }[], amount: number): number {
-    const max = Math.max(0, ...statements.map(statement => statement.amount));
-    return max > 0 ? Math.max(2, Math.round(Math.max(0, amount) / max * 100)) : 2;
-}
-
 function changeClass(percent: number | null): string {
     if (percent === null || percent === 0) {
         return '';
@@ -539,17 +491,25 @@ function clickWeekdayChart(e: ECElementEvent): void {
     router.push(`/transaction/list?type=${TransactionType.Expense}&dateType=${DateRange.Custom.type}&minTime=${range.minTime}&maxTime=${range.maxTime}`);
 }
 
-function clickFlow(sourceType: 'account' | 'category', sourceId: string, targetType?: 'account' | 'category', targetId?: string): void {
-    const target = sourceType === 'category' && targetType === 'category' ? targetId : undefined;
-    const request = sourceType === 'category' ? getFlowDrillRequest(sourceId, target) : null;
+function formatPercent(percent: number): string {
+    return `${percent.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
+}
 
-    // spending categories open their breakdown; income sources and the left over still open the list
+function formatPaymentMonth(month: string): string {
+    const cents = getPaymentMonthAmount(month);
+    return cents === null ? '-' : formatCentavos(cents);
+}
+
+// a spending category opens its breakdown; the transaction list is the fallback
+function openCategory(categoryId: string): void {
+    const request = getFlowDrillRequest(categoryId);
+
     if (request && drillDialog.value) {
         drillDialog.value.open(request);
         return;
     }
 
-    const route = sourceType === 'category' ? getFlowListRoute(sourceId, target) : null;
+    const route = getFlowListRoute(categoryId);
 
     if (route) {
         router.push(route);
@@ -589,38 +549,42 @@ reload();
     background-color: rgb(var(--v-theme-background));
 }
 
-.reports-bill-bars {
-    display: flex;
-    gap: 6px;
-    align-items: flex-end;
-}
-
-.reports-bill-bar-column {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
+.reports-spending-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto 72px;
     align-items: center;
-    gap: 2px;
-}
-
-.reports-bill-bar-track {
+    gap: 12px;
     width: 100%;
-    height: 56px;
-    display: flex;
-    align-items: flex-end;
+    min-height: 46px;
+    padding: 6px 4px;
+    text-align: start;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
 
-.reports-bill-bar {
-    width: 100%;
-    border-radius: 4px 4px 0 0;
+.reports-spending-row:hover {
+    background-color: rgb(var(--v-theme-background));
 }
 
-.reports-bill-bar-open {
-    opacity: 0.45;
+.reports-spending-row:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
 }
 
-.reports-flow-chart.account-category-sankey-chart-container {
-    height: 460px;
+.reports-spending-main {
+    min-width: 0;
+}
+
+.reports-spending-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.reports-spending-change {
+    text-align: end;
 }
 
 .reports-flow-focus {
@@ -631,24 +595,6 @@ reload();
 .reports-flow-focus:focus-visible {
     outline: 2px solid rgb(var(--v-theme-primary));
     outline-offset: 2px;
-}
-
-.reports-period-enter-active,
-.reports-period-leave-active {
-    transition: opacity 180ms ease, transform 180ms ease;
-}
-
-.reports-period-enter-from,
-.reports-period-leave-to {
-    opacity: 0;
-    transform: translateY(6px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .reports-period-enter-active,
-    .reports-period-leave-active {
-        transition: none;
-    }
 }
 
 .reports-weekday-chart {

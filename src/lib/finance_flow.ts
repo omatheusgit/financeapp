@@ -298,3 +298,41 @@ export function toSankeyItems(flow: MonthFlow, getName: (nodeId: string) => stri
 
     return [ ...sources, ...targets.values() ];
 }
+
+export interface SpendingRow extends FlowNode {
+    readonly previousCents: number;
+    /** Change against the previous period, or null when the category had no spending then. */
+    readonly changePercent: number | null;
+}
+
+/** Spending categories of a month, biggest first, each with what it had in the previous period. */
+export function compareFlowTargets(current: MonthFlow, previous: MonthFlow): SpendingRow[] {
+    const before = new Map(previous.targets.filter(node => !node.synthetic).map(node => [ node.id, node.cents ]));
+
+    return current.targets.filter(node => !node.synthetic).map(node => {
+        const previousCents = before.get(node.id) ?? 0;
+
+        return {
+            ...node,
+            // share of the spending, not of the income the flow is drawn from
+            percent: toPercent(node.cents, current.expenseTotal),
+            previousCents,
+            changePercent: previousCents > 0 ? Math.round((node.cents - previousCents) / previousCents * 1000) / 10 : null
+        };
+    });
+}
+
+/**
+ * When `month` ('YYYY-MM') is the month of `today` ('YYYY-MM-DD'), the last day of the previous
+ * month that compares with it (today's day, or the last day of a shorter month); otherwise null.
+ */
+export function getComparisonEndDay(month: string, today: string): number | null {
+    if (!today.startsWith(month + '-')) {
+        return null;
+    }
+
+    const [ year, monthNumber ] = month.split('-').map(part => parseInt(part, 10));
+    const previousLength = new Date(Date.UTC(year as number, (monthNumber as number) - 1, 0)).getUTCDate();
+
+    return Math.min(parseInt(today.substring(8), 10), previousLength);
+}

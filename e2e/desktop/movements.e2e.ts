@@ -21,7 +21,7 @@ test('an expense and an income change the balance, the list, the limit and the r
     await expect(page.getByRole('main')).toContainText(money('557,50'));
 
     await open(page, 'finance/reports');
-    await expect(page.getByRole('row', { name: /^Saídas/ })).toContainText(money('42,50'));
+    await expect(page.getByRole('main')).toContainText(/Saídas\s*R\$\s42,50/);
 
     await addMovement(page, { type: 'Entrada', amount: '500', description: 'Salário de teste', newCategory: 'Freela' });
     await expect(account).toContainText(money('1.457,50'));

@@ -54,14 +54,17 @@ type ProjectionMonth struct {
 
 // Projection is the response of projection.json.
 type Projection struct {
-	Currency          string            `json:"currency"`
-	StartBalance      int64             `json:"startBalance"`
-	AverageIncome     int64             `json:"averageIncome"`
-	AverageExpense    int64             `json:"averageExpense"`
-	VariableEstimate  int64             `json:"variableEstimate"`
-	HasHistory        bool              `json:"hasHistory"`
-	Months            []ProjectionMonth `json:"months"`
-	SkippedCurrencies []string          `json:"skippedCurrencies"`
+	Currency         string            `json:"currency"`
+	StartBalance     int64             `json:"startBalance"`
+	AverageIncome    int64             `json:"averageIncome"`
+	AverageExpense   int64             `json:"averageExpense"`
+	VariableEstimate int64             `json:"variableEstimate"`
+	HasHistory       bool              `json:"hasHistory"`
+	Months           []ProjectionMonth `json:"months"`
+	// UnscheduledCardDebt is the part of the first month's statements that comes from cards
+	// without closing and due days.
+	UnscheduledCardDebt int64    `json:"unscheduledCardDebt"`
+	SkippedCurrencies   []string `json:"skippedCurrencies"`
 }
 
 // Due is what is known to be due in one future month.
@@ -73,6 +76,9 @@ type Due struct {
 	// Overdue is what is late from earlier months. It is paid with the month but is not a
 	// monthly commitment, so it does not lower the variable estimate.
 	Overdue int64
+	// UnscheduledCardDebt is owed now on cards without closing and due days; only the current
+	// month carries it, inside Statements.
+	UnscheduledCardDebt int64
 }
 
 // ProjectionInput holds the numbers of BuildProjection, all in centavos.
@@ -125,6 +131,12 @@ func BuildProjection(in ProjectionInput) ([]ProjectionMonth, int64) {
 		}
 
 		m.Net = m.Income - m.Bills - m.Statements - m.Installments - m.Variable
+		if i == 0 {
+			// what is already owed on a card is paid once, so it stays out of the variable estimate
+			m.Statements += d.UnscheduledCardDebt
+			m.Net -= d.UnscheduledCardDebt
+		}
+
 		balance += m.Net
 		m.EndBalance = balance
 		months = append(months, m)
@@ -287,6 +299,13 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 		dues = append(dues, due)
 	}
 
+	unscheduled, err := s.unscheduledCardDebt(ctx, uid, accounts, leftOut, currency, skipped, now, loc)
+	if err != nil {
+		return nil, err
+	}
+
+	dues[0].UnscheduledCardDebt = unscheduled
+
 	in := ProjectionInput{
 		Start:       SumAvailable(accounts, leftOut, currency, skipped),
 		DaysLeft:    DaysLeft(now, loc),
@@ -337,14 +356,15 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 	result, variable := BuildProjection(in)
 
 	return &Projection{
-		Currency:          currency,
-		StartBalance:      in.Start,
-		AverageIncome:     in.AvgIncome,
-		AverageExpense:    in.AvgExpense,
-		VariableEstimate:  variable,
-		HasHistory:        in.HasHistory,
-		Months:            result,
-		SkippedCurrencies: SkippedCurrencies(skipped),
+		UnscheduledCardDebt: unscheduled,
+		Currency:            currency,
+		StartBalance:        in.Start,
+		AverageIncome:       in.AvgIncome,
+		AverageExpense:      in.AvgExpense,
+		VariableEstimate:    variable,
+		HasHistory:          in.HasHistory,
+		Months:              result,
+		SkippedCurrencies:   SkippedCurrencies(skipped),
 	}, nil
 }
 
@@ -377,4 +397,31 @@ func ProjectionHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	return result, nil
+}
+
+// unscheduledCardDebt is what is owed on the cards that have no statement to carry it.
+func (s *Service) unscheduledCardDebt(ctx context.Context, uid int64, accounts []*models.Account, leftOut map[int64]bool, currency string, skipped map[string]bool, now time.Time, loc *time.Location) (int64, error) {
+	source, ok := s.Cards.(UnscheduledCards)
+	if !ok {
+		return 0, nil
+	}
+
+	ids, err := source.UnscheduledCardIds(ctx, uid, now, loc)
+	if err != nil {
+		return 0, err
+	}
+
+	unscheduled := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		unscheduled[id] = true
+	}
+
+	cards := make([]*models.Account, 0, len(ids))
+	for _, a := range accounts {
+		if unscheduled[a.AccountId] {
+			cards = append(cards, a)
+		}
+	}
+
+	return SumCardDebt(cards, leftOut, currency, skipped), nil
 }

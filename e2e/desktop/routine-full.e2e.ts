@@ -195,8 +195,8 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
     await test.step('the reports and the net worth agree', async () => {
         await open(page, 'finance/reports');
         // 200 + 300 + 150 + 100; transfers, the card payment and the goal are not spending.
-        await expect(page.getByRole('row', { name: /^Saídas/ })).toContainText(money('750,00'));
-        await expect(page.getByRole('row', { name: /^Entradas/ })).toContainText(money('3.000,00'));
+        await expect(main(page)).toContainText(/Saídas\s*R\$\s750,00/);
+        await expect(main(page)).toContainText(/Entradas\s*R\$\s3\.000,00/);
         await open(page, 'finance/net-worth');
         // 1000 + 3000 - 750
         await expect(main(page)).toContainText(/Patrimônio\s*R\$\s3\.250,00/);

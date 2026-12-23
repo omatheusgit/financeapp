@@ -72,8 +72,7 @@ export const REPORTS_SECTION: MenuSection = {
     tabs: [
         { title: 'Summary', path: '/finance/reports' },
         { title: 'Projection', path: '/finance/projection' },
-        { title: 'Charts', path: '/statistics/transaction', mobilePath: '/statistic/transaction' },
-        { title: 'Cash and accrual', path: '/finance/cash-basis' }
+        { title: 'Charts', path: '/statistics/transaction', mobilePath: '/statistic/transaction' }
     ]
 };
 

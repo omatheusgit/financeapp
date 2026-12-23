@@ -139,6 +139,24 @@ func (CardsModule) MonthStatements(ctx context.Context, uid int64, year, month i
 	return result, nil
 }
 
+// UnscheduledCardIds implements UnscheduledCards.
+func (CardsModule) UnscheduledCardIds(ctx context.Context, uid int64, now time.Time, loc *time.Location) ([]int64, error) {
+	local := now.In(loc)
+	list, err := cards.Default.ListCards(ctx, uid, local.Year(), int(local.Month()), now, loc)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]int64, 0, len(list))
+	for _, card := range list {
+		if card.Statement == nil {
+			ids = append(ids, card.AccountId)
+		}
+	}
+
+	return ids, nil
+}
+
 // InstallmentsModule reads the installment plans through the installments store and the
 // account currencies through Accounts. It counts only installments that are not generated
 // yet (no transaction), late ones included, of plans on accounts that are not credit cards. Due dates come from Plan.DueDate and amounts from installments.Split.

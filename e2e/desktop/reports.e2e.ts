@@ -39,7 +39,8 @@ test('two months in the reports: table, days, flow and export', async ({ page })
     });
 
     await test.step('one day against another', async () => {
-        const days = card(page, 'Dia contra dia');
+        await main(page).getByRole('button', { name: 'Dia contra dia' }).click();
+        const days = main(page).locator('.reports-day-against-day');
         await days.getByLabel('Segundo dia').fill(lastMonthDate);
         await expect(days.getByRole('row', { name: /^Saídas/ })).toContainText(money('250,00'));
         await expect(days.getByRole('row', { name: /^Saídas/ })).toContainText(money('100,00'));
@@ -47,7 +48,7 @@ test('two months in the reports: table, days, flow and export', async ({ page })
     });
 
     await test.step('the flow of this month and of the one before', async () => {
-        const flow = card(page, 'Fluxo').filter({ has: page.getByRole('button', { name: 'Mês anterior' }) });
+        const flow = card(page, 'Onde foi o dinheiro').filter({ has: page.getByRole('button', { name: 'Mês anterior' }) });
         await expect(flow).toContainText(/Sobrou\s*R\$\s1\.250,00/);
         await flow.getByRole('button', { name: 'Mês anterior' }).click();
         await expect(flow).toContainText(/Sobrou\s*R\$\s900,00/);
