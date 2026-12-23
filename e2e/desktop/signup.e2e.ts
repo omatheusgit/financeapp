@@ -28,8 +28,16 @@ test('a new user signs up, fills the first-run steps and signs in again', async 
         });
         await open(page, 'login');
         await page.reload();
-        await page.getByRole('textbox', { name: 'Nome de usuário' }).fill(username);
-        await page.getByRole('textbox', { name: 'Senha' }).fill('senha-errada');
+        // The page focuses the username on its own shortly after loading, which can send the password
+        // typed right after it into the username field. Fill until both fields hold what was typed.
+        const usernameField = page.getByRole('textbox', { name: 'Nome de usuário' });
+        const passwordField = page.getByRole('textbox', { name: 'Senha' });
+        await expect(async () => {
+            await usernameField.fill(username);
+            await passwordField.fill('senha-errada');
+            await expect(usernameField).toHaveValue(username, { timeout: 500 });
+            await expect(passwordField).toHaveValue('senha-errada', { timeout: 500 });
+        }).toPass();
         await page.getByRole('button', { name: /Login|Entrar/ }).click();
         await expect(page).toHaveURL(/#\/login/);
         await page.getByRole('textbox', { name: 'Senha' }).fill(PASSWORD);
