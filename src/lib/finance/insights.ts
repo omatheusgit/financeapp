@@ -79,15 +79,18 @@ const INSIGHT_TEXT_KEYS: Record<InsightKind, string> = {
     limit_over: 'insights.limitOver',
     no_entries_days: 'insights.noEntriesDays',
     savings_check_stale: 'insights.savingsCheckStale',
-    savings_iof_soon: 'insights.savingsIofSoon'
+    savings_iof_soon: 'insights.savingsIofSoon',
+    subscription_price_up: 'insights.subscriptionPriceUp',
+    limit_pace: 'insights.limitPace',
+    weekday_spend: 'insights.weekdaySpend'
 };
 
-// Returns the locale key and the values for the text of a tip. `monthlyNeeded` and `amount` come in centavos
-// and is formatted by the caller (it knows the currency).
+// Returns the locale key and the values for the text of a tip. `monthlyNeeded`, `amount` and `previous` come in centavos
+// and are formatted by the caller (it knows the currency).
 export function getInsightText(insight: DailyInsight, formatCents: (cents: number) => string): { key: string, values: Record<string, string | number> } {
     const values: Record<string, string | number> = { ...insight.params };
 
-    for (const name of ['monthlyNeeded', 'amount']) {
+    for (const name of ['monthlyNeeded', 'amount', 'previous']) {
         const value = insight.params[name];
 
         if (typeof value === 'number') {
@@ -95,5 +98,12 @@ export function getInsightText(insight: DailyInsight, formatCents: (cents: numbe
         }
     }
 
-    return { key: INSIGHT_TEXT_KEYS[insight.kind] ?? 'insights.allGood', values };
+    let key = INSIGHT_TEXT_KEYS[insight.kind] ?? 'insights.allGood';
+
+    // Each weekday has its own sentence, since languages do not build it the same way.
+    if (insight.kind === 'weekday_spend') {
+        key += String(insight.params['weekday']);
+    }
+
+    return { key, values };
 }

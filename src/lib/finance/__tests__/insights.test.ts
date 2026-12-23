@@ -42,8 +42,16 @@ describe('getInsightText', () => {
         expect(getInsightText(insight, format)).toEqual({ key: 'insights.savingsIofSoon', values: { boxName: 'Reserva', days: 3, amount: 'R$ 1200' } });
     });
 
+    test('picks the sentence of the weekday and formats both prices', () => {
+        const weekday: DailyInsight = { id: 'weekday_spend:5', kind: 'weekday_spend', severity: 'info', params: { weekday: 5 } };
+        expect(getInsightText(weekday, format).key).toBe('insights.weekdaySpend5');
+
+        const price: DailyInsight = { id: 'subscription_price_up:x', kind: 'subscription_price_up', severity: 'info', params: { name: 'Stream', previous: 4000, amount: 5000 } };
+        expect(getInsightText(price, format).values).toEqual({ name: 'Stream', previous: 'R$ 40', amount: 'R$ 50' });
+    });
+
     test('maps every kind to its own key', () => {
-        const kinds = ['goal_no_deposits', 'goal_off_track', 'goal_overdue', 'goal_reached', 'goals_stale', 'limit_near', 'limit_over', 'no_entries_days', 'savings_check_stale', 'savings_iof_soon'] as const;
+        const kinds = ['goal_no_deposits', 'goal_off_track', 'goal_overdue', 'goal_reached', 'goals_stale', 'limit_near', 'limit_over', 'no_entries_days', 'savings_check_stale', 'savings_iof_soon', 'subscription_price_up', 'limit_pace', 'weekday_spend'] as const;
         const keys = kinds.map(kind => getInsightText({ id: kind, kind, severity: 'info', params: {} }, format).key);
         expect(new Set(keys).size).toBe(kinds.length);
     });

@@ -1,6 +1,7 @@
 package recurring
 
 import (
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -39,6 +40,9 @@ type Item struct {
 	PriceChanged   bool   `json:"priceChanged"`
 	PreviousAmount int64  `json:"previousAmount"`
 	Status         string `json:"status"`
+	// SteadyBefore: every charge before the last one had about the same amount, as in a
+	// subscription (a price change then means a new price, not a bill that varies).
+	SteadyBefore bool `json:"-"`
 }
 
 const (
@@ -211,6 +215,13 @@ func detectGroup(group []Entry, now time.Time, loc *time.Location) (Item, bool) 
 	}
 
 	previous := group[len(group)-2].Amount
+	item.SteadyBefore = true
+	for _, a := range amounts[:len(amounts)-1] {
+		if math.Abs(float64(a-previous)) > float64(previous)*fixedTolerance {
+			item.SteadyBefore = false
+		}
+	}
+
 	if previous > 0 {
 		diff := last.Amount - previous
 		if diff < 0 {
