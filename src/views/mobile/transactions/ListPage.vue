@@ -8,17 +8,11 @@
              @page:afterin="onPageAfterIn"
              @infinite="loadMore(true)">
         <f7-navbar>
-            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')"></f7-nav-left>
-            <f7-nav-title>
-                <f7-link popover-open=".chart-data-type-popover-menu" :class="{ 'disabled': loading }">
-                    <span style="color: var(--f7-text-color)">{{ displayPageTypeName }}</span>
-                    <f7-icon class="page-title-bar-icon" color="gray" style="opacity: 0.5" f7="chevron_down_circle_fill"></f7-icon>
-                </f7-link>
-            </f7-nav-title>
-            <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
-                <f7-link icon-f7="rectangle_stack" href="/finance/review" :aria-label="tt('Review')"></f7-link>
+            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-if="canGoBack"></f7-nav-left>
+            <f7-nav-title :title="tt('Movements')" v-if="canGoBack"></f7-nav-title>
+            <f7-nav-left class="destination-title" v-else>{{ tt('Movements') }}</f7-nav-left>
+            <f7-nav-right :class="{ 'disabled': loading }">
                 <f7-link icon-f7="search" :aria-label="tt('Search')" @click="toggleSearchbar"></f7-link>
-                <f7-link icon-f7="plus" :class="{ 'disabled': !canAddTransaction }" :aria-label="tt('Add')" @click="add"></f7-link>
             </f7-nav-right>
 
             <f7-subnavbar :inner="false" v-if="showSearchbar">
@@ -34,41 +28,38 @@
             </f7-subnavbar>
         </f7-navbar>
 
-        <f7-popover class="chart-data-type-popover-menu">
-            <f7-list dividers>
-                <f7-list-item link="#" no-chevron popover-close
-                              :title="tt(type.name)"
-                              :class="{ 'list-item-selected': pageType === type.type }"
-                              :key="type.type"
-                              v-for="type in TransactionListPageType.values()"
-                              @click="changePageType(type.type)">
-                    <template #after>
-                        <f7-icon class="list-item-checked-icon" f7="checkmark_alt" v-if="pageType === type.type"></f7-icon>
-                    </template>
-                </f7-list-item>
-            </f7-list>
-        </f7-popover>
+        <section-tabs current="/transaction/list" :page-type="String(pageType)" @select="changePageType" />
 
-        <f7-toolbar tabbar bottom class="compact-tabbar toolbar-item-auto-size transaction-list-toolbar">
-            <f7-link :class="{ 'disabled': loading || query.dateType === DateRange.All.type }" :aria-label="tt('Previous Period')" @click="shiftDateRange(query.minTime, query.maxTime, -1)">
-                <f7-icon class="icon-with-direction" f7="arrow_left_square"></f7-icon>
+        <template #fixed>
+            <main-tab-bar active="movements" />
+        </template>
+
+        <div class="filter-row" :class="{ 'disabled': loading }">
+            <div class="filter-period">
+                <f7-link :class="{ 'disabled': query.dateType === DateRange.All.type }" icon-f7="chevron_left" :aria-label="tt('Previous Period')" @click="shiftDateRange(query.minTime, query.maxTime, -1)"></f7-link>
+                <f7-link class="filter-period-name" popover-open=".date-popover-menu">{{ periodName }}</f7-link>
+                <f7-link :class="{ 'disabled': query.dateType === DateRange.All.type }" icon-f7="chevron_right" :aria-label="tt('Next Period')" @click="shiftDateRange(query.minTime, query.maxTime, 1)"></f7-link>
+            </div>
+            <f7-link class="filter-button" :class="{ 'filter-button-active': activeFilterCount }" @click="showFilterSheet = true">
+                <f7-icon f7="line_horizontal_3_decrease" aria-hidden="true"></f7-icon>
+                <span>{{ activeFilterCount ? `${tt('Filters')} ${activeFilterCount}` : tt('Filters') }}</span>
             </f7-link>
-            <f7-link popover-open=".date-popover-menu" :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': loading }">
-                <span :class="{ 'tabbar-item-changed': query.dateType !== DateRange.All.type }">{{ queryDateRangeName }}</span>
-            </f7-link>
-            <f7-link :class="{ 'disabled': loading || query.dateType === DateRange.All.type }" :aria-label="tt('Next Period')" @click="shiftDateRange(query.minTime, query.maxTime, 1)">
-                <f7-icon class="icon-with-direction" f7="arrow_right_square"></f7-icon>
-            </f7-link>
-            <f7-link popover-open=".category-popover-menu" :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': loading || query.type === 1 }">
-                <span :class="{ 'tabbar-item-changed': query.categoryIds }">{{ queryCategoryName }}</span>
-            </f7-link>
-            <f7-link popover-open=".account-popover-menu" :class="{ 'tabbar-text-with-ellipsis': true, 'disabled': loading }">
-                <span :class="{ 'tabbar-item-changed': query.accountIds }">{{ queryAccountName }}</span>
-            </f7-link>
-            <f7-link popover-open=".more-popover-menu" :class="{ 'disabled': loading }" :aria-label="tt('More')">
-                <f7-icon f7="ellipsis_vertical" :class="{ 'tabbar-item-changed': query.type > 0 || query.amountFilter || query.tagFilter }"></f7-icon>
-            </f7-link>
-        </f7-toolbar>
+        </div>
+
+        <div class="month-summary" v-if="monthSummary">
+            <div class="month-summary-item">
+                <span>{{ tt('Money in') }}</span>
+                <strong class="text-income">{{ monthSummary.income }}</strong>
+            </div>
+            <div class="month-summary-item">
+                <span>{{ tt('Money out') }}</span>
+                <strong class="text-expense">{{ monthSummary.expense }}</strong>
+            </div>
+            <div class="month-summary-item">
+                <span>{{ tt('Left over') }}</span>
+                <strong>{{ monthSummary.leftOver }}</strong>
+            </div>
+        </div>
 
         <f7-block class="transaction-calendar-container" :class="{ 'margin-vertical': showSearchbar, 'margin-vertical-half': !showSearchbar }"
                   v-if="pageType === TransactionListPageType.Calendar.type">
@@ -83,95 +74,14 @@
                                   v-model="currentCalendarDate"></transaction-calendar>
         </f7-block>
 
-        <div class="skeleton-text" v-if="loading">
-            <f7-block class="combination-list-wrapper"
-                      :class="{ 'margin-vertical': blockIdx > 1 || pageType === TransactionListPageType.Calendar.type || showSearchbar, 'margin-vertical-half': blockIdx === 1 && pageType !== TransactionListPageType.Calendar.type && !showSearchbar, 'no-accordion-toggle': pageType !== TransactionListPageType.List.type && pageType !== TransactionListPageType.Gallery.type }"
-                      :key="blockIdx" v-for="blockIdx in (pageType === TransactionListPageType.List.type ? [ 1, 2 ] : [ 1 ])">
-                <f7-accordion-item>
-                    <f7-block-title v-if="pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type">
-                        <f7-accordion-toggle>
-                            <f7-list strong inset dividers media-list
-                                     class="transaction-amount-list combination-list-header combination-list-opened">
-                                <f7-list-item>
-                                    <template #title>
-                                        <small>YYYY-MM</small>
-                                        <small class="transaction-amount-statistics" v-if="showTotalAmountInTransactionListPage">
-                                            <span>0.00 USD</span>
-                                            <span>0.00 USD</span>
-                                        </small>
-                                        <f7-icon class="combination-list-chevron-icon" f7="chevron_up"></f7-icon>
-                                    </template>
-                                </f7-list-item>
-                            </f7-list>
-                        </f7-accordion-toggle>
-                    </f7-block-title>
-                    <f7-accordion-content style="height: auto">
-                        <f7-list strong inset dividers media-list accordion-list class="transaction-info-list combination-list-content"
-                                 v-if="pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Calendar.type">
-                            <f7-list-item link="#" chevron-center class="transaction-info"
-                                          :key="itemIdx" v-for="itemIdx in (pageType === TransactionListPageType.List.type && blockIdx === 1 ? [ 1, 2, 3, 4, 5, 6, 7 ] : [ 1, 2, 3 ])">
-                                <template #media>
-                                    <div class="display-flex flex-direction-column transaction-date">
-                                        <span class="transaction-day width-100 flex-direction-column">DD</span>
-                                        <span class="transaction-day-of-week width-100 flex-direction-column">Sun</span>
-                                    </div>
-                                </template>
-                                <template #inner>
-                                    <div class="display-flex no-padding-horizontal">
-                                        <div class="item-media">
-                                            <div class="transaction-icon display-flex align-items-center">
-                                                <f7-icon f7="app_fill"></f7-icon>
-                                            </div>
-                                        </div>
-                                        <div class="actual-item-inner">
-                                            <div class="item-title-row">
-                                                <div class="item-title">
-                                                    <div class="transaction-category-name no-padding">
-                                                        <span>Category</span>
-                                                    </div>
-                                                </div>
-                                                <div class="item-after">
-                                                    <div class="transaction-amount">
-                                                        <span>0.00 USD</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="item-text">
-                                                <div class="transaction-description">
-                                                    <span>Transaction Description</span>
-                                                </div>
-                                            </div>
-                                            <div class="item-footer">
-                                                <div class="transaction-footer">
-                                                    <span>HH:mm</span>
-                                                    <span>·</span>
-                                                    <span>Source Account</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-                            </f7-list-item>
-                        </f7-list>
-                        <f7-list strong inset dividers media-list accordion-list class="transaction-info-list combination-list-content transaction-gallery-list"
-                                 v-if="pageType === TransactionListPageType.Gallery.type">
-                            <f7-list-item class="transaction-gallery-container">
-                                <template #default>
-                                    <div class="transaction-gallery-grid">
-                                        <div class="transaction-picture-cell"
-                                             :key="itemIdx" v-for="itemIdx in [ 1, 2, 3, 4, 5 ]">
-                                            <div class="display-flex justify-content-center align-items-center" style="height: 100%">
-                                                <f7-skeleton-block class="transaction-picture-img" style="width: 40px; height: 40px; border-radius: 50%" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-                            </f7-list-item>
-                        </f7-list>
-                    </f7-accordion-content>
-                </f7-accordion-item>
-            </f7-block>
-        </div>
+        <f7-list strong inset dividers media-list class="skeleton-text transaction-info-list" v-if="loading">
+            <f7-list-item class="transaction-info" title="Category name" subtitle="Account name" after="0.00 USD"
+                          :key="itemIdx" v-for="itemIdx in [ 1, 2, 3, 4, 5, 6 ]">
+                <template #media>
+                    <f7-icon f7="app_fill"></f7-icon>
+                </template>
+            </f7-list-item>
+        </f7-list>
 
         <f7-list strong inset dividers :class="{ 'margin-vertical': pageType === TransactionListPageType.Calendar.type || showSearchbar, 'margin-vertical-half': pageType !== TransactionListPageType.Calendar.type && !showSearchbar }"
                  v-if="!loading && noTransaction">
@@ -186,7 +96,7 @@
                                @accordion:opened="onTransactionMonthListCollapseStateChanged"
                                @accordion:close="collapseTransactionMonthList(transactionMonthList, true)"
                                @accordion:closed="onTransactionMonthListCollapseStateChanged">
-                <f7-block-title :id="getTransactionMonthTitleDomId(transactionMonthList.yearDashMonth)" v-if="pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type">
+                <f7-block-title :id="getTransactionMonthTitleDomId(transactionMonthList.yearDashMonth)" v-if="!queryMonthlyData && (pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Gallery.type)">
                     <f7-accordion-toggle>
                         <f7-list strong inset dividers media-list
                                  class="transaction-amount-list combination-list-header"
@@ -213,74 +123,48 @@
                 <f7-accordion-content>
                     <f7-block :style="{ height: getTransactionMonthListHeight(transactionMonthList) }"
                               v-if="isTransactionMonthListInvisible(transactionMonthList)" />
-                    <f7-list strong inset dividers media-list accordion-list
-                             class="transaction-info-list transaction-month-list combination-list-content"
-                             :id="getTransactionMonthListDomId(transactionMonthList.yearDashMonth)"
-                             v-if="!isTransactionMonthListInvisible(transactionMonthList) && (pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Calendar.type)"
-                    >
-                        <f7-list-item swipeout chevron-center accordion-item
-                                      class="transaction-info"
-                                      :id="getTransactionDomId(transaction)"
-                                      :link="`/transaction/detail?id=${transaction.id}&type=${transaction.type}`"
-                                      :key="transaction.id"
-                                      v-for="(transaction, idx) in transactionMonthList.items"
-                        >
-                            <template #media>
-                                <div class="display-flex flex-direction-column transaction-date" :style="getTransactionDateStyle(transaction, idx > 0 ? transactionMonthList.items[idx - 1] : undefined)">
-                                    <span class="transaction-day width-100 flex-direction-column">
-                                        {{ transaction.gregorianCalendarDayOfMonth ? formatNumberToLocalizedNumeralsWithoutDigitGrouping(transaction.gregorianCalendarDayOfMonth) : '' }}
-                                    </span>
-                                    <span class="transaction-day-of-week width-100 flex-direction-column" v-if="transaction.displayDayOfWeek">
-                                        {{ getWeekdayShortName(transaction.displayDayOfWeek) }}
-                                    </span>
-                                </div>
-                            </template>
-                            <template #inner>
-                                <div class="display-flex no-padding-horizontal">
-                                    <div class="item-media">
+                    <div class="transaction-month-list"
+                         :id="getTransactionMonthListDomId(transactionMonthList.yearDashMonth)"
+                         v-if="!isTransactionMonthListInvisible(transactionMonthList) && (pageType === TransactionListPageType.List.type || pageType === TransactionListPageType.Calendar.type)">
+                        <template :key="group.key" v-for="group in getDayGroups(transactionMonthList)">
+                            <div class="transaction-day-header">
+                                <span>{{ group.title }}</span>
+                                <span v-if="group.total">{{ group.total }}</span>
+                            </div>
+                            <f7-list strong inset dividers media-list accordion-list class="transaction-info-list transaction-day-card">
+                                <f7-list-item swipeout accordion-item no-chevron
+                                              class="transaction-info"
+                                              :id="getTransactionDomId(transaction)"
+                                              :link="`/transaction/detail?id=${transaction.id}&type=${transaction.type}`"
+                                              :key="transaction.id"
+                                              v-for="transaction in group.items">
+                                    <template #media>
                                         <div class="transaction-icon display-flex align-items-center ebk-tone-badge"
                                              :class="`ebk-tone--${getTransactionTone(transaction.category?.type, transaction.type)}`">
                                             <ItemIcon :icon-type="getCategoryIconType(transaction.category.iconType)"
                                                       :icon-id="transaction.category.icon"
                                                       :color="transaction.category.color"
                                                       v-if="transaction.category && transaction.category.color"></ItemIcon>
-                                            <f7-icon v-else-if="!transaction.category || !transaction.category.color"
-                                                     f7="pencil_ellipsis_rectangle">
-                                            </f7-icon>
+                                            <f7-icon v-else f7="pencil_ellipsis_rectangle"></f7-icon>
                                         </div>
-                                    </div>
-                                    <div class="actual-item-inner">
-                                        <div class="item-title-row">
-                                            <div class="item-title">
-                                                <div class="transaction-category-name no-padding">
-                                                    <span v-if="transaction.type === TransactionType.ModifyBalance">
-                                                        {{ tt('Modify Balance') }}
-                                                    </span>
-                                                        <span v-else-if="transaction.type !== TransactionType.ModifyBalance && transaction.category">
-                                                        {{ transaction.category.name }}
-                                                    </span>
-                                                        <span v-else-if="transaction.type !== TransactionType.ModifyBalance && !transaction.category">
-                                                        {{ getTransactionTypeName(transaction.type, 'Transaction') }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div class="item-after">
-                                                <div class="transaction-amount" v-if="transaction.sourceAccount"
-                                                     :class="{ 'text-expense': transaction.type === TransactionType.Expense, 'text-income': transaction.type === TransactionType.Income }">
-                                                    <span>{{ getDisplayAmount(transaction) }}</span>
-                                                </div>
-                                            </div>
+                                    </template>
+                                    <template #title>
+                                        <span class="transaction-category-name">{{ getRowName(transaction) }}</span>
+                                    </template>
+                                    <template #after>
+                                        <div class="transaction-amount" v-if="transaction.sourceAccount"
+                                             :class="{ 'text-expense': transaction.type === TransactionType.Expense, 'text-income': transaction.type === TransactionType.Income }">
+                                            <span>{{ getDisplayAmount(transaction) }}</span>
                                         </div>
-                                        <div class="item-text">
-                                            <div class="transaction-description" v-if="transaction.comment || (showPictureIndicatorInTransactionListPage && transaction.pictures?.length)">
-                                                <f7-icon class="transaction-picture-indicator" f7="photo" size="16"
-                                                         :aria-label="tt('Transaction Pictures')" role="img"
-                                                         v-if="showPictureIndicatorInTransactionListPage && transaction.pictures?.length"/>
-                                                <span>{{ transaction.comment }}</span>
-                                            </div>
-                                        </div>
-                                        <div class="item-footer">
-                                            <div class="transaction-tags" v-if="showTagInTransactionListPage && transaction.tagIds && transaction.tagIds.length">
+                                    </template>
+                                    <template #subtitle>
+                                        <f7-icon class="transaction-picture-indicator" f7="photo" size="14"
+                                                 :aria-label="tt('Transaction Pictures')" role="img"
+                                                 v-if="showPictureIndicatorInTransactionListPage && transaction.pictures?.length"/>
+                                        <span>{{ getRowDetail(transaction) }}</span>
+                                    </template>
+                                    <template #footer>
+                                        <div class="transaction-tags" v-if="showTagInTransactionListPage && transaction.tagIds && transaction.tagIds.length">
                                                 <f7-chip media-text-color="var(--f7-chip-text-color)" class="transaction-tag"
                                                          :text="allTransactionTags[tagId]?.name"
                                                          :key="tagId"
@@ -290,25 +174,14 @@
                                                     </template>
                                                 </f7-chip>
                                             </div>
-                                            <div class="transaction-footer">
-                                                <span>{{ getDisplayTime(transaction) }}</span>
-                                                <span v-if="!isSameAsDefaultTimezoneOffsetMinutes(transaction)">{{ `(${getDisplayTimezone(transaction)})` }}</span>
-                                                <span v-if="transaction.sourceAccount">·</span>
-                                                <span v-if="transaction.sourceAccount">{{ transaction.sourceAccount.name }}</span>
-                                                <f7-icon class="transaction-account-arrow icon-with-direction" f7="arrow_right" v-if="transaction.sourceAccount && transaction.type === TransactionType.Transfer && transaction.destinationAccount && transaction.sourceAccount.id !== transaction.destinationAccount.id"></f7-icon>
-                                                <span v-if="transaction.sourceAccount && transaction.type === TransactionType.Transfer && transaction.destinationAccount && transaction.sourceAccount.id !== transaction.destinationAccount.id">{{ transaction.destinationAccount.name }}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
+                                    </template>
                             <f7-swipeout-actions :left="textDirection === TextDirection.RTL"
                                                  :right="textDirection === TextDirection.LTR">
                                 <f7-swipeout-button color="primary" close
                                                     :text="tt('Duplicate')"
                                                     v-if="transaction.type !== TransactionType.ModifyBalance"
                                                     @click="duplicate(transaction)"></f7-swipeout-button>
-                                <f7-swipeout-button color="orange" close
+                                <f7-swipeout-button class="swipe-edit" close
                                                     :text="tt('Edit')"
                                                     v-if="transaction.editable"
                                                     @click="edit(transaction)"></f7-swipeout-button>
@@ -319,8 +192,10 @@
                                     <f7-icon f7="trash"></f7-icon>
                                 </f7-swipeout-button>
                             </f7-swipeout-actions>
-                        </f7-list-item>
-                    </f7-list>
+                                </f7-list-item>
+                            </f7-list>
+                        </template>
+                    </div>
                     <f7-list strong inset dividers media-list accordion-list
                              class="transaction-info-list transaction-month-list combination-list-content transaction-gallery-list"
                              :id="getTransactionMonthListDomId(transactionMonthList.yearDashMonth)"
@@ -511,11 +386,28 @@
             </f7-list>
         </f7-popover>
 
-        <f7-popover class="more-popover-menu">
+        <f7-sheet class="filter-sheet" swipe-to-close backdrop :opened="showFilterSheet" @sheet:closed="showFilterSheet = false">
+            <f7-page-content>
+                <div class="filter-sheet-header">
+                    <strong>{{ tt('Filters') }}</strong>
+                    <f7-link :class="{ 'disabled': !activeFilterCount }" @click="clearFilters">{{ tt('Clear') }}</f7-link>
+                </div>
+                <f7-list strong inset dividers class="margin-vertical-half">
+                    <f7-list-item link="#" popover-open=".type-popover-menu" :title="tt('Type')" :after="typeFilterName"></f7-list-item>
+                    <f7-list-item link="#" popover-open=".category-popover-menu" :class="{ 'disabled': query.type === 1 }" :title="tt('Category')" :after="query.categoryIds ? queryCategoryName : tt('All')"></f7-list-item>
+                    <f7-list-item link="#" popover-open=".account-popover-menu" :title="tt('Account')" :after="query.accountIds ? queryAccountName : tt('All')"></f7-list-item>
+                    <f7-list-item link="#" popover-open=".amount-popover-menu" :title="tt('Amount')" :after="query.amountFilter ? queryAmount : tt('All')"></f7-list-item>
+                    <f7-list-item link="#" popover-open=".tag-popover-menu" :title="tt('Tags')" :after="query.tagFilter ? String(queryAllFilterTagIdsCount || tt('Without Tags')) : tt('All')"></f7-list-item>
+                    <f7-list-item link="#" popover-open=".date-popover-menu" :title="tt('Period')" :after="periodName"></f7-list-item>
+                </f7-list>
+                <f7-block>
+                    <f7-button large fill round sheet-close>{{ showResultsText }}</f7-button>
+                </f7-block>
+            </f7-page-content>
+        </f7-sheet>
+
+        <f7-popover class="type-popover-menu">
             <f7-list dividers>
-                <f7-list-item group-title>
-                    <small>{{ tt('Type') }}</small>
-                </f7-list-item>
                 <f7-list-item link="#" no-chevron popover-close
                               :class="{ 'list-item-selected': query.type === 0 }"
                               :title="tt('All')"
@@ -556,10 +448,11 @@
                         <f7-icon class="list-item-checked-icon" f7="checkmark_alt" v-if="query.type === 4"></f7-icon>
                     </template>
                 </f7-list-item>
+            </f7-list>
+        </f7-popover>
 
-                <f7-list-item group-title>
-                    <small>{{ tt('Amount') }}</small>
-                </f7-list-item>
+        <f7-popover class="amount-popover-menu">
+            <f7-list dividers>
                 <f7-list-item link="#" no-chevron popover-close
                               :class="{ 'list-item-selected': !query.amountFilter }"
                               :title="tt('All')"
@@ -581,10 +474,11 @@
                         <span class="margin-inline-end-half" v-if="query.amountFilter && query.amountFilter.startsWith(`${filterType.type}:`)">{{ queryAmount }}</span>
                     </template>
                 </f7-list-item>
+            </f7-list>
+        </f7-popover>
 
-                <f7-list-item group-title>
-                    <small>{{ tt('Tags') }}</small>
-                </f7-list-item>
+        <f7-popover class="tag-popover-menu">
+            <f7-list dividers>
                 <f7-list-item link="#" no-chevron popover-close
                               :class="{ 'list-item-selected': !query.tagFilter }"
                               :title="tt('All')"
@@ -650,6 +544,8 @@
 </template>
 
 <script setup lang="ts">
+import MainTabBar from '@/components/mobile/MainTabBar.vue';
+import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { getTransactionTone } from '@/lib/tone.ts';
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import type { Router } from 'framework7/types';
@@ -690,13 +586,13 @@ import { type Transaction, TransactionTagFilter } from '@/models/transaction.ts'
 
 import {
     isDefined,
-    isNumber,
-    objectFieldWithValueToArrayItem
+    isNumber
 } from '@/lib/common.ts';
 import { BIG_DECIMAL_ZERO } from '@/lib/numeral.ts';
 import {
     getCurrentUnixTime,
     parseDateTimeFromUnixTime,
+    parseDateTimeFromUnixTimeWithTimezoneOffset,
     getDayFirstDateTimeBySpecifiedUnixTime,
     getYearMonthFirstUnixTime,
     getYearMonthLastUnixTime,
@@ -728,8 +624,9 @@ const props = defineProps<{
 const {
     tt,
     getCurrentLanguageTextDirection,
-    getWeekdayShortName,
-    formatNumberToLocalizedNumeralsWithoutDigitGrouping
+    getAllLongMonthNames,
+    getWeekdayLongName,
+    formatAmountToLocalizedNumeralsWithCurrency
 } = useI18n();
 
 const { showAlert, showToast, routeBackOnError } = useI18nUIComponents();
@@ -757,7 +654,6 @@ const {
     allTransactionTagsByGroup,
     allTransactionTags,
     allAvailableTagsCount,
-    displayPageTypeName,
     query,
     queryDateRangeName,
     queryMinTime,
@@ -778,14 +674,10 @@ const {
     currentMonthTransactionData,
     hasSubCategoryInQuery,
     hasVisibleTagsInTagGroup,
-    isSameAsDefaultTimezoneOffsetMinutes,
-    canAddTransaction,
     hasMonthTotalAmount,
     getDailyTotalAmounts,
     getDisplayMonthTotalAmount,
-    getDisplayTime,
     getDisplayLongYearMonth,
-    getDisplayTimezone,
     getDisplayAmount,
     getTransactionTypeName,
     getTransactionPictureUrl
@@ -806,6 +698,10 @@ const showSearchbar = ref<boolean>(false);
 const showCustomDateRangeSheet = ref<boolean>(false);
 const showCustomMonthSheet = ref<boolean>(false);
 const showDeleteActionSheet = ref<boolean>(false);
+const showFilterSheet = ref<boolean>(false);
+
+// Opened from a widget or an account: there is a screen to go back to. From the bottom bar there is none.
+const canGoBack = !props.f7route.query['root'];
 
 const textDirection = computed<TextDirection>(() => getCurrentLanguageTextDirection());
 const isDarkMode = computed<boolean>(() => environmentsStore.framework7DarkMode || false);
@@ -877,6 +773,140 @@ const noTransaction = computed<boolean>(() => {
 });
 
 const hasMoreTransaction = computed<boolean>(() => transactionsStore.hasMoreTransaction);
+
+interface DayGroup {
+    key: string;
+    title: string;
+    total: string;
+    items: Transaction[];
+}
+
+// "Dezembro", with the year only when it is not the current one. Longer periods keep their own name.
+const periodName = computed<string>(() => {
+    if (query.value.dateType === DateRange.All.type) {
+        return tt('All');
+    }
+
+    if (!queryMonthlyData.value) {
+        return queryDateRangeName.value;
+    }
+
+    const date = parseDateTimeFromUnixTime(query.value.minTime);
+    const month = getAllLongMonthNames()[date.getGregorianCalendarMonth() - 1] ?? '';
+    const year = date.getGregorianCalendarYear();
+
+    return year === new Date().getFullYear() ? month : `${month} ${year}`;
+});
+
+const activeFilterCount = computed<number>(() => [query.value.type, query.value.categoryIds, query.value.accountIds, query.value.amountFilter, query.value.tagFilter].filter(value => !!value).length);
+
+const typeFilterName = computed<string>(() => tt(['All', 'Modify Balance', 'Income', 'Expense', 'Transfer'][query.value.type] ?? 'All'));
+
+const showResultsText = computed<string>(() => {
+    const count = queryMonthlyData.value ? (noTransaction.value ? 0 : currentMonthTransactionData.value?.items.length) : undefined;
+    return count === undefined || loading.value ? tt('Show results') : tt('format.misc.showCountResults', { count });
+});
+
+const monthSummary = computed<{ income: string, expense: string, leftOver: string } | null>(() => {
+    const data = currentMonthTransactionData.value;
+
+    if (loading.value || !queryMonthlyData.value || !showTotalAmountInTransactionListPage.value || pageType.value === TransactionListPageType.Gallery.type || !data?.incomeExpenseTotalAmount) {
+        return null;
+    }
+
+    const { income, expense } = data.incomeExpenseTotalAmount;
+    const format = (value: typeof income): string => formatAmountToLocalizedNumeralsWithCurrency(value, selectedAccountDefaultCurrency.value);
+
+    return { income: format(income), expense: format(expense), leftOver: format(income.subtract(expense)) };
+});
+
+function getDayTitle(transaction: Transaction): string {
+    const day = transaction.gregorianCalendarDayOfMonth ?? 0;
+    const date = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
+    const month = getAllLongMonthNames()[date.getGregorianCalendarMonth() - 1] ?? '';
+    const today = new Date();
+    const daysAgo = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
+        - new Date(date.getGregorianCalendarYear(), date.getGregorianCalendarMonth() - 1, day).getTime()) / 86400000);
+    let name = '';
+
+    if (daysAgo === 0) {
+        name = tt('Today');
+    } else if (daysAgo === 1) {
+        name = tt('Yesterday');
+    } else if (transaction.displayDayOfWeek) {
+        name = getWeekdayLongName(transaction.displayDayOfWeek).replace(/-feira$/, '');
+        name = name.charAt(0).toLocaleUpperCase() + name.slice(1);
+    }
+
+    return tt('format.misc.dayOfMonthTitle', { name, day, month: month.toLocaleLowerCase() });
+}
+
+function getDayGroups(monthList: TransactionMonthList): DayGroup[] {
+    const groups: DayGroup[] = [];
+
+    for (const transaction of monthList.items) {
+        const key = `${monthList.yearDashMonth}-${transaction.gregorianCalendarDayOfMonth}`;
+        let group = groups[groups.length - 1];
+
+        if (!group || group.key !== key) {
+            const expense = monthList.incomeExpenseDailyTotalAmounts?.[`${transaction.gregorianCalendarDayOfMonth}`]?.expense;
+
+            group = {
+                key: key,
+                title: getDayTitle(transaction),
+                total: showTotalAmountInTransactionListPage.value && expense && !expense.isZero() ? formatAmountToLocalizedNumeralsWithCurrency(expense, selectedAccountDefaultCurrency.value) : '',
+                items: []
+            };
+            groups.push(group);
+        }
+
+        group.items.push(transaction);
+    }
+
+    return groups;
+}
+
+function getRowName(transaction: Transaction): string {
+    if (transaction.type === TransactionType.ModifyBalance) {
+        return tt('Modify Balance');
+    }
+
+    return transaction.category?.name ?? getTransactionTypeName(transaction.type, 'Transaction');
+}
+
+// The description, when it says more than the name, and the account.
+function getRowDetail(transaction: Transaction): string {
+    const parts: string[] = [];
+
+    if (transaction.comment && transaction.comment !== getRowName(transaction)) {
+        parts.push(transaction.comment);
+    }
+
+    const source = transaction.sourceAccount;
+    const destination = transaction.destinationAccount;
+
+    if (source && transaction.type === TransactionType.Transfer && destination && destination.id !== source.id) {
+        parts.push(tt('format.misc.transferFromTo', { from: source.name, to: destination.name }));
+    } else if (source) {
+        parts.push(source.name);
+    }
+
+    return parts.join(' · ');
+}
+
+function clearFilters(): void {
+    const changed = transactionsStore.updateTransactionListFilter({
+        type: 0,
+        categoryIds: '',
+        accountIds: '',
+        amountFilter: '',
+        tagFilter: ''
+    });
+
+    if (changed) {
+        reload();
+    }
+}
 
 function getTransactionMonthTitleDomId(yearMonth: TextualYearMonth): string {
     return 'transaction_month_title_' + yearMonth;
@@ -967,16 +997,6 @@ function setTransactionInvisibleYearMonthList(): void {
     }
 }
 
-function getTransactionDateStyle(transaction: Transaction, previousTransaction: Transaction | undefined): Record<string, string> {
-    if (!previousTransaction || transaction.gregorianCalendarDayOfMonth !== previousTransaction.gregorianCalendarDayOfMonth) {
-        return {};
-    }
-
-    return {
-        color: 'transparent'
-    };
-}
-
 function getCategoryListItemCheckedClass(category: TransactionCategory, queryCategoryIds: Record<string, boolean>): Record<string, boolean> {
     if (queryCategoryIds && queryCategoryIds[category.id]) {
         return {
@@ -1023,6 +1043,14 @@ function init(): void {
         keyword: initQuery['keyword'],
         matchMode: initQuery['matchMode'] && parseInt(initQuery['matchMode']) >= 0 ? parseInt(initQuery['matchMode']) : undefined
     });
+
+    // A tab of another screen asks for its view; the calendar always shows one whole month.
+    const requestedPageType = initQuery['pageType'] ? parseInt(initQuery['pageType']) : undefined;
+
+    if (requestedPageType !== undefined && TransactionListPageType.valueOf(requestedPageType)) {
+        pageType.value = requestedPageType;
+        currentCalendarDate.value = getValidMonthDayOrCurrentDayShortDate(query.value.minTime, currentCalendarDate.value);
+    }
 
     reload();
 }
@@ -1441,47 +1469,6 @@ function changeAmountFilter(filterType: string): void {
     }
 }
 
-function add(): void {
-    const currentUnixTime = getCurrentUnixTime();
-
-    let setTransactionTime = false;
-    let newTransactionTime: number | undefined = undefined;
-
-    if (query.value.maxTime && query.value.minTime) {
-        if (query.value.maxTime < currentUnixTime) {
-            setTransactionTime = true;
-            newTransactionTime = query.value.maxTime;
-        } else if (currentUnixTime < query.value.minTime) {
-            setTransactionTime = true;
-            newTransactionTime = query.value.minTime;
-        }
-    }
-
-    const params: string[] = [];
-
-    if (setTransactionTime) {
-        params.push(`time=${newTransactionTime}`);
-    }
-
-    if (query.value.type !== TransactionType.ModifyBalance) {
-        params.push(`type=${query.value.type}`);
-    }
-
-    if (queryAllFilterCategoryIdsCount.value === 1) {
-        params.push(`categoryId=${query.value.categoryIds}`);
-    }
-
-    if (queryAllFilterAccountIdsCount.value === 1) {
-        params.push(`accountId=${query.value.accountIds}`);
-    }
-
-    if (query.value.tagFilter) {
-        params.push(`tagIds=${objectFieldWithValueToArrayItem(queryAllFilterTagIds.value, true).join(',') || ''}`);
-    }
-
-    props.f7router.navigate(`/transaction/add?${params.join('&')}`);
-}
-
 function duplicate(transaction: Transaction): void {
     props.f7router.navigate(`/transaction/add?id=${transaction.id}&type=${transaction.type}`);
 }
@@ -1581,10 +1568,6 @@ init();
 </script>
 
 <style>
-.transaction-list-toolbar .toolbar-inner {
-    padding-inline-end: 8px;
-}
-
 /* Month and totals share the line when they fit and wrap together instead of cutting the totals ("-R$ 6.1…"). */
 .list.transaction-amount-list .item-title {
     display: flex;
@@ -1612,51 +1595,157 @@ init();
     font-weight: normal;
 }
 
-.list.transaction-info-list li.transaction-info .item-media + .item-inner {
-    margin-inline-start: 0;
+.filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 40px;
+    margin: 8px calc(16px + var(--f7-safe-area-right)) 0 calc(8px + var(--f7-safe-area-left));
 }
 
-.list.transaction-info-list li.transaction-info .actual-item-inner {
-    width: 100%;
-    margin-inline-start: 10px;
+.filter-row .filter-period {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.filter-row .filter-period > .link {
+    min-width: 36px;
+    min-height: 40px;
+    justify-content: center;
+}
+
+.filter-row .filter-period-name {
+    color: var(--f7-text-color);
+    font-weight: 700;
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    line-height: 40px;
 }
 
-.list.transaction-info-list li.transaction-info .actual-item-inner .item-after {
-    max-width: 100%;
+.filter-row .filter-period-name::first-letter {
+    text-transform: uppercase;
 }
 
-.list.transaction-info-list li.transaction-info .transaction-date {
-    width: var(--ebk-transaction-date-width);
-    margin-inline-end: 6px;
+.filter-row .filter-button {
+    flex: 0 0 auto;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--f7-list-strong-bg-color);
+    color: var(--f7-text-color);
+    font-weight: 600;
 }
 
-.list.transaction-info-list li.transaction-info .transaction-day {
-    opacity: 0.6;
-    font-size: var(--ebk-transaction-day-font-size);
-    font-weight: bold;
-    text-align: left;
+.filter-row .filter-button i {
+    font-size: 18px;
 }
 
-html[dir="rtl"] .list.transaction-info-list li.transaction-info .transaction-day {
-    text-align: right;
+.filter-row .filter-button-active {
+    background: #e1eff2;
+    color: #0b7a8f;
 }
 
-.list.transaction-info-list li.transaction-info .transaction-day-of-week {
-    opacity: 0.6;
-    font-size: var(--ebk-transaction-day-of-week-font-size);
+.dark .filter-row .filter-button-active {
+    background: #17303a;
+    color: #4cc3d9;
 }
 
-.list.transaction-info-list li.transaction-info .transaction-description {
-    font-size: var(--ebk-large-footer-font-size);
-    line-height: 20px;
-    padding-top: 2px;
-    padding-bottom: 2px;
+.month-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 8px calc(16px + var(--f7-safe-area-right)) 0 calc(16px + var(--f7-safe-area-left));
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--f7-list-strong-bg-color);
+}
 
-    > .transaction-picture-indicator {
-        vertical-align: text-bottom;
-        margin-inline-end: 4px;
-    }
+.month-summary-item {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.month-summary-item strong {
+    font-size: 16px;
+}
+
+.transaction-day-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px calc(16px + var(--f7-safe-area-right)) 6px calc(16px + var(--f7-safe-area-left));
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.combination-list-wrapper .transaction-month-list .list.transaction-day-card {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.list.transaction-info-list li.transaction-info .item-content {
+    min-height: 56px;
+}
+
+.list.transaction-info-list li.transaction-info .item-media .transaction-icon {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+}
+
+.list.transaction-info-list li.transaction-info .item-title-row {
+    padding-inline-end: 0;
+}
+
+.list.transaction-info-list li.transaction-info .item-title-row::before {
+    display: none;
+}
+
+.list.transaction-info-list li.transaction-info .item-title,
+.list.transaction-info-list li.transaction-info .item-subtitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list.transaction-info-list li.transaction-info .item-subtitle {
+    font-size: 13px;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.list.transaction-info-list li.transaction-info .item-after {
+    flex-shrink: 0;
+}
+
+.list.transaction-info-list li.transaction-info .swipe-edit {
+    background-color: #3d5a6c;
+}
+
+.filter-sheet {
+    height: auto;
+    max-height: 85%;
+}
+
+.filter-sheet .page-content {
+    max-height: 85vh;
+}
+
+.filter-sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px 4px;
+    font-size: 17px;
 }
 
 .list.transaction-info-list li.transaction-info .chip.transaction-tag {
@@ -1676,59 +1765,17 @@ html[dir="rtl"] .list.transaction-info-list li.transaction-info .transaction-day
     margin-inline-start: 0;
 }
 
-.list.transaction-info-list li.transaction-info .transaction-footer {
-    padding-top: 4px;
-}
-
-.list.transaction-info-list li.transaction-info .transaction-info .item-text + .item-footer .transaction-footer {
-    padding-top: 2px;
-}
-
-.list.transaction-info-list li.transaction-info .transaction-footer > span {
-    unicode-bidi: isolate;
-    margin-inline-end: 4px;
-}
-
-.list.transaction-info-list li.transaction-info .transaction-footer .transaction-account-arrow {
-    font-size: var(--ebk-transaction-account-arrow-font-size);
-    margin-inline-end: 4px;
-    margin-top: var(--ebk-transaction-account-arrow-margin-top);
-}
-
-html[dir="rtl"] .list.transaction-info-list li.transaction-info .transaction-footer .transaction-account-arrow {
-    margin-inline-end: 0;
-    margin-inline-start: 4px;
-}
-
-.list.transaction-info-list li.transaction-info .transaction-amount {
-    color: var(--f7-list-item-after-text-color);
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.list.transaction-info-list li.transaction-info .transaction-info .item-after {
-    max-width: 70%;
-}
-
-.list.transaction-info-list li.transaction-info .transaction-category-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.more-popover-menu .transaction-tag-name {
-    padding-inline-end: 4px;
-    font-size: var(--f7-list-item-title-font-size);
-}
-
 .date-popover-menu .popover-inner,
 .category-popover-menu .popover-inner,
 .account-popover-menu .popover-inner,
-.more-popover-menu .popover-inner {
+.type-popover-menu .popover-inner,
+.amount-popover-menu .popover-inner,
+.tag-popover-menu .popover-inner {
     max-height: 400px;
     overflow-y: auto;
 }
 
-.more-popover-menu .transaction-tag-group {
+.tag-popover-menu .transaction-tag-group {
     background-color: inherit;
 
     > small {

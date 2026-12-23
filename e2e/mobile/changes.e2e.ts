@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function goHome(page: Page): Promise<void> {
-    await current(page).locator('.navbar a.back').click();
+    await current(page).getByRole('link', { name: 'Início', exact: true }).click();
     await expect(current(page).getByText('Saldo das contas')).toBeVisible();
 }
 
@@ -23,7 +23,7 @@ async function expectBalance(page: Page, value: string): Promise<void> {
 async function swipeExpense(page: Page) {
     await addExpense(page, '40', 'Mercado de teste');
     await page.locator('.page-current').getByRole('link', { name: 'Movimentações' }).click();
-    await expect(current(page).locator('.navbar .title').first()).toContainText('Movimentações');
+    await expect(current(page).locator('.navbar .destination-title')).toContainText('Movimentações');
     const row = current(page).locator('li.swipeout').filter({ hasText: 'Mercado de teste' });
     await swipeLeft(page, row);
     // Framework7 ignores a tap that lands while the row is still sliding.

@@ -48,7 +48,14 @@ test('the bottom bar goes between its screens without stacking them', async ({ p
     await bar(page, 'Início').click();
     await expect(current(page)).toContainText('Saldo das contas');
 
-    for (const name of ['Movimentações', 'Estatísticas']) {
+    await bar(page, 'Movimentações').click();
+    await arrive(page, 'Movimentações');
+    await expectActive(page, 'Movimentações');
+    await expect(current(page).locator('.navbar a.back')).toHaveCount(0);
+    await bar(page, 'Início').click();
+    await expect(current(page)).toContainText('Saldo das contas');
+
+    for (const name of ['Estatísticas']) {
         await test.step(name, async () => {
             const home = page.url();
             await current(page).getByRole('link', { name, exact: true }).click();
@@ -87,10 +94,40 @@ test('every section screen opens with the bar and returns one step', async ({ pa
     }
 });
 
-test('the review queue opens from the movements list', async ({ page }) => {
+test('the movement tabs switch between list, calendar and review', async ({ page }) => {
+    await addExpense(page, '42', 'Mercado de teste');
     await bar(page, 'Movimentações').click();
-    await current(page).getByRole('link', { name: 'Revisar' }).click();
-    await arrive(page, 'Revisar');
+    const tabs = current(page).locator('.section-tabs');
+    const active = current(page).locator('.section-tab-active');
+    await expect(current(page)).toContainText(/Saiu\s*R\$\s42,00/);
+
+    await tabs.getByRole('link', { name: 'Calendário' }).click();
+    await expect(active).toContainText('Calendário');
+    await expect(current(page)).toContainText('Mercado de teste');
+
+    await tabs.getByRole('link', { name: 'Revisar' }).click();
+    await expect(page).toHaveURL(/finance\/review/);
+    await expectActive(page, 'Movimentações');
+
+    await current(page).locator('.section-tabs').getByRole('link', { name: 'Lista' }).click();
+    await expect(active).toContainText('Lista');
+    await expect(current(page)).toContainText('Mercado de teste');
+});
+
+test('the filter sheet narrows the list and clears', async ({ page }) => {
+    await addExpense(page, '42', 'Mercado de teste');
+    await bar(page, 'Movimentações').click();
+    await current(page).getByRole('link', { name: 'Filtros' }).click();
+    const sheet = page.locator('.filter-sheet.modal-in');
+    await sheet.getByRole('link', { name: /Tipo/ }).click();
+    await page.locator('.type-popover-menu.modal-in').getByText('Entrada', { exact: true }).click();
+    await sheet.getByText('Ver resultados: 0').click();
+    await expect(current(page)).not.toContainText('Mercado de teste');
+
+    await current(page).getByRole('link', { name: 'Filtros 1' }).click();
+    await sheet.getByRole('link', { name: 'Limpar' }).click();
+    await sheet.getByText(/Ver resultados/).click();
+    await expect(current(page)).toContainText('Mercado de teste');
 });
 
 test('the browser back button leaves a screen without leaving the app', async ({ page }) => {
