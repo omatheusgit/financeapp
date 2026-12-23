@@ -12,6 +12,9 @@
         </template>
 
         <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</f7-block>
+        <f7-block class="margin-vertical-half" v-if="data?.unscheduledCardDebt">
+            <f7-link href="/finance/bills">{{ tt('projectionCardDebt', { amount: formatCents(data.unscheduledCardDebt) }) }}</f7-link>
+        </f7-block>
         <f7-block class="margin-vertical-half finance-text-over" v-if="firstNegative >= 0">
             {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
         </f7-block>

@@ -206,7 +206,7 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 | Contas e faturas | **Contas a pagar** | Do mês, Parcelas, Assinaturas, Me devem |
 | Limites | Limites | Do mês, Viagens |
 | Metas e caixinhas | Metas e caixinhas | Metas, Caixinhas |
-| Relatórios | Relatórios | Resumo, Projeção, Gráficos, Compra × pagamento |
+| Relatórios | Relatórios | Resumo, Projeção, Gráficos |
 
 - **Metas e caixinhas:** um item no menu, duas abas. Não empilhei as duas na mesma tela porque são tarefas diferentes: meta é um valor a alcançar, caixinha é dinheiro que já existe e precisa ser conferido com o banco. Empilhadas, a de baixo ficaria escondida.
 - **Viagens fica em Limites:** as duas respondem "quanto posso gastar". Meta responde "quanto quero guardar".
@@ -237,7 +237,6 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 | Relatórios | Resumo | compara meses, dias e categorias |
 | | Projeção | vê os próximos meses |
 | | Gráficos | monta gráficos por categoria, conta e período |
-| | Compra × pagamento | compara quando comprou com quando pagou |
 | Configurações | coluna lateral | perfil, segurança, categorias, tags, modelos, dados e preferências |
 
 ## 7. Medidas

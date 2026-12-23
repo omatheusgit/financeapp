@@ -32,6 +32,7 @@ export interface ProjectionResponse {
     readonly variableEstimate: number;
     readonly hasHistory: boolean;
     readonly months: ProjectionMonth[];
+    readonly unscheduledCardDebt: number; // inside the statements of the first month
     readonly skippedCurrencies: string[];
 }
 

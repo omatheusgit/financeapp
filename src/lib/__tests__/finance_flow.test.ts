@@ -7,6 +7,8 @@ import {
     allocateBalanced,
     allocateProportionally,
     buildMonthFlow,
+    compareFlowTargets,
+    getComparisonEndDay,
     resolveFlowClick,
     toFlowEntries,
     toSankeyItems
@@ -174,5 +176,33 @@ describe('buildMonthFlow link balance', () => {
         for (const target of flow.targets) {
             expect(sum(flow.links.filter(link => link.targetId === target.id).map(link => link.cents))).toBe(target.cents);
         }
+    });
+});
+
+describe('spending compared with the month before', () => {
+    it('lists the categories biggest first with the change', () => {
+        const current = buildMonthFlow([
+            { categoryId: 'food', kind: 'expense', cents: 30000 },
+            { categoryId: 'home', kind: 'expense', cents: 90000 },
+            { categoryId: 'pet', kind: 'expense', cents: 5000 },
+            { categoryId: 'salary', kind: 'income', cents: 200000 }
+        ]);
+        const previous = buildMonthFlow([
+            { categoryId: 'food', kind: 'expense', cents: 20000 },
+            { categoryId: 'home', kind: 'expense', cents: 100000 }
+        ]);
+
+        expect(compareFlowTargets(current, previous).map(row => [ row.id, row.previousCents, row.changePercent ])).toEqual([
+            [ 'home', 100000, -10 ],
+            [ 'food', 20000, 50 ],
+            [ 'pet', 0, null ]
+        ]);
+        expect(compareFlowTargets(current, previous).map(row => row.percent)).toEqual([ 72, 24, 4 ]);
+    });
+
+    it('compares a running month with the same days of the previous one', () => {
+        expect(getComparisonEndDay('2026-12', '2026-12-23')).toBe(23);
+        expect(getComparisonEndDay('2027-03', '2027-03-31')).toBe(28);
+        expect(getComparisonEndDay('2026-11', '2026-12-23')).toBeNull();
     });
 });

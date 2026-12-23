@@ -122,3 +122,38 @@ func TestProjectionStartsFromMoneyToSpendAndPaysOverdue(t *testing.T) {
 		t.Fatalf("unexpected projection %+v", got)
 	}
 }
+
+type fakeUnscheduledCards struct {
+	fakePayables
+	ids []int64
+}
+
+func (f fakeUnscheduledCards) UnscheduledCardIds(context.Context, int64, time.Time, *time.Location) ([]int64, error) {
+	return f.ids, nil
+}
+
+func TestProjectionCountsCardsWithoutDueDay(t *testing.T) {
+	card := account(models.ACCOUNT_CATEGORY_CREDIT_CARD, models.ACCOUNT_TYPE_SINGLE_ACCOUNT, "BRL", -50000, false)
+	card.AccountId = 7
+	svc := &Service{
+		Accounts: fakeAccounts{accounts: []*models.Account{
+			account(models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, models.ACCOUNT_TYPE_SINGLE_ACCOUNT, "BRL", 100000, false),
+			card,
+		}},
+		Bills: fakePayables{},
+		Cards: fakeUnscheduledCards{ids: []int64{7}},
+	}
+
+	result, err := svc.Projection(context.Background(), 1, 3, time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC), time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if result.UnscheduledCardDebt != 50000 || result.Months[0].Statements != 50000 || result.Months[0].EndBalance != 50000 {
+		t.Fatalf("unexpected first month %+v", result)
+	}
+
+	if result.Months[1].Statements != 0 || result.Months[2].EndBalance != 50000 {
+		t.Fatalf("the debt is paid once %+v", result.Months)
+	}
+}

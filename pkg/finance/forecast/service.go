@@ -37,6 +37,12 @@ type Cards interface {
 	MonthStatements(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
 }
 
+// UnscheduledCards is implemented by a Cards source that knows which cards have no closing and
+// due day, so no statement of theirs exists.
+type UnscheduledCards interface {
+	UnscheduledCardIds(ctx context.Context, uid int64, now time.Time, loc *time.Location) ([]int64, error)
+}
+
 // Installments reads the installments that are still to be generated in a month.
 type Installments interface {
 	// MonthInstallments returns the not yet generated installments due in year/month, of plans

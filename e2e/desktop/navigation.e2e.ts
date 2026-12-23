@@ -17,9 +17,8 @@ const screens: [string, string | null, string, RegExp][] = [
     ['Limites', 'Viagens', 'finance/trips', /Nova viagem/],
     ['Metas e caixinhas', null, 'finance/goals', /Nova meta/],
     ['Metas e caixinhas', 'Caixinhas', 'finance/savings', /Nova caixinha/],
-    ['Relatórios', null, 'finance/reports', /Comparar dias/],
+    ['Relatórios', null, 'finance/reports', /Onde foi o dinheiro/],
     ['Relatórios', 'Projeção', 'finance/projection', /Projeção/],
-    ['Relatórios', 'Compra × pagamento', 'finance/cash-basis', /Compra × pagamento/],
     ['Relatórios', 'Gráficos', 'statistics/transaction', /Análise Categórica/],
     ['Configurações', null, 'settings/preferences', /Preferências/]
 ];

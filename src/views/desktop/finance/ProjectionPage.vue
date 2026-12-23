@@ -25,6 +25,9 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('projectionPageHint') }}</div>
                             <v-alert class="mb-4" type="warning" variant="tonal" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</v-alert>
+                            <v-alert class="mb-4" type="info" variant="tonal" v-if="data?.unscheduledCardDebt">
+                                <router-link to="/finance/bills">{{ tt('projectionCardDebt', { amount: formatCents(data.unscheduledCardDebt) }) }}</router-link>
+                            </v-alert>
                             <v-alert class="mb-4" type="error" variant="tonal" v-if="firstNegative >= 0">
                                 {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
                             </v-alert>

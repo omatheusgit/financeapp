@@ -140,8 +140,8 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
     await test.step('the month adds up in the reports and the net worth', async () => {
         await open(page, 'finance/reports');
         // 200 + 300 + 900 of rent; transfers, the goal and installments not yet due are not spending.
-        await expect(page.getByRole('row', { name: /^Saídas/ })).toContainText(money('1.400,00'));
-        await expect(page.getByRole('row', { name: /^Entradas/ })).toContainText(money('3.000,00'));
+        await expect(main(page)).toContainText(/Saídas\s*R\$\s1\.400,00/);
+        await expect(main(page)).toContainText(/Entradas\s*R\$\s3\.000,00/);
         await open(page, 'finance/net-worth');
         // 1000 + 3000 - 1400, whatever account the money sits in.
         await expect(main(page)).toContainText(/Patrimônio\s*R\$\s2\.600,00/);

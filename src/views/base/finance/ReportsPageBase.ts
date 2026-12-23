@@ -10,25 +10,19 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
 import type { TypeAndDisplayName } from '@/core/base.ts';
-import { AccountCategory, AccountType } from '@/core/account.ts';
 import { CategoryType } from '@/core/category.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
-import type { Account } from '@/models/account.ts';
 import { KnownDateTimeFormat, DateRange } from '@/core/datetime.ts';
-import { ACCOUNT_CURRENCY_NOT_SET_VALUE } from '@/consts/currency.ts';
 import { TimezoneTypeForStatistics } from '@/core/timezone.ts';
-import type { TransactionDailyAmountsResponseItem, TransactionCategoricalOverviewAnalysisDataItem } from '@/models/transaction.ts';
-import type { CardStatementListItemResponse } from '@/models/finance_bills.ts';
+import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
+import type { CashBasisMonth } from '@/models/finance_cashbasis.ts';
 
 import {
     getCurrentDateTime,
     getTodayLastUnixTime,
-    parseDateTimeFromUnixTime,
     parseDateTimeFromKnownDateTimeFormat
 } from '@/lib/datetime.ts';
 import {
-    type CardBillSummary,
-    type CardUsage,
     type CategoryComparisonRow,
     type CategoryLookup,
     type CategoryStatisticItem,
@@ -40,14 +34,11 @@ import {
     compareCategories,
     compareWeekdays,
     getExpenseByPrimaryCategory,
-    getCardUsage,
     getDailyTotals,
     getDayTotals,
     getMonthlyTotals,
     getWeekday,
     isValidDate,
-    mergeStatementsByMonth,
-    summarizeCardBills,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
 import {
@@ -58,11 +49,12 @@ import {
     FLOW_LEFT_OVER_ID,
     FLOW_UNCOVERED_ID,
     buildMonthFlow,
+    compareFlowTargets,
+    getComparisonEndDay,
     resolveFlowClick,
-    toFlowEntries,
-    toSankeyItems
+    toFlowEntries
 } from '@/lib/finance_flow.ts';
-import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor, startDownloadFile } from '@/lib/ui/common.ts';
 import { buildMonthlyCsv } from '@/lib/finance/reportCsv.ts';
 import {
@@ -91,27 +83,13 @@ export function getDateUnixTimeRange(date: string): { minTime: number, maxTime: 
     return { minTime, maxTime: minTime + 24 * 60 * 60 - 1 };
 }
 
-export const REPORTS_BILL_MONTHS_BACK = 5;
-// two months ahead: when the closing day is after the due day, the open bill is due two months from now
-export const REPORTS_BILL_MONTHS_AHEAD = 2;
-
-export interface CardReportItem {
-    readonly account: Account;
-    /** Bills of this card, or null when closing and due days are not set. */
-    readonly bills: CardBillSummary<CardStatementListItemResponse> | null;
-    readonly currency: string;
-    readonly limit: BigDecimal;
-    readonly usage: CardUsage;
-}
-
 export function useReportsPageBase(isDarkMode: () => boolean) {
     const {
         tt,
         getAllWeekDays,
         formatAmountToLocalizedNumeralsWithCurrency,
         formatDateTimeToShortDate,
-        formatDateTimeToGregorianLikeLongYearMonth,
-        formatDateTimeToGregorianLikeShortMonth
+        formatDateTimeToGregorianLikeLongYearMonth
     } = useI18n();
 
     const settingsStore = useSettingsStore();
@@ -125,8 +103,9 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
     const loading = ref<boolean>(true);
     const dailyAmounts = ref<TransactionDailyAmountsResponseItem[]>([]);
-    const cardStatements = ref<CardStatementListItemResponse[]>([]);
-    const cardStatementsFailed = ref<boolean>(false);
+    const cashBasisMonths = ref<CashBasisMonth[]>([]);
+    const unconfiguredCardPurchases = ref<number>(0);
+    const showPaymentMonth = ref<boolean>(false);
     const weekday = ref<number>(getWeekday(today));
     const weekCount = ref<number>(13);
     const firstDate = ref<string>(today);
@@ -182,69 +161,6 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     });
 
     const monthlyTotals = computed<MonthTotals[]>(() => trimLeadingEmptyMonths(getMonthlyTotals(dailyTotals.value, today, REPORTS_CHART_MONTHS)));
-
-    // A card with sub-accounts keeps its limit on the parent; its used amount is the sum of the visible sub-accounts.
-    const billsByAccount = computed(() => new Map(summarizeCardBills(cardStatements.value).map(summary => [ summary.accountId, summary ])));
-
-    const cards = computed<CardReportItem[]>(() => {
-        const result: CardReportItem[] = [];
-
-        for (const account of accountsStore.allAccounts) {
-            if (account.category !== AccountCategory.CreditCard.type || account.hidden) {
-                continue;
-            }
-
-            const limit = parseBigDecimal(account.creditCardLimit || '0');
-            let balance = parseBigDecimal(account.balance || '0');
-            let currency = account.currency;
-
-            if (account.type === AccountType.MultiSubAccounts.type) {
-                const visibleSubAccounts = (account.subAccounts ?? []).filter(subAccount => !subAccount.hidden);
-                balance = BIG_DECIMAL_ZERO;
-
-                // a parent without its own currency follows its sub-accounts, like the accounts store does
-                if (!currency || currency === ACCOUNT_CURRENCY_NOT_SET_VALUE) {
-                    const currencies = new Set(visibleSubAccounts.map(subAccount => subAccount.currency));
-                    currency = currencies.size === 1 ? [ ...currencies ][0] as string : defaultCurrency.value;
-                }
-
-                for (const subAccount of visibleSubAccounts) {
-                    let subBalance: BigDecimal | null = parseBigDecimal(subAccount.balance || '0');
-
-                    if (subAccount.currency !== currency) {
-                        subBalance = exchangeRatesStore.getExchangedAmount(subBalance, subAccount.currency, currency);
-                    }
-
-                    if (subBalance) {
-                        balance = balance.add(subBalance.truncate());
-                    }
-                }
-            }
-
-            let bills = billsByAccount.value.get(account.id) ?? null;
-
-            // bill settings live on the sub-accounts of a multi-account card: merge their bills per due month
-            if (account.type === AccountType.MultiSubAccounts.type) {
-                const subAccounts = new Map((account.subAccounts ?? []).filter(subAccount => !subAccount.hidden).map(subAccount => [ subAccount.id, subAccount ]));
-                const subStatements = cardStatements.value
-                    .filter(statement => subAccounts.has(statement.accountId))
-                    .map(statement => {
-                        if (statement.currency === currency) {
-                            return statement;
-                        }
-
-                        const exchanged = exchangeRatesStore.getExchangedAmount(parseBigDecimal(statement.amount), statement.currency, currency);
-                        return { ...statement, currency, amount: exchanged ? exchanged.truncate().toSafeIntegerNumber() : 0 };
-                    });
-
-                bills = subStatements.length ? summarizeCardBills(mergeStatementsByMonth(subStatements, account.id))[0] ?? null : null;
-            }
-
-            result.push({ account, bills, currency, limit, usage: getCardUsage(balance, limit) });
-        }
-
-        return result;
-    });
 
     const categoryRows = ref<CategoryComparisonRow[]>([]);
     const categoryRowsLoading = ref<boolean>(false);
@@ -329,6 +245,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     // ---- "Fluxo": income sources to expense categories of one month ----
     const flowMonth = ref<string>(today.substring(0, 7));
     const flowEntries = ref<FlowEntry[]>([]);
+    const previousFlowEntries = ref<FlowEntry[]>([]);
     const flowLoading = ref<boolean>(false);
     const flowFailed = ref<boolean>(false);
     let flowRequestId = 0;
@@ -358,7 +275,15 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         return transactionCategoriesStore.allTransactionCategoriesMap[nodeId]?.name ?? '-';
     }
 
-    const flowSankeyItems = computed<TransactionCategoricalOverviewAnalysisDataItem[]>(() => toSankeyItems(flow.value, getFlowName));
+    // spending categories of the month, biggest first, against the month before
+    const spendingRows = computed(() => compareFlowTargets(flow.value, buildMonthFlow(previousFlowEntries.value)));
+    // a month still running is compared with the same days of the month before
+    const comparisonText = computed<string>(() => {
+        const month = formatMonth(addMonths(flowMonth.value, -1));
+        const endDay = getComparisonEndDay(flowMonth.value, today);
+
+        return endDay ? tt('format.misc.comparedWithSamePeriod', { day: endDay, month }) : tt('format.misc.comparedWith', { month });
+    });
 
     const flowLookup: FlowCategoryLookup = {
         getPrimaryCategory: (categoryId: string) => {
@@ -373,14 +298,36 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null
     };
 
+    function loadStatisticItems(startTime: number, endTime: number): Promise<CategoryStatisticItem[]> {
+        return services.getTransactionStatistics({
+            startTime: startTime,
+            endTime: endTime,
+            tagFilter: '',
+            keyword: '',
+            matchMode: 0,
+            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+        }).then(response => {
+            if (!response.data || !response.data.success || !response.data.result) {
+                throw new Error('Unable to retrieve transaction statistics');
+            }
+
+            return response.data.result.items;
+        });
+    }
+
     function loadFlow(): Promise<void> {
         const month = flowMonth.value;
+        const previousMonth = addMonths(month, -1);
+        const endDay = getComparisonEndDay(month, today);
         const first = getDateUnixTimeRange(`${month}-01`);
         const last = getDateUnixTimeRange(addDays(`${addMonths(month, 1)}-01`, -1));
+        const previousFirst = getDateUnixTimeRange(`${previousMonth}-01`);
+        const previousLast = getDateUnixTimeRange(endDay ? `${previousMonth}-${String(endDay).padStart(2, '0')}` : addDays(`${month}-01`, -1));
         const requestId = ++flowRequestId;
 
-        if (!first || !last) {
+        if (!first || !last || !previousFirst || !previousLast) {
             flowEntries.value = [];
+            previousFlowEntries.value = [];
             return Promise.resolve();
         }
 
@@ -389,28 +336,23 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         return Promise.all([
             transactionCategoriesStore.loadAllCategories({ force: false }),
             accountsStore.loadAllAccounts({ force: false }),
-            services.getTransactionStatistics({
-                startTime: first.minTime,
-                endTime: last.maxTime,
-                tagFilter: '',
-                keyword: '',
-                matchMode: 0,
-                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
-            })
-        ]).then(([ , , response ]) => {
+            loadStatisticItems(first.minTime, last.maxTime),
+            loadStatisticItems(previousFirst.minTime, previousLast.maxTime)
+        ]).then(([ , , items, previousItems ]) => {
             if (requestId !== flowRequestId) {
                 return;
             }
 
-            const items = response.data && response.data.success && response.data.result ? response.data.result.items : [];
             const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
             flowEntries.value = toFlowEntries(items, flowLookup, defaultCurrency.value, convert);
+            previousFlowEntries.value = toFlowEntries(previousItems, flowLookup, defaultCurrency.value, convert);
             flowFailed.value = false;
         }).catch(error => {
             logger.error('failed to load the month flow', error);
 
             if (requestId === flowRequestId) {
                 flowEntries.value = [];
+                previousFlowEntries.value = [];
                 flowFailed.value = true;
             }
         }).finally(() => {
@@ -503,11 +445,14 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     };
 
     // the section only shows for who has a business category; pro-labore alone is not one
-    const hasBusiness = computed<boolean>(() => Object.keys(transactionCategoriesStore.allTransactionCategoriesMap).some(categoryId => {
+    const hasBusinessCategory = computed<boolean>(() => Object.keys(transactionCategoriesStore.allTransactionCategoriesMap).some(categoryId => {
         const category = businessLookup.getCategory(categoryId);
         const kind = category ? getBusinessKind(category) : null;
         return !!kind && kind !== 'proLabore';
     }));
+
+    const hasBusiness = computed<boolean>(() => hasBusinessCategory.value && (businessFailed.value
+        || !!(business.value && (business.value.revenue || business.value.das || business.value.otherExpense || business.value.proLabore))));
 
     function loadBusiness(): Promise<void> {
         const first = getDateUnixTimeRange(`${addMonths(today.substring(0, 7), -(REPORTS_CHART_MONTHS - 1))}-01`);
@@ -568,26 +513,16 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         return formatAmount(parseBigDecimal(value), currency);
     }
 
-    function formatUnixDate(unixTime: number): string {
-        return unixTime > 0 ? formatDateTimeToShortDate(parseDateTimeFromUnixTime(unixTime)) : '-';
-    }
-
-    function formatBillMonth(year: number, month: number): string {
-        const dateTime = parseDateTimeFromKnownDateTimeFormat(`${year}-${String(month).padStart(2, '0')}-01`, KnownDateTimeFormat.DefaultDate);
-        return dateTime ? formatDateTimeToGregorianLikeShortMonth(dateTime) : `${month}/${year}`;
-    }
-
-    function getBillStatusName(status: string, overdue: boolean): string {
-        if (overdue) {
-            return tt('Overdue');
-        }
-
-        return status === 'paid' ? tt('Bill paid') : status === 'open' ? tt('Bill open') : tt('Bill closed');
-    }
-
     function formatMonth(month: string): string {
         const dateTime = parseDateTimeFromKnownDateTimeFormat(month + '-01', KnownDateTimeFormat.DefaultDate);
         return dateTime ? formatDateTimeToGregorianLikeLongYearMonth(dateTime) : month;
+    }
+
+    // Spending of a month by when it is paid (card purchases count when their statement is due);
+    // null when the month is outside the history the server returns.
+    function getPaymentMonthAmount(month: string): number | null {
+        const found = cashBasisMonths.value.find(item => `${item.year}-${String(item.month).padStart(2, '0')}` === month);
+        return found ? found.cash : null;
     }
 
     // Downloads the "Month by month" table as a CSV for spreadsheets (issue #170).
@@ -615,22 +550,16 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         loading.value = true;
 
         const accountsPromise = accountsStore.loadAllAccounts({ force: false });
-        const firstBillMonth = addMonths(today.substring(0, 7), -REPORTS_BILL_MONTHS_BACK).split('-').map(part => parseInt(part, 10));
-        const lastBillMonth = addMonths(today.substring(0, 7), REPORTS_BILL_MONTHS_AHEAD).split('-').map(part => parseInt(part, 10));
 
-        // bills are optional: a failure here must not hide the other reports
-        const statementsPromise = services.getFinanceCardStatements({
-            fromYear: firstBillMonth[0] as number,
-            fromMonth: firstBillMonth[1] as number,
-            toYear: lastBillMonth[0] as number,
-            toMonth: lastBillMonth[1] as number
-        }).then(response => {
-            cardStatements.value = response.data && response.data.success && response.data.result ? response.data.result : [];
-            cardStatementsFailed.value = false;
+        // optional: a failure here must not hide the other reports
+        const cashBasisPromise = services.getCashBasis(REPORTS_CHART_MONTHS).then(response => {
+            const result = response.data && response.data.success ? response.data.result : null;
+            cashBasisMonths.value = result?.months ?? [];
+            unconfiguredCardPurchases.value = result?.unconfiguredCards ?? 0;
         }).catch(error => {
-            logger.warn('failed to load card statements', error);
-            cardStatements.value = [];
-            cardStatementsFailed.value = true;
+            logger.warn('failed to load the spending by payment month', error);
+            cashBasisMonths.value = [];
+            unconfiguredCardPurchases.value = 0;
         });
 
         return services.getTransactionDailyAmounts({
@@ -651,7 +580,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             loadCategoryComparison();
             loadFlow();
             loadBusiness();
-            return Promise.all([ accountsPromise, statementsPromise ]);
+            return Promise.all([ accountsPromise, cashBasisPromise ]);
         }).then(() => undefined).catch(error => {
             logger.error('failed to load reports data', error);
 
@@ -696,14 +625,17 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         hasDateOutsideHistory,
         dayAgainstDayText,
         monthlyTotals,
-        cards,
-        cardStatementsFailed,
+        hasPaymentMonths: computed<boolean>(() => cashBasisMonths.value.length > 0),
+        showPaymentMonth,
+        unconfiguredCardPurchases,
+        getPaymentMonthAmount,
         categoryRows,
         categoryRowsLoading,
         flowMonth,
         flowMonthOptions,
         flow,
-        flowSankeyItems,
+        spendingRows,
+        comparisonText,
         flowLoading,
         flowFailed,
         business,
@@ -722,10 +654,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         formatDate,
         formatDateWithWeekday,
         formatMonth,
-        formatUnixDate,
         formatCentavos,
-        formatBillMonth,
-        getBillStatusName,
         exportMonthlyCsv,
         loadData
     };

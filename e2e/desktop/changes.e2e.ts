@@ -61,5 +61,5 @@ test('a transfer moves money between accounts without counting as spending', asy
     await expect(bank(page)).toContainText(money('850,00'));
     await expect(page.getByRole('link', { name: /Carteira/ })).toContainText(money('150,00'));
     await open(page, 'finance/reports');
-    await expect(page.getByRole('row', { name: /^Saídas/ })).toContainText(money('0,00'));
+    await expect(page.getByRole('main')).toContainText(/Saídas\s*R\$\s0,00/);
 });
