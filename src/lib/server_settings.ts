@@ -3,6 +3,10 @@ function getServerSetting(key: string): string | number | boolean | Record<strin
     return settings[key];
 }
 
+export function getConfiguredMobileUrl(): string {
+    return (getServerSetting('mu') as string | undefined) || '';
+}
+
 export function getStringifiedServerSetting(): string {
     return JSON.stringify(window.EZBOOKKEEPING_SERVER_SETTINGS, null, 2);
 }

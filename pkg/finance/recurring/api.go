@@ -3,12 +3,14 @@ package recurring
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -85,11 +87,12 @@ func (BaseSource) Expenses(ctx context.Context, uid int64, from, to time.Time) (
 		}
 
 		entries = append(entries, Entry{
-			Time:       utils.GetUnixTimeFromTransactionTime(t.TransactionTime),
-			Amount:     t.Amount,
-			CategoryId: t.CategoryId,
-			AccountId:  t.AccountId,
-			Comment:    t.Comment,
+			TransactionId: t.TransactionId,
+			Time:          utils.GetUnixTimeFromTransactionTime(t.TransactionTime),
+			Amount:        t.Amount,
+			CategoryId:    t.CategoryId,
+			AccountId:     t.AccountId,
+			Comment:       t.Comment,
 		})
 	}
 
@@ -97,16 +100,40 @@ func (BaseSource) Expenses(ctx context.Context, uid int64, from, to time.Time) (
 }
 
 // Service builds the recurring expense list.
-type Service struct{ Source Source }
+type Service struct {
+	Source Source
+	// Installments is optional: what an installment plan posted ends with the plan, so it is
+	// not a subscription.
+	Installments Installments
+}
+
+// Installments reads the transactions posted by installment plans.
+type Installments interface {
+	TransactionIds(ctx context.Context, uid int64) ([]int64, error)
+}
 
 // Default wires the service to the base.
-var Default = &Service{Source: BaseSource{}}
+var Default = &Service{Source: BaseSource{}, Installments: installments.XormStore{}}
 
 // Detect lists the recurring expenses seen in the last months.
 func (s *Service) Detect(ctx context.Context, uid int64, now time.Time, loc *time.Location) (*Result, error) {
 	entries, currency, err := s.Source.Expenses(ctx, uid, now.In(loc).AddDate(0, -lookbackMonths, 0), now)
 	if err != nil {
 		return nil, err
+	}
+
+	if s.Installments != nil {
+		ids, err := s.Installments.TransactionIds(ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+
+		posted := make(map[int64]bool, len(ids))
+		for _, id := range ids {
+			posted[id] = true
+		}
+
+		entries = slices.DeleteFunc(entries, func(e Entry) bool { return posted[e.TransactionId] })
 	}
 
 	result := &Result{Currency: currency, Items: Detect(entries, now, loc)}

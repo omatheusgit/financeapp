@@ -38,6 +38,16 @@ type History interface {
 	MonthTotals(ctx context.Context, uid int64, year, month int, currency string, loc *time.Location) (MonthTotals, error)
 }
 
+// CardInstallments is implemented by a Cards source that knows the installments that are still
+// to be charged on the cards.
+type CardInstallments interface {
+	// PendingCardInstallments returns what they add to the statements due in year/month.
+	PendingCardInstallments(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error)
+}
+
+// lateStatementMonths is how far back an unpaid statement is looked for.
+const lateStatementMonths = 12
+
 // ProjectionMonth is one projected month. Amounts are in centavos. Bills, Statements and
 // Installments are what is known to be due; Variable is the estimate for everything else.
 type ProjectionMonth struct {
@@ -269,6 +279,15 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 		due.Bills = SumUnpaid(bills, leftOut, currency, skipped)
 		due.Statements = SumUnpaid(statements, leftOut, currency, skipped)
 
+		if source, ok := s.Cards.(CardInstallments); ok {
+			pending, err := source.PendingCardInstallments(ctx, uid, year, month, now, loc)
+			if err != nil {
+				return nil, err
+			}
+
+			due.Statements += SumUnpaid(pending, leftOut, currency, skipped)
+		}
+
 		if s.Installments != nil {
 			installments, err := s.Installments.MonthInstallments(ctx, uid, year, month, now, loc)
 			if err != nil {
@@ -305,6 +324,13 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 	}
 
 	dues[0].UnscheduledCardDebt = unscheduled
+
+	late, err := s.lateStatements(ctx, uid, accounts, leftOut, currency, first, months, now, loc)
+	if err != nil {
+		return nil, err
+	}
+
+	dues[0].Overdue += late
 
 	in := ProjectionInput{
 		Start:       SumAvailable(accounts, leftOut, currency, skipped),
@@ -344,6 +370,12 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 		}
 
 		in.IncomeSoFar = current.Income
+
+		// Likewise for spending: without any past month, this one stands for the next ones.
+		if counted == 0 && current.Expense > 0 {
+			in.AvgExpense = current.Expense
+			in.HasHistory = true
+		}
 
 		// A first month of use has no past income: the one already received stands for the
 		// monthly income, otherwise every future month would look like it has none.
@@ -424,4 +456,50 @@ func (s *Service) unscheduledCardDebt(ctx context.Context, uid int64, accounts [
 	}
 
 	return SumCardDebt(cards, leftOut, currency, skipped), nil
+}
+
+// lateStatements is what is still owed on statements due before the current month. The balance
+// bounds it: what the card owes beyond the statements from this month on, at most what the unpaid
+// past ones add up to, so a statement paid by a plain transfer is not counted again.
+func (s *Service) lateStatements(ctx context.Context, uid int64, accounts []*models.Account, leftOut map[int64]bool, currency string, first time.Time, months int, now time.Time, loc *time.Location) (int64, error) {
+	owed := make(map[int64]int64)
+	for _, a := range accounts {
+		if !a.Deleted && a.Category == models.ACCOUNT_CATEGORY_CREDIT_CARD && a.Balance < 0 && a.Currency == currency && !leftOut[a.AccountId] {
+			owed[a.AccountId] = -a.Balance
+		}
+	}
+
+	if len(owed) == 0 {
+		return 0, nil
+	}
+
+	past := make(map[int64]int64)
+	ahead := make(map[int64]int64)
+
+	for i := -lateStatementMonths; i < months; i++ {
+		target := first.AddDate(0, i, 0)
+		statements, err := s.Cards.MonthStatements(ctx, uid, target.Year(), int(target.Month()), now, loc)
+		if err != nil {
+			return 0, err
+		}
+
+		for _, p := range statements {
+			if p.Paid || p.Amount <= 0 {
+				continue
+			}
+
+			if i < 0 {
+				past[p.CardAccountId] += p.Amount
+			} else {
+				ahead[p.CardAccountId] += p.Amount
+			}
+		}
+	}
+
+	var total int64
+	for id, debt := range owed {
+		total += max(min(debt-ahead[id], past[id]), 0)
+	}
+
+	return total, nil
 }

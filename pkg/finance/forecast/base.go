@@ -106,11 +106,12 @@ func (m BoxesModule) BoxAccountIds(ctx context.Context, uid int64) ([]int64, err
 }
 
 // CardsModule reads statements through the cards module. Installments generated on a card
-// account are already inside its statements, so they are not added again. Installments that
-// are not generated yet are added by InstallmentsModule only for plans on non-card accounts;
-// not yet generated installments of card plans are NOT counted anywhere (their statement
-// amount only includes generated transactions).
-type CardsModule struct{}
+// account are already inside its statements, so they are not added again. The ones not
+// generated yet are not owed today: only the projection adds them (PendingCardInstallments).
+type CardsModule struct {
+	// Plans is optional; nil means card installments are not projected.
+	Plans installments.Store
+}
 
 // MonthStatements implements Cards.
 func (CardsModule) MonthStatements(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error) {
@@ -126,9 +127,11 @@ func (CardsModule) MonthStatements(ctx context.Context, uid int64, year, month i
 		}
 
 		result = append(result, Payable{
-			Amount:   card.Statement.Amount,
-			Currency: card.Currency,
-			Paid:     card.Statement.Status == cards.StatusPaid,
+			// the card itself, so that the statement of a company card is left out
+			AccountId: card.AccountId,
+			Amount:    card.Statement.Amount,
+			Currency:  card.Currency,
+			Paid:      card.Statement.Status == cards.StatusPaid,
 
 			Name:          card.Name,
 			DueUnixTime:   card.Statement.DueUnixTime,
@@ -155,6 +158,92 @@ func (CardsModule) UnscheduledCardIds(ctx context.Context, uid int64, now time.T
 	}
 
 	return ids, nil
+}
+
+// PendingCardInstallments implements CardInstallments.
+func (m CardsModule) PendingCardInstallments(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]Payable, error) {
+	if m.Plans == nil {
+		return nil, nil
+	}
+
+	list, err := cards.Default.ListCards(ctx, uid, year, month, now, loc)
+	if err != nil {
+		return nil, err
+	}
+
+	plans, err := m.Plans.ListActivePlans(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	created := make(map[int64][]int, len(plans))
+	for _, plan := range plans {
+		if created[plan.PlanId], err = m.Plans.CreatedNumbers(ctx, plan); err != nil {
+			return nil, err
+		}
+	}
+
+	return CardInstallmentPayables(list, plans, created, year, month, loc)
+}
+
+// CardInstallmentPayables is what the installments not generated yet will add to the statements
+// due in year/month: the ones dated inside each statement period (the month itself for a card
+// without closing and due days). A paid statement takes nothing more, and an informed total
+// already holds them up to the part not detailed.
+func CardInstallmentPayables(list []*cards.CardView, plans []*installments.Plan, created map[int64][]int, year, month int, loc *time.Location) ([]Payable, error) {
+	result := make([]Payable, 0)
+
+	for _, card := range list {
+		statement := card.Statement
+		if statement != nil && statement.Status == cards.StatusPaid {
+			continue
+		}
+
+		start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc)
+		end := start.AddDate(0, 1, 0).Add(-time.Second)
+		if card.Configured {
+			period := cards.StatementPeriod(card.ClosingDay, card.DueDay, year, time.Month(month), loc)
+			start, end = period.Start, period.End
+		}
+
+		var total int64
+		for _, plan := range plans {
+			if plan.AccountId != card.AccountId {
+				continue
+			}
+
+			parts, err := installments.Split(plan.TotalAmount, plan.Count)
+			if err != nil {
+				return nil, err
+			}
+
+			done := make(map[int]bool, len(created[plan.PlanId]))
+			for _, n := range created[plan.PlanId] {
+				done[n] = true
+			}
+
+			for n := plan.AlreadyPaid + 1; n <= plan.Count; n++ {
+				due := plan.DueDate(n)
+				if due.After(end) {
+					break
+				}
+
+				if !done[n] && !due.Before(start) {
+					total += parts[n-1]
+				}
+			}
+		}
+
+		if statement != nil && statement.DeclaredTotal > 0 {
+			total = max(total-statement.DeclaredAmount, 0)
+		}
+
+		if total > 0 {
+			result = append(result, Payable{AccountId: card.AccountId, Amount: total, Currency: card.Currency, CardAccountId: card.AccountId})
+		}
+	}
+
+	return result, nil
 }
 
 // InstallmentsModule reads the installment plans through the installments store and the
@@ -238,7 +327,7 @@ func (m InstallmentsModule) pending(ctx context.Context, uid int64, loc *time.Lo
 var Default = &Service{
 	Accounts:     BaseAccounts{},
 	Bills:        BillsModule{},
-	Cards:        CardsModule{},
+	Cards:        CardsModule{Plans: installments.XormStore{}},
 	Installments: InstallmentsModule{Store: installments.XormStore{}, Accounts: BaseAccounts{}},
 	Boxes:        BoxesModule{Store: savings.XormStore{}},
 	Company:      company.Default,

@@ -79,6 +79,8 @@ type StatementView struct {
 	PaymentTransferCreated bool `json:"paymentTransferCreated"`
 	// DeclaredTotal is the total informed by the user without the purchases, 0 when none.
 	DeclaredTotal int64 `json:"declaredTotal"`
+	// DeclaredAmount is the part of that total not detailed by purchases.
+	DeclaredAmount int64 `json:"-"`
 }
 
 // CardView is one credit card account with its settings and the statement of the asked month.
@@ -211,6 +213,7 @@ func (s *Service) statementView(ctx context.Context, uid int64, settings *Settin
 
 	if stored != nil {
 		view.DeclaredTotal = stored.DeclaredTotal
+		view.DeclaredAmount = stored.DeclaredAmount
 	}
 
 	if stored != nil && stored.Status == StatusPaid {

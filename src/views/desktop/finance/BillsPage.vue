@@ -534,7 +534,7 @@ const firstDayOfWeek = computed<number>(() => userStore.currentUserFirstDayOfWee
 
 const calendarItems = computed<BillsCalendarItem[]>(() => buildCalendarItems(occurrences.value, cards.value, plans.value, accountId => currencyOf(accountId)));
 const itemsByDay = computed(() => groupItemsByDay(calendarItems.value, year.value, month.value));
-const summary = computed(() => summarizeBills(calendarItems.value, year.value, month.value));
+const summary = computed(() => summarizeBills(calendarItems.value, year.value, month.value, undefined, true));
 const selectedItems = computed<BillsCalendarItem[]>(() => (selectedDay.value ? itemsByDay.value[selectedDay.value] : undefined) ?? []);
 const todayDay = computed<number | null>(() => {
     const now = getCurrentDateTime();
