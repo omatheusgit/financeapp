@@ -33,7 +33,16 @@ var (
 
 // MobileUrlQrCodeHandler returns a mobile url qr code image
 func (a *QrCodesApi) MobileUrlQrCodeHandler(c *core.WebContext) ([]byte, string, *errs.Error) {
-	fullUrl := a.CurrentConfig().RootUrl + "mobile"
+	fullUrl := configuredMobileUrl(a.CurrentConfig())
+
+	if fullUrl == "" {
+		fullUrl = requestMobileUrl(a.CurrentConfig(), c.Request.Host, c.Query("secure") == "1")
+	}
+
+	if fullUrl == "" {
+		return nil, "", errs.ErrOperationFailed
+	}
+
 	data, err := a.generateUrlQrCode(c, fullUrl)
 
 	if err != nil {

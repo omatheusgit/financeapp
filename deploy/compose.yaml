@@ -39,6 +39,8 @@ services:
       # No SMTP is configured, so password reset by e-mail cannot work; keep the route off.
       EBK_AUTH_ENABLE_FORGET_PASSWORD: "false"
       EBK_MCP_ENABLE_MCP: "false"
+      # Address the phone uses (Tailscale HTTPS), shown in the "use on mobile device" QR code.
+      EBK_SERVER_MOBILE_URL: ${EBK_SERVER_MOBILE_URL:-}
     volumes:
       - app-data:/ezbookkeeping/data
       # Uploaded pictures and custom icons. Without a volume they are lost when the container is recreated.
