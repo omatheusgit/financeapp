@@ -134,7 +134,7 @@ function getBarColor(trip: TripSummaryResponse): string {
 }
 
 function openForm(trip?: TripSummaryResponse): void {
-    budgetText.value = trip ? (trip.budget / 100).toFixed(2) : '';
+    budgetText.value = trip ? (trip.budget / 100).toFixed(2).replace('.', ',') : '';
     openTripForm(trip);
 }
 

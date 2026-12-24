@@ -176,8 +176,8 @@
                             <v-icon start :icon="session.icon"/>
                             {{ tt(session.deviceName) }}
                         </td>
-                        <td>{{ session.deviceInfo }}</td>
-                        <td>{{ session.lastSeenDateTime }}</td>
+                        <td class="text-wrap">{{ session.deviceInfo }}</td>
+                        <td class="text-wrap">{{ session.lastSeenDateTime }}</td>
                         <td class="text-right">
                             <v-btn density="comfortable" color="error" variant="tonal"
                                    :disabled="session.isCurrent || loadingSession"

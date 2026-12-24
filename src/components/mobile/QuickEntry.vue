@@ -568,4 +568,13 @@ limitStatusStore.loadCurrentMonthStatus();
         height: 28px;
     }
 }
+
+.quick-entry-frequent .chip {
+    max-width: 80%;
+}
+
+.quick-entry-frequent .chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 </style>

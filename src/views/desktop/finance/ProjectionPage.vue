@@ -61,9 +61,9 @@
                                 <tbody>
                                     <tr v-for="row in rows" :key="row.year * 100 + row.month">
                                         <td>{{ monthLabel(row) }}</td>
-                                        <td class="text-end">{{ formatCents(row.income) }}</td>
-                                        <td class="text-end">{{ formatCents(row.bills + row.statements + row.installments) }}</td>
-                                        <td class="text-end">{{ formatCents(row.variable) }}</td>
+                                        <td class="text-end text-income">{{ formatCents(row.income) }}</td>
+                                        <td class="text-end text-expense">{{ formatCents(row.bills + row.statements + row.installments) }}</td>
+                                        <td class="text-end text-expense">{{ formatCents(row.variable) }}</td>
                                         <td class="text-end">{{ row.extra ? formatCents(row.extra) : '-' }}</td>
                                         <td class="text-end font-weight-bold" :class="{ 'text-error': row.adjustedEndBalance < 0 }">{{ formatCents(row.adjustedEndBalance) }}</td>
                                     </tr>

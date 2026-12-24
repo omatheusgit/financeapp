@@ -163,7 +163,7 @@ const average = useCategoryLimitAverage(() => form.value.categoryId, () => showF
 
 function useAverage(): void {
     if (average.value) {
-        form.value.amountText = (average.value.amount / 100).toFixed(2);
+        form.value.amountText = (average.value.amount / 100).toFixed(2).replace('.', ',');
     }
 }
 
@@ -232,7 +232,7 @@ function openForm(item?: CategoryLimitStatusItem): void {
     editing.value = !!item;
     form.value = {
         categoryId: item?.categoryId ?? '',
-        amountText: item ? (item.limit / 100).toFixed(2) : '',
+        amountText: item ? (item.limit / 100).toFixed(2).replace('.', ',') : '',
         validFrom: monthInputValue()
     };
     showForm.value = true;
