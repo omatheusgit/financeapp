@@ -270,8 +270,8 @@ func startWebServer(c *core.CliContext) error {
 	qrCodeRoute := router.Group("/qrcode")
 	qrCodeRoute.Use(bindMiddleware(middlewares.RequestId(config), config))
 	{
-		qrCodeCacheStore := persistence.NewInMemoryStore(time.Minute)
-		qrCodeRoute.GET("/mobile_url.png", bindCachedImage(api.QrCodes.MobileUrlQrCodeHandler, config, qrCodeCacheStore))
+		// not cached: the code depends on the address the request was made to
+		qrCodeRoute.GET("/mobile_url.png", bindImage(api.QrCodes.MobileUrlQrCodeHandler, config))
 	}
 
 	if config.EnableMCPServer {
@@ -850,19 +850,6 @@ func bindImage(fn core.ImageHandlerFunc, config *settings.Config) gin.HandlerFun
 			utils.PrintDataSuccessResult(c, contentType, "", result)
 		}
 	}
-}
-
-func bindCachedImage(fn core.ImageHandlerFunc, config *settings.Config, store persistence.CacheStore) gin.HandlerFunc {
-	return cache.CachePage(store, time.Minute, func(ginCtx *gin.Context) {
-		c := core.WrapWebContext(ginCtx, config.TrustedProxyIPs)
-		result, contentType, err := fn(c)
-
-		if err != nil {
-			utils.PrintDataErrorResult(c, "text/text", err)
-		} else {
-			utils.PrintDataSuccessResult(c, contentType, "", result)
-		}
-	})
 }
 
 func bindProxy(fn core.ProxyHandlerFunc, config *settings.Config) gin.HandlerFunc {

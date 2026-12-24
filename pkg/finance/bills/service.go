@@ -288,6 +288,10 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 			continue
 		}
 
+		if err := s.forgetDeletedExpense(ctx, uid, occ); err != nil {
+			return nil, errs.ErrOperationFailed
+		}
+
 		result = append(result, view(bill, occ, now, loc))
 	}
 
@@ -299,6 +303,23 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 	})
 
 	return result, nil
+}
+
+// ListForScreen is what the bills pages show: the month and, on the current one, the unpaid bills
+// of the months before it, oldest first, so a late bill does not vanish when the month turns.
+// The forecast reads ListMonth and ListUnpaidBefore apart, so nothing is counted twice.
+func (s *Service) ListForScreen(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]*OccurrenceView, *errs.Error) {
+	items, e := s.ListMonth(ctx, uid, year, month, now, loc)
+	if local := now.In(loc); e != nil || year != local.Year() || month != int(local.Month()) {
+		return items, e
+	}
+
+	late, e := s.ListUnpaidBefore(ctx, uid, year, month, now, loc)
+	if e != nil {
+		return nil, e
+	}
+
+	return append(late, items...), nil
 }
 
 // ListUnpaidBefore returns the unpaid occurrences of the months before year/month, oldest first.
@@ -407,4 +428,21 @@ func (s *Service) occurrenceWithBill(ctx context.Context, uid, occurrenceId int6
 	}
 
 	return occ, bill, nil
+}
+
+// forgetDeletedExpense marks the occurrence unpaid again when the expense of its payment was
+// deleted from the ledger, so a bill is never shown as paid without the money having left.
+func (s *Service) forgetDeletedExpense(ctx context.Context, uid int64, occ *Occurrence) error {
+	if !occ.Paid || occ.TransactionId <= 0 {
+		return nil
+	}
+
+	exists, err := s.Expenses.ExpenseExists(ctx, uid, occ.TransactionId)
+	if err != nil || exists {
+		return err
+	}
+
+	occ.Paid, occ.PaidAmount, occ.PaidUnixTime, occ.TransactionId = false, 0, 0, 0
+
+	return s.Store.UpdateOccurrence(ctx, occ)
 }

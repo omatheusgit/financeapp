@@ -146,6 +146,23 @@ func (XormStore) CreatedNumbers(ctx context.Context, plan *Plan) ([]int, error) 
 	return numbers, nil
 }
 
+// TransactionIds returns the transactions posted by the installment plans of uid, deleted plans
+// included, since what they posted stays.
+func (XormStore) TransactionIds(ctx context.Context, uid int64) ([]int64, error) {
+	var entries []*Entry
+	err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND transaction_id>?", uid, 0).Find(&entries)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]int64, 0, len(entries))
+	for _, e := range entries {
+		ids = append(ids, e.TransactionId)
+	}
+
+	return ids, nil
+}
+
 // ClaimEntry implements Store. The unique key (plan_id, number) is the real guard;
 // the existence check only avoids a noisy insert error on the common path.
 // A claim that never got a transaction (transaction_id = 0) and is older than

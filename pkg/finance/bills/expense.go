@@ -26,6 +26,7 @@ type Expense struct {
 type Expenses interface {
 	CreateExpense(ctx context.Context, e Expense) (int64, error)
 	DeleteExpense(ctx context.Context, uid, transactionId int64) error
+	ExpenseExists(ctx context.Context, uid, transactionId int64) (bool, error)
 }
 
 // PayInput pays an occurrence and records the expense.
@@ -135,4 +136,14 @@ func (BaseExpenses) CreateExpense(ctx context.Context, p Expense) (int64, error)
 // DeleteExpense implements Expenses.
 func (BaseExpenses) DeleteExpense(ctx context.Context, uid, transactionId int64) error {
 	return services.Transactions.DeleteTransaction(coreContext(ctx), uid, transactionId)
+}
+
+// ExpenseExists implements Expenses.
+func (BaseExpenses) ExpenseExists(ctx context.Context, uid, transactionId int64) (bool, error) {
+	_, err := services.Transactions.GetTransactionByTransactionId(coreContext(ctx), uid, transactionId)
+	if errors.Is(err, errs.ErrTransactionNotFound) {
+		return false, nil
+	}
+
+	return err == nil, err
 }

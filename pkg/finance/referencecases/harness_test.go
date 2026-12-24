@@ -243,3 +243,12 @@ func (b *base) monthTotals(uid int64, year int, month time.Month) (expense, inco
 
 	return expense, income, byCategory
 }
+
+// freePlace moves a deleted transaction out of its second.
+func (b *base) freePlace(uid, transactionId int64) {
+	b.t.Helper()
+	sess := datastore.Container.UserDataStore.Choose(uid).NewSession(b.c)
+	if _, err := sess.Where("transaction_id=?", transactionId).Cols("transaction_time").Update(&models.Transaction{TransactionTime: 1}); err != nil {
+		b.t.Fatalf("free place of %d: %v", transactionId, err)
+	}
+}

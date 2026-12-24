@@ -2786,14 +2786,44 @@ func (s *TransactionService) doCreateTransaction(c core.Context, database datast
 		return err
 	}
 
-	createdRows, err := sess.Insert(transaction)
+	// financeapp: both sides of a transfer are inserted in the same attempt, because the second
+	// after the first one may be taken while the first one is free.
+	insert := func() error {
+		createdRows, err := sess.Insert(transaction)
 
-	if err != nil || createdRows < 1 { // maybe another transaction has same time
 		if err != nil {
-			log.Warnf(c, "[transactions.doCreateTransaction] cannot create trasaction, because %s, regenerate transaction time value", err.Error())
-		} else {
-			log.Warnf(c, "[transactions.doCreateTransaction] cannot create trasaction, regenerate transaction time value")
+			return err
+		} else if createdRows < 1 {
+			return errs.ErrDatabaseOperationFailed
 		}
+
+		if relatedTransaction == nil {
+			return nil
+		}
+
+		relatedTransaction.TransactionTime = transaction.TransactionTime + 1
+
+		if utils.GetUnixTimeFromTransactionTime(transaction.TransactionTime) != utils.GetUnixTimeFromTransactionTime(relatedTransaction.TransactionTime) {
+			return errs.ErrTooMuchTransactionInOneSecond
+		}
+
+		createdRows, err = sess.Insert(relatedTransaction)
+
+		if err == nil && createdRows < 1 {
+			err = errs.ErrDatabaseOperationFailed
+		}
+
+		if err != nil {
+			// Save points do nothing outside Postgres, so the first side is taken out by hand. On
+			// Postgres this delete fails in the aborted transaction and the rollback removes it.
+			_, _ = sess.Where("transaction_id=?", transaction.TransactionId).Delete(&models.Transaction{})
+		}
+
+		return err
+	}
+
+	if err := insert(); err != nil { // maybe another transaction has same time
+		log.Warnf(c, "[transactions.doCreateTransaction] cannot create trasaction, because %s, regenerate transaction time value", err.Error())
 
 		err = database.RollbackToSavePoint(sess, insertTransactionSavePointName)
 
@@ -2819,32 +2849,10 @@ func (s *TransactionService) doCreateTransaction(c core.Context, database datast
 		}
 
 		transaction.TransactionTime = sameSecondLatestTransaction.TransactionTime + 1
-		createdRows, err := sess.Insert(transaction)
 
-		if err != nil {
+		if err := insert(); err != nil {
 			log.Errorf(c, "[transactions.doCreateTransaction] failed to add transaction again, because %s", err.Error())
 			return err
-		} else if createdRows < 1 {
-			log.Errorf(c, "[transactions.doCreateTransaction] failed to add transaction again")
-			return errs.ErrDatabaseOperationFailed
-		}
-	}
-
-	if relatedTransaction != nil {
-		relatedTransaction.TransactionTime = transaction.TransactionTime + 1
-
-		if utils.GetUnixTimeFromTransactionTime(transaction.TransactionTime) != utils.GetUnixTimeFromTransactionTime(relatedTransaction.TransactionTime) {
-			return errs.ErrTooMuchTransactionInOneSecond
-		}
-
-		createdRows, err := sess.Insert(relatedTransaction)
-
-		if err != nil {
-			log.Errorf(c, "[transactions.doCreateTransaction] failed to add related transaction, because %s", err.Error())
-			return err
-		} else if createdRows < 1 {
-			log.Errorf(c, "[transactions.doCreateTransaction] failed to add related transaction")
-			return errs.ErrDatabaseOperationFailed
 		}
 	}
 

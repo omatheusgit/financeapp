@@ -2,12 +2,14 @@ package api
 
 import (
 	"sort"
+	"time"
 
 	"github.com/gin-gonic/gin/binding"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/userdata"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -371,6 +373,32 @@ func (a *TransactionCategoriesApi) CategoryDeleteHandler(c *core.WebContext) (an
 	}
 
 	uid := c.GetCurrentUid()
+	// financeapp: a category, or the group of one, that a plan or bill still posts to stays.
+	pending, err := userdata.Pending(c, uid, time.Now())
+
+	if err != nil {
+		log.Errorf(c, "[transaction_categories.CategoryDeleteHandler] failed to get pending plans and bills for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.ErrOperationFailed
+	}
+
+	categoryIds := []int64{categoryDeleteReq.Id}
+	categories, err := a.categories.GetAllCategoriesByUid(c, uid, 0, -1)
+
+	if err != nil {
+		log.Errorf(c, "[transaction_categories.CategoryDeleteHandler] failed to get categories for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.ErrOperationFailed
+	}
+
+	for _, category := range categories {
+		if category.ParentCategoryId == categoryDeleteReq.Id {
+			categoryIds = append(categoryIds, category.CategoryId)
+		}
+	}
+
+	if userdata.UsesCategory(pending, categoryIds...) {
+		return nil, errs.ErrTransactionCategoryInUseCannotBeDeleted
+	}
+
 	err = a.categories.DeleteCategory(c, uid, categoryDeleteReq.Id)
 
 	if err != nil {

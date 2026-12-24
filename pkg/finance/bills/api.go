@@ -147,7 +147,7 @@ func OccurrencesHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return Default.ListMonth(c, c.GetCurrentUid(), req.Year, req.Month, time.Now(), clientLocation(c))
+	return Default.ListForScreen(c, c.GetCurrentUid(), req.Year, req.Month, time.Now(), clientLocation(c))
 }
 
 // MarkPaidHandler checks "Pago?" on an occurrence.

@@ -2,6 +2,8 @@ package forecast
 
 import (
 	"context"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"testing"
 	"time"
 
@@ -155,5 +157,95 @@ func TestProjectionCountsCardsWithoutDueDay(t *testing.T) {
 
 	if result.Months[1].Statements != 0 || result.Months[2].EndBalance != 50000 {
 		t.Fatalf("the debt is paid once %+v", result.Months)
+	}
+}
+
+func TestCardInstallmentPayables(t *testing.T) {
+	// closes on the 10th, due on the 17th: the statement of February holds 11/01 to 10/02
+	card := func(statement *cards.StatementView) []*cards.CardView {
+		return []*cards.CardView{{AccountId: 3, Currency: "BRL", Configured: true, ClosingDay: 10, DueDay: 17, Statement: statement}}
+	}
+	plans := []*installments.Plan{{PlanId: 1, AccountId: 3, TotalAmount: 400000, Count: 10, NextDueYear: 2027, NextDueMonth: 1, DueDay: 5, TimezoneUtcOffset: -180}}
+
+	cases := []struct {
+		name      string
+		statement *cards.StatementView
+		created   []int
+		want      int64
+	}{
+		{"pending one enters its statement", &cards.StatementView{}, []int{1}, 40000},
+		{"generated one is already in it", &cards.StatementView{}, []int{1, 2}, 0},
+		{"paid statement takes nothing", &cards.StatementView{Status: cards.StatusPaid}, []int{1}, 0},
+		{"informed total holds it", &cards.StatementView{DeclaredTotal: 90000, DeclaredAmount: 90000}, []int{1}, 0},
+		{"informed total holds part of it", &cards.StatementView{DeclaredTotal: 90000, DeclaredAmount: 15000}, []int{1}, 25000},
+	}
+
+	for _, c := range cases {
+		got, err := CardInstallmentPayables(card(c.statement), plans, map[int64][]int{1: c.created}, 2027, 2, brt)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var total int64
+		for _, p := range got {
+			total += p.Amount
+		}
+
+		if total != c.want {
+			t.Fatalf("%s: got %d, want %d", c.name, total, c.want)
+		}
+	}
+}
+
+type monthCards map[int]Payable
+
+func (m monthCards) MonthStatements(_ context.Context, _ int64, year, month int, _ time.Time, _ *time.Location) ([]Payable, error) {
+	if p, ok := m[year*100+month]; ok {
+		return []Payable{p}, nil
+	}
+
+	return nil, nil
+}
+
+func TestProjectionPaysLateStatements(t *testing.T) {
+	// 640 late from October, 900 due in February, 1540 owed in all
+	for _, c := range []struct{ balance, want int64 }{{-154000, 64000}, {-90000, 0}} {
+		svc := &Service{
+			Accounts: fakeAccounts{accounts: []*models.Account{
+				identified(3, account(models.ACCOUNT_CATEGORY_CREDIT_CARD, models.ACCOUNT_TYPE_SINGLE_ACCOUNT, "BRL", c.balance, false)),
+			}},
+			Bills: fakePayables{},
+			Cards: monthCards{
+				202610: {AccountId: 3, CardAccountId: 3, Amount: 64000},
+				202702: {AccountId: 3, CardAccountId: 3, Amount: 90000},
+			},
+		}
+
+		got, err := svc.Projection(context.Background(), 7, 3, time.Date(2027, time.January, 20, 9, 0, 0, 0, brt), brt)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got.Months[0].Bills != c.want || got.Months[1].Statements != 90000 {
+			t.Fatalf("balance %d: %+v", c.balance, got.Months)
+		}
+	}
+}
+
+func TestProjectionFirstMonthAlsoRepeatsSpending(t *testing.T) {
+	svc := &Service{
+		Accounts: fakeAccounts{},
+		Bills:    fakePayables{},
+		Cards:    fakePayables{},
+		History:  fakeHistory{byMonth: map[int]MonthTotals{202612: {Income: 520000, Expense: 300000}}},
+	}
+
+	got, err := svc.Projection(context.Background(), 7, 2, time.Date(2026, time.December, 21, 9, 0, 0, 0, brt), brt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.AverageExpense != 300000 || got.Months[1].Variable != 300000 {
+		t.Fatalf("unexpected projection %+v", got)
 	}
 }

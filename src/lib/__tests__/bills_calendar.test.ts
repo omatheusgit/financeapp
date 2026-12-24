@@ -228,3 +228,13 @@ describe('view mode storage', () => {
         expect(() => saveBillsViewMode('calendar', broken)).not.toThrow();
     });
 });
+
+describe('summarizeBills with a late bill of an earlier month', () => {
+    test('counts it as to pay and overdue in the current month', () => {
+        const late = item({ overdue: true, amount: 9990, currency: 'BRL', dueUnixTime: Date.UTC(2026, 11, 20, 15) / 1000 });
+        const summary = summarizeBills([late], 2027, 1, undefined, true);
+
+        expect(summary.toPayByCurrency).toEqual({ BRL: 9990 });
+        expect(summary.overdueCount).toBe(1);
+    });
+});

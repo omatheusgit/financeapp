@@ -85,6 +85,10 @@ func (a *ServerSettingsApi) ServerSettingsJavascriptHandler(c *core.WebContext) 
 
 	a.appendStringSetting(builder, "m", config.MapProvider)
 
+	if mobileUrl := configuredMobileUrl(config); mobileUrl != "" {
+		a.appendStringSetting(builder, "mu", mobileUrl)
+	}
+
 	if config.EnableMapDataFetchProxy && config.SupportMapDataFetchProxy {
 		a.appendBooleanSetting(builder, "mp", config.EnableMapDataFetchProxy)
 	}

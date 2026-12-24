@@ -339,8 +339,9 @@ type Config struct {
 	HttpAddr string
 	HttpPort uint16
 
-	Domain  string
-	RootUrl string
+	Domain    string
+	RootUrl   string
+	MobileUrl string
 
 	CertFile    string
 	CertKeyFile string
@@ -744,6 +745,8 @@ func loadServerConfiguration(config *Config, configFile *ini.File, sectionName s
 	if config.RootUrl[len(config.RootUrl)-1] != '/' {
 		config.RootUrl += "/"
 	}
+
+	config.MobileUrl = strings.TrimSpace(getConfigItemStringValue(configFile, sectionName, "mobile_url"))
 
 	staticRootPath := getConfigItemStringValue(configFile, sectionName, "static_root_path", defaultStaticRootPath)
 	finalStaticRootPath, err := getFinalPath(config.WorkingPath, staticRootPath)

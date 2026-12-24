@@ -3,8 +3,8 @@
         <one-column-dialog-layout :title="tt('Use on Mobile Device')" :cancel-button-title="tt('Close')"
                                   @cancel="showState = false">
             <template #content>
-                <div class="text-body-large text-wrap">{{ tt('You can scan the QR code below on your mobile device.') }}</div>
-                <div class="d-flex justify-center w-100 mt-4">
+                <div class="text-body-large text-wrap" v-if="mobileAddress">{{ tt('You can scan the QR code below on your mobile device.') }}</div>
+                <div class="d-flex justify-center w-100 mt-4" v-if="mobileAddress">
                     <v-img alt="qrcode" class="img-url-qrcode" :src="mobileUrlQrCodePath">
                         <template #placeholder>
                             <div class="d-flex align-center justify-center">
@@ -18,6 +18,8 @@
                         </template>
                     </v-img>
                 </div>
+                <div class="text-body-medium text-center text-break mt-2" v-if="mobileAddress">{{ mobileAddress }}</div>
+                <div class="text-body-large text-wrap" v-else>{{ tt('This computer opens the app as "localhost", an address that does not work on your phone. Open the app here by the computer\'s network or Tailscale address, or set "mobile_url" on the server.') }}</div>
             </template>
 
             <template #footer>
@@ -33,7 +35,7 @@ import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
-import { getMobileUrlQrCodePath } from '@/lib/qrcode.ts';
+import { getMobileAddress, getMobileUrlQrCodePath } from '@/lib/qrcode.ts';
 import { getMobileVersionPath } from '@/lib/version.ts';
 
 const props = defineProps<{
@@ -48,6 +50,7 @@ const { tt } = useI18n();
 
 const mobileUrlQrCodePath = getMobileUrlQrCodePath();
 const mobileVersionPath = getMobileVersionPath();
+const mobileAddress = getMobileAddress();
 
 const showState = computed<boolean>({
     get: () => {

@@ -1,6 +1,9 @@
 package trips
 
-import "context"
+import (
+	"context"
+	"sync"
+)
 
 // Store keeps trips. Every method is scoped to one user.
 type Store interface {
@@ -33,6 +36,8 @@ type Service struct {
 	Store    Store
 	Tags     Tags
 	Expenses Expenses
+	// writes keeps the name check and the insert of one request together.
+	writes sync.Mutex
 }
 
 func nameTaken(trips []*Trip, name string, tagId, exceptId int64) bool {
@@ -66,6 +71,9 @@ func (s *Service) tagFor(ctx context.Context, uid int64, name string, trips []*T
 
 // Add creates a trip and its tag.
 func (s *Service) Add(ctx context.Context, uid int64, req *SaveRequest) (*Trip, error) {
+	s.writes.Lock()
+	defer s.writes.Unlock()
+
 	if err := req.normalize(); err != nil {
 		return nil, err
 	}
@@ -91,6 +99,9 @@ func (s *Service) Add(ctx context.Context, uid int64, req *SaveRequest) (*Trip, 
 
 // Modify changes a trip; a new name renames its tag, so the expenses follow.
 func (s *Service) Modify(ctx context.Context, uid int64, req *SaveRequest) (*Trip, error) {
+	s.writes.Lock()
+	defer s.writes.Unlock()
+
 	if err := req.normalize(); err != nil {
 		return nil, err
 	}
@@ -141,6 +152,9 @@ func (s *Service) Modify(ctx context.Context, uid int64, req *SaveRequest) (*Tri
 
 // Delete removes the trip. Its expenses and tag stay, and count in the monthly limits again.
 func (s *Service) Delete(ctx context.Context, uid, tripId int64) (*Trip, error) {
+	s.writes.Lock()
+	defer s.writes.Unlock()
+
 	trip, err := s.get(ctx, uid, tripId)
 	if err != nil {
 		return nil, err
