@@ -24,3 +24,20 @@ export function separateTransferAccounts(sides: TransferSides, accounts: Account
         sides.destinationAccountId = other?.id ?? accounts.find(account => account.id !== sides.sourceAccountId)?.id ?? '';
     }
 }
+
+// Money does not come in on a credit card (a refund is the exception, chosen by hand), but the
+// form starts on the last used account, often a card. A new income moves to another account.
+export function moveIncomeOffCard(entry: { sourceAccountId: string }, accounts: Account[], preferredAccountId?: string): void {
+    const isCard = (account?: Account) => account?.category === AccountCategory.CreditCard.type;
+
+    if (!isCard(accounts.find(account => account.id === entry.sourceAccountId))) {
+        return;
+    }
+
+    const preferred = accounts.find(account => account.id === preferredAccountId && !isCard(account));
+    const other = preferred ?? accounts.find(account => !isCard(account));
+
+    if (other) {
+        entry.sourceAccountId = other.id;
+    }
+}

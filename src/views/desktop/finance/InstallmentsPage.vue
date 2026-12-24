@@ -141,6 +141,7 @@
                                                  :label="tt('Category')" :placeholder="tt('Category')"
                                                  :items="categoriesStore.allTransactionCategories[CategoryType.Expense] || []"
                                                  v-model="form.categoryId" />
+                                <div class="text-caption text-warning" v-if="!locked && !form.categoryId">{{ tt('Choose a category to save.') }}</div>
                                 </v-col>
                                 <v-col cols="12">
                                     <v-select :label="tt('Is it for a goal?')" item-title="name" item-value="id"

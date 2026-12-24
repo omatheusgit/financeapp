@@ -6,6 +6,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -41,18 +42,7 @@ func pastEntries(c core.Context, uid int64, transactionType models.TransactionTy
 		return nil, nil, err
 	}
 
-	hidden := make(map[int64]bool, len(categories))
-	for _, category := range categories {
-		hidden[category.CategoryId] = category.Hidden
-	}
-
-	allowed := make(map[int64]bool, len(categories))
-	for _, category := range categories {
-		parent := category.ParentCategoryId
-		if parent != models.LevelOneTransactionCategoryParentId && !category.Hidden && !hidden[parent] {
-			allowed[category.CategoryId] = true
-		}
-	}
+	allowed := choosable(categories)
 
 	transactions, err := services.Transactions.GetAllSpecifiedTransactions(c, uid,
 		utils.GetMaxTransactionTimeFromUnixTime(now.Unix()), utils.GetMinTransactionTimeFromUnixTime(now.AddDate(0, -months, 0).Unix()),
@@ -67,6 +57,26 @@ func pastEntries(c core.Context, uid int64, transactionType models.TransactionTy
 	}
 
 	return entries, allowed, nil
+}
+
+// choosable returns the visible subcategories a person can be offered. The one of the statements
+// informed by their total is written by the app alone, so offering it would repeat a statement.
+func choosable(categories []*models.TransactionCategory) map[int64]bool {
+	hidden := make(map[int64]bool, len(categories))
+	for _, category := range categories {
+		hidden[category.CategoryId] = category.Hidden
+	}
+
+	allowed := make(map[int64]bool, len(categories))
+	for _, category := range categories {
+		parent := category.ParentCategoryId
+		if parent != models.LevelOneTransactionCategoryParentId && !category.Hidden && !hidden[parent] &&
+			category.Name != cards.DeclaredCategoryName {
+			allowed[category.CategoryId] = true
+		}
+	}
+
+	return allowed
 }
 
 // Category suggests a visible subcategory for the description from the last 12 months.

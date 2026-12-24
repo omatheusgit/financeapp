@@ -137,6 +137,7 @@
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Due day')" min="1" max="31"
                                    :value="form.dueDay" @input="form.dueDay = Number($event.target.value)" />
                 </f7-list>
+                <f7-block class="text-color-orange margin-bottom-half" v-if="!locked && !form.categoryId">{{ tt('Choose a category to save.') }}</f7-block>
                 <f7-block class="text-color-gray" v-if="locked">{{ tt('installmentsLockedHint') }}</f7-block>
                 <f7-block class="text-color-gray" v-else-if="previewText">{{ previewText }}</f7-block>
             </f7-page>
