@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/networth"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/userdata"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -71,6 +73,41 @@ func TestPurgeErasesTheFinanceDataOfOneUser(t *testing.T) {
 		}
 		if len(left) != want {
 			t.Errorf("user %d has %d card settings, want %d", uid, len(left), want)
+		}
+	}
+}
+
+// Money spent for someone else left the account, so net worth must walk back through it too.
+func TestNetWorthHistoryCountsThirdPartySpending(t *testing.T) {
+	b := newBase(t, "")
+	u := b.user("patrimonio01")
+	checking := b.account(u.Uid, "Conta Fictícia", false, 100000)
+	food := b.category(u.Uid, models.CATEGORY_TYPE_EXPENSE, "Mercado")
+
+	tag := &models.TransactionTag{Uid: u.Uid, Name: thirdparty.TagName}
+	if err := services.TransactionTags.CreateTag(b.c, tag); err != nil {
+		t.Fatal(err)
+	}
+	spent := &models.Transaction{
+		Uid: u.Uid, Type: models.TRANSACTION_DB_TYPE_EXPENSE, AccountId: checking.AccountId, CategoryId: food.CategoryId,
+		Amount: 45990, TransactionTime: utils.GetMinTransactionTimeFromUnixTime(day(2026, time.February, 10).Unix()), TimezoneUtcOffset: brtOffset,
+	}
+	if err := services.Transactions.CreateTransaction(b.c, spent, []int64{tag.TagId}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := networth.Default.Summary(b.ctx, u.Uid, 4, day(2026, time.March, 15), brt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[time.Month]int64{time.January: 100000, time.February: 54010, time.March: 54010}
+	if len(got.History) != len(want) {
+		t.Fatalf("history = %+v", got.History)
+	}
+	for _, point := range got.History {
+		if point.NetWorth != want[time.Month(point.Month)] {
+			t.Fatalf("history = %+v", got.History)
 		}
 	}
 }
