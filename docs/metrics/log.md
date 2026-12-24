@@ -43,3 +43,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-24 | #377 | Claude | merged | 0 | 0 | "Quanto sobra" counts scheduled income still to come and the monthly saving target. |
 | 2026-12-24 | #376 | Claude | merged | 0 | 0 | The user informs today's balance per account and the opening balance absorbs the difference. |
 | 2026-12-24 | #380 | Claude | merged | 0 | 0 | One screen to inform the statement total of every card. |
+| 2026-12-24 | #379 | Claude | merged | 0 | 1 | Register an ongoing installment purchase by the installment value; one CHANGELOG conflict with #380. |
