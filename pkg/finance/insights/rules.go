@@ -199,6 +199,8 @@ type Input struct {
 	Savings []SavingsItem
 	// TotalTransactions counts every transaction of the user (only needed when RecentTransactions is 0).
 	TotalTransactions int64
+	// NewUser is true when the user registered less than NoEntriesDays ago.
+	NewUser bool
 	// SafeNegative is true when what the month still has to pay is more than the money to spend.
 	SafeNegative bool
 	// OverdueBills counts the late payments.
@@ -309,7 +311,7 @@ func missingOf(in Input) *Missing {
 		}
 	}
 
-	if in.RecentTransactions == 0 && in.TotalTransactions > 0 {
+	if in.RecentTransactions == 0 && in.TotalTransactions > 0 && !in.NewUser {
 		return &Missing{Id: MissingNoEntries + ":" + in.Now.Format("2006-01-02"), Kind: MissingNoEntries, Day: NoEntriesDays}
 	}
 
@@ -468,7 +470,7 @@ func percentOf(l LimitItem) int {
 }
 
 func entryInsights(in Input) []Insight {
-	if in.RecentTransactions > 0 || in.TotalTransactions == 0 {
+	if in.RecentTransactions > 0 || in.TotalTransactions == 0 || in.NewUser {
 		return nil
 	}
 

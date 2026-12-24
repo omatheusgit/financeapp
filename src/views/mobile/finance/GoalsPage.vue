@@ -64,6 +64,10 @@
                 <f7-list strong inset dividers>
                     <f7-list-input type="text" :label="tt('Goal name')" :placeholder="tt('e.g. Trip')" maxlength="255"
                                    :value="form.name" @input="form.name = $event.target.value" />
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Target amount')"
+                                   :value="form.targetText" @input="form.targetText = $event.target.value" />
+                    <f7-list-input type="text" inputmode="decimal" :label="tt('Already saved')"
+                                   :value="form.initialText" @input="form.initialText = $event.target.value" />
                     <template v-if="!form.id">
                         <f7-list-input type="text" inputmode="decimal" :label="tt('challengeBase')"
                                        :value="challengeBaseText" @input="challengeBaseText = $event.target.value" />
@@ -76,10 +80,6 @@
                             </template>
                         </f7-list-item>
                     </template>
-                    <f7-list-input type="text" inputmode="decimal" :label="tt('Target amount')"
-                                   :value="form.targetText" @input="form.targetText = $event.target.value" />
-                    <f7-list-input type="text" inputmode="decimal" :label="tt('Already saved')"
-                                   :value="form.initialText" @input="form.initialText = $event.target.value" />
                     <f7-list-input type="date" :label="tt('Target date (optional)')"
                                    :value="form.targetDate" @input="form.targetDate = $event.target.value" />
                     <f7-list-input type="select" :label="tt('Linked account (optional)')"

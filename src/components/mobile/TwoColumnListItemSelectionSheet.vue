@@ -176,4 +176,16 @@ function onSheetClosed(): void {
 .secondary-list.list .item-content {
     padding-inline-start: 0;
 }
+
+/* Half a phone is narrow: names wrap instead of ending in "…". */
+.primary-list.list .item-title,
+.secondary-list.list .item-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.primary-list.list .item-title-row .item-title,
+.secondary-list.list .item-title-row .item-title {
+    min-width: 0;
+}
 </style>

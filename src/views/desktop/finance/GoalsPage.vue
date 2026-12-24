@@ -102,14 +102,6 @@
                                     <v-text-field :label="tt('Goal name')" :placeholder="tt('e.g. Trip')"
                                                   :counter="255" v-model="goalForm.name" />
                                 </v-col>
-                                <v-col cols="12" v-if="!goalForm.id">
-                                    <div class="d-flex align-center flex-wrap ga-2">
-                                        <v-text-field class="challenge-base" density="compact" variant="outlined" hide-details inputmode="decimal"
-                                                      :label="tt('challengeBase')" v-model="challengeBaseText" />
-                                        <v-btn variant="tonal" :disabled="!challengeBaseCents" @click="applyChallenge">{{ tt('challengeUse') }}</v-btn>
-                                    </div>
-                                    <div class="text-caption text-medium-emphasis mt-1">{{ challengeHint }}</div>
-                                </v-col>
                                 <v-col cols="12" sm="6">
                                     <amount-input :label="tt('Target amount')" :currency="defaultCurrency" :show-currency="true"
                                                   :persistent-placeholder="true" v-model="goalForm.targetAmount" />
@@ -117,6 +109,14 @@
                                 <v-col cols="12" sm="6">
                                     <amount-input :label="tt('Already saved')" :currency="defaultCurrency" :show-currency="true"
                                                   :persistent-placeholder="true" v-model="goalForm.initialAmount" />
+                                </v-col>
+                                <v-col cols="12" v-if="!goalForm.id">
+                                    <div class="d-flex align-center flex-wrap ga-2">
+                                        <v-text-field class="challenge-base" density="compact" variant="outlined" hide-details inputmode="decimal"
+                                                      :label="tt('challengeBase')" v-model="challengeBaseText" />
+                                        <v-btn variant="tonal" :disabled="!challengeBaseCents" @click="applyChallenge">{{ tt('challengeUse') }}</v-btn>
+                                    </div>
+                                    <div class="text-caption text-medium-emphasis mt-1">{{ challengeHint }}</div>
                                 </v-col>
                                 <v-col cols="12" sm="6">
                                     <v-text-field :label="tt('Target date (optional)')" type="date" clearable v-model="goalForm.targetDate" />
