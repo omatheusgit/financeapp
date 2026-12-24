@@ -60,9 +60,10 @@ export function useMobileFinancePage() {
     }
 
     function handleError(error: unknown, fallback: string): void {
-        const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean, message?: string };
+        const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean, message?: string, isUpToDate?: boolean };
 
-        if (e?.processed) {
+        // A forced reload rejects when nothing changed, which is not a failure.
+        if (e?.processed || e?.isUpToDate) {
             return;
         }
 

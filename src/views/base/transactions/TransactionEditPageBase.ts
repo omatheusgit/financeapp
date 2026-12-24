@@ -25,7 +25,7 @@ import type { TransactionTag } from '@/models/transaction_tag.ts';
 import type { TransactionPictureInfoBasicResponse } from '@/models/transaction_picture_info.ts';
 import { Transaction } from '@/models/transaction.ts';
 import { TransactionTemplate } from '@/models/transaction_template.ts';
-import { separateTransferAccounts } from '@/lib/transfer_accounts.ts';
+import { moveIncomeOffCard, separateTransferAccounts } from '@/lib/transfer_accounts.ts';
 import type { RecognizedTransactionResponse } from '@/models/large_language_model.ts';
 
 import {
@@ -569,6 +569,8 @@ export function useTransactionEditPageBase(type: TransactionEditPageType, initMo
 
         if (transaction.value.type === TransactionType.Transfer) {
             separateTransferAccounts(transaction.value, allVisibleAccounts.value);
+        } else if (transaction.value.type === TransactionType.Income) {
+            moveIncomeOffCard(transaction.value, allVisibleAccounts.value, defaultAccountId.value);
         }
     });
 

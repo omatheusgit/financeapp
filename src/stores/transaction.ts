@@ -16,6 +16,7 @@ import { type BigDecimal } from '@/core/numeral.ts';
 import { type TextualYearMonth, DateRange } from '@/core/datetime.ts';
 import { KeywordMatchMode } from '@/core/text.ts';
 import { CategoryType } from '@/core/category.ts';
+import { AccountCategory } from '@/core/account.ts';
 import { TransactionType, TransactionTagFilterType } from '@/core/transaction.ts';
 import type { ImportFileTypeSupportedAdditionalOptions } from '@/core/import_transaction.ts';
 
@@ -308,6 +309,17 @@ export const useTransactionsStore = defineStore('transactions', () => {
             calculateMonthTotalAmount(transactions.value[transactions.value.length - 1] as TransactionMonthList, defaultCurrency, transactionsFilter.value.accountIds, false);
             transactionsNextTimeId.value = -1;
         }
+    }
+
+    // A card whose statement was informed by its total has one entry that the server rewrites
+    // when another one of the card changes, so the list on screen is stale after it.
+    function touchesCard(...entries: ({ sourceAccountId: string, destinationAccountId: string } | undefined)[]): boolean {
+        return entries.some(entry => [entry?.sourceAccountId, entry?.destinationAccountId]
+            .some(id => !!id && accountsStore.allAccountsMap[id]?.category === AccountCategory.CreditCard.type));
+    }
+
+    function findInTransactionList(id: string): Transaction | undefined {
+        return transactions.value.flatMap(month => month.items ?? []).find(item => item.id === id);
     }
 
     function updateTransactionInTransactionList({ currentTransaction, defaultCurrency }: { currentTransaction: Transaction, defaultCurrency: string }): void {
@@ -1305,10 +1317,16 @@ export const useTransactionsStore = defineStore('transactions', () => {
                         updateTransactionListInvalidState(true);
                     }
                 } else {
+                    const staleByCard = touchesCard(findInTransactionList(transaction.id), transaction);
+
                     updateTransactionInTransactionList({
                         currentTransaction: transaction,
                         defaultCurrency: defaultCurrency
                     });
+
+                    if (staleByCard) {
+                        updateTransactionListInvalidState(true);
+                    }
                 }
 
                 updateStoreInvalidState({
@@ -1605,6 +1623,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
                 }
 
                 updateStoreInvalidState({
+                    transactionList: touchesCard(transaction),
                     reconciliationStatement: true,
                     accountList: true,
                     overview: true,

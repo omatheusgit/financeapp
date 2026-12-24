@@ -212,6 +212,7 @@
                         </optgroup>
                     </f7-list-input>
                 </f7-list>
+                <f7-block class="text-color-orange margin-bottom-half" v-if="billPayment.createExpense && !billPayment.categoryId">{{ tt('Choose a category to save.') }}</f7-block>
                 <f7-block class="text-color-gray" v-if="billPayment.createExpense">{{ tt('billPaymentExpenseHint') }}</f7-block>
             </f7-page>
         </f7-popup>
