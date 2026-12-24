@@ -114,7 +114,10 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
     });
 
     await test.step('sees a bill due today on the dashboard and pays it', async () => {
+        // The card step left the bills page in a later month, and a new bill starts in the month on
+        // screen. Wait for the home, so that the bills page opens again in the current one.
         await open(page, '');
+        await expect(widget(page, 'upcoming')).toBeVisible();
         await open(page, 'finance/bills');
         await page.getByRole('button', { name: 'Nova conta fixa' }).click();
         const bill = page.getByRole('dialog');
