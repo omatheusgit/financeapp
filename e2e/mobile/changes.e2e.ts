@@ -104,6 +104,29 @@ test('an installment purchase can be corrected and deleted', async ({ page }) =>
     await expect(current(page)).toContainText('Nenhuma compra parcelada ainda');
 });
 
+test('an ongoing installment purchase is registered by the value of one installment', async ({ page }) => {
+    await openPlanned(page, 'Parcelas');
+    await current(page).getByRole('link', { name: 'Nova compra parcelada' }).click();
+
+    const form = page.locator('.popup.modal-in');
+    await form.getByRole('textbox', { name: /O que você comprou|Geladeira/ }).fill('Sofá de teste');
+    await form.getByText('Sei a parcela', { exact: true }).click();
+    await form.locator('input[inputmode=decimal]').fill('200');
+    await form.locator('input[min="1"][max="12"]').fill('6');
+    await form.locator('select').first().selectOption({ label: 'Conta do banco' });
+    await form.locator('a').filter({ hasText: 'Categoria' }).click();
+    const picker = page.locator('.sheet-modal.modal-in');
+    await picker.getByText('Moradia', { exact: true }).click();
+    await picker.getByText('Manutenção', { exact: true }).click();
+    await expect(picker).toBeHidden();
+    await expect(form).toContainText(/Faltam 7 de 12 parcelas de R\$\s200,00/);
+    await form.locator('.navbar a').filter({ hasText: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    await expect(current(page)).toContainText(/Próxima parcela:\s*6\/12 · R\$\s200,00/);
+    await expect(current(page)).toContainText(/Falta:\s*R\$\s1\.400,00/);
+});
+
 test('a fixed bill is created, paid from an account and listed on the phone', async ({ page }) => {
     const main = page.locator('.page-current');
     await openPlanned(page, 'Contas a pagar');

@@ -13,6 +13,7 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 - Reports: the summary opens with "Onde foi o dinheiro" (spending by category against the previous month); day comparisons are collapsed; the Sankey and card blocks left the page; "Compra × pagamento" is now a switch in "Mês a mês". The projection counts what is owed on cards without closing and due days (2026-12-23).
 
 ### Added
+- Installments: a new purchase can be registered by the value of one installment and the number of the next one ("6 de 12 de R$ 200"), without typing the total (2026-12-24).
 - AI: four read-only finance MCP tools (`query_finance_safe_to_spend`, `query_finance_category_limits`, `query_finance_card_statements`, `query_finance_goals`) so an AI client on the phone can consult the app. MCP stays off by default; no write tools yet. Existing MCP tokens must be regenerated to enable them (ADR-0008, `docs/runbooks/ia-mcp.md`, #92) (2026-12-21).
 - Cards: "Conferir fatura em PDF" on the statements screen (desktop and mobile) compares a statement PDF with the card's entries: matched, missing in the app, extra in the app and different amount. Deterministic text parsing on the server, no external API, read-only, nothing stored (ADR-0009, #93).
 - Transactions: the new-transaction dialog (desktop and mobile) has an optional "É de uma meta?" select. After a successful save the transaction is linked to the goal with the transaction amount (2026-12-20). A failed link keeps the transaction and shows a toast.

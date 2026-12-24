@@ -113,15 +113,23 @@
                                     <v-text-field :label="tt('What did you buy?')" :placeholder="tt('e.g. Fridge')"
                                                   :counter="maxDescriptionLength" v-model="form.description" />
                                 </v-col>
+                                <v-col cols="12" v-if="!editing">
+                                    <v-btn-toggle class="w-100" color="primary" variant="outlined" density="comfortable" divided mandatory v-model="form.amountMode">
+                                        <v-btn class="flex-grow-1" value="total">{{ tt('I know the total') }}</v-btn>
+                                        <v-btn class="flex-grow-1" value="installment">{{ tt('I know the installment') }}</v-btn>
+                                    </v-btn-toggle>
+                                </v-col>
                                 <v-col cols="12" sm="6">
-                                    <amount-input :label="tt('Total amount')" :currency="selectedCurrency" :show-currency="true" :disabled="locked"
-                                                  :persistent-placeholder="true" v-model="form.totalAmount" />
+                                    <amount-input :label="tt(form.amountMode === 'installment' ? 'Installment amount' : 'Total amount')" :currency="selectedCurrency" :show-currency="true" :disabled="locked"
+                                                  :persistent-placeholder="true" v-model="form.amount" />
                                 </v-col>
                                 <v-col cols="6" sm="3">
                                     <v-text-field :label="tt('Installments')" type="number" min="1" max="360" :disabled="locked" v-model.number="form.count" />
                                 </v-col>
                                 <v-col cols="6" sm="3">
-                                    <v-text-field :label="tt('Already paid')" type="number" min="0" :disabled="locked" v-model.number="form.alreadyPaid" />
+                                    <v-text-field :label="tt('Which one is next?')" type="number" min="1" :max="form.count" v-model.number="form.nextNumber"
+                                                  v-if="form.amountMode === 'installment'" />
+                                    <v-text-field :label="tt('Already paid')" type="number" min="0" :disabled="locked" v-model.number="form.alreadyPaid" v-else />
                                 </v-col>
                                 <v-col cols="12">
                                     <v-select :label="tt('Card or account')" item-title="name" item-value="id"
@@ -195,15 +203,17 @@ import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
-import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
+import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh, mdiTarget, mdiPencilOutline, mdiDeleteOutline } from '@mdi/js';
 
 interface InstallmentForm {
     description: string;
-    totalAmount: number;
+    amountMode: InstallmentAmountMode;
+    amount: number; // the total or one installment, depending on amountMode
     count: number;
     alreadyPaid: number;
+    nextNumber: number;
     accountId: string;
     categoryId: string;
     goalId: string;
@@ -247,7 +257,12 @@ const locked = computed<boolean>(() => !!editing.value?.progress?.createdNumbers
 
 const selectedCurrency = computed<string>(() => accountsStore.allAccountsMap[form.value.accountId]?.currency ?? '');
 
-const totalCents = computed<number>(() => form.value.totalAmount);
+const fromInstallment = computed(() => form.value.amountMode === 'installment'
+    ? getPurchaseFromInstallment(form.value.amount, form.value.count, form.value.nextNumber) : null);
+
+// NaN fails every range check below, so an incomplete installment form cannot be saved
+const totalCents = computed<number>(() => form.value.amountMode === 'installment' ? fromInstallment.value?.totalAmount ?? NaN : form.value.amount);
+const alreadyPaid = computed<number>(() => form.value.amountMode === 'installment' ? fromInstallment.value?.alreadyPaid ?? NaN : form.value.alreadyPaid);
 
 const nextDue = computed<{ year: number, month: number } | null>(() => {
     const match = /^(\d{4})-(\d{2})$/.exec(form.value.nextDueMonth);
@@ -271,7 +286,7 @@ const canSubmit = computed<boolean>(() => {
     return !!f.description.trim() && f.description.length <= maxDescriptionLength
         && isIntegerBetween(totalCents.value, 1, TRANSACTION_MAX_AMOUNT)
         && isIntegerBetween(f.count, 1, 360)
-        && isIntegerBetween(f.alreadyPaid, 0, f.count)
+        && isIntegerBetween(alreadyPaid.value, 0, f.count)
         && !!f.accountId && !!f.categoryId && !!nextDue.value
         && isIntegerBetween(f.dueDay, 1, 31);
 });
@@ -279,6 +294,16 @@ const canSubmit = computed<boolean>(() => {
 const previewText = computed<string>(() => {
     if (!isIntegerBetween(totalCents.value, 1, TRANSACTION_MAX_AMOUNT) || !isIntegerBetween(form.value.count, 1, 360)) {
         return '';
+    }
+
+    if (fromInstallment.value) {
+        return tt('format.misc.installmentPreviewOngoing', {
+            remaining: fromInstallment.value.remaining,
+            count: form.value.count,
+            next: form.value.nextNumber,
+            amount: formatCents(form.value.amount, form.value.accountId),
+            total: formatCents(fromInstallment.value.totalAmount, form.value.accountId)
+        });
     }
 
     const parts = getInstallmentSplit(totalCents.value, form.value.count);
@@ -309,9 +334,11 @@ function emptyForm(): InstallmentForm {
 
     return {
         description: '',
-        totalAmount: 0,
+        amountMode: 'total',
+        amount: 0,
         count: 12,
         alreadyPaid: 0,
+        nextNumber: 1,
         accountId: '',
         categoryId: '',
         goalId: '',
@@ -409,9 +436,11 @@ function openEditDialog(plan: InstallmentPlanResponse): void {
     editing.value = plan;
     form.value = {
         description: plan.description,
-        totalAmount: plan.totalAmount,
+        amountMode: 'total',
+        amount: plan.totalAmount,
         count: plan.count,
         alreadyPaid: plan.alreadyPaid,
+        nextNumber: plan.alreadyPaid + 1,
         accountId: plan.accountId,
         categoryId: plan.categoryId,
         goalId: plan.goalId && plan.goalId !== '0' ? plan.goalId : '',
@@ -452,7 +481,7 @@ function submit(): void {
         description: f.description.trim(),
         totalAmount: totalCents.value,
         count: f.count,
-        alreadyPaid: f.alreadyPaid,
+        alreadyPaid: alreadyPaid.value,
         accountId: f.accountId,
         categoryId: f.categoryId,
         goalId: f.goalId || '0',
