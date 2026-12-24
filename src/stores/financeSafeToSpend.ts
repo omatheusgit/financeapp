@@ -29,6 +29,19 @@ export const useFinanceSafeToSpendStore = defineStore('financeSafeToSpend', () =
         });
     }
 
+    function saveSavingTarget(amount: number): Promise<boolean> {
+        return services.setSavingTarget({ amount }).then(response => {
+            if (!response.data?.success) {
+                return Promise.reject({ message: 'Unable to save the amount' });
+            }
+
+            return loadSafeToSpend().then(() => true);
+        }).catch(error => {
+            logger.error('failed to save the monthly saving target', error);
+            return Promise.reject(error?.processed ? error : { message: 'Unable to save the amount' });
+        });
+    }
+
     function resetSafeToSpend(): void {
         forecast.value = null;
         loaded.value = false;
@@ -40,6 +53,7 @@ export const useFinanceSafeToSpendStore = defineStore('financeSafeToSpend', () =
         loaded,
         loadFailed,
         loadSafeToSpend,
+        saveSavingTarget,
         resetSafeToSpend
     };
 });

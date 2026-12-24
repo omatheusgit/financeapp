@@ -7,24 +7,28 @@ export interface SafeToSpendSegments {
     readonly safe: number; // percent of the bar, 0-100
     readonly card: number;
     readonly bills: number; // bills and installments
+    readonly save: number;
 }
 
-// Splits the money to spend into what is still free, what is already on the cards and what is
-// still to be paid. When the commitments are bigger than the money, there is no free part.
-export function getSafeToSpendSegments(forecast: Pick<SafeToSpendResponse, 'available' | 'cardDebt' | 'unpaidBills' | 'unpaidInstallments'>): SafeToSpendSegments {
+// Splits the money of the month (what there is plus what is still to arrive) into what is still
+// free, what is already on the cards, what is still to be paid and what is to be saved. When the
+// commitments are bigger than the money, there is no free part.
+export function getSafeToSpendSegments(forecast: Pick<SafeToSpendResponse, 'available' | 'incoming' | 'cardDebt' | 'unpaidBills' | 'unpaidInstallments' | 'toSave'>): SafeToSpendSegments {
+    const money = forecast.available + forecast.incoming;
     const bills = forecast.unpaidBills + forecast.unpaidInstallments;
-    const committed = forecast.cardDebt + bills;
+    const committed = forecast.cardDebt + bills + forecast.toSave;
 
-    if (forecast.available <= 0 && committed <= 0) {
-        return { safe: 0, card: 0, bills: 0 };
+    if (money <= 0 && committed <= 0) {
+        return { safe: 0, card: 0, bills: 0, save: 0 };
     }
 
-    const total = Math.max(forecast.available, committed);
+    const total = Math.max(money, committed);
     const percent = (value: number): number => Math.max(0, Math.min(100, value * 100 / total));
 
     return {
-        safe: percent(Math.max(0, forecast.available - committed)),
+        safe: percent(Math.max(0, money - committed)),
         card: percent(forecast.cardDebt),
-        bills: percent(bills)
+        bills: percent(bills),
+        save: percent(forecast.toSave)
     };
 }

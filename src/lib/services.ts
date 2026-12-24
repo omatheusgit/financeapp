@@ -994,6 +994,9 @@ export default {
     getSafeToSpend: (): ApiResponsePromise<SafeToSpendResponse> => {
         return axios.get<ApiResponse<SafeToSpendResponse>>('v1/finance/forecast/safe-to-spend.json');
     },
+    setSavingTarget: (req: { amount: number }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/forecast/saving-target.json', req);
+    },
     getUpcomingPayments: (): ApiResponsePromise<UpcomingResponse> => {
         return axios.get<ApiResponse<UpcomingResponse>>('v1/finance/forecast/upcoming.json');
     },
