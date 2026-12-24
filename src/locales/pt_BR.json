@@ -3852,5 +3852,15 @@
     "In the app, not on the statement": "No app, mas não na fatura",
     "Different amount": "Valor diferente",
     "Matched": "Conferem",
-    "Unable to check the statement": "Não foi possível conferir a fatura"
+    "Unable to check the statement": "Não foi possível conferir a fatura",
+    "currentBalance.title": "Saldo de hoje",
+    "currentBalance.action": "Informar saldo de hoje",
+    "currentBalance.hint": "Digite quanto tem hoje em cada conta. O app calcula o saldo inicial e mantém o que você já lançou. Deixe em branco o que não quer mudar. Se depois lançar algo antigo, informe o saldo de novo.",
+    "currentBalance.inApp": "No app: {amount}",
+    "currentBalance.today": "Hoje você tem",
+    "currentBalance.invalid": "Valor inválido",
+    "currentBalance.empty": "Nenhuma conta para ajustar. Cartão usa o total da fatura e caixinha usa a conferência de valor.",
+    "currentBalance.saved": "Saldos atualizados",
+    "currentBalance.loadFailed": "Não foi possível carregar os saldos",
+    "currentBalance.saveFailed": "Não foi possível salvar o saldo"
 }

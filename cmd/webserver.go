@@ -25,6 +25,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cashbasis"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/currentbalance"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/insights"
@@ -509,6 +510,10 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/limits/add.json", bindApi(limits.AddHandler, config))
 			apiV1Route.POST("/finance/limits/modify.json", bindApi(limits.ModifyHandler, config))
 			apiV1Route.POST("/finance/limits/delete.json", bindApi(limits.DeleteHandler, config))
+
+			// financeapp: the opening balance computed from the balance of today.
+			apiV1Route.GET("/finance/current-balance/list.json", bindApi(currentbalance.ListHandler, config))
+			apiV1Route.POST("/finance/current-balance/set.json", bindApi(currentbalance.SetHandler, config))
 
 			// Finance: card statements (issue #69)
 			apiV1Route.GET("/finance/cards/list.json", bindApi(cards.ListHandler, config))
