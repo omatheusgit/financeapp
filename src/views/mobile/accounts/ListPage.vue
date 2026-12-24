@@ -39,6 +39,14 @@
             </div>
         </div>
 
+        <f7-list strong inset v-if="!loading && !sortable">
+            <f7-list-item link="/finance/current-balance" :title="tt('currentBalance.action')">
+                <template #media>
+                    <f7-icon f7="pencil_circle_fill"></f7-icon>
+                </template>
+            </f7-list-item>
+        </f7-list>
+
         <div class="skeleton-text" v-if="loading">
             <f7-list strong inset dividers sortable class="list-has-group-title account-list margin-vertical"
                      :key="listIdx" v-for="listIdx in [ 1, 2, 3 ]">
