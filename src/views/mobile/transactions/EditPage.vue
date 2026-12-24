@@ -7,6 +7,7 @@
             <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-else></f7-nav-left>
             <f7-nav-title :title="tt(title)"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }" v-if="mode !== TransactionEditPageMode.View || transaction.type !== TransactionType.ModifyBalance">
+                <f7-link icon-f7="pencil" :aria-label="tt('Edit')" @click="edit" v-if="canEdit"></f7-link>
                 <f7-link icon-f7="ellipsis" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': inputIsEmpty || submitting || recognizing }" :aria-label="tt('Save')" @click="save(AfterSaveAction.GoBack)" v-if="mode !== TransactionEditPageMode.View && !isQuickEntry"></f7-link>
             </f7-nav-right>
@@ -751,6 +752,10 @@ const quickEntryDate = computed<string>(() => {
 const goals = ref<GoalResponse[]>([]);
 const goalId = ref<string>('');
 const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'));
+// The detail screen is read only, so it needs a visible way to correct what is wrong.
+const canEdit = computed<boolean>(() => pageTypeAndMode?.type === TransactionEditPageType.Transaction
+    && mode.value === TransactionEditPageMode.View && !loading.value && transaction.value.type !== TransactionType.ModifyBalance);
+
 const showGoalSelect = computed<boolean>(() => pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add && transaction.value.type !== TransactionType.ModifyBalance && activeGoals.value.length > 0);
 
 function loadGoals(): void {
@@ -1601,6 +1606,10 @@ function viewOrRemovePicture(pictureInfo: TransactionPictureInfoBasicResponse): 
             submitting.value = false;
         });
     });
+}
+
+function edit(): void {
+    props.f7router.navigate(`/transaction/edit?id=${transaction.value.id}&type=${transaction.value.type}`, { reloadCurrent: true });
 }
 
 function duplicate(withTime?: boolean, withGeoLocation?: boolean): void {

@@ -43,6 +43,19 @@ var CreateScheduledTransactionJob = &CronJob{
 	},
 }
 
+// CatchUpScheduledTransactionJob creates the scheduled transactions whose time passed while the
+// server was off or asleep. It only runs with the guard of pkg/finance/schedules.
+var CatchUpScheduledTransactionJob = &CronJob{
+	Name:        "CatchUpScheduledTransactions",
+	Description: "Periodically create scheduled transactions missed while the server was off.",
+	Period: CronJobEvery15MinutesPeriod{
+		Second: 15,
+	},
+	Run: func(c *core.CronContext) error {
+		return services.Transactions.CatchUpScheduledTransactions(c, time.Now().Unix())
+	},
+}
+
 // CreateDueInstallmentsJob represents the cron job which periodically creates due installments (prototype, issue #11)
 var CreateDueInstallmentsJob = &CronJob{
 	Name:        "CreateDueInstallments",

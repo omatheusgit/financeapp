@@ -6,6 +6,7 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/networth"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/userdata"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -74,6 +75,46 @@ func TestPurgeErasesTheFinanceDataOfOneUser(t *testing.T) {
 		if len(left) != want {
 			t.Errorf("user %d has %d card settings, want %d", uid, len(left), want)
 		}
+	}
+}
+
+// A scheduled transaction whose time passed with the server off is created later, only once, and
+// never for a date before the schedule was saved.
+func TestScheduledTransactionMissedWithTheServerOffIsCreatedOnce(t *testing.T) {
+	b := newBase(t, "")
+	u := b.user("carga04")
+	checking := b.account(u.Uid, "Conta Fictícia", false, 0)
+	salary := b.category(u.Uid, models.CATEGORY_TYPE_INCOME, "Salário")
+
+	template := &models.TransactionTemplate{
+		Uid: u.Uid, TemplateType: models.TRANSACTION_TEMPLATE_TYPE_SCHEDULE, Name: "Salário",
+		Type: models.TRANSACTION_TYPE_INCOME, CategoryId: salary.CategoryId, AccountId: checking.AccountId,
+		ScheduledFrequencyType: models.TRANSACTION_SCHEDULE_FREQUENCY_TYPE_MONTHLY, ScheduledFrequency: "1",
+		ScheduledAt: 12 * 60, ScheduledTimezoneUtcOffset: brtOffset, Amount: 400000,
+	}
+	if err := services.TransactionTemplates.CreateTemplate(b.c, template); err != nil {
+		t.Fatal(err)
+	}
+	services.ScheduledTransactionHookInstance = &schedules.Hook{Store: schedules.XormStore{}}
+
+	// The server comes back 70 days after the schedule was saved.
+	saved := time.Unix(template.CreatedUnixTime, 0).UTC()
+	now := saved.AddDate(0, 0, 70)
+	missed := int64(0)
+	for d := saved; d.Before(now.AddDate(0, 0, -1)); d = d.AddDate(0, 0, 1) {
+		if next := d.AddDate(0, 0, 1); next.Day() == 1 {
+			missed++
+		}
+	}
+
+	for range 2 {
+		if err := services.Transactions.CatchUpScheduledTransactions(b.c, now.Unix()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if got := b.balance(u.Uid, checking.AccountId); got != missed*400000 || missed < 2 {
+		t.Errorf("balance %d, want %d salaries of 400000", got, missed)
 	}
 }
 

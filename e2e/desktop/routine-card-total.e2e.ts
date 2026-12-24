@@ -44,6 +44,9 @@ test('a card with old debt: inform only the statement total', async ({ page }) =
         await field.press('Tab');
         await dialog.getByRole('button', { name: 'Salvar' }).click();
         await expect(dialog).toBeHidden();
+        // The reloads that follow find nothing new the second time, which is not a failure.
+        await page.waitForLoadState('networkidle');
+        await expect(page.getByText('Não foi possível atualizar a fatura')).toHaveCount(0);
     };
 
     await test.step('inform the total of the statement that is open', async () => {

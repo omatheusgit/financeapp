@@ -85,7 +85,7 @@ func (h *Hook) BeforeCreate(c core.Context, template *models.TransactionTemplate
 	}
 
 	if !claimed {
-		log.Infof(c, "[schedules.BeforeCreate] template \"id:%d\" already handled %04d-%02d-%02d", template.TemplateId, occ.ReferenceYear, occ.ReferenceMonth, occ.ReferenceDay)
+		log.Debugf(c, "[schedules.BeforeCreate] template \"id:%d\" already handled %04d-%02d-%02d", template.TemplateId, occ.ReferenceYear, occ.ReferenceMonth, occ.ReferenceDay)
 		return false, nil
 	}
 

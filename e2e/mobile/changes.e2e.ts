@@ -51,6 +51,16 @@ test('swiping an expense and editing its amount corrects the balance', async ({ 
     await expectBalance(page, '910,00');
 });
 
+test('an expense opened by tapping it can be edited', async ({ page }) => {
+    await addExpense(page, '40', 'Mercado de teste');
+    await current(page).getByRole('link', { name: 'Movimentações' }).click();
+    await expect(current(page).locator('.navbar .destination-title')).toContainText('Movimentações');
+    await current(page).locator('li.swipeout').filter({ hasText: 'Mercado de teste' }).locator('a.item-link').click();
+    await expect(current(page).getByText('Detalhes da Movimentação')).toBeVisible();
+    await current(page).locator('.navbar').getByRole('link', { name: 'Editar' }).click();
+    await expect(page).toHaveURL(/transaction\/edit/);
+});
+
 test('swiping an expense away gives the money back', async ({ page }) => {
     const row = await swipeExpense(page);
     await row.locator('.swipeout-actions-right a.color-red').tap();

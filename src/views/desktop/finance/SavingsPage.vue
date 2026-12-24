@@ -580,7 +580,12 @@ function irText(lot: SavingsLotViewResponse): string {
 }
 
 function handleError(error: unknown, fallback: string): void {
-    const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean };
+    const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean, isUpToDate?: boolean };
+
+    // A forced reload rejects when nothing changed, which is not a failure.
+    if (e?.isUpToDate) {
+        return;
+    }
 
     if (e?.response?.data?.errorMessage) {
         desktopPageStore.addErrorToast({ error: e.response.data as never });
