@@ -16,6 +16,8 @@ type Entry struct {
 	CategoryId int64
 	AccountId  int64
 	Comment    string
+	// TransactionId tells the entries posted by installment plans apart.
+	TransactionId int64
 }
 
 // Status of a detected recurring expense.

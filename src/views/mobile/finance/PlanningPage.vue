@@ -164,7 +164,7 @@ function reload(done?: () => void): void {
         ]).then(([cardsResponse, occurrencesResponse, plansResponse]) => {
             const items = buildCalendarItems(occurrencesResponse.data?.result ?? [], cardsResponse.data?.result ?? [],
                 plansResponse.data?.result ?? [], accountId => currencyOf(accountId));
-            bills.value = summarizeBills(items, requested.year, requested.month);
+            bills.value = summarizeBills(items, requested.year, requested.month, undefined, true);
         })
     ]).then(() => {
         done?.();

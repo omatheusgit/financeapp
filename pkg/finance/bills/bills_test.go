@@ -587,3 +587,31 @@ func TestPayCreatesOneExpenseAndUnmarkDeletesIt(t *testing.T) {
 		t.Fatalf("unmark: %+v, %v, deleted %v", v, e, expenses.deleted)
 	}
 }
+
+func TestScreenListKeepsLateBillsInTheCurrentMonth(t *testing.T) {
+	svc, _, _ := newService(t)
+	ctx := context.Background()
+
+	// January is seen (and left unpaid) before the month turns.
+	if _, e := svc.ListMonth(ctx, userA, 2027, 1, date(2027, time.January, 5), brt); e != nil {
+		t.Fatal(e)
+	}
+
+	now := date(2027, time.February, 2)
+	current, e := svc.ListForScreen(ctx, userA, 2027, 2, now, brt)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(current) != 2 || current[0].Month != 1 || !current[0].Overdue || current[1].Month != 2 {
+		t.Fatalf("current month = %+v", current)
+	}
+
+	// Another month shows only its own bills.
+	next, e := svc.ListForScreen(ctx, userA, 2027, 3, now, brt)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(next) != 1 || next[0].Month != 3 {
+		t.Fatalf("next month = %+v", next)
+	}
+}
