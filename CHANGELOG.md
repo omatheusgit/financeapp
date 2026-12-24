@@ -5,6 +5,7 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Fixed
+- Scheduled transactions (a monthly salary, for example) whose time passed while the server was off are now created when it is back, up to 92 days back (2026-12-23).
 - Found by the load test (2026-12-23): "limpar todos os dados" also erases goals, limits, plans, bills and the other finance data; a transfer no longer fails when the next position of its second is taken; deleting the expense or transfer of a payment makes the bill or statement unpaid again; accounts and categories that a plan or bill still posts to cannot be deleted; a double tap on paying a statement or saving a trip no longer answers with a server error.
 
 ### Changed

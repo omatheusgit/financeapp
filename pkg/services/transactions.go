@@ -870,31 +870,16 @@ func (s *TransactionService) CreateScheduledTransactions(c core.Context, current
 			continue
 		}
 
-		if ScheduledTransactionHookInstance != nil {
-			create, err := ScheduledTransactionHookInstance.BeforeCreate(c, template, transaction)
+		created, err := s.saveScheduledTransaction(c, template, transaction, tagIds)
 
-			if err != nil {
-				failedCount++
-				log.Errorf(c, "[transactions.CreateScheduledTransactions] transaction template \"id:%d\" hook failed, because %s", template.TemplateId, err.Error())
-				continue
-			} else if !create {
-				skipCount++
-				continue
-			}
-		}
-
-		err := s.CreateTransaction(c, transaction, tagIds, nil)
-
-		if ScheduledTransactionHookInstance != nil {
-			ScheduledTransactionHookInstance.AfterCreate(c, template, transaction, err)
-		}
-
-		if err == nil {
-			successCount++
-			log.Infof(c, "[transactions.CreateScheduledTransactions] transaction template \"id:%d\" has created a new trasaction \"id:%d\"", template.TemplateId, transaction.TransactionId)
-		} else {
+		if err != nil {
 			failedCount++
 			log.Errorf(c, "[transactions.CreateScheduledTransactions] transaction template \"id:%d\" failed to create new trasaction, because %s", template.TemplateId, err.Error())
+		} else if !created {
+			skipCount++
+		} else {
+			successCount++
+			log.Infof(c, "[transactions.CreateScheduledTransactions] transaction template \"id:%d\" has created a new trasaction \"id:%d\"", template.TemplateId, transaction.TransactionId)
 		}
 	}
 
