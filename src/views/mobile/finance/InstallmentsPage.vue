@@ -89,16 +89,25 @@
                         <f7-link :class="{ disabled: !canSubmit || submitting }" :text="tt('Save')" @click="submit"></f7-link>
                     </f7-nav-right>
                 </f7-navbar>
+                <f7-block class="margin-vertical-half" v-if="!editing">
+                    <f7-segmented strong tag="div">
+                        <f7-button :active="form.amountMode === 'total'" @click="form.amountMode = 'total'">{{ tt('I know the total') }}</f7-button>
+                        <f7-button :active="form.amountMode === 'installment'" @click="form.amountMode = 'installment'">{{ tt('I know the installment') }}</f7-button>
+                    </f7-segmented>
+                </f7-block>
                 <f7-list strong inset dividers>
                     <f7-list-input type="text" :label="tt('What did you buy?')" :placeholder="tt('e.g. Fridge')"
                                    :maxlength="maxDescriptionLength"
                                    :value="form.description" @input="form.description = $event.target.value" />
-                    <f7-list-input type="text" inputmode="decimal" :label="tt('Total amount')" :disabled="locked"
-                                   :value="form.totalText" @input="form.totalText = $event.target.value" />
+                    <f7-list-input type="text" inputmode="decimal" :label="tt(form.amountMode === 'installment' ? 'Installment amount' : 'Total amount')" :disabled="locked"
+                                   :value="form.amountText" @input="form.amountText = $event.target.value" />
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Installments')" min="1" max="360" :disabled="locked"
                                    :value="form.count" @input="form.count = Number($event.target.value)" />
-                    <f7-list-input type="number" inputmode="numeric" :label="tt('Already paid')" min="0" :disabled="locked"
-                                   :value="form.alreadyPaid" @input="form.alreadyPaid = Number($event.target.value)" />
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Which one is next?')" min="1" :max="form.count" key="next-number"
+                                   :value="form.nextNumber" @input="form.nextNumber = Number($event.target.value)"
+                                   v-if="form.amountMode === 'installment'" />
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Already paid')" min="0" :disabled="locked" key="already-paid"
+                                   :value="form.alreadyPaid" @input="form.alreadyPaid = Number($event.target.value)" v-else />
                     <f7-list-input type="select" :label="tt('Card or account')"
                                    :value="form.accountId" @change="form.accountId = $event.target.value">
                         <option value="">-</option>
@@ -173,15 +182,17 @@ import { getCategoryIconType } from '@/lib/icon.ts';
 import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 import { useI18n } from '@/locales/helpers.ts';
-import { getInstallmentSplit, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
+import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 
 interface InstallmentForm {
     description: string;
-    totalText: string;
+    amountMode: InstallmentAmountMode;
+    amountText: string; // the total or one installment, depending on amountMode
     count: number;
     alreadyPaid: number;
+    nextNumber: number;
     accountId: string;
     categoryId: string;
     goalId: string;
@@ -215,7 +226,11 @@ const showCategorySheet = ref<boolean>(false);
 const form = ref<InstallmentForm>(emptyForm());
 const maxDescriptionLength = MAX_INSTALLMENT_DESCRIPTION_LENGTH;
 
-const totalCents = computed<number | null>(() => parseAmountTextToCents(form.value.totalText));
+const amountCents = computed<number | null>(() => parseAmountTextToCents(form.value.amountText));
+const fromInstallment = computed(() => form.value.amountMode === 'installment' && amountCents.value !== null
+    ? getPurchaseFromInstallment(amountCents.value, form.value.count, form.value.nextNumber) : null);
+const totalCents = computed<number | null>(() => form.value.amountMode === 'installment' ? fromInstallment.value?.totalAmount ?? null : amountCents.value);
+const alreadyPaid = computed<number | null>(() => form.value.amountMode === 'installment' ? fromInstallment.value?.alreadyPaid ?? null : form.value.alreadyPaid);
 const nextDue = computed<{ year: number, month: number } | null>(() => {
     const match = /^(\d{4})-(\d{2})$/.exec(form.value.nextDueMonth);
     const y = match ? Number(match[1]) : 0;
@@ -228,7 +243,7 @@ const canSubmit = computed<boolean>(() => {
     return !!f.description.trim() && f.description.length <= maxDescriptionLength
         && isIntegerBetween(totalCents.value, 1, TRANSACTION_MAX_AMOUNT)
         && isIntegerBetween(f.count, 1, 360)
-        && isIntegerBetween(f.alreadyPaid, 0, f.count)
+        && isIntegerBetween(alreadyPaid.value, 0, f.count)
         && !!f.accountId && !!f.categoryId && !!nextDue.value
         && isIntegerBetween(f.dueDay, 1, 31);
 });
@@ -239,6 +254,16 @@ const previewText = computed<string>(() => {
 
     if (!isIntegerBetween(total, 1, TRANSACTION_MAX_AMOUNT) || !isIntegerBetween(form.value.count, 1, 360)) {
         return '';
+    }
+
+    if (fromInstallment.value) {
+        return tt('format.misc.installmentPreviewOngoing', {
+            remaining: fromInstallment.value.remaining,
+            count: form.value.count,
+            next: form.value.nextNumber,
+            amount: formatCents(amountCents.value as number, currency),
+            total: formatCents(fromInstallment.value.totalAmount, currency)
+        });
     }
 
     const parts = getInstallmentSplit(total as number, form.value.count);
@@ -269,9 +294,11 @@ function emptyForm(): InstallmentForm {
 
     return {
         description: '',
-        totalText: '',
+        amountMode: 'total',
+        amountText: '',
         count: 12,
         alreadyPaid: 0,
+        nextNumber: 1,
         accountId: '',
         categoryId: '',
         goalId: '',
@@ -303,9 +330,11 @@ function openEditForm(plan: InstallmentPlanResponse | null): void {
     editing.value = plan;
     form.value = {
         description: plan.description,
-        totalText: (plan.totalAmount / 100).toFixed(2).replace('.', ','),
+        amountMode: 'total',
+        amountText: (plan.totalAmount / 100).toFixed(2).replace('.', ','),
         count: plan.count,
         alreadyPaid: plan.alreadyPaid,
+        nextNumber: plan.alreadyPaid + 1,
         accountId: plan.accountId,
         categoryId: plan.categoryId,
         goalId: plan.goalId && plan.goalId !== '0' ? plan.goalId : '',
@@ -338,8 +367,9 @@ function submit(): void {
     const f = form.value;
     const due = nextDue.value;
     const total = totalCents.value;
+    const paid = alreadyPaid.value;
 
-    if (!canSubmit.value || !due || total === null) {
+    if (!canSubmit.value || !due || total === null || paid === null) {
         return;
     }
 
@@ -350,7 +380,7 @@ function submit(): void {
         description: f.description.trim(),
         totalAmount: total,
         count: f.count,
-        alreadyPaid: f.alreadyPaid,
+        alreadyPaid: paid,
         accountId: f.accountId,
         categoryId: f.categoryId,
         goalId: f.goalId || '0',

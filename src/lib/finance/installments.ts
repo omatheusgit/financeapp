@@ -25,3 +25,23 @@ export function getInstallmentSplit(totalCents: number, count: number): number[]
 
     return parts;
 }
+
+/** Whether the form asks for the price of the whole purchase or of one installment. */
+export type InstallmentAmountMode = 'total' | 'installment';
+
+/**
+ * Turns "installment 6 of 12, 200.00 each" into what the server stores: the total of the
+ * purchase and how many installments are already paid. Returns null for invalid input.
+ */
+export function getPurchaseFromInstallment(installmentCents: number, count: number, nextNumber: number): { totalAmount: number, alreadyPaid: number, remaining: number } | null {
+    if (!Number.isInteger(installmentCents) || !Number.isInteger(count) || !Number.isInteger(nextNumber)
+        || installmentCents <= 0 || count < 1 || count > MAX_INSTALLMENT_COUNT || nextNumber < 1 || nextNumber > count) {
+        return null;
+    }
+
+    return {
+        totalAmount: installmentCents * count,
+        alreadyPaid: nextNumber - 1,
+        remaining: count - nextNumber + 1
+    };
+}

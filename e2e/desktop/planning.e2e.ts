@@ -58,6 +58,26 @@ test('an installment purchase can be corrected and deleted', async ({ page }) =>
     await expect(main).toContainText('Nenhuma compra parcelada ainda');
 });
 
+test('an ongoing installment purchase is registered by the value of one installment', async ({ page }) => {
+    await addCard(page);
+    await open(page, 'finance/installments');
+    await page.getByRole('button', { name: 'Nova compra parcelada' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'O que você comprou?' }).fill('Sofá de teste');
+    await form.getByRole('button', { name: 'Sei a parcela' }).click();
+    await typeAmount(form.getByRole('textbox', { name: 'Valor da parcela' }), '200');
+    await form.getByRole('spinbutton', { name: 'Próxima nº' }).fill('6');
+    await select(page, form, 'Cartão ou conta', CARD);
+    await selectCategory(page, form, 'Categoria', 'Moradia', 'Manutenção');
+    await expect(form).toContainText(/Faltam 7 de 12 parcelas de R\$\s200,00.*R\$\s2\.400,00/);
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    const main = page.getByRole('main');
+    await expect(main).toContainText(/Ainda faltam R\$\s1\.400,00/);
+    await expect(main).toContainText(/Próxima parcela\s*6\/12 · R\$\s200,00/);
+});
+
 test('a card purchase reaches the statement and can be marked as paid', async ({ page }) => {
     await addCard(page);
     await open(page, 'finance/bills');
