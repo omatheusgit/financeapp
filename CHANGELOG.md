@@ -4,6 +4,9 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+### Fixed
+- Found by the load test (2026-12-23): "limpar todos os dados" also erases goals, limits, plans, bills and the other finance data; a transfer no longer fails when the next position of its second is taken; deleting the expense or transfer of a payment makes the bill or statement unpaid again; accounts and categories that a plan or bill still posts to cannot be deleted; a double tap on paying a statement or saving a trip no longer answers with a server error.
+
 ### Changed
 - Charts: near-duplicate options, radar and bubble charts, fiscal year periods and the balance views (already in "Patrimônio") are no longer offered (2026-12-23).
 - Reports: the summary opens with "Onde foi o dinheiro" (spending by category against the previous month); day comparisons are collapsed; the Sankey and card blocks left the page; "Compra × pagamento" is now a switch in "Mês a mês". The projection counts what is owed on cards without closing and due days (2026-12-23).

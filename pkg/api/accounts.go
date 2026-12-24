@@ -3,11 +3,13 @@ package api
 import (
 	"slices"
 	"sort"
+	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/userdata"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -919,6 +921,16 @@ func (a *AccountsApi) AccountDeleteHandler(c *core.WebContext) (any, *errs.Error
 
 	if oldAccount, getErr := a.accounts.GetAccountByAccountId(c, uid, accountDeleteReq.Id); getErr == nil && oldAccount != nil {
 		deletedFields = accountAuditFields(oldAccount)
+	}
+
+	// financeapp: an account that a plan or bill still posts to stays.
+	pending, err := userdata.Pending(c, uid, time.Now())
+
+	if err != nil {
+		log.Errorf(c, "[accounts.AccountDeleteHandler] failed to get pending plans and bills for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.ErrOperationFailed
+	} else if userdata.UsesAccount(pending, accountDeleteReq.Id) {
+		return nil, errs.ErrAccountInUseCannotBeDeleted
 	}
 
 	err = a.accounts.DeleteAccount(c, uid, accountDeleteReq.Id)
