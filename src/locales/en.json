@@ -3860,5 +3860,15 @@
     "In the app, not on the statement": "In the app, not on the statement",
     "Different amount": "Different amount",
     "Matched": "Matched",
-    "Unable to check the statement": "Unable to check the statement"
+    "Unable to check the statement": "Unable to check the statement",
+    "currentBalance.title": "Today's balance",
+    "currentBalance.action": "Enter today's balance",
+    "currentBalance.hint": "Type how much is in each account today. The app works out the opening balance and keeps what you already recorded. Leave blank what should not change. If you record something from before today later, enter the balance again.",
+    "currentBalance.inApp": "In the app: {amount}",
+    "currentBalance.today": "Today you have",
+    "currentBalance.invalid": "Invalid amount",
+    "currentBalance.empty": "No account to adjust. Cards use the statement total and savings boxes use the value check.",
+    "currentBalance.saved": "Balances updated",
+    "currentBalance.loadFailed": "Unable to load the balances",
+    "currentBalance.saveFailed": "Unable to save the balance"
 }

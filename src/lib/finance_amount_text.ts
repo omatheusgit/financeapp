@@ -42,3 +42,16 @@ export function parseAmountTextToCents(text: string): number | null {
 
     return Number(value) * 100 + Number(fractionPart.padEnd(2, '0'));
 }
+
+// Same as parseAmountTextToCents, also accepting a leading minus sign (overdrawn account).
+export function parseSignedAmountTextToCents(text: string): number | null {
+    const value = (text ?? '').trim();
+    const negative = value.startsWith('-');
+    const cents = parseAmountTextToCents(negative ? value.substring(1) : value);
+
+    if (cents === null) {
+        return null;
+    }
+
+    return negative && cents !== 0 ? -cents : cents;
+}

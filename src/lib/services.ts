@@ -229,6 +229,10 @@ import {
     getCurrentUnixTime
 } from './datetime.ts';
 import type {
+    CurrentBalanceResponse,
+    CurrentBalanceSetRequest
+} from '@/models/finance_current_balance.ts';
+import type {
     InstallmentPlanResponse,
     InstallmentOutlookResponse,
     InstallmentPlanCreateRequest,
@@ -1055,6 +1059,12 @@ export default {
     },
     unmarkFinanceCardStatementPaid: (req: CardStatementUnmarkPaidRequest): ApiResponsePromise<CardStatementResponse> => {
         return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/unmark_paid.json', req);
+    },
+    getCurrentBalances: (): ApiResponsePromise<CurrentBalanceResponse[]> => {
+        return axios.get<ApiResponse<CurrentBalanceResponse[]>>('v1/finance/current-balance/list.json');
+    },
+    setCurrentBalance: (req: CurrentBalanceSetRequest): ApiResponsePromise<CurrentBalanceResponse> => {
+        return axios.post<ApiResponse<CurrentBalanceResponse>>('v1/finance/current-balance/set.json', req);
     },
     setFinanceCardStatementTotal: (req: CardStatementSetTotalRequest): ApiResponsePromise<CardStatementResponse> => {
         return axios.post<ApiResponse<CardStatementResponse>>('v1/finance/cards/statement/set_total.json', req);

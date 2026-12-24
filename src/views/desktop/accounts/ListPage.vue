@@ -37,6 +37,8 @@
                     </v-list>
                 </v-menu>
             </v-btn>
+            <v-btn color="primary" variant="text" rounded="pill" :prepend-icon="mdiCashEdit"
+                   :disabled="loading || !hasAnyVisibleAccount" @click="currentBalanceDialog?.open()">{{ tt('currentBalance.action') }}</v-btn>
             <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
                    :disabled="loading" @click="add">{{ tt('New account') }}</v-btn>
         </template>
@@ -202,6 +204,7 @@
                                     v-model:show="showAccountsIncludedInTotalDialog"
                                     @settings:change="showAccountsIncludedInTotalDialog = false" />
 
+    <current-balance-dialog ref="currentBalanceDialog" @saved="reload(false)" />
     <edit-dialog ref="editDialog" />
     <reconciliation-statement-dialog ref="reconciliationStatementDialog"
                                      @error="onShowDateRangeError" />
@@ -223,6 +226,7 @@ import ReconciliationStatementDialog from './list/dialogs/ReconciliationStatemen
 import MoveAllTransactionsDialog from '@/views/desktop/accounts/list/dialogs/MoveAllTransactionsDialog.vue';
 import ClearAllTransactionsDialog from '@/views/desktop/accounts/list/dialogs/ClearAllTransactionsDialog.vue';
 import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountFilterSettingsDialog.vue';
+import CurrentBalanceDialog from '@/views/desktop/finance/CurrentBalanceDialog.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
 
@@ -255,6 +259,7 @@ import {
     mdiCalculatorVariantOutline,
     mdiRefresh,
     mdiPlus,
+    mdiCashEdit,
     mdiChevronRight,
     mdiPencilOutline,
     mdiReceiptTextCheckOutline,
@@ -275,6 +280,7 @@ interface AccountGroup {
 
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
 type EditDialogType = InstanceType<typeof EditDialog>;
+type CurrentBalanceDialogType = InstanceType<typeof CurrentBalanceDialog>;
 type ReconciliationStatementDialogType = InstanceType<typeof ReconciliationStatementDialog>;
 type MoveAllTransactionsDialogType = InstanceType<typeof MoveAllTransactionsDialog>;
 type ClearAllTransactionsDialogType = InstanceType<typeof ClearAllTransactionsDialog>;
@@ -310,6 +316,7 @@ const desktopPageStore = useDesktopPageStore();
 
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
+const currentBalanceDialog = useTemplateRef<CurrentBalanceDialogType>('currentBalanceDialog');
 const reconciliationStatementDialog = useTemplateRef<ReconciliationStatementDialogType>('reconciliationStatementDialog');
 const moveAllTransactionsDialog = useTemplateRef<MoveAllTransactionsDialogType>('moveAllTransactionsDialog');
 const clearAllTransactionsDialog = useTemplateRef<ClearAllTransactionsDialogType>('clearAllTransactionsDialog');
