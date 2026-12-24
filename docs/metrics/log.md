@@ -38,3 +38,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-23 | #362 | Claude | merged | 0 | 1 | Card statement informed by its total only; opening debt warning and days asked from the same button. |
 | 2026-12-23 | #365 | Claude | merged | 0 | 0 | Late bills stay on the current month; card installments and late statements in the projection; installments out of subscriptions. |
 | 2026-12-23 | #370 | Claude | merged | 0 | 0 | Screen review: readable text on phone, money colored, clipped add form and long names fixed. |
+| 2026-12-24 | #371 | Claude | merged | 0 | 0 | Net worth history counts third-party spending. |

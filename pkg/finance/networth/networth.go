@@ -133,7 +133,7 @@ type Service struct {
 }
 
 // Default wires the service to the base.
-var Default = &Service{Accounts: forecast.BaseAccounts{}, History: forecast.BaseHistory{}}
+var Default = &Service{Accounts: forecast.BaseAccounts{}, History: forecast.BaseHistory{WithThirdParty: true}}
 
 // Summary computes the summary of uid at now in loc, with months of history.
 func (s *Service) Summary(ctx context.Context, uid int64, months int, now time.Time, loc *time.Location) (*Summary, error) {

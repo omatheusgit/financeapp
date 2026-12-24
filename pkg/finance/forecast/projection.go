@@ -160,6 +160,9 @@ func BuildProjection(in ProjectionInput) ([]ProjectionMonth, int64) {
 // uses it without, since company money is still part of the balances it walks back.
 type BaseHistory struct {
 	Company Company
+	// WithThirdParty counts what was spent for other people too: it left the accounts, so net
+	// worth needs it to walk back from the balances.
+	WithThirdParty bool
 }
 
 // MonthTotals implements History.
@@ -168,9 +171,13 @@ func (h BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int
 	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc)
 	end := start.AddDate(0, 1, 0).Unix() - 1
 
-	exclude, err := thirdparty.ExcludeFilter(ctx, uid)
-	if err != nil {
-		return MonthTotals{}, err
+	var exclude []*models.TransactionTagFilter
+	if !h.WithThirdParty {
+		var err error
+		exclude, err = thirdparty.ExcludeFilter(ctx, uid)
+		if err != nil {
+			return MonthTotals{}, err
+		}
 	}
 
 	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, start.Unix(), end, exclude, false, "", core.MATCH_MODE_DEFAULT, loc, false)
