@@ -57,8 +57,8 @@
                                                 <td class="networth-bar-cell">
                                                     <div class="networth-bar" :class="{ 'networth-bar-negative': row.netWorth < 0 }" :style="{ width: row.barPercent + '%' }"></div>
                                                 </td>
-                                                <td class="text-end">{{ formatCents(row.netWorth) }}</td>
-                                                <td class="text-end text-medium-emphasis">{{ row.change === null ? '' : (row.change > 0 ? '+' : '') + formatCents(row.change) }}</td>
+                                                <td class="text-end text-no-wrap">{{ formatCents(row.netWorth) }}</td>
+                                                <td class="text-end text-no-wrap text-medium-emphasis">{{ row.change === null ? '' : (row.change > 0 ? '+' : '') + formatCents(row.change) }}</td>
                                             </tr>
                                         </tbody>
                                     </v-table>

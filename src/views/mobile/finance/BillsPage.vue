@@ -92,7 +92,7 @@
                 <f7-list strong inset dividers class="margin-vertical-half">
                     <f7-list-item link="#" no-chevron :key="bill.id" v-for="bill in bills" :title="bill.name"
                                   :footer="tt('format.misc.dueDayNumber', { day: bill.dueDay }) + (bill.active ? '' : ' · ' + tt('Inactive'))"
-                                  :after="formatCents(bill.expectedAmount, currencyOf(bill.accountId))"
+                                  :after="formatCents(bill.expectedAmount, currencyOf(bill.accountId))" class="bills-fixed-item"
                                   @click="openBill(bill)"></f7-list-item>
                 </f7-list>
             </template>
@@ -1178,5 +1178,9 @@ reload();
     justify-content: flex-end;
     min-width: 44px;
     min-height: 28px;
+}
+
+.bills-fixed-item .item-after {
+    color: rgb(var(--ebk-amount-color-expense));
 }
 </style>

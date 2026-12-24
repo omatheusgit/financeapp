@@ -26,7 +26,7 @@
                     <f7-icon :f7="showAccountBalance ? 'eye_slash_fill' : 'eye_fill'"></f7-icon>
                 </f7-link>
             </div>
-            <div class="account-net-worth-value">{{ netAssets }}</div>
+            <div class="account-net-worth-value" :class="{ 'account-net-worth-long': netAssets.length > 15 }">{{ netAssets }}</div>
             <div class="account-net-worth-parts">
                 <div>
                     <div class="account-net-worth-label">{{ tt('Total assets') }}</div>
@@ -804,5 +804,9 @@ init();
             font-weight: bold;
         }
     }
+}
+
+.account-net-worth-long {
+    font-size: 26px;
 }
 </style>

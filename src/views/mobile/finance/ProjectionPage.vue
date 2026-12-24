@@ -19,7 +19,7 @@
             {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
         </f7-block>
 
-        <f7-block class="margin-vertical-half" v-if="data">
+        <f7-block strong inset class="margin-vertical-half" v-if="data">
             <div class="text-color-gray">{{ tt('projectionStart') }}</div>
             <div class="text-h5">{{ formatCents(data.startBalance) }}</div>
             <div class="text-color-gray margin-top-half">{{ tt('projectionLowest') }}: <span :class="{ 'finance-text-over': lowest < 0 }">{{ formatCents(lowest) }}</span></div>
@@ -31,9 +31,9 @@
                     <span :class="{ 'finance-text-over': row.adjustedEndBalance < 0 }">{{ formatCents(row.adjustedEndBalance) }}</span>
                 </template>
                 <template #footer>
-                    <div>{{ tt('projectionIncome') }}: {{ formatCents(row.income) }}</div>
-                    <div>{{ tt('projectionCommitments') }}: {{ formatCents(row.bills + row.statements + row.installments) }}</div>
-                    <div>{{ tt('projectionVariable') }}: {{ formatCents(row.variable) }}</div>
+                    <div>{{ tt('projectionIncome') }}: <span class="text-income">{{ formatCents(row.income) }}</span></div>
+                    <div>{{ tt('projectionCommitments') }}: <span class="text-expense">{{ formatCents(row.bills + row.statements + row.installments) }}</span></div>
+                    <div>{{ tt('projectionVariable') }}: <span class="text-expense">{{ formatCents(row.variable) }}</span></div>
                     <div v-if="row.extra">{{ tt('projectionWhatIf') }}: {{ formatCents(row.extra) }}</div>
                 </template>
             </f7-list-item>

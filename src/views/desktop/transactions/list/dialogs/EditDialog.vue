@@ -120,7 +120,7 @@
                                 <v-col cols="12" v-if="frequentEntries.length">
                                     <div class="text-medium-emphasis mb-1">{{ tt('Repeat a frequent entry') }}</div>
                                     <div class="d-flex flex-wrap ga-2">
-                                        <v-chip link :key="entry.comment" v-for="entry in frequentEntries" :disabled="submitting"
+                                        <v-chip link class="transaction-edit-frequent" :key="entry.comment" v-for="entry in frequentEntries" :disabled="submitting"
                                                 @click="applyFrequentEntry(entry)">{{ entry.label }}</v-chip>
                                     </div>
                                 </v-col>
@@ -1409,6 +1409,25 @@ defineExpose({
 </script>
 
 <style>
+/* without this a long frequent entry widens the whole form past the dialog */
+.dialog-content-container .w-100-window-container,
+.dialog-content-container .w-100-window-container .v-window,
+.dialog-content-container .w-100-window-container .v-window__container,
+.dialog-content-container .w-100-window-container .v-window-item {
+    min-width: 0;
+}
+
+.transaction-edit-frequent.v-chip {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.transaction-edit-frequent .v-chip__content {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .transaction-edit-amount .v-field__prepend-inner,
 .transaction-edit-amount .v-field__append-inner,
 .transaction-edit-amount .v-field__field > input {

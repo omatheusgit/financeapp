@@ -11,7 +11,7 @@
             <main-tab-bar active="more" />
         </template>
 
-        <f7-block class="margin-vertical-half" v-if="data">
+        <f7-block strong inset class="margin-vertical-half" v-if="data">
             <div class="text-color-gray">{{ tt('Net worth') }}</div>
             <div class="text-h5" :class="{ 'finance-text-over': data.netWorth < 0 }">{{ formatCents(data.netWorth) }}</div>
             <div class="text-color-gray margin-top-half">{{ tt('netWorthAssets') }}: {{ formatCents(data.assets) }}</div>
@@ -20,7 +20,9 @@
 
         <f7-block-title>{{ tt('netWorthByKind') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !data }">
-            <f7-list-item :key="g.category" :title="getCategoryName(g.category)" :after="formatCents(g.total)" v-for="g in data?.groups ?? []"></f7-list-item>
+            <f7-list-item :key="g.category" :title="getCategoryName(g.category)" v-for="g in data?.groups ?? []">
+                <template #after><span :class="{ 'finance-text-over': g.total < 0 }">{{ formatCents(g.total) }}</span></template>
+            </f7-list-item>
         </f7-list>
 
         <f7-block-title>{{ tt('netWorthByMonth') }}</f7-block-title>

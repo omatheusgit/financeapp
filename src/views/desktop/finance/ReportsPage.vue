@@ -121,8 +121,8 @@
                             <tbody>
                             <tr :key="month.month" v-for="month in reversedMonthlyTotals">
                                 <td>{{ formatMonth(month.month) }}</td>
-                                <td class="text-right text-no-wrap">{{ formatAmount(month.income) }}</td>
-                                <td class="text-right text-no-wrap">{{ formatAmount(month.expense) }}</td>
+                                <td class="text-right text-no-wrap text-income">{{ formatAmount(month.income) }}</td>
+                                <td class="text-right text-no-wrap text-expense">{{ formatAmount(month.expense) }}</td>
                                 <td class="text-right text-no-wrap" v-if="showPaymentMonth">{{ formatPaymentMonth(month.month) }}</td>
                                 <td class="text-right text-no-wrap" :class="{ 'text-error': month.net.isNegative() }">{{ formatAmount(month.net) }}</td>
                                 <td class="text-right" :class="changeClass(month.expenseChangePercent)">{{ formatChange(month.expenseChangePercent) }}</td>

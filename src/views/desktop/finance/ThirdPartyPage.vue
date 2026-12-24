@@ -45,7 +45,7 @@
                                     <tr v-for="(e, index) in data.entries" :key="index">
                                         <td>{{ formatDate(e.time) }}</td>
                                         <td>{{ e.comment }}</td>
-                                        <td class="text-end">{{ formatCents(e.amount) }}</td>
+                                        <td class="text-end text-no-wrap text-expense">{{ formatCents(e.amount) }}</td>
                                     </tr>
                                 </tbody>
                             </v-table>

@@ -54,9 +54,10 @@
             {{ tt('installmentsOutlookSummary', { total: formatCents(outlook.totalPending), month: getOutlookMonthLabel(outlook.peak), amount: formatCents(outlook.peak.total) }) }}
         </f7-block>
         <f7-list strong inset dividers class="margin-vertical-half" v-if="outlook && outlook.peak">
-            <f7-list-item :key="`${m.year}-${m.month}`" :title="getOutlookMonthLabel(m)" :after="formatCents(m.total)"
+            <f7-list-item :key="`${m.year}-${m.month}`" :title="getOutlookMonthLabel(m)"
                           :footer="m.items.length ? tt('installmentsOutlookItems', { count: m.items.length }) : ''"
                           :class="{ 'finance-text-over': isOutlookPeak(m) }" v-for="m in outlook.months.filter(x => x.total > 0)">
+                <template #after><span class="text-expense">{{ formatCents(m.total) }}</span></template>
                 <template #text v-if="isOutlookPeak(m)">{{ tt('installmentsOutlookPeakTag') }}</template>
             </f7-list-item>
             <f7-list-item :key="e.planId" :title="tt('installmentsOutlookEnds', { name: e.description, month: getOutlookMonthLabel({ year: e.lastYear, month: e.lastMonth }) })" v-for="e in outlook.endings"></f7-list-item>

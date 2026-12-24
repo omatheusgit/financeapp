@@ -11,7 +11,7 @@
             <main-tab-bar active="plan" />
         </template>
 
-        <f7-block class="margin-vertical-half" v-if="activeItems.length">
+        <f7-block strong inset class="margin-vertical-half" v-if="activeItems.length">
             <div class="text-color-gray">{{ tt('subscriptionsMonthlyTotal') }}</div>
             <div class="text-h5">{{ formatCents(data?.monthlyTotal ?? 0) }}</div>
             <div class="text-color-gray margin-top-half">{{ tt('subscriptionsAnnualTotal') }}: {{ formatCents(data?.annualTotal ?? 0) }}</div>
@@ -23,8 +23,9 @@
                     <EmptyState class="finance-empty-state" illustration="receipt" :title="tt('subscriptionsEmpty')" :hint="tt('subscriptionsEmptyHint')" />
                 </template>
             </f7-list-item>
-            <f7-list-item :key="item.name + item.categoryId" :title="item.name" :after="formatCents(item.amount)"
+            <f7-list-item :key="item.name + item.categoryId" :title="item.name"
                           v-for="item in activeItems">
+                <template #after><span class="text-expense">{{ formatCents(item.amount) }}</span></template>
                 <template #footer>
                     <div>{{ tt('subscriptionsNextCharge', { date: formatDate(item.nextTime) }) }}</div>
                     <div v-if="item.priceChanged" class="finance-text-over">
@@ -38,9 +39,10 @@
         <template v-if="endedItems.length">
             <f7-block-title>{{ tt('subscriptionsEndedTitle') }}</f7-block-title>
             <f7-list strong inset dividers class="margin-vertical-half">
-                <f7-list-item :key="item.name + item.categoryId" :title="item.name" :after="formatCents(item.amount)"
+                <f7-list-item :key="item.name + item.categoryId" :title="item.name"
                               :footer="tt('subscriptionsLastCharge', { date: formatDate(item.lastTime) })"
                               v-for="item in endedItems">
+                    <template #after><span class="text-expense">{{ formatCents(item.amount) }}</span></template>
                 </f7-list-item>
             </f7-list>
             <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('subscriptionsEndedHint') }}</f7-block>

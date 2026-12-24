@@ -296,7 +296,7 @@ function onTransactionSelected(id: string): void {
 
     if (id) {
         const cents = selectedTransactionAmount.value;
-        contributionForm.value.amountText = (cents / 100).toFixed(2);
+        contributionForm.value.amountText = (cents / 100).toFixed(2).replace('.', ',');
     }
 }
 

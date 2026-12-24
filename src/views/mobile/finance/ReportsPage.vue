@@ -482,8 +482,13 @@ reload();
 
 .reports-totals {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 8px;
+}
+
+.reports-totals b {
+    white-space: nowrap;
 }
 
 .reports-totals > div {

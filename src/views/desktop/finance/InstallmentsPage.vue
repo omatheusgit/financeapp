@@ -35,8 +35,8 @@
                                 </v-card-item>
                                 <v-card-text>
                                     <div class="d-flex flex-wrap ga-2">
-                                        <v-chip :key="`${m.year}-${m.month}`" :color="isOutlookPeak(m) ? 'warning' : undefined"
-                                                :variant="m.total > 0 ? 'flat' : 'outlined'" v-for="m in outlook.months">
+                                        <v-chip :key="`${m.year}-${m.month}`" :color="isOutlookPeak(m) ? 'warning' : 'primary'"
+                                                :variant="m.total > 0 ? 'tonal' : 'outlined'" v-for="m in outlook.months">
                                             {{ getOutlookMonthLabel(m) }}: {{ formatDefault(m.total) }}
                                             <v-tooltip activator="parent" v-if="m.items.length">
                                                 <div :key="`${item.planId}-${item.number}`" v-for="item in m.items">{{ item.description }} {{ item.number }}/{{ item.count }}: {{ formatDefault(item.amount) }}</div>

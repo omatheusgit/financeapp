@@ -11,7 +11,7 @@
             <main-tab-bar active="plan" />
         </template>
 
-        <f7-block class="margin-vertical-half" v-if="data?.tagFound">
+        <f7-block strong inset class="margin-vertical-half" v-if="data?.tagFound">
             <div class="text-color-gray">{{ tt('thirdPartyTotal') }}</div>
             <div class="text-h5">{{ formatCents(data.total) }}</div>
         </f7-block>
@@ -24,8 +24,10 @@
                                 :hint="tt(data.tagFound ? 'thirdPartyEmptyTaggedHint' : 'thirdPartyEmptyHint', { tag: data.tagName })" />
                 </template>
             </f7-list-item>
-            <f7-list-item :key="index" :title="e.comment || formatDate(e.time)" :after="formatCents(e.amount)"
-                          :footer="e.comment ? formatDate(e.time) : ''" v-for="(e, index) in data?.entries ?? []"></f7-list-item>
+            <f7-list-item :key="index" :title="e.comment || formatDate(e.time)"
+                          :footer="e.comment ? formatDate(e.time) : ''" v-for="(e, index) in data?.entries ?? []">
+                <template #after><span class="text-expense">{{ formatCents(e.amount) }}</span></template>
+            </f7-list-item>
         </f7-list>
 
         <f7-block class="margin-vertical-half" v-if="!loading && data && !data.tagFound">

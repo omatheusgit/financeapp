@@ -477,3 +477,18 @@ html[dir="rtl"] .icon.las .badge.right-bottom-icon {
 .card {
     box-shadow: var(--ebk-card-shadow);
 }
+
+// The default bar fades out, so scrolled text showed through the title. Keep it solid down to the
+// title and fade only the last few pixels.
+html.ios .navbar .navbar-bg::after {
+    background-image: linear-gradient(to bottom, var(--f7-page-bg-color) calc(100% - 10px), transparent 100%);
+}
+
+// Titles that sit on the left are text, not buttons: no glass capsule.
+html.ios .navbar .left.destination-title,
+html.ios .navbar .left.home-navbar-brand {
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}

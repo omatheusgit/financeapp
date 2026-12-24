@@ -12,9 +12,13 @@ export interface NetWorthRow extends NetWorthPoint {
 export function buildNetWorthRows(history: readonly NetWorthPoint[]): NetWorthRow[] {
     const largest = history.reduce((max, p) => Math.max(max, Math.abs(p.netWorth)), 0);
 
-    return history.map((p, index) => ({
+    const rows = history.map((p, index) => ({
         ...p,
         change: index > 0 ? p.netWorth - history[index - 1]!.netWorth : null,
         barPercent: largest > 0 ? Math.round(Math.abs(p.netWorth) * 100 / largest) : 0
-    })).reverse();
+    }));
+    // Months before the first entry are all zero: they take no room. The current month stays.
+    const first = rows.findIndex(row => row.netWorth !== 0);
+
+    return rows.slice(first < 0 ? Math.max(rows.length - 1, 0) : first).reverse();
 }

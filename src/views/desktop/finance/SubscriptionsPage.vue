@@ -45,7 +45,7 @@
                                     </v-list-item-subtitle>
                                     <template #append>
                                         <div class="text-end">
-                                            <div class="text-h6">{{ formatCents(item.amount) }}</div>
+                                            <div class="text-h6 text-expense">{{ formatCents(item.amount) }}</div>
                                             <div class="text-caption text-medium-emphasis">{{ formatCents(item.annualCost) }} / {{ tt('subscriptionsAnnualTotal') }}</div>
                                         </div>
                                     </template>
@@ -60,7 +60,7 @@
                                         <v-list-item-title>{{ item.name }}</v-list-item-title>
                                         <v-list-item-subtitle>{{ tt('subscriptionsLastCharge', { date: formatDate(item.lastTime) }) }}</v-list-item-subtitle>
                                         <template #append>
-                                            <div class="text-h6">{{ formatCents(item.amount) }}</div>
+                                            <div class="text-h6 text-expense">{{ formatCents(item.amount) }}</div>
                                         </template>
                                     </v-list-item>
                                 </v-list>
