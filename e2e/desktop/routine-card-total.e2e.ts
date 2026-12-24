@@ -89,6 +89,10 @@ test('a card with old debt: inform only the statement total', async ({ page }) =
         const card = main.locator('.bills-card').filter({ hasText: 'Cartão antigo' });
         await card.getByRole('button', { name: 'Informar total' }).click();
         const days = page.getByRole('dialog');
+        // The days start empty, so nothing wrong can be saved by just confirming.
+        await expect(days.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+        await days.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('25');
+        await days.getByRole('spinbutton', { name: 'Dia do vencimento' }).fill('5');
         await days.getByRole('button', { name: 'Salvar' }).click();
         const total = page.getByRole('dialog').filter({ hasText: 'Total da fatura' });
         await expect(total.getByText(/já devendo R\$\s700,00/)).toBeVisible();
