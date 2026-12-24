@@ -288,6 +288,10 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 			continue
 		}
 
+		if err := s.forgetDeletedExpense(ctx, uid, occ); err != nil {
+			return nil, errs.ErrOperationFailed
+		}
+
 		result = append(result, view(bill, occ, now, loc))
 	}
 
@@ -424,4 +428,21 @@ func (s *Service) occurrenceWithBill(ctx context.Context, uid, occurrenceId int6
 	}
 
 	return occ, bill, nil
+}
+
+// forgetDeletedExpense marks the occurrence unpaid again when the expense of its payment was
+// deleted from the ledger, so a bill is never shown as paid without the money having left.
+func (s *Service) forgetDeletedExpense(ctx context.Context, uid int64, occ *Occurrence) error {
+	if !occ.Paid || occ.TransactionId <= 0 {
+		return nil
+	}
+
+	exists, err := s.Expenses.ExpenseExists(ctx, uid, occ.TransactionId)
+	if err != nil || exists {
+		return err
+	}
+
+	occ.Paid, occ.PaidAmount, occ.PaidUnixTime, occ.TransactionId = false, 0, 0, 0
+
+	return s.Store.UpdateOccurrence(ctx, occ)
 }

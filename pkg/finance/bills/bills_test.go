@@ -2,6 +2,7 @@ package bills
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -547,6 +548,10 @@ func (f *fakeExpenses) CreateExpense(_ context.Context, e Expense) (int64, error
 	return int64(900 + len(f.created)), nil
 }
 
+func (f *fakeExpenses) ExpenseExists(_ context.Context, _ int64, transactionId int64) (bool, error) {
+	return !slices.Contains(f.deleted, transactionId), nil
+}
+
 func (f *fakeExpenses) DeleteExpense(_ context.Context, _ int64, transactionId int64) error {
 	f.deleted = append(f.deleted, transactionId)
 	return nil
@@ -613,5 +618,30 @@ func TestScreenListKeepsLateBillsInTheCurrentMonth(t *testing.T) {
 	}
 	if len(next) != 1 || next[0].Month != 3 {
 		t.Fatalf("next month = %+v", next)
+	}
+}
+
+func TestBillIsUnpaidAgainWhenItsExpenseIsDeleted(t *testing.T) {
+	svc, _, _ := newService(t)
+	ctx := context.Background()
+
+	list, e := svc.ListMonth(ctx, userA, 2027, 1, time.Date(2027, 1, 20, 12, 0, 0, 0, time.UTC), time.UTC)
+	if e != nil || len(list) != 1 {
+		t.Fatalf("month: %v %v", list, e)
+	}
+	paid, e := svc.Pay(ctx, userA, list[0].OccurrenceId, PayInput{Amount: 100, UnixTime: list[0].DueUnixTime, AccountId: 11, CategoryId: 21},
+		time.Date(2027, 1, 20, 12, 0, 0, 0, time.UTC), time.UTC)
+	if e != nil || !paid.Paid {
+		t.Fatalf("pay: %+v %v", paid, e)
+	}
+
+	// The user deletes the expense in the ledger.
+	if err := svc.Expenses.DeleteExpense(ctx, userA, 901); err != nil {
+		t.Fatal(err)
+	}
+
+	list, e = svc.ListMonth(ctx, userA, 2027, 1, time.Date(2027, 1, 20, 12, 0, 0, 0, time.UTC), time.UTC)
+	if e != nil || list[0].Paid || list[0].HasExpense {
+		t.Fatalf("after deleting the expense: %+v %v", list[0], e)
 	}
 }

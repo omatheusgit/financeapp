@@ -60,6 +60,8 @@ type Service struct {
 	Declared  DeclaredLedger
 
 	declaredLock sync.Mutex
+	// paymentLocks holds one *sync.Mutex per user.
+	paymentLocks sync.Map
 }
 
 // StatementView is one statement as shown to the user.
@@ -201,6 +203,10 @@ func (s *Service) statementView(ctx context.Context, uid int64, settings *Settin
 		return nil, nil, period, err
 	}
 
+	if err := s.forgetDeletedPayment(ctx, uid, stored, period, now); err != nil {
+		return nil, nil, period, err
+	}
+
 	view := &StatementView{
 		Year:                year,
 		Month:               month,
@@ -227,6 +233,42 @@ func (s *Service) statementView(ctx context.Context, uid int64, settings *Settin
 	}
 
 	return view, stored, period, nil
+}
+
+// lockPayments takes the payment lock of one user and returns its release.
+func (s *Service) lockPayments(uid int64) func() {
+	value, _ := s.paymentLocks.LoadOrStore(uid, &sync.Mutex{})
+	lock := value.(*sync.Mutex)
+	lock.Lock()
+
+	return lock.Unlock
+}
+
+// forgetDeletedPayment undoes a payment whose transaction was deleted from the ledger, so a
+// statement is never shown as paid without the money having left an account.
+func (s *Service) forgetDeletedPayment(ctx context.Context, uid int64, stored *Statement, period Period, now time.Time) error {
+	if stored == nil || stored.Status != StatusPaid || stored.PaymentTransactionId <= 0 {
+		return nil
+	}
+
+	exists, err := s.Ledger.TransactionExists(ctx, uid, stored.PaymentTransactionId)
+	if err != nil || exists {
+		return err
+	}
+
+	if stored.PaymentTransferCreated {
+		if err := s.Store.ReleasePaymentTransfer(ctx, uid, stored.StatementId); err != nil {
+			return err
+		}
+		stored.PaymentTransferCreated = false
+	}
+
+	stored.Status = period.StatusAt(now)
+	stored.PaidAmount = 0
+	stored.PaidUnixTime = 0
+	stored.PaymentTransactionId = 0
+
+	return s.Store.SaveStatement(ctx, stored)
 }
 
 // ListCards returns every visible credit card account of uid with the statement due in year/month
@@ -407,6 +449,9 @@ func (s *Service) configured(ctx context.Context, uid, accountId int64) (*Settin
 // MarkPaid stores the payment of a statement and, when asked, creates the payment transfer.
 // Marking a statement paid again keeps the transfer the module already created.
 func (s *Service) MarkPaid(ctx context.Context, uid int64, req MarkPaidRequest, now time.Time, loc *time.Location) (*StatementView, *errs.Error) {
+	// A second tap or device waits and then sees the statement already paid.
+	defer s.lockPayments(uid)()
+
 	if !validMonth(req.Year, req.Month) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("reference month is invalid"))
 	}
@@ -548,6 +593,8 @@ func paidView(view *StatementView, stored *Statement) *StatementView {
 
 // Unmark clears the payment of a statement; its status goes back to open or closed.
 func (s *Service) Unmark(ctx context.Context, uid, accountId int64, year, month int, now time.Time, loc *time.Location) (*StatementView, *errs.Error) {
+	defer s.lockPayments(uid)()
+
 	if !validMonth(year, month) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("reference month is invalid"))
 	}

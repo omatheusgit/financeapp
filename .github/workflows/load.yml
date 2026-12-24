@@ -1,0 +1,40 @@
+name: Load test
+
+# Many fictitious users writing at once, then every total computed again (docs/runbooks/carga.md).
+# Weekly and on demand only, so pull requests stay fast.
+
+on:
+  schedule:
+    - cron: "41 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    name: Load and consistency
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build the server
+        # The test only uses the API, so the frontend is not built.
+        run: CGO_ENABLED=1 go build -o ezbookkeeping .
+      - name: Start a throwaway instance
+        run: |
+          mkdir -p dist
+          e2e/server.sh > server.log 2>&1 &
+          for _ in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:18090/healthz.json && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - name: Run
+        run: python3 scripts/load/load_test.py --volume 20000
+      - name: Server errors, if it failed
+        if: failure()
+        run: grep -E "ERROR|WARN" server.log | tail -100
