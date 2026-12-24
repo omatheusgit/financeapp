@@ -36,6 +36,10 @@
             </div>
         </div>
 
+        <f7-block class="margin-vertical-half" v-if="cards.length">
+            <f7-button tonal round :class="{ disabled: loading }" @click="showCardTotals = true">{{ tt('All card totals') }}</f7-button>
+        </f7-block>
+
         <template v-if="viewMode === 'calendar'">
             <f7-block class="margin-vertical-half">
                 <BillsCalendar :year="year" :month="month" :first-day-of-week="firstDayOfWeek"
@@ -239,6 +243,10 @@
             </f7-page>
         </f7-popup>
 
+        <CardTotalsPopup v-model:opened="showCardTotals" :cards="cards" :year="year" :month="month" :month-label="monthLabel"
+                         @changed="refreshLedger" @saved="showToast('Card totals saved')"
+                         @error="handleError($event, 'Unable to update the statement')" />
+
         <f7-popup push swipe-to-close :opened="showCardDays" @popup:closed="showCardDays = false">
             <f7-page>
                 <f7-navbar>
@@ -298,6 +306,7 @@
 </template>
 
 <script setup lang="ts">
+import CardTotalsPopup from '@/components/mobile/CardTotalsPopup.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
@@ -325,6 +334,7 @@ import type { CardResponse, CardStatementResponse, RecurringBillOccurrenceRespon
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
+import { ignoreUpToDate } from '@/lib/finance_card_totals.ts';
 import { downloadDueDatesCalendar } from '@/lib/finance_ics_download.ts';
 import {
     buildCalendarItems,
@@ -403,6 +413,7 @@ const showCardDays = ref<boolean>(false);
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 0, dueDay: 0 });
 
 const showTotal = ref<boolean>(false);
+const showCardTotals = ref<boolean>(false);
 const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, totalText: string, openingDebt: number, openingTransactionId: string }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', totalText: '', openingDebt: 0, openingTransactionId: '' });
 const showPayment = ref<boolean>(false);
 const showStatementCheck = ref<boolean>(false);
@@ -726,6 +737,15 @@ function replaceCardStatement(accountId: string, statement: CardStatementRespons
     cards.value = cards.value.map(card => card.accountId === accountId ? { ...card, statement } : card);
 }
 
+// Balances and the category created on first use come from the server.
+// The page reloads after the forced loads: a load in progress is shared, and would fail the reload.
+function refreshLedger(): Promise<void> {
+    invalidateLedgerStores();
+    return ignoreUpToDate([accountsStore.loadAllAccounts({ force: true }), categoriesStore.loadAllCategories({ force: true })])
+        .catch(error => handleError(error, 'Unable to retrieve bills and statements'))
+        .then(() => reload());
+}
+
 function openStatementCheck(card: CardResponse): void {
     statementCheckCard.value = card;
     showStatementCheck.value = true;
@@ -763,9 +783,7 @@ function clearOpeningDebt(): void {
 
     services.deleteTransaction({ id: totalForm.value.openingTransactionId }).then(() => {
         totalForm.value.openingDebt = 0;
-        invalidateLedgerStores();
-        reload();
-        return accountsStore.loadAllAccounts({ force: true });
+        return refreshLedger();
     }).catch(error => {
         handleError(error, 'Unable to update the statement');
     }).finally(() => {
@@ -788,10 +806,8 @@ function saveTotal(): void {
             replaceCardStatement(f.accountId, response.data.result);
         }
 
-        invalidateLedgerStores();
         showTotal.value = false;
-        // The card balance and the category created on first use come from the server.
-        return Promise.all([accountsStore.loadAllAccounts({ force: true }), categoriesStore.loadAllCategories({ force: true })]);
+        return refreshLedger();
     }).catch(error => {
         handleError(error, 'Unable to update the statement');
     }).finally(() => {

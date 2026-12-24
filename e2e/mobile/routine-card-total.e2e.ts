@@ -36,4 +36,16 @@ test('phone: inform only the statement total of a card', async ({ page }) => {
         await expect(current.getByText(money('987,65')).first()).toBeVisible();
         await page.screenshot({ path: 'test-results/card-total-phone.png' });
     });
+
+    await test.step('the same total in the screen of every card', async () => {
+        await current.getByText('Total de todos os cartões').click();
+        const form = page.locator('.popup.modal-in');
+        await expect(form.locator('input')).toHaveValue('987,65');
+        await form.locator('input').fill('1000,00');
+        await page.waitForTimeout(600); // the popup finishes opening
+        await page.screenshot({ path: 'test-results/card-totals-phone.png' });
+        await form.getByText('Salvar').click();
+        await expect(form).toBeHidden();
+        await expect(current.getByText(money('1.000,00')).first()).toBeVisible();
+    });
 });
