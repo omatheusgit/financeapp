@@ -99,4 +99,30 @@ test('a card with old debt: inform only the statement total', async ({ page }) =
         await total.getByRole('button', { name: 'Zerar saldo inicial' }).click();
         await expect(total.getByText(/já devendo/)).toBeHidden();
     });
+
+    await test.step('inform every card in one screen, one of them still without days', async () => {
+        await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+        await expect(page.getByRole('dialog')).toBeHidden();
+        await addAccount(page, 'Cartão novo', 'Cartão de Crédito');
+        await openCurrentStatement();
+        await main.getByRole('button', { name: 'Total de todos os cartões' }).click();
+        const dialog = page.getByRole('dialog');
+        const fill = async (name: string, value: string): Promise<void> => {
+            const field = dialog.getByRole('textbox', { name, exact: true });
+            await field.fill(value);
+            await field.press('Tab');
+        };
+        await fill(CARD, '321,09');
+        await fill('Cartão novo', '45,67');
+        await expect(dialog.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+        await dialog.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('25');
+        await dialog.getByRole('spinbutton', { name: 'Dia do vencimento' }).fill('5');
+        await page.waitForTimeout(600); // the labels finish floating
+        await page.screenshot({ path: 'test-results/card-totals-desktop.png' });
+        await dialog.getByRole('button', { name: 'Salvar' }).click();
+        await expect(dialog).toBeHidden();
+        await expect(main.getByText(/Total informado: R\$\s321,09/)).toBeVisible();
+        await expect(main.getByText(/Total informado: R\$\s45,67/)).toBeVisible();
+        await expect(page.getByText('Não foi possível atualizar a fatura')).toBeHidden();
+    });
 });

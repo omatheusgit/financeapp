@@ -67,6 +67,9 @@
 
                             <div class="d-flex align-center mb-3">
                                 <span class="text-h6">{{ tt('Credit card statements') }}</span>
+                                <v-spacer/>
+                                <v-btn variant="tonal" size="small" :prepend-icon="mdiCashEdit" :disabled="loading || submitting"
+                                       v-if="cards.length > 0" @click="showCardTotals = true">{{ tt('All card totals') }}</v-btn>
                             </div>
 
                             <EmptyState illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')"
@@ -360,6 +363,10 @@
                 </v-card>
             </v-dialog>
 
+            <CardTotalsDialog v-model="showCardTotals" :cards="cards" :year="year" :month="month" :month-label="monthLabel"
+                              @changed="refreshLedger" @saved="desktopPageStore.addToast('Card totals saved')"
+                              @error="handleError($event, 'Unable to update the statement')" />
+
             <v-dialog width="420" v-model="showCardDialog">
                 <v-card class="pa-2">
                     <template #title>{{ cardForm.name }}</template>
@@ -391,6 +398,7 @@
 import EmptyState from '@/components/common/EmptyState.vue';
 import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';
 import BillsCalendar from '@/components/common/BillsCalendar.vue';
+import CardTotalsDialog from '@/components/desktop/CardTotalsDialog.vue';
 import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
 import BillsSummary from '@/components/common/BillsSummary.vue';
@@ -421,6 +429,7 @@ import type {
 import type { InstallmentPlanResponse } from '@/models/finance_installment.ts';
 
 import services from '@/lib/services.ts';
+import { ignoreUpToDate } from '@/lib/finance_card_totals.ts';
 import { downloadDueDatesCalendar } from '@/lib/finance_ics_download.ts';
 import {
     buildCalendarItems,
@@ -506,6 +515,7 @@ const showCardDialog = ref<boolean>(false);
 const billForm = ref<BillForm>(emptyBillForm(year.value, month.value));
 const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 0, dueDay: 0 });
 const showTotalDialog = ref<boolean>(false);
+const showCardTotals = ref<boolean>(false);
 const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, total: number, openingDebt: number, openingTransactionId: string }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', total: 0, openingDebt: 0, openingTransactionId: '' });
 // The days dialog was opened by "Inform total": the total is asked right after it.
 const totalAfterDays = ref<boolean>(false);
@@ -731,8 +741,7 @@ function clearOpeningDebt(): void {
 
     services.deleteTransaction({ id: totalForm.value.openingTransactionId }).then(() => {
         totalForm.value.openingDebt = 0;
-        invalidateLedgerStores();
-        return Promise.all([accountsStore.loadAllAccounts({ force: true }), reload()]);
+        return refreshLedger();
     }).catch(error => {
         handleError(error, 'Unable to update the statement');
     }).finally(() => {
@@ -753,15 +762,22 @@ function saveTotal(): void {
         if (response.data?.result) {
             replaceCardStatement(f.accountId, response.data.result);
         }
-        invalidateLedgerStores();
         showTotalDialog.value = false;
-        // The card balance and the category created on first use come from the server.
-        return Promise.all([accountsStore.loadAllAccounts({ force: true }), categoriesStore.loadAllCategories({ force: true })]);
+        return refreshLedger();
     }).catch(error => {
         handleError(error, 'Unable to update the statement');
     }).finally(() => {
         submitting.value = false;
     });
+}
+
+// Balances and the category created on first use come from the server.
+// The page reloads after the forced loads: a load in progress is shared, and would fail the reload.
+function refreshLedger(): Promise<void> {
+    invalidateLedgerStores();
+    return ignoreUpToDate([accountsStore.loadAllAccounts({ force: true }), categoriesStore.loadAllCategories({ force: true })])
+        .catch(error => handleError(error, 'Unable to retrieve bills and statements'))
+        .then(() => reload());
 }
 
 function toggleCardPaid(card: CardResponse, paid: boolean): void {
