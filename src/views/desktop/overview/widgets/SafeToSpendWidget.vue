@@ -19,12 +19,20 @@
                     <span class="safe-to-spend-widget__segment bg-primary" :style="{ width: `${segments.safe}%` }"></span>
                     <span class="safe-to-spend-widget__segment bg-secondary" :style="{ width: `${segments.card}%` }"></span>
                     <span class="safe-to-spend-widget__segment bg-warning" :style="{ width: `${segments.bills}%` }"></span>
+                    <span class="safe-to-spend-widget__segment safe-to-spend-widget__bg-save" :style="{ width: `${segments.save}%` }"></span>
                 </div>
 
                 <div class="safe-to-spend-widget__line">
                     <span class="safe-to-spend-widget__dot bg-primary"></span>
                     <span class="flex-grow-1">{{ tt('Money to spend') }}</span>
                     <span class="overview-widget__amount">{{ formatCents(forecast.available) }}</span>
+                </div>
+                <div class="safe-to-spend-widget__line">
+                    <span class="safe-to-spend-widget__dot bg-success"></span>
+                    <span class="flex-grow-1">{{ tt('Still to receive this month') }}</span>
+                    <router-link class="safe-to-spend-widget__action" to="/schedule/list"
+                                 v-if="!forecast.hasScheduledIncome && isUserScheduledTransactionEnabled()">{{ tt('Add salary') }}</router-link>
+                    <span class="overview-widget__amount" v-else>{{ formatCents(forecast.incoming) }}</span>
                 </div>
                 <div class="safe-to-spend-widget__line">
                     <span class="safe-to-spend-widget__dot bg-secondary"></span>
@@ -35,6 +43,16 @@
                     <span class="safe-to-spend-widget__dot bg-warning"></span>
                     <span class="flex-grow-1">{{ tt('Bills until the end of the month') }}</span>
                     <span class="overview-widget__amount text-expense">{{ formatCents(forecast.unpaidBills + forecast.unpaidInstallments) }}</span>
+                </div>
+                <div class="safe-to-spend-widget__line">
+                    <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-save"></span>
+                    <span class="flex-grow-1">{{ tt('To save this month') }}</span>
+                    <button type="button" class="safe-to-spend-widget__action" :disabled="editing"
+                            :aria-label="tt('Change the amount to save every month')" @click="openTarget">
+                        <span class="overview-widget__amount" v-if="forecast.savingTarget || forecast.toSave">{{ formatCents(forecast.toSave) }}</span>
+                        <span v-else>{{ tt('Set amount') }}</span>
+                        <v-icon class="ms-1" :icon="mdiPencilOutline" size="14" />
+                    </button>
                 </div>
                 <div class="text-caption text-medium-emphasis mt-1" v-if="forecast.skippedCurrencies.length">
                     {{ tt('format.misc.safeSkippedCurrencies', { currencies: forecast.skippedCurrencies.join(', ') }) }}
@@ -50,13 +68,29 @@
                 <v-skeleton-loader class="skeleton-no-margin py-3" type="text" :key="idx" :loading="true" v-for="idx in 3"></v-skeleton-loader>
             </div>
         </v-card-text>
+
+        <v-dialog width="420" v-model="targetOpen">
+            <v-card :title="tt('How much do you want to save every month?')">
+                <v-card-text>
+                    <amount-input :label="tt('Amount to save every month')" :currency="forecast?.currency ?? ''" :show-currency="true"
+                                  :persistent-placeholder="true" v-model="target" />
+                    <div class="text-caption text-medium-emphasis mt-2">{{ tt('What you already moved to savings this month is taken off. Use 0 to remove it.') }}</div>
+                    <v-alert class="mt-3" type="error" variant="tonal" density="compact" v-if="targetError">{{ tt(targetError) }}</v-alert>
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer />
+                    <v-btn variant="text" @click="targetOpen = false">{{ tt('Cancel') }}</v-btn>
+                    <v-btn color="primary" :loading="saving" @click="saveTarget">{{ tt('Save') }}</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
     </v-card>
 </template>
 
 <script setup lang="ts">
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -70,7 +104,9 @@ import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getSafeToSpendSegments, type SafeToSpendSegments } from '@/lib/finance/forecast.ts';
 
-import { mdiWalletOutline } from '@mdi/js';
+import { isUserScheduledTransactionEnabled } from '@/lib/server_settings.ts';
+
+import { mdiWalletOutline, mdiPencilOutline } from '@mdi/js';
 
 defineProps<{
     loading: boolean;
@@ -85,7 +121,31 @@ const safeToSpendStore = useFinanceSafeToSpendStore();
 
 const forecast = computed<SafeToSpendResponse | null>(() => safeToSpendStore.forecast);
 const loadFailed = computed<boolean>(() => safeToSpendStore.loadFailed);
-const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, card: 0, bills: 0 });
+const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, card: 0, bills: 0, save: 0 });
+
+const targetOpen = ref<boolean>(false);
+const target = ref<number>(0);
+const targetError = ref<string>('');
+const saving = ref<boolean>(false);
+
+function openTarget(): void {
+    target.value = forecast.value?.savingTarget ?? 0;
+    targetError.value = '';
+    targetOpen.value = true;
+}
+
+function saveTarget(): void {
+    saving.value = true;
+    targetError.value = '';
+
+    safeToSpendStore.saveSavingTarget(Math.max(0, Number(target.value))).then(() => {
+        targetOpen.value = false;
+    }).catch(error => {
+        targetError.value = error?.message ?? 'Unable to save the amount';
+    }).finally(() => {
+        saving.value = false;
+    });
+}
 
 function formatCents(cents: number): string {
     const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;
@@ -131,6 +191,20 @@ function formatCents(cents: number): string {
     align-items: center;
     gap: 8px;
     font-size: 0.85rem;
+}
+
+.safe-to-spend-widget__bg-save {
+    background: #7c5cd6;
+}
+
+.safe-to-spend-widget__action {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(var(--v-theme-primary));
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
 }
 
 .safe-to-spend-widget__dot {

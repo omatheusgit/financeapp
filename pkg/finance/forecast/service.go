@@ -81,6 +81,12 @@ type Service struct {
 	Company Company
 	// History is optional; nil means no past months, so the projection has no income or variable estimate.
 	History History
+	// Scheduled is optional; nil means no income still to arrive.
+	Scheduled Scheduled
+	// Transfers is optional; nil means nothing was saved yet this month.
+	Transfers Transfers
+	// Targets is optional; nil means no monthly saving target.
+	Targets Targets
 }
 
 // SafeToSpend is the response of safe-to-spend.json. Amounts are in centavos.
@@ -90,6 +96,11 @@ type SafeToSpend struct {
 	CardDebt           int64    `json:"cardDebt"`
 	UnpaidBills        int64    `json:"unpaidBills"`
 	UnpaidInstallments int64    `json:"unpaidInstallments"`
+	Incoming           int64    `json:"incoming"`
+	ToSave             int64    `json:"toSave"`
+	SavingTarget       int64    `json:"savingTarget"`
+	Saved              int64    `json:"saved"`
+	HasScheduledIncome bool     `json:"hasScheduledIncome"`
 	SafeToSpend        int64    `json:"safeToSpend"`
 	DaysLeft           int      `json:"daysLeft"`
 	PerDay             int64    `json:"perDay"`
@@ -275,6 +286,13 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 		UnpaidInstallments: SumUnpaid(installments, leftOut, currency, skipped),
 		DaysLeft:           DaysLeft(now, loc),
 	}
+
+	ahead, err := s.monthAhead(ctx, uid, accounts, leftOut, currency, skipped, now, loc)
+	if err != nil {
+		return nil, err
+	}
+
+	in.Incoming, in.ToSave = ahead.incoming, ahead.toSave
 	result := Compute(in)
 
 	return &SafeToSpend{
@@ -283,9 +301,69 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 		CardDebt:           in.CardDebt,
 		UnpaidBills:        in.UnpaidBills,
 		UnpaidInstallments: in.UnpaidInstallments,
+		Incoming:           in.Incoming,
+		ToSave:             in.ToSave,
+		SavingTarget:       ahead.target,
+		Saved:              ahead.saved,
+		HasScheduledIncome: ahead.hasSchedule,
 		SafeToSpend:        result.SafeToSpend,
 		DaysLeft:           in.DaysLeft,
 		PerDay:             result.PerDay,
 		SkippedCurrencies:  SkippedCurrencies(skipped),
 	}, nil
+}
+
+type monthAhead struct {
+	incoming, toSave, target, saved int64
+	hasSchedule                     bool
+}
+
+// monthAhead reads what is still to arrive and what still has to be saved this month.
+func (s *Service) monthAhead(ctx context.Context, uid int64, accounts []*models.Account, leftOut map[int64]bool, currency string, skipped map[string]bool, now time.Time, loc *time.Location) (monthAhead, error) {
+	var result monthAhead
+	var boxes, company []int64
+	var err error
+
+	if s.Boxes != nil {
+		if boxes, err = s.Boxes.BoxAccountIds(ctx, uid); err != nil {
+			return result, err
+		}
+	}
+
+	if s.Company != nil {
+		if company, err = s.Company.AccountIds(ctx, uid); err != nil {
+			return result, err
+		}
+	}
+
+	roles := rolesOf(accounts, leftOut, boxes, company)
+
+	var scheduled []Movement
+	if s.Scheduled != nil {
+		if scheduled, err = s.Scheduled.PendingScheduled(ctx, uid, now, loc); err != nil {
+			return result, err
+		}
+	}
+
+	result.incoming, result.hasSchedule = roles.Incoming(scheduled, currency, skipped)
+
+	if s.Transfers != nil {
+		local := now.In(loc)
+		transfers, err := s.Transfers.MonthTransfers(ctx, uid, local.Year(), int(local.Month()), loc)
+		if err != nil {
+			return result, err
+		}
+
+		result.saved = roles.Saved(transfers, currency)
+	}
+
+	if s.Targets != nil {
+		if result.target, err = s.Targets.SavingTarget(ctx, uid); err != nil {
+			return result, err
+		}
+	}
+
+	result.toSave = ToSave(result.target, result.saved, roles.ScheduledSaving(scheduled, currency))
+
+	return result, nil
 }
