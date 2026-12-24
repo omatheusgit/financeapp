@@ -187,6 +187,10 @@ func (f fakeTx) Count(_ context.Context, _ int64, minUnix, _ int64) (int64, erro
 	return f.total, nil
 }
 
+type fakeMembers int64
+
+func (f fakeMembers) RegisteredAt(context.Context, int64) (int64, error) { return int64(f), nil }
+
 func TestServiceDaily(t *testing.T) {
 	s := &Service{
 		Goals:        fakeGoals{},
@@ -200,6 +204,16 @@ func TestServiceDaily(t *testing.T) {
 	}
 	if got.Mood != MoodNeutral || !reflect.DeepEqual(kinds(*got), []string{KindLimitOver, KindNoEntriesDays}) {
 		t.Errorf("got mood %s kinds %v", got.Mood, kinds(*got))
+	}
+
+	// Registered yesterday: nothing was forgotten yet.
+	s.Members = fakeMembers(now.AddDate(0, 0, -1).Unix())
+	got, err = s.Daily(context.Background(), 1, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Missing != nil || !reflect.DeepEqual(kinds(*got), []string{KindLimitOver}) {
+		t.Errorf("new user: missing %+v kinds %v", got.Missing, kinds(*got))
 	}
 
 	s.Goals = fakeGoals{err: errors.New("boom")}

@@ -31,6 +31,11 @@ type Transactions interface {
 	Count(ctx context.Context, uid int64, minUnix, maxUnix int64) (int64, error)
 }
 
+// Members tells when the user registered.
+type Members interface {
+	RegisteredAt(ctx context.Context, uid int64) (int64, error)
+}
+
 // Money reads how the month stands.
 type Money interface {
 	// Status says whether the money does not cover the month, how many payments are late and the
@@ -57,6 +62,7 @@ type Service struct {
 	Money        Money    // optional
 	Repeated     Repeated // optional
 	Ledger       Ledger   // optional
+	Members      Members  // optional
 }
 
 // Daily returns the insights and the mood for now (in the client's time zone).
@@ -104,6 +110,15 @@ func (s *Service) Daily(ctx context.Context, uid int64, now time.Time) (*Daily, 
 		if in.TotalTransactions, err = s.Transactions.Count(ctx, uid, 0, 0); err != nil {
 			return nil, err
 		}
+	}
+
+	// Someone who registered days ago has not forgotten anything yet.
+	if s.Members != nil && in.RecentTransactions == 0 && in.TotalTransactions > 0 {
+		registered, err := s.Members.RegisteredAt(ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+		in.NewUser = registered > since
 	}
 
 	var billNames []string

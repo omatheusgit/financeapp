@@ -77,6 +77,19 @@ func (BaseTransactions) Count(ctx context.Context, uid int64, minUnix, maxUnix i
 	return services.Transactions.GetTransactionCount(coreContext(ctx), uid, maxTime, minTime, 0, nil, nil, nil, false, "", "", core.MATCH_MODE_DEFAULT, false)
 }
 
+// BaseMembers reads the registration time through the base service.
+type BaseMembers struct{}
+
+// RegisteredAt implements Members.
+func (BaseMembers) RegisteredAt(ctx context.Context, uid int64) (int64, error) {
+	user, err := services.Users.GetUserById(coreContext(ctx), uid)
+	if err != nil {
+		return 0, err
+	}
+
+	return user.CreatedUnixTime, nil
+}
+
 // MoneyModule reads the month through the forecast and bills modules.
 type MoneyModule struct{}
 
@@ -154,7 +167,7 @@ func (LedgerModule) Expenses(ctx context.Context, uid int64, from, to time.Time)
 
 // Default wires the service to the finance modules and the base.
 var Default = &Service{Goals: goals.Default, Limits: LimitsModule{}, Transactions: BaseTransactions{}, Savings: savings.Default,
-	Money: MoneyModule{}, Repeated: RecurringModule{}, Ledger: LedgerModule{}}
+	Money: MoneyModule{}, Repeated: RecurringModule{}, Ledger: LedgerModule{}, Members: BaseMembers{}}
 
 // clientNow returns the current time in the client's time zone, or UTC when the client sent none.
 func clientNow(c *core.WebContext) time.Time {
