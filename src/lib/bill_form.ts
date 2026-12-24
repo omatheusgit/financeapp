@@ -106,7 +106,7 @@ export function canSaveCardForm(form: CardForm): boolean {
 // The text key that explains the chosen card days ('' while there is nothing to say).
 export function cardDaysHintKey(form: CardForm): string {
     if (!canSaveCardForm(form)) {
-        return form.closingDay === form.dueDay ? 'Closing day and due day must be different' : '';
+        return form.closingDay > 0 && form.closingDay === form.dueDay ? 'Closing day and due day must be different' : '';
     }
 
     return form.closingDay < form.dueDay ? 'The statement closes and is due in the same month' : 'The statement closes in one month and is due in the next';

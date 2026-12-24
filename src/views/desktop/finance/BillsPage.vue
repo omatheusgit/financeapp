@@ -367,10 +367,10 @@
                         <div class="text-medium-emphasis mb-4" v-if="totalAfterDays">{{ tt('cardTotalNeedsDays') }}</div>
                         <v-row>
                             <v-col cols="6">
-                                <v-text-field :label="tt('Closing day')" type="number" min="1" max="31" v-model.number="cardForm.closingDay" />
+                                <v-text-field :label="tt('Closing day')" type="number" min="1" max="31" :model-value="cardForm.closingDay || ''" @update:model-value="cardForm.closingDay = Number($event)" />
                             </v-col>
                             <v-col cols="6">
-                                <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="cardForm.dueDay" />
+                                <v-text-field :label="tt('Due day')" type="number" min="1" max="31" :model-value="cardForm.dueDay || ''" @update:model-value="cardForm.dueDay = Number($event)" />
                             </v-col>
                         </v-row>
                         <div class="text-medium-emphasis" v-if="cardDaysHint">{{ cardDaysHint }}</div>
@@ -504,7 +504,7 @@ const selectedDay = ref<number | null>(null);
 const showBillDialog = ref<boolean>(false);
 const showCardDialog = ref<boolean>(false);
 const billForm = ref<BillForm>(emptyBillForm(year.value, month.value));
-const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
+const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 0, dueDay: 0 });
 const showTotalDialog = ref<boolean>(false);
 const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, total: number, openingDebt: number, openingTransactionId: string }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', total: 0, openingDebt: 0, openingTransactionId: '' });
 // The days dialog was opened by "Inform total": the total is asked right after it.
@@ -993,8 +993,8 @@ function openCardDialog(card: CardResponse): void {
         accountId: card.accountId,
         name: card.name,
         configured: card.configured,
-        closingDay: card.configured ? card.closingDay : 1,
-        dueDay: card.configured ? card.dueDay : 10
+        closingDay: card.configured ? card.closingDay : 0,
+        dueDay: card.configured ? card.dueDay : 0
     };
     showCardDialog.value = true;
 }

@@ -250,9 +250,9 @@
                 </f7-navbar>
                 <f7-list strong inset dividers>
                     <f7-list-input type="number" min="1" max="31" :label="tt('Closing day')"
-                                   :value="cardForm.closingDay" @input="cardForm.closingDay = Number($event.target.value)" />
+                                   :value="cardForm.closingDay || ''" @input="cardForm.closingDay = Number($event.target.value)" />
                     <f7-list-input type="number" min="1" max="31" :label="tt('Due day')"
-                                   :value="cardForm.dueDay" @input="cardForm.dueDay = Number($event.target.value)" />
+                                   :value="cardForm.dueDay || ''" @input="cardForm.dueDay = Number($event.target.value)" />
                 </f7-list>
                 <f7-block v-if="!cardForm.configured">
                     <p class="text-color-gray">{{ tt('cardTotalNeedsDays') }}</p>
@@ -400,7 +400,7 @@ const billAmountText = ref<string>('');
 const showBillPayment = ref<boolean>(false);
 const billPayment = ref<{ occurrence: RecurringBillOccurrenceResponse | null, amountText: string, date: string, createExpense: boolean, accountId: string, categoryId: string }>({ occurrence: null, amountText: '', date: '', createExpense: true, accountId: '', categoryId: '' });
 const showCardDays = ref<boolean>(false);
-const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 1, dueDay: 10 });
+const cardForm = ref<CardForm>({ accountId: '', name: '', configured: false, closingDay: 0, dueDay: 0 });
 
 const showTotal = ref<boolean>(false);
 const totalForm = ref<{ accountId: string, cardName: string, currency: string, year: number, month: number, reference: string, totalText: string, openingDebt: number, openingTransactionId: string }>({ accountId: '', cardName: '', currency: '', year: 0, month: 0, reference: '', totalText: '', openingDebt: 0, openingTransactionId: '' });
@@ -1017,8 +1017,8 @@ function openCardDays(card: CardResponse): void {
         accountId: card.accountId,
         name: card.name,
         configured: card.configured,
-        closingDay: card.configured ? card.closingDay : 1,
-        dueDay: card.configured ? card.dueDay : 10
+        closingDay: card.configured ? card.closingDay : 0,
+        dueDay: card.configured ? card.dueDay : 0
     };
     showCardDays.value = true;
 }
