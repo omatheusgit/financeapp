@@ -12,6 +12,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -323,6 +324,81 @@ func (m InstallmentsModule) pending(ctx context.Context, uid int64, loc *time.Lo
 	return result, nil
 }
 
+// ScheduledModule reads the base scheduled transactions and their month overrides.
+type ScheduledModule struct{ Overrides schedules.Store }
+
+// PendingScheduled implements Scheduled.
+func (m ScheduledModule) PendingScheduled(ctx context.Context, uid int64, now time.Time, loc *time.Location) ([]Movement, error) {
+	templates, err := services.TransactionTemplates.GetAllScheduledTemplatesByUid(coreContext(ctx), uid, models.SCHEDULED_TRANSACTION_STATUS_ACTIVE, now.Unix())
+	if err != nil {
+		return nil, err
+	}
+
+	local := now.In(loc)
+	nextMonth := time.Date(local.Year(), local.Month()+1, 1, 0, 0, 0, 0, loc)
+
+	overrides, err := m.Overrides.ListOverrides(ctx, uid, local.Year(), int(local.Month()))
+	if err != nil {
+		return nil, err
+	}
+
+	thisMonth := make(map[int64]*schedules.Override, len(overrides))
+	for _, o := range overrides {
+		if o.ReferenceYear == local.Year() && o.ReferenceMonth == int(local.Month()) {
+			thisMonth[o.TemplateId] = o
+		}
+	}
+
+	result := make([]Movement, 0, len(templates))
+	for _, t := range templates {
+		movement := Movement{Type: t.Type, AccountId: t.AccountId, Amount: t.Amount}
+		if t.Type == models.TRANSACTION_TYPE_TRANSFER {
+			movement.ToId, movement.Amount = t.RelatedAccountId, t.RelatedAccountAmount
+		}
+
+		// Like the job, an override only changes a monthly income or expense.
+		var override *schedules.Override
+		if t.ScheduledFrequencyType == models.TRANSACTION_SCHEDULE_FREQUENCY_TYPE_MONTHLY && t.Type != models.TRANSACTION_TYPE_TRANSFER {
+			override = thisMonth[t.TemplateId]
+		}
+
+		decision := schedules.Decide(movement.Amount, override)
+		movement.Amount = 0
+
+		if decision.Create {
+			movement.Amount = decision.Amount * int64(len(t.GetScheduledTimes(now.Unix()+1, nextMonth.Unix(), false)))
+		}
+
+		result = append(result, movement)
+	}
+
+	return result, nil
+}
+
+// TransfersModule reads the transfers of a month through the base statistics service.
+type TransfersModule struct{}
+
+// MonthTransfers implements Transfers.
+func (TransfersModule) MonthTransfers(ctx context.Context, uid int64, year, month int, loc *time.Location) ([]Movement, error) {
+	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc)
+	end := start.AddDate(0, 1, 0).Unix() - 1
+
+	totals, err := services.Transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(coreContext(ctx), uid, start.Unix(), end, nil, false, "", core.MATCH_MODE_DEFAULT, loc, false)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]Movement, 0)
+	for _, t := range totals {
+		// The inflow side of each transfer: AccountId receives, RelatedAccountId sends.
+		if t.Type == models.TRANSACTION_DB_TYPE_TRANSFER_IN && t.Amount != nil {
+			result = append(result, Movement{Type: models.TRANSACTION_TYPE_TRANSFER, AccountId: t.RelatedAccountId, ToId: t.AccountId, Amount: t.Amount.Int64()})
+		}
+	}
+
+	return result, nil
+}
+
 // Default wires the service to the base and to the finance modules.
 var Default = &Service{
 	Accounts:     BaseAccounts{},
@@ -332,6 +408,9 @@ var Default = &Service{
 	Boxes:        BoxesModule{Store: savings.XormStore{}},
 	Company:      company.Default,
 	History:      BaseHistory{Company: company.Default},
+	Scheduled:    ScheduledModule{Overrides: schedules.XormStore{}},
+	Transfers:    TransfersModule{},
+	Targets:      XormTargets{},
 }
 
 // SafeToSpendHandler returns the safe-to-spend numbers of the current month for the current user.

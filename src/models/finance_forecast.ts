@@ -5,6 +5,11 @@ export interface SafeToSpendResponse {
     readonly cardDebt: number;
     readonly unpaidBills: number;
     readonly unpaidInstallments: number;
+    readonly incoming: number; // scheduled income still to arrive this month
+    readonly toSave: number; // still to be put aside this month
+    readonly savingTarget: number; // wanted every month, 0 when not set
+    readonly saved: number; // already put aside this month
+    readonly hasScheduledIncome: boolean;
     readonly safeToSpend: number;
     readonly daysLeft: number;
     readonly perDay: number;

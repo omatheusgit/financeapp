@@ -1,5 +1,6 @@
-// Package forecast answers "how much is left in the month": the money to spend minus what the
-// cards owe and what is overdue or still to be paid before the month ends. Money is int64 centavos.
+// Package forecast answers "how much is left in the month": the money to spend plus the scheduled
+// income still to arrive, minus what the cards owe, what is overdue or still to be paid before the
+// month ends and what the user still wants to save. Money is int64 centavos.
 package forecast
 
 import (
@@ -10,6 +11,8 @@ import (
 // Input holds the amounts of the rule, all in centavos of the user's default currency.
 type Input struct {
 	Available          int64
+	Incoming           int64
+	ToSave             int64
 	CardDebt           int64
 	UnpaidBills        int64
 	UnpaidInstallments int64
@@ -22,10 +25,10 @@ type Result struct {
 	PerDay      int64
 }
 
-// Compute applies the rule: safe = available - card debt - unpaid bills - unpaid installments (it
-// may be negative); per day = safe / days left rounded down to the centavo, 0 when safe is negative.
+// Compute applies the rule: safe = available + incoming - card debt - unpaid bills - unpaid
+// installments - to save (it may be negative); per day = safe / days left rounded down to the centavo, 0 when safe is negative.
 func Compute(in Input) Result {
-	safe := in.Available - in.CardDebt - in.UnpaidBills - in.UnpaidInstallments
+	safe := in.Available + in.Incoming - in.CardDebt - in.UnpaidBills - in.UnpaidInstallments - in.ToSave
 
 	perDay := int64(0)
 	if safe > 0 && in.DaysLeft > 0 {

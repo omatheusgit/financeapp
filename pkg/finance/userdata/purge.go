@@ -22,6 +22,7 @@ var tables = []string{
 	"finance_installment_plan",
 	"finance_recurring_bill",
 	"finance_recurring_bill_occurrence",
+	"finance_saving_target",
 	"finance_savings_box",
 	"finance_savings_check",
 	"finance_savings_month",

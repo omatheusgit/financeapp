@@ -18,6 +18,8 @@ type MCPQueryFinanceSafeToSpendResponse struct {
 	CardDebt           string   `json:"cardDebt" jsonschema_description:"Everything the credit cards owe now"`
 	UnpaidBills        string   `json:"unpaidBills" jsonschema_description:"Recurring bills unpaid, overdue or due until the end of the month"`
 	UnpaidInstallments string   `json:"unpaidInstallments" jsonschema_description:"Installments overdue or still to be charged this month"`
+	Incoming           string   `json:"incoming" jsonschema_description:"Scheduled income (salary) still to arrive this month"`
+	ToSave             string   `json:"toSave" jsonschema_description:"Money still to be saved this month, kept aside"`
 	SafeToSpend        string   `json:"safeToSpend" jsonschema_description:"Amount that can be spent until the end of the month"`
 	DaysLeft           int      `json:"daysLeft" jsonschema_description:"Days left in the month, including today"`
 	PerDay             string   `json:"perDay" jsonschema_description:"Safe amount to spend per day"`
@@ -40,7 +42,7 @@ func (h *mcpQueryFinanceSafeToSpendToolHandler) Name() string {
 
 // Description returns the description of the MCP tool
 func (h *mcpQueryFinanceSafeToSpendToolHandler) Description() string {
-	return "Query how much the current user can still spend this month (safe to spend): money to spend (cash, checking, wallets) minus everything the cards owe and the bills and installments overdue or due this month, plus the per-day amount. Amounts are formatted strings such as \"R$ 1.234,56\"."
+	return "Query how much the current user can still spend this month (safe to spend): money to spend (cash, checking, wallets) plus the scheduled income still to arrive this month, minus everything the cards owe, the bills and installments overdue or due this month and what is still to be saved, plus the per-day amount. Amounts are formatted strings such as \"R$ 1.234,56\"."
 }
 
 // DataOperationType returns how the MCP tool operates on business records
@@ -95,6 +97,8 @@ func (h *mcpQueryFinanceSafeToSpendToolHandler) createResponse(r *forecast.SafeT
 		CardDebt:           formatMoney(r.CardDebt, r.Currency),
 		UnpaidBills:        formatMoney(r.UnpaidBills, r.Currency),
 		UnpaidInstallments: formatMoney(r.UnpaidInstallments, r.Currency),
+		Incoming:           formatMoney(r.Incoming, r.Currency),
+		ToSave:             formatMoney(r.ToSave, r.Currency),
 		SafeToSpend:        formatMoney(r.SafeToSpend, r.Currency),
 		DaysLeft:           r.DaysLeft,
 		PerDay:             formatMoney(r.PerDay, r.Currency),
