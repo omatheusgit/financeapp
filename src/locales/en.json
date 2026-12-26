@@ -221,7 +221,7 @@
             "paidOn": "paid on {date}",
             "dueDayNumber": "Due on day {day}",
             "sinceMonth": "Since {start}",
-            "deleteFixedBillConfirm": "Delete the fixed bill \"{name}\"? Months already marked as paid are kept.",
+            "deleteFixedBillConfirm": "Delete the fixed bill \"{name}\"? It leaves the monthly lists; expenses already recorded stay.",
             "limitAverage": "Average of the last {months} months: {amount}",
             "useSuggestedCategory": "Use category: {name}",
             "reserveCovers": "Covers {months} months of your spending",

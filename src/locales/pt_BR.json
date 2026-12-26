@@ -221,7 +221,7 @@
             "paidOn": "paga em {date}",
             "dueDayNumber": "Vence dia {day}",
             "sinceMonth": "Desde {start}",
-            "deleteFixedBillConfirm": "Excluir a conta fixa \"{name}\"? Os meses já marcados como pagos continuam guardados.",
+            "deleteFixedBillConfirm": "Excluir a conta fixa \"{name}\"? Ela sai das listas mensais; as despesas já lançadas continuam.",
             "limitAverage": "Média dos últimos meses ({months}): {amount}",
             "useSuggestedCategory": "Usar categoria: {name}",
             "reserveCovers": "Cobre {months} meses das suas saídas",

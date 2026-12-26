@@ -152,16 +152,6 @@ func (s *fakeStore) GetBill(_ context.Context, uid, billId int64) (*Bill, error)
 	return nil, nil
 }
 
-func (s *fakeStore) GetDeletedBill(_ context.Context, uid, billId int64) (*Bill, error) {
-	for _, b := range s.bills {
-		if b.Uid == uid && b.BillId == billId && b.Deleted {
-			c := *b
-			return &c, nil
-		}
-	}
-	return nil, nil
-}
-
 func (s *fakeStore) AddBill(_ context.Context, b *Bill) error {
 	b.BillId = s.id()
 	c := *b
@@ -653,31 +643,6 @@ func TestBillIsUnpaidAgainWhenItsExpenseIsDeleted(t *testing.T) {
 	list, e = svc.ListMonth(ctx, userA, 2027, 1, time.Date(2027, 1, 20, 12, 0, 0, 0, time.UTC), time.UTC)
 	if e != nil || list[0].Paid || list[0].HasExpense {
 		t.Fatalf("after deleting the expense: %+v %v", list[0], e)
-	}
-}
-
-func TestDeletedBillKeepsPaidMonths(t *testing.T) {
-	svc, _, bill := newService(t)
-	ctx := context.Background()
-	now := date(2027, time.January, 2)
-
-	jan, e := svc.ListMonth(ctx, userA, 2027, 1, now, brt)
-	if e != nil || len(jan) != 1 {
-		t.Fatalf("january: %v %v", jan, e)
-	}
-	if _, e := svc.SetPaid(ctx, userA, jan[0].OccurrenceId, true, 150000, now.Unix(), now, brt); e != nil {
-		t.Fatal(e)
-	}
-	if e := svc.DeleteBill(ctx, userA, bill.BillId); e != nil {
-		t.Fatal(e)
-	}
-
-	jan, e = svc.ListMonth(ctx, userA, 2027, 1, now, brt)
-	if e != nil || len(jan) != 1 || !jan[0].Paid {
-		t.Fatalf("paid month of the deleted bill: %v %v", jan, e)
-	}
-	if feb, e := svc.ListMonth(ctx, userA, 2027, 2, now, brt); e != nil || len(feb) != 0 {
-		t.Fatalf("february: %v %v", feb, e)
 	}
 }
 

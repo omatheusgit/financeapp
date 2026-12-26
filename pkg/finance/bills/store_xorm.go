@@ -53,17 +53,6 @@ func (XormStore) GetBill(ctx context.Context, uid, billId int64) (*Bill, error) 
 	return bill, nil
 }
 
-// GetDeletedBill implements Store.
-func (XormStore) GetDeletedBill(ctx context.Context, uid, billId int64) (*Bill, error) {
-	bill := &Bill{}
-	found, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND bill_id=? AND deleted=?", uid, billId, true).Get(bill)
-	if err != nil || !found {
-		return nil, err
-	}
-
-	return bill, nil
-}
-
 // AddBill implements Store.
 func (XormStore) AddBill(ctx context.Context, bill *Bill) error {
 	id, err := newId()

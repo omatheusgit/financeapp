@@ -13,8 +13,6 @@ import (
 type Store interface {
 	// ListBills returns the non-deleted bills of one user.
 	ListBills(ctx context.Context, uid int64) ([]*Bill, error)
-	// GetDeletedBill returns a soft-deleted bill, or nil.
-	GetDeletedBill(ctx context.Context, uid, billId int64) (*Bill, error)
 	// GetBill returns a non-deleted bill of uid, or nil.
 	GetBill(ctx context.Context, uid, billId int64) (*Bill, error)
 	AddBill(ctx context.Context, bill *Bill) error
@@ -290,17 +288,7 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 	for _, occ := range occurrences {
 		bill, ok := byId[occ.BillId]
 		if !ok {
-			// A deleted bill keeps the months already paid.
-			if !occ.Paid {
-				continue
-			}
-			bill, err = s.Store.GetDeletedBill(ctx, uid, occ.BillId)
-			if err != nil {
-				return nil, errs.ErrOperationFailed
-			}
-			if bill == nil {
-				continue
-			}
+			continue
 		}
 
 		if err := s.forgetDeletedExpense(ctx, uid, occ); err != nil {
