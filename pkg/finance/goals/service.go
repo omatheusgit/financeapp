@@ -283,6 +283,10 @@ func ValidateContributionAmount(amount int64, transactionAmount int64) error {
 	if abs < 0 {
 		abs = -abs
 	}
+	// Refunds are negative amounts in the base, so only the size of the transaction counts.
+	if transactionAmount < 0 {
+		transactionAmount = -transactionAmount
+	}
 	if abs > transactionAmount {
 		return ErrContributionAmountInvalid
 	}

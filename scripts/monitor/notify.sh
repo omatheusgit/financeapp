@@ -29,7 +29,7 @@ fi
 
 if [ -n "${NOTIFY_NTFY_URL:-}" ]; then
   if command -v curl >/dev/null 2>&1; then
-    args=(-fsS --max-time 15 -H "Title: $title" -H "Priority: high" -H "Tags: warning" --data-binary "$message")
+    args=(-fsS --max-time 15 -H "Title: $title" -H "Priority: high" -H "Tags: warning" --data-raw "$message")
     if [ -n "${NOTIFY_NTFY_TOKEN:-}" ]; then
       # Through a config file descriptor so the token is not visible in the process list.
       curl "${args[@]}" -K <(printf 'header = "Authorization: Bearer %s"\n' "$NOTIFY_NTFY_TOKEN") "$NOTIFY_NTFY_URL" >/dev/null \

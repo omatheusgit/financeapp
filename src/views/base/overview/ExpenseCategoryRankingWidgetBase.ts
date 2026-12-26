@@ -156,7 +156,7 @@ export function useExpenseCategoryRankingWidgetBase(props: CommonExpenseCategory
             : props.dateType === DateRange.ThisYear.type ? overviewStore.transactionDataRange.thisYear : null;
 
         // the breakdown cannot apply the home page exclusions, so it would list entries the ranking left out
-        if (!range || rankingData.value.incomplete || hasHomePageExclusions(settingsStore.appSettings.overviewAccountFilterInHomePage, settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage)) {
+        if (!range || rankingData.value.incomplete || settingsStore.appSettings.overviewTransactionTagFilterInHomePage || hasHomePageExclusions(settingsStore.appSettings.overviewAccountFilterInHomePage, settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage)) {
             return null;
         }
 

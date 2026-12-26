@@ -34,23 +34,11 @@
         <f7-list class="login-page-bottom">
             <f7-block-footer>
                 <language-select-button :disabled="unlocking" @error="showToast" />
-
-                <div class="login-page-powered-by margin-top-half">
-                    <span>Powered by</span>
-                    <f7-link @click="openExternalUrl('https://github.com/mayswind/ezbookkeeping')" target="_blank">ezBookkeeping</f7-link>
-                    <span>{{ version }}</span>
-                </div>
             </f7-block-footer>
         </f7-list>
 
         <f7-toolbar class="login-page-fixed-bottom" tabbar bottom :outline="false">
             <language-select-button :disabled="unlocking" @error="showToast" />
-
-            <div class="login-page-powered-by margin-top-half">
-                <span>Powered by</span>
-                <f7-link @click="openExternalUrl('https://github.com/mayswind/ezbookkeeping')" target="_blank">ezBookkeeping</f7-link>
-                <span>{{ version }}</span>
-            </div>
         </f7-toolbar>
     </f7-page>
 </template>
@@ -85,8 +73,8 @@ const props = defineProps<{
 }>();
 
 const { tt } = useI18n();
-const { showToast, showConfirm, openExternalUrl } = useI18nUIComponents();
-const { version, pinCode, isWebAuthnAvailable, isPinCodeValid, doAfterUnlocked, doRelogin } = useUnlockPageBase();
+const { showToast, showConfirm } = useI18nUIComponents();
+const { pinCode, isWebAuthnAvailable, isPinCodeValid, doAfterUnlocked, doRelogin } = useUnlockPageBase();
 
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();

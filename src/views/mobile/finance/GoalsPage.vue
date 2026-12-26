@@ -85,7 +85,7 @@
                     <f7-list-input type="select" :label="tt('Linked account (optional)')"
                                    :value="form.accountId" @change="form.accountId = $event.target.value">
                         <option value="">-</option>
-                        <option :key="account.id" :value="account.id" v-for="account in accountsStore.allVisiblePlainAccounts">{{ account.name }}</option>
+                        <option :key="account.id" :value="account.id" v-for="account in goalAccounts">{{ account.name }}</option>
                     </f7-list-input>
                     <f7-list-input type="select" :label="tt('Status')" v-if="form.id"
                                    :value="form.status" @change="form.status = $event.target.value">
@@ -172,6 +172,7 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { withLinkedAccount } from '@/lib/finance/linked.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useMobileFinancePage } from './financePageHelpers.ts';
 
@@ -240,7 +241,7 @@ const transactionOptions = computed<TransactionOption[]>(() => recentTransaction
     .filter(tx => tx.type !== TransactionType.ModifyBalance)
     .map(tx => ({
         id: tx.id,
-        amount: tx.sourceAmount,
+        amount: Math.abs(tx.sourceAmount),
         title: `${formatDate(tx.time)} · ${tx.comment || getTransactionTypeName(tx.type)} · ${formatCents(tx.sourceAmount, accountsStore.allAccountsMap[tx.sourceAccountId]?.currency)}`
     })));
 const selectedTransactionAmount = computed<number>(() => transactionOptions.value.find(option => option.id === contributionForm.value.transactionId)?.amount ?? 0);
@@ -325,6 +326,7 @@ function loadRecentTransactions(): void {
     });
 }
 
+const goalAccounts = computed(() => withLinkedAccount(accountsStore.allVisiblePlainAccounts, form.value.accountId, accountsStore.allAccountsMap));
 const targetCents = computed<number | null>(() => parseAmountTextToCents(form.value.targetText));
 const initialCents = computed<number | null>(() => form.value.initialText.trim() ? parseAmountTextToCents(form.value.initialText) : 0);
 const canSubmit = computed<boolean>(() => {
@@ -377,6 +379,7 @@ function centsToText(cents: number): string {
 }
 
 function openForm(goal?: GoalResponse): void {
+    challengeBaseText.value = '';
     form.value = goal ? {
         id: goal.id,
         name: goal.name,

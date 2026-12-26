@@ -97,23 +97,11 @@
         <f7-list class="login-page-bottom">
             <f7-block-footer>
                 <language-select-button :disabled="loggingInByPassword || loggingInByOAuth2" @error="showToast" />
-
-                <div class="login-page-powered-by margin-top-half">
-                    <span>Powered by</span>
-                    <f7-link @click="openExternalUrl('https://github.com/mayswind/ezbookkeeping')" target="_blank">ezBookkeeping</f7-link>
-                    <span>{{ version }}</span>
-                </div>
             </f7-block-footer>
         </f7-list>
 
         <f7-toolbar class="login-page-fixed-bottom" tabbar bottom :outline="false">
             <language-select-button :disabled="loggingInByPassword || loggingInByOAuth2" @error="showToast" />
-
-            <div class="login-page-powered-by margin-top-half">
-                <span>Powered by</span>
-                <f7-link @click="openExternalUrl('https://github.com/mayswind/ezbookkeeping')" target="_blank">ezBookkeeping</f7-link>
-                <span>{{ version }}</span>
-            </div>
         </f7-toolbar>
 
         <f7-sheet
@@ -228,12 +216,11 @@ const props = defineProps<{
 }>();
 
 const { tt } = useI18n();
-const { showAlert, showConfirm, showToast, openExternalUrl } = useI18nUIComponents();
+const { showAlert, showConfirm, showToast } = useI18nUIComponents();
 
 const rootStore = useRootStore();
 
 const {
-    version,
     username,
     password,
     passcode,

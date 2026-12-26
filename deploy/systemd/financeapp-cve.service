@@ -4,8 +4,6 @@
 # Findings do not fail the unit; a scanner or publishing error does and sends an alert.
 [Unit]
 Description=financeapp weekly dependency and CVE report
-Wants=network-online.target
-After=network-online.target
 
 [Service]
 Type=oneshot

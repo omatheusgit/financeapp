@@ -158,3 +158,27 @@ func TestSyncStructsAddsPasswordHashIterationsColumnToExistingTable(t *testing.T
 	assert.Nil(t, db.QueryRow(`SELECT password_hash_iterations FROM "user" WHERE uid = 1`).Scan(&iterations))
 	assert.Equal(t, 0, iterations)
 }
+
+func TestUpdateUserKeepsPasswordIterationsRight(t *testing.T) {
+	s, c := initializeUserPasswordServiceTest(t)
+	insertLegacyUser(t, s, c, "correct horse")
+
+	// a password change through the web API moves a legacy user to the target iterations
+	_, _, err := s.UpdateUser(c, &models.User{Uid: 1, Salt: "abcdefghij", Password: "new password"}, false, false)
+	assert.Nil(t, err)
+
+	changed, err := s.GetUserByUsername(c, "legacy")
+	assert.Nil(t, err)
+	assert.Equal(t, int32(utils.PasswordHashIterationsTarget), changed.PasswordHashIterations)
+	assert.True(t, s.IsPasswordEqualsUserPassword("new password", changed))
+
+	// editing something else leaves the password and its iterations alone
+	_, _, err = s.UpdateUser(c, &models.User{Uid: 1, Nickname: "renamed"}, false, false)
+	assert.Nil(t, err)
+
+	renamed, err := s.GetUserByUsername(c, "legacy")
+	assert.Nil(t, err)
+	assert.Equal(t, "renamed", renamed.Nickname)
+	assert.Equal(t, changed.Password, renamed.Password)
+	assert.Equal(t, int32(utils.PasswordHashIterationsTarget), renamed.PasswordHashIterations)
+}

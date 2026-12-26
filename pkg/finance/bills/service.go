@@ -13,6 +13,8 @@ import (
 type Store interface {
 	// ListBills returns the non-deleted bills of one user.
 	ListBills(ctx context.Context, uid int64) ([]*Bill, error)
+	// GetDeletedBill returns a soft-deleted bill, or nil.
+	GetDeletedBill(ctx context.Context, uid, billId int64) (*Bill, error)
 	// GetBill returns a non-deleted bill of uid, or nil.
 	GetBill(ctx context.Context, uid, billId int64) (*Bill, error)
 	AddBill(ctx context.Context, bill *Bill) error
@@ -99,18 +101,20 @@ func (in BillInput) apply(b *Bill) {
 	b.Active = in.Active
 }
 
-func (s *Service) checkBill(ctx context.Context, b *Bill) *errs.Error {
+// checkBill validates b. keptAccountId and keptCategoryId are the links the bill already had:
+// hiding an account or category later must not block editing the rest of the bill.
+func (s *Service) checkBill(ctx context.Context, b *Bill, keptAccountId, keptCategoryId int64) *errs.Error {
 	if err := b.Validate(); err != nil {
 		return errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if b.AccountId != 0 {
+	if b.AccountId != 0 && b.AccountId != keptAccountId {
 		if e := s.References.CheckAccount(ctx, b.Uid, b.AccountId); e != nil {
 			return e
 		}
 	}
 
-	if b.CategoryId != 0 {
+	if b.CategoryId != 0 && b.CategoryId != keptCategoryId {
 		if e := s.References.CheckCategory(ctx, b.Uid, b.CategoryId); e != nil {
 			return e
 		}
@@ -137,7 +141,7 @@ func (s *Service) AddBill(ctx context.Context, uid int64, in BillInput) (*Bill, 
 	bill := &Bill{Uid: uid}
 	in.apply(bill)
 
-	if e := s.checkBill(ctx, bill); e != nil {
+	if e := s.checkBill(ctx, bill, 0, 0); e != nil {
 		return nil, e
 	}
 
@@ -159,9 +163,10 @@ func (s *Service) UpdateBill(ctx context.Context, uid, billId int64, in BillInpu
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errBillNotFound)
 	}
 
+	keptAccountId, keptCategoryId := bill.AccountId, bill.CategoryId
 	in.apply(bill)
 
-	if e := s.checkBill(ctx, bill); e != nil {
+	if e := s.checkBill(ctx, bill, keptAccountId, keptCategoryId); e != nil {
 		return nil, e
 	}
 
@@ -285,7 +290,17 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 	for _, occ := range occurrences {
 		bill, ok := byId[occ.BillId]
 		if !ok {
-			continue
+			// A deleted bill keeps the months already paid.
+			if !occ.Paid {
+				continue
+			}
+			bill, err = s.Store.GetDeletedBill(ctx, uid, occ.BillId)
+			if err != nil {
+				return nil, errs.ErrOperationFailed
+			}
+			if bill == nil {
+				continue
+			}
 		}
 
 		if err := s.forgetDeletedExpense(ctx, uid, occ); err != nil {

@@ -246,6 +246,7 @@ import { ref, computed, onMounted, useTemplateRef } from 'vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { withLinkedAccount } from '@/lib/finance/linked.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -327,7 +328,9 @@ const contributionMonths = computed(() => groupContributionsByMonth(contribution
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 
-const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+// The account a goal already points to stays in the list after being hidden, so it shows its name.
+const availableAccounts = computed(() => withLinkedAccount(accountsStore.allVisiblePlainAccounts, goalForm.value.accountId, accountsStore.allAccountsMap)
+    .map(account => ({ id: account.id, name: account.name })));
 
 const statusOptions = computed(() => [
     { value: 'active', title: tt('Goal status active') },
@@ -339,7 +342,7 @@ const transactionOptions = computed<TransactionOption[]>(() => recentTransaction
     .filter(tx => tx.type !== TransactionType.ModifyBalance)
     .map(tx => ({
         id: tx.id,
-        amount: tx.sourceAmount,
+        amount: Math.abs(tx.sourceAmount),
         title: `${formatDate(tx.time)} · ${tx.comment || getTransactionTypeName(tx.type)} · ${formatCents(tx.sourceAmount, tx.sourceAccountId)}`
     })));
 
@@ -519,6 +522,8 @@ function onIconTypeChanged(type: IconType): void {
 }
 
 function openGoalDialog(goal?: GoalResponse): void {
+    challengeBaseText.value = '';
+
     if (goal) {
         goalForm.value = {
             id: goal.id,

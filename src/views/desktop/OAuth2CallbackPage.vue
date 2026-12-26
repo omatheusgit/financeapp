@@ -77,13 +77,6 @@
                             <div class="text-center">
                                 <language-select-button :disabled="loggingInByOAuth2" @error="desktopPageStore.addErrorToast" />
                             </div>
-
-                            <v-divider class="mt-2 mb-3" />
-
-                            <div class="auth-powered-by text-center">
-                                <span>Powered by </span>
-                                <a href="https://github.com/mayswind/ezbookkeeping" target="_blank">ezBookkeeping</a>&nbsp;<span>{{ version }}</span>
-                            </div>
                         </v-card-text>
                     </v-card>
                 </div>
@@ -140,7 +133,6 @@ const rootStore = useRootStore();
 const desktopPageStore = useDesktopPageStore();
 
 const {
-    version,
     password,
     loggingInByOAuth2,
     doAfterLogin
