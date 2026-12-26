@@ -3299,6 +3299,8 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 			result.Finished = true
 			a.setTransactionImportResult(uid, transactionImportReq.ClientSessionId, result)
 			log.Errorf(c, "[transactions.TransactionImportHandler] failed to import transactions for user \"uid:%d\" after %d of %d transactions, because %s", uid, result.ImportedCount, result.TotalCount, err.Error())
+			// The rows created before the failure stay, so they are audited too.
+			recordTransactionImport(c, uid, newTransactions[:result.ImportedCount])
 
 			return nil, errs.NewErrorWithContext(errs.Or(err, errs.ErrOperationFailed), map[string]any{
 				"importedCount": result.ImportedCount,
@@ -3315,16 +3317,23 @@ func (a *TransactionsApi) TransactionImportHandler(c *core.WebContext) (any, *er
 
 	log.Infof(c, "[transactions.TransactionImportHandler] user \"uid:%d\" has imported %d of %d transactions", uid, result.ImportedCount, result.TotalCount)
 
-	// An import can hold thousands of rows: one summary event per request keeps the trail small.
-	if result.ImportedCount > 0 {
-		audit.RecordId(c, uid, audit.EntityTransactionImport, newTransactions[0].TransactionId, audit.ActionCreate, map[string]any{
-			"count":   result.ImportedCount,
-			"firstId": utils.Int64ToString(newTransactions[0].TransactionId),
-			"lastId":  utils.Int64ToString(newTransactions[len(newTransactions)-1].TransactionId),
-		})
-	}
+	recordTransactionImport(c, uid, newTransactions[:result.ImportedCount])
 
 	return result, nil
+}
+
+// recordTransactionImport records what an import created. An import can hold thousands of rows:
+// one summary event per request keeps the trail small.
+func recordTransactionImport(c *core.WebContext, uid int64, imported []*models.Transaction) {
+	if len(imported) == 0 {
+		return
+	}
+
+	audit.RecordId(c, uid, audit.EntityTransactionImport, imported[0].TransactionId, audit.ActionCreate, map[string]any{
+		"count":   len(imported),
+		"firstId": utils.Int64ToString(imported[0].TransactionId),
+		"lastId":  utils.Int64ToString(imported[len(imported)-1].TransactionId),
+	})
 }
 
 // TransactionImportProcessHandler returns the process of specified transaction import task by request parameters for current user

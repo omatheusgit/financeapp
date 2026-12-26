@@ -719,3 +719,15 @@ func TestPartialUniqueIndexOnContributions(t *testing.T) {
 		t.Fatalf("read back = %+v found=%v err=%v", got, found, err)
 	}
 }
+
+func TestContributionCanUseARefund(t *testing.T) {
+	if err := ValidateContributionAmount(5000, -5000); err != nil {
+		t.Fatalf("refund rejected: %v", err)
+	}
+	if err := ValidateContributionAmount(5001, -5000); err == nil {
+		t.Fatal("more than the refund was accepted")
+	}
+	if err := ValidateContributionAmount(1, 0); err == nil {
+		t.Fatal("zero transaction was accepted")
+	}
+}

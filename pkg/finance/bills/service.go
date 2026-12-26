@@ -99,18 +99,20 @@ func (in BillInput) apply(b *Bill) {
 	b.Active = in.Active
 }
 
-func (s *Service) checkBill(ctx context.Context, b *Bill) *errs.Error {
+// checkBill validates b. keptAccountId and keptCategoryId are the links the bill already had:
+// hiding an account or category later must not block editing the rest of the bill.
+func (s *Service) checkBill(ctx context.Context, b *Bill, keptAccountId, keptCategoryId int64) *errs.Error {
 	if err := b.Validate(); err != nil {
 		return errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if b.AccountId != 0 {
+	if b.AccountId != 0 && b.AccountId != keptAccountId {
 		if e := s.References.CheckAccount(ctx, b.Uid, b.AccountId); e != nil {
 			return e
 		}
 	}
 
-	if b.CategoryId != 0 {
+	if b.CategoryId != 0 && b.CategoryId != keptCategoryId {
 		if e := s.References.CheckCategory(ctx, b.Uid, b.CategoryId); e != nil {
 			return e
 		}
@@ -137,7 +139,7 @@ func (s *Service) AddBill(ctx context.Context, uid int64, in BillInput) (*Bill, 
 	bill := &Bill{Uid: uid}
 	in.apply(bill)
 
-	if e := s.checkBill(ctx, bill); e != nil {
+	if e := s.checkBill(ctx, bill, 0, 0); e != nil {
 		return nil, e
 	}
 
@@ -159,9 +161,10 @@ func (s *Service) UpdateBill(ctx context.Context, uid, billId int64, in BillInpu
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errBillNotFound)
 	}
 
+	keptAccountId, keptCategoryId := bill.AccountId, bill.CategoryId
 	in.apply(bill)
 
-	if e := s.checkBill(ctx, bill); e != nil {
+	if e := s.checkBill(ctx, bill, keptAccountId, keptCategoryId); e != nil {
 		return nil, e
 	}
 

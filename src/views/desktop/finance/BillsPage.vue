@@ -104,7 +104,7 @@
                                 <span class="text-h6">{{ tt('Fixed bills') }}</span>
                                 <v-spacer/>
                                 <span class="text-medium-emphasis" v-if="occurrences.length > 0">
-                                    {{ tt('To pay') }}: <span class="text-expense">{{ formatCents(unpaidTotal, defaultCurrency) }}</span>
+                                    {{ tt('To pay') }}: <span class="text-expense">{{ unpaidTotals.length ? unpaidTotals.map(total => formatCents(total.amount, total.currency)).join(' + ') : formatCents(0, defaultCurrency) }}</span>
                                 </span>
                             </div>
 
@@ -209,7 +209,7 @@
                             </v-col>
                             <v-col cols="12">
                                 <v-select :label="tt('Account (optional)')" item-title="name" item-value="id" clearable
-                                          :items="availableAccounts" v-model="billForm.accountId" />
+                                          :items="billAccounts" v-model="billForm.accountId" />
                             </v-col>
                             <v-col cols="12">
                                 <div class="d-flex align-center ga-2">
@@ -406,6 +406,7 @@ import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
 import { ref, computed, watch, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { sumByCurrency, withLinkedAccount } from '@/lib/finance/linked.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
@@ -575,9 +576,14 @@ function toggleItemPaid(item: BillsCalendarItem, paid: boolean): void {
     }
 }
 
-const unpaidTotal = computed<number>(() => occurrences.value.filter(occ => !occ.paid).reduce((sum, occ) => sum + occ.expectedAmount, 0));
+// One total per currency: amounts in different currencies are never added together.
+const unpaidTotals = computed<{ currency: string, amount: number }[]>(() => sumByCurrency(occurrences.value.filter(occ => !occ.paid)
+    .map(occ => ({ currency: currencyOf(occ.accountId), amount: occ.expectedAmount }))));
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
+// The account a bill already points to stays in its form after being hidden, so it shows its name.
+const billAccounts = computed(() => withLinkedAccount(accountsStore.allVisiblePlainAccounts, billForm.value.accountId, accountsStore.allAccountsMap)
+    .map(account => ({ id: account.id, name: account.name })));
 
 const paymentSources = computed(() => getCardPaymentSourceAccounts(accountsStore.allVisiblePlainAccounts, paymentForm.value.currency)
     .map(account => ({ id: account.id, name: account.name })));

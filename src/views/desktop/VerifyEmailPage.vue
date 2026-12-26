@@ -65,13 +65,6 @@
                             <div class="text-center">
                                 <language-select-button :disabled="resending" @error="desktopPageStore.addErrorToast" />
                             </div>
-
-                            <v-divider class="mt-2 mb-3" />
-
-                            <div class="auth-powered-by text-center">
-                                <span>Powered by </span>
-                                <a href="https://github.com/mayswind/ezbookkeeping" target="_blank">ezBookkeeping</a>&nbsp;<span>{{ version }}</span>
-                            </div>
                         </v-card-text>
                     </v-card>
                 </div>
@@ -97,7 +90,6 @@ import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 
 import { isUserVerifyEmailEnabled } from '@/lib/server_settings.ts';
 import { isUserLogined } from '@/lib/userstate.ts';
-import { getClientDisplayVersion } from '@/lib/version.ts';
 
 import {
     mdiChevronLeft
@@ -117,8 +109,6 @@ const { tt, te } = useI18n();
 
 const rootStore = useRootStore();
 const desktopPageStore = useDesktopPageStore();
-
-const version = `${getClientDisplayVersion()}`;
 
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
 

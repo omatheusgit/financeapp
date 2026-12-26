@@ -85,13 +85,6 @@
                             <div class="text-center">
                                 <language-select-button :disabled="updating" @error="desktopPageStore.addErrorToast" />
                             </div>
-
-                            <v-divider class="mt-2 mb-3" />
-
-                            <div class="auth-powered-by text-center">
-                                <span>Powered by </span>
-                                <a href="https://github.com/mayswind/ezbookkeeping" target="_blank">ezBookkeeping</a>&nbsp;<span>{{ version }}</span>
-                            </div>
                         </v-card-text>
                     </v-card>
                 </div>
@@ -116,8 +109,6 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 
-import { getClientDisplayVersion } from '@/lib/version.ts';
-
 import {
     mdiChevronLeft
 } from '@mdi/js';
@@ -134,8 +125,6 @@ const { tt } = useI18n();
 
 const rootStore = useRootStore();
 const desktopPageStore = useDesktopPageStore();
-
-const version = `${getClientDisplayVersion()}`;
 
 const passwordInput = useTemplateRef<VTextField>('passwordInput');
 const confirmPasswordInput = useTemplateRef<VTextField>('confirmPasswordInput');

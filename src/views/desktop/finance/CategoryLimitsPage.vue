@@ -242,6 +242,11 @@ const availableCategories = computed<CategoryOption[]>(() => {
         }
     }
 
+    // A limit can outlive its category being hidden: keep the edited one in the list so it shows its name.
+    if (editing.value && form.value.categoryId && !result.some(option => option.id === form.value.categoryId)) {
+        result.push({ id: form.value.categoryId, title: getCategoryTitle(form.value.categoryId) });
+    }
+
     return result;
 });
 
@@ -338,6 +343,11 @@ function reload(): Promise<void> {
         referenceSource.value = items.value.some(i => i.comparison) ? (response.data?.result?.referenceSource ?? '') : '';
         referenceDate.value = response.data?.result?.referenceDate ?? '';
     }).catch(error => {
+        // Never leave another month's cards under this month's title.
+        if (month === viewedMonth.value) {
+            items.value = [];
+            otherCurrencyExcluded.value = false;
+        }
         handleError(error, 'Unable to retrieve limits');
     }).finally(() => {
         loading.value = false;

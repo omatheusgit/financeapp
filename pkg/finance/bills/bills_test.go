@@ -645,3 +645,29 @@ func TestBillIsUnpaidAgainWhenItsExpenseIsDeleted(t *testing.T) {
 		t.Fatalf("after deleting the expense: %+v %v", list[0], e)
 	}
 }
+
+type hiddenRefs struct{}
+
+func (hiddenRefs) CheckAccount(context.Context, int64, int64) *errs.Error {
+	return errs.ErrCannotAddTransactionToHiddenAccount
+}
+
+func (hiddenRefs) CheckCategory(context.Context, int64, int64) *errs.Error {
+	return errs.ErrTransactionCategoryNotFound
+}
+
+func TestUpdateBillKeepsAHiddenLinkButRejectsANewOne(t *testing.T) {
+	svc, _, bill := newService(t)
+	ctx := context.Background()
+	svc.References = hiddenRefs{}
+
+	in := rentInput()
+	in.ExpectedAmount = 160000
+	if _, e := svc.UpdateBill(ctx, userA, bill.BillId, in, brt); e != nil {
+		t.Fatalf("unchanged links rejected: %v", e)
+	}
+	in.AccountId = 12
+	if _, e := svc.UpdateBill(ctx, userA, bill.BillId, in, brt); e == nil {
+		t.Fatal("a newly linked hidden account was accepted")
+	}
+}

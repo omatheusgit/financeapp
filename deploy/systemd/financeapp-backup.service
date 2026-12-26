@@ -3,8 +3,6 @@
 # Assumes the repository at ~/github/financeapp; edit the two paths below if it lives elsewhere.
 [Unit]
 Description=financeapp backup (encrypted, copied to Google Drive)
-Wants=network-online.target
-After=network-online.target
 
 [Service]
 Type=oneshot

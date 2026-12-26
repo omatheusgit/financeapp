@@ -5,8 +5,6 @@
 # Assumes the repository at ~/github/financeapp; edit the two paths below if it lives elsewhere.
 [Unit]
 Description=financeapp restore drill (newest Drive backup into an isolated stack)
-Wants=network-online.target
-After=network-online.target
 
 [Service]
 Type=oneshot

@@ -79,7 +79,8 @@ func TestCase09RestoreGivesTheSameTotalsOnAnEmptyDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	run("restore.sh", archive)
+	// --force: the data folder is a temporary one, so another local server does not matter.
+	run("restore.sh", "--force", archive)
 
 	restored := newBase(t, dbPath)
 	m.check(t, restored, l)

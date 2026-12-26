@@ -203,10 +203,11 @@ func TestPickCategories(t *testing.T) {
 // fakes
 
 type memStore struct {
-	boxes   map[int64]*Box
-	checks  []*Check
-	nextId  int64
-	failAdd bool
+	boxes       map[int64]*Box
+	checks      []*Check
+	nextId      int64
+	failAdd     bool
+	failSaveBox bool
 }
 
 func newMemStore() *memStore { return &memStore{boxes: map[int64]*Box{}} }
@@ -231,6 +232,10 @@ func (m *memStore) GetBox(_ context.Context, uid, accountId int64) (*Box, error)
 }
 
 func (m *memStore) SaveBox(_ context.Context, box *Box) error {
+	if m.failSaveBox {
+		return errors.New("save box failed")
+	}
+
 	copy := *box
 	m.boxes[box.AccountId] = &copy
 	return nil
@@ -721,5 +726,16 @@ func TestSaveBoxAssetClass(t *testing.T) {
 
 	if _, err := s.SaveBox(ctx, alice, BoxInput{AccountId: boxId, AssetClass: "crypto"}, now); err == nil {
 		t.Fatal("unknown class accepted")
+	}
+}
+
+func TestSaveBoxDeletesOpeningWhenBoxSaveFails(t *testing.T) {
+	s, store, bank := newService()
+	store.failSaveBox = true
+	if _, err := s.SaveBox(context.Background(), alice, BoxInput{AccountId: boxId, InitialBalance: 5000}, at(2027, 3, 10)); err == nil {
+		t.Fatal("save succeeded without the box")
+	}
+	if len(bank.created) != 1 || len(bank.deleted) != 1 || bank.deleted[0] == 0 {
+		t.Fatalf("opening transaction not removed: created=%v deleted=%v", bank.created, bank.deleted)
 	}
 }

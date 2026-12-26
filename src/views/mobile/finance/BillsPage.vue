@@ -159,7 +159,7 @@
                     <f7-list-input type="select" :label="tt('Account (optional)')"
                                    :value="billForm.accountId ?? ''" @change="billForm.accountId = $event.target.value || null">
                         <option value="">{{ tt('None') }}</option>
-                        <option :key="account.id" :value="account.id" v-for="account in payableAccounts">{{ account.name }}</option>
+                        <option :key="account.id" :value="account.id" v-for="account in billAccounts">{{ account.name }}</option>
                     </f7-list-input>
                     <f7-list-input type="select" :label="tt('Category (optional)')"
                                    :value="billForm.categoryId ?? ''" @change="billForm.categoryId = $event.target.value || null">
@@ -317,6 +317,7 @@ import { ref, computed, watch } from 'vue';
 
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useMobileFinancePage } from './financePageHelpers.ts';
+import { withLinkedAccount } from '@/lib/finance/linked.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
@@ -434,9 +435,14 @@ const canPay = computed<boolean>(() => {
 });
 
 const payableAccounts = computed(() => accountsStore.allVisiblePlainAccounts);
-const expenseCategories = computed(() => (categoriesStore.allTransactionCategories[CategoryType.Expense] || [])
-    .filter(primary => !primary.hidden)
-    .map(primary => ({ id: primary.id, name: primary.name, subCategories: (primary.subCategories || []).filter(sub => !sub.hidden) })));
+// The account and category a bill already points to stay in its form after being hidden.
+const billAccounts = computed(() => withLinkedAccount(accountsStore.allVisiblePlainAccounts, billForm.value.accountId, accountsStore.allAccountsMap));
+const expenseCategories = computed(() => {
+    const linked = showBill.value ? billForm.value.categoryId : null;
+    return (categoriesStore.allTransactionCategories[CategoryType.Expense] || [])
+        .filter(primary => !primary.hidden || (primary.subCategories || []).some(sub => sub.id === linked))
+        .map(primary => ({ id: primary.id, name: primary.name, subCategories: (primary.subCategories || []).filter(sub => !sub.hidden || sub.id === linked) }));
+});
 // An empty field is an amount of zero.
 const billAmountValid = computed<boolean>(() => {
     const amount = parseAmountTextToCents(billAmountText.value || '0');

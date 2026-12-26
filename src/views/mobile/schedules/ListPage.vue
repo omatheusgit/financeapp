@@ -109,6 +109,8 @@
                 <f7-swipeout-actions :left="textDirection === TextDirection.RTL"
                                      :right="textDirection === TextDirection.LTR"
                                      v-if="!sortable">
+                    <f7-swipeout-button color="blue" close :text="tt('Month')" v-if="supportsMonthOverride(template)"
+                                        @click="monthOverridePopup?.open(template)"></f7-swipeout-button>
                     <f7-swipeout-button color="orange" close :text="tt('Edit')" @click="edit(template)"></f7-swipeout-button>
                     <f7-swipeout-button color="red" class="padding-horizontal" :aria-label="tt('Delete')" @click="remove(template, false)">
                         <f7-icon f7="trash"></f7-icon>
@@ -179,14 +181,17 @@
                 <f7-actions-button bold close>{{ tt('Cancel') }}</f7-actions-button>
             </f7-actions-group>
         </f7-actions>
+
+        <month-override-popup ref="monthOverridePopup" />
     </f7-page>
 </template>
 
 <script setup lang="ts">
 import ScheduledTransactionCalendar from '@/components/common/ScheduledTransactionCalendar.vue';
+import MonthOverridePopup from './MonthOverridePopup.vue';
 import { useScheduledTransactionListPageBase } from '@/views/base/schedules/ScheduledTransactionListPageBase.ts';
 
-import { ref, computed } from 'vue';
+import { ref, computed, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -196,7 +201,8 @@ import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 
 import { TextDirection } from '@/core/text.ts';
 import type { Year0BasedMonth } from '@/core/datetime.ts';
-import { TemplateType, ScheduledTransactionStatus } from '@/core/template.ts';
+import { TemplateType, ScheduledTransactionStatus, ScheduledTemplateFrequencyType } from '@/core/template.ts';
+import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionTemplate } from '@/models/transaction_template.ts';
 
 import {
@@ -243,6 +249,8 @@ const {
     getDisplayNextScheduledTime
 } = useScheduledTransactionListPageBase();
 
+const monthOverridePopup = useTemplateRef<InstanceType<typeof MonthOverridePopup>>('monthOverridePopup');
+
 const loadingCalendar = ref<boolean>(false);
 const loadingError = ref<unknown | null>(null);
 const sortable = ref<boolean>(false);
@@ -255,6 +263,12 @@ const displayOrderSaving = ref<boolean>(false);
 const textDirection = computed<TextDirection>(() => getCurrentLanguageTextDirection());
 const firstShowingId = computed<string | null>(() => getFirstShowingId(templates.value, showHidden.value));
 const lastShowingId = computed<string | null>(() => getLastShowingId(templates.value, showHidden.value));
+
+// Skip one month or change one month's amount of a monthly income or expense.
+function supportsMonthOverride(template: TransactionTemplate): boolean {
+    return template.scheduledFrequencyType === ScheduledTemplateFrequencyType.Monthly.type
+        && (template.type === TransactionType.Income || template.type === TransactionType.Expense);
+}
 
 function getTemplateDomId(template: TransactionTemplate): string {
     return 'scheduled_template_' + template.id;

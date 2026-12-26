@@ -3,8 +3,6 @@
 # Assumes the repository at ~/github/financeapp; edit the paths below if it lives elsewhere.
 [Unit]
 Description=financeapp update (backup, new image, rollback if unhealthy)
-Wants=network-online.target
-After=network-online.target
 
 [Service]
 Type=oneshot
