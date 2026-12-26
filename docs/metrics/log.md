@@ -44,3 +44,6 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-24 | #376 | Claude | merged | 0 | 0 | The user informs today's balance per account and the opening balance absorbs the difference. |
 | 2026-12-24 | #380 | Claude | merged | 0 | 0 | One screen to inform the statement total of every card. |
 | 2026-12-24 | #379 | Claude | merged | 0 | 1 | Register an ongoing installment purchase by the installment value; one CHANGELOG conflict with #380. |
+| 2026-12-26 | #382 | Dependabot | merged | 0 | 0 | upload-artifact 7.0.2. |
+| 2026-12-26 | #35 | Dependabot | merged | 0 | 0 | aws-sdk-go-v2 s3 1.119.0. |
+| 2026-12-26 | #383 | Claude | merged | 1 | 1 | Open Gemini findings fixed; CI caught a change that contradicted an existing bills test. No Gemini review. |
