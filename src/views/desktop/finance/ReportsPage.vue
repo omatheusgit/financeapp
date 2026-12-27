@@ -436,7 +436,7 @@ const weekdayChartOptions = computed<object>(() => {
     const axisColor = palette.secondaryText;
 
     return {
-        animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        animation: false,
         textStyle: { fontFamily: getChartFontFamily() },
         grid: { left: 16, right: 16, top: 24, bottom: 8, containLabel: true },
         tooltip: {
@@ -650,12 +650,6 @@ reload();
 
     .reports-flow :deep(.v-progress-linear__determinate) {
         transition: width 500ms var(--ebk-ease-slide);
-    }
-
-    /* The folded comparisons rise after the cards above them. */
-    html[data-ebk-nav='enter'] .reports-panels {
-        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
-        animation-delay: calc(var(--ebk-step, 0) * var(--ebk-step-gap));
     }
 }
 </style>

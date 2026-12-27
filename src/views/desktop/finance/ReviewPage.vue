@@ -21,7 +21,7 @@
                             <v-skeleton-loader class="ebk-skeleton mx-auto" max-width="440" type="article, actions" v-if="loading" />
                             <p class="text-body-medium text-error" v-else-if="failed">{{ tt('Could not load the entries to review.') }}</p>
 
-                            <div ref="stack" class="ebk-rise-item" v-else-if="current">
+                            <div ref="stack"  v-else-if="current">
                             <ReviewCardStack :item="current" :category="getCategory(current)" :account="getAccount(current)" :upcoming-count="upcoming.length"
                                              :amount="formatAmount(current)" :amount-color="getAmountColor(current)"
                                              :description="getDescription(current)" :date="formatDate(current)"

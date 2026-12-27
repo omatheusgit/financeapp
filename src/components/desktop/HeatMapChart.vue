@@ -247,7 +247,7 @@ const chartOptions = computed<object>(() => {
         series: [
             {
                 type: 'heatmap',
-                animation: !props.skeleton,
+                animation: false,
                 data: heatMapData.value.data,
                 label: {
                     show: props.showValue ?? false,

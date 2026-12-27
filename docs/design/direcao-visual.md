@@ -1,7 +1,7 @@
 # Direção visual
 
 > **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0002 · **Base:** `paleta.md`, `ux-vida.md` e o protótipo (artboards `Assistentes*`; o escuro escolhido é o `EscuroC`)
-> **Resumo:** azul, lima e creme (50/30/20), uma turma de cinco assistentes, telas que se montam em menos de 1 s, tocáveis desde o começo, e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
+> **Resumo:** azul, lima e creme (50/30/20), uma turma de cinco assistentes, telas que se montam no celular e abrem na hora no computador, e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
 
 Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" é o azul `#2f4cc0` e "ardósia" é o azul-marinho `#27306b`.
 
@@ -84,10 +84,10 @@ Só posição, escala e opacidade. Curva de entrada `cubic-bezier(.2,.8,.3,1.2)`
 
 | Peça | Duração | De onde |
 |---|---|---|
-| Bloco chegando | computador: 500 ms, atraso de 80 ms por passo, até 5 passos; celular: 240 e 30 ms | 28 px abaixo (celular: 14 px, escala 0,98) |
-| Troca de aba ou tela | 380 ms (celular: 220 ms) | 40 px ao lado (celular: 26 px) |
+| Bloco chegando (celular) | 240 ms, atraso de 30 ms por passo, até 5 passos | 14 px abaixo, escala 0,98 |
+| Troca de aba ou tela (celular) | 220 ms | 26 px ao lado |
 | Folha de lançar | 300 ms | de baixo |
-| Barra crescendo | 900 ms (celular: 500 deitada, 450 em pé) | zero |
+| Barra crescendo (celular) | 500 ms (deitada), 450 ms (em pé) | zero |
 | Número principal | 500 ms, só quando mudou | valor anterior |
 | Pressionar | 120 ms | escala 0,94 |
 | Tema | 200 ms | cores |
@@ -375,7 +375,7 @@ Referência: iPhone, com o app na tela de início. Desenhado em 360x780 e 430x93
 
 **A barra aparece em toda tela que tem abas ou é destino dela. Some só em formulário, detalhe e Personalizar.** Hoje ela existe só no Início, e por isso cada tela tem um botão de casinha no topo. A casinha sai de todas.
 
-Barra e Menu seguem a ADR-0021 (2026-12-27).
+Barra e Menu seguem a ADR-0022 (2026-12-27).
 
 | Item | Abre | Fica ativo também em |
 |---|---|---|
@@ -509,7 +509,7 @@ Três PRs. O 1 e o 2 podem andar juntos; o 3 espera o 1 e os blocos novos do pai
 | 3. Painel e Personalizar | 8.4, 8.5 | `src/views/mobile/HomePage.vue`; `src/views/mobile/overview/**`; `src/{consts,lib,core}/overview_layout.ts`, só a parte do celular; `src/components/common/NewLoginBanner.vue` |
 
 - Se o PR 1 passar de uns 25 arquivos, Movimentações sai dele e vira um PR próprio.
-- (A barra, o Planejar e o Mais do PR 1 foram revistos pela ADR-0021.)
+- (A barra, o Planejar e o Mais do PR 1 foram revistos pela ADR-0022.)
 - Os três mexem em `src/locales/*.json` e em `e2e/mobile/app.ts`. No 1, `openPlanned` muda: Bancos e cartões e Relatórios passam a ser abertos por Mais. No 2, `addMovement` e `typeOnPad` mudam: o teclado já está aberto e a categoria precisa ser escolhida.
 - `EditPage.vue` e `HomePage.vue` usam a mesma base do computador (`src/views/base/`): deixar de marcar a categoria vale só para o celular e não muda essa base.
 - O PR 2 não precisa de nada novo no servidor: usa `suggest/frequent.json` e `limits/status.json`.

@@ -1,5 +1,5 @@
 <template>
-    <!-- The Menu: every destination of the computer menu and every setting (ADR-0021). -->
+    <!-- The Menu: every destination of the computer menu and every setting (ADR-0022). -->
     <f7-page class="menu-page" @page:afterin="loadStatus">
         <f7-navbar>
             <f7-nav-left class="destination-title">

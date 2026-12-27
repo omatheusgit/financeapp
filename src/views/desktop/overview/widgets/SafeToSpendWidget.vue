@@ -102,7 +102,6 @@ import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { useCountUp } from '@/lib/count_up.ts';
 import { getSafeToSpendSegments, type SafeToSpendSegments } from '@/lib/finance/forecast.ts';
 
 import { isUserScheduledTransactionEnabled } from '@/lib/server_settings.ts';
@@ -122,8 +121,7 @@ const safeToSpendStore = useFinanceSafeToSpendStore();
 
 const forecast = computed<SafeToSpendResponse | null>(() => safeToSpendStore.forecast);
 const loadFailed = computed<boolean>(() => safeToSpendStore.loadFailed);
-const shownAmount = useCountUp(() => forecast.value?.safeToSpend ?? null,
-    () => safeToSpendStore.lastShownAmount, value => safeToSpendStore.lastShownAmount = value);
+const shownAmount = computed<number>(() => forecast.value?.safeToSpend ?? 0);
 const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, card: 0, bills: 0, save: 0 });
 
 const targetOpen = ref<boolean>(false);

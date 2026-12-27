@@ -2111,23 +2111,7 @@ init(props);
     }
 }
 
-@keyframes transaction-list-rise {
-    from {
-        opacity: 0;
-        transform: translateY(28px);
-    }
-}
-
-/* The totals come first and the list right after; see styles/desktop/base/_motion.scss. */
 @media (prefers-reduced-motion: no-preference) {
-    :global(html[data-ebk-nav='enter'] .transaction-list-totals) {
-        animation: transaction-list-rise var(--ebk-rise-time) var(--ebk-ease-in) var(--ebk-step-gap) backwards;
-    }
-
-    :global(html[data-ebk-nav='enter'] .transaction-list-block) {
-        animation: transaction-list-rise var(--ebk-rise-time) var(--ebk-ease-in) calc(2 * var(--ebk-step-gap)) backwards;
-    }
-
     .transaction-table-row-saved {
         animation: transaction-row-saved 1.4s ease;
     }

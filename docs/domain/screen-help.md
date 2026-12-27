@@ -15,7 +15,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **Celular:** o "i" fica na barra do topo, ao lado do título (`components/mobile/ScreenHelp.vue`, `<screen-help path="...">`), e o de cada bloco do Início no título do bloco (`overview/widgets/WidgetHelp.vue`). Os textos saem do mesmo `src/lib/screen_help.ts` (`MOBILE_SCREEN_HELP`, rotas do celular); o teste falha se uma tela ou bloco ficar sem. Bloco de lista com o título escondido pelo usuário fica sem "i".
 
-"Guardar" (Metas e Caixinhas), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0021). Conquistas (#471) ainda não existe no celular.
+"Guardar" (Metas e Caixinhas), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). Conquistas (#471) ainda não existe no celular.
 
 ## O tutorial no código
 

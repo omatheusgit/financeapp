@@ -2,15 +2,15 @@
 
 > Vue 3 + TypeScript frontend (Vuetify on the computer, Framework7 on the phone). Skip for backend work.
 > Next: screens in `views/`, shared pieces in `components/`, logic in `lib/`, colors and fonts in `styles/` and `consts/`.
-> Updated 2026-12-27 · ADR-0002, 0012 to 0016, 0019, 0020, 0021
+> Updated 2026-12-27 · ADR-0002, 0012 to 0016, 0019, 0020, 0021, 0022
 
 ## Forbidden without a new decision from the owner
 
 - Changing the light colors or the font families (a size asked for by the owner is fine) (`docs/adr/0012-tema-claro-e-fontes.md`).
 - Bright colors or pure white in the dark theme (`docs/adr/0013-tema-escuro-neutro.md`).
 - Changing, boxing in or removing the assistants (`docs/adr/0014-assistentes.md`).
-- Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`, `0020-movimento-do-prototipo.md`).
-- Green expenses, recolored bank logos, changed menus (`docs/adr/0016-cores-do-dinheiro-logos-e-menus.md`; phone menus: `docs/adr/0021-menu-do-celular.md`).
+- Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`, `0021-computador-sem-montagem.md`).
+- Green expenses, recolored bank logos, changed menus (`docs/adr/0016-cores-do-dinheiro-logos-e-menus.md`; phone menus: `docs/adr/0022-menu-do-celular.md`).
 
 A small change must keep all of the above. If a request seems to need one of them, ask first.
 
@@ -20,6 +20,6 @@ A small change must keep all of the above. If a request seems to need one of the
 - User text is pt-BR: add keys to `locales/en.json` and `locales/pt_BR.json`, never hard-code it.
 - Every screen works on the computer and on an iPhone-sized viewport.
 - Code imported from `views/base/` lives in `core`, `consts`, `models`, `stores` or `lib/*.ts` (not a `lib` subfolder), or the built app fails at start with "X is not a function".
-- Motion follows `docs/design/ux-vida.md` and reuses `styles/{mobile,desktop}/base/_motion.scss`; a screen adds no durations, curves or characters of its own.
+- Motion follows `docs/design/ux-vida.md` and reuses `styles/{mobile,desktop}/base/_motion.scss`; on the computer screens open at once (ADR-0021); a screen adds no durations, curves or characters of its own.
 - Assistants and celebrations only through the shared pieces in `docs/domain/lively-visual.md`: a screen never draws a character or decides what to celebrate.
 - Run `npm run lint` and `npm test`.

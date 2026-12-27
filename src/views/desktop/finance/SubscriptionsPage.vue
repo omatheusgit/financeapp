@@ -22,11 +22,11 @@
                             <v-skeleton-loader class="ebk-skeleton" type="heading, list-item-three-line@3" v-if="loading && !data" />
 
                             <v-row v-if="activeItems.length" class="mb-2">
-                                <v-col cols="12" sm="6" class="ebk-rise-item">
+                                <v-col cols="12" sm="6">
                                     <div class="text-caption text-medium-emphasis">{{ tt('subscriptionsMonthlyTotal') }}</div>
                                     <div class="text-h5">{{ formatCents(data?.monthlyTotal ?? 0) }}</div>
                                 </v-col>
-                                <v-col cols="12" sm="6" class="ebk-rise-item">
+                                <v-col cols="12" sm="6">
                                     <div class="text-caption text-medium-emphasis">{{ tt('subscriptionsAnnualTotal') }}</div>
                                     <div class="text-h5">{{ formatCents(data?.annualTotal ?? 0) }}</div>
                                 </v-col>
@@ -35,7 +35,7 @@
                             <EmptyState v-if="!loading && !items.length" illustration="receipt"
                                         :title="tt('subscriptionsEmpty')" :hint="tt('subscriptionsEmptyHint')" />
 
-                            <v-list class="ebk-rise-item subscriptions-list" v-if="activeItems.length" lines="three">
+                            <v-list class="subscriptions-list" v-if="activeItems.length" lines="three">
                                 <v-list-item v-for="item in activeItems" :key="item.name + item.categoryId">
                                     <v-list-item-title>{{ item.name }}</v-list-item-title>
                                     <v-list-item-subtitle>
@@ -54,7 +54,7 @@
                                 </v-list-item>
                             </v-list>
 
-                            <div class="ebk-rise-item subscriptions-ended" v-if="endedItems.length">
+                            <div class="subscriptions-ended" v-if="endedItems.length">
                                 <div class="text-subtitle-1 mt-4">{{ tt('subscriptionsEndedTitle') }}</div>
                                 <div class="text-medium-emphasis mb-2">{{ tt('subscriptionsEndedHint') }}</div>
                                 <v-list lines="two">

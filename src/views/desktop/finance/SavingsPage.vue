@@ -951,13 +951,6 @@ onMounted(() => {
     height: 220px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    /* The boxes rise first; the reserve and the yield come after them. */
-    html[data-ebk-nav='enter'] .v-main .savings-summary-card {
-        --ebk-step: 4;
-    }
-}
-
 .savings-lot-tax {
     white-space: normal;
     -webkit-line-clamp: unset;

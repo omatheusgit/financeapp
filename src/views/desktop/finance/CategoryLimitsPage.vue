@@ -491,11 +491,6 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    /* The cards rise one after the other when the screen is opened from the menu. */
-    html[data-ebk-nav='enter'] .limits-card {
-        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
-        animation-delay: calc((var(--ebk-step, 0) + 1) * var(--ebk-step-gap));
-    }
 
     .limits-card :deep(.v-progress-linear__determinate) {
         transition: width 500ms var(--ebk-ease-slide), background-color 200ms ease;

@@ -1,6 +1,6 @@
 # ADR-0016: Cores do dinheiro, logos de banco e menus
 
-- **Status:** aceita; a parte dos menus do celular foi substituída por ADR-0021
+- **Status:** aceita; a parte dos menus do celular foi substituída por ADR-0022
 - **Data:** 2026-12-26T19:02-03:00 (ISO 8601, horário de Brasília)
 - **Decidido por:** Matheus
 - **Substitui:** nenhuma

@@ -32,7 +32,7 @@
                                 </v-col>
                             </v-row>
 
-                            <v-card variant="flat" class="ebk-inner-card ebk-rise-item mb-4" v-if="outlook && outlook.peak">
+                            <v-card variant="flat" class="ebk-inner-card mb-4" v-if="outlook && outlook.peak">
                                 <v-card-item>
                                     <v-card-title>{{ tt('installmentsOutlookTitle') }}</v-card-title>
                                     <v-card-subtitle class="text-wrap">
@@ -58,7 +58,7 @@
 
                             <v-row class="ebk-grow-once" :class="{ 'ebk-grown': grown }">
                                 <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
-                                    <v-card variant="flat" class="ebk-inner-card ebk-rise-item installment-card h-100">
+                                    <v-card variant="flat" class="ebk-inner-card installment-card h-100">
                                         <v-card-item>
                                             <template #append>
                                                 <v-btn density="compact" color="default" variant="text" :icon="true" :aria-label="tt('Edit')"
