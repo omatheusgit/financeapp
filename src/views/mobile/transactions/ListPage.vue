@@ -1657,8 +1657,8 @@ init();
 }
 
 .dark .filter-row .filter-button-active {
-    background: #262a36;
-    color: #9db0ff;
+    background: var(--ebk-dark-selected);
+    color: var(--ebk-dark-brand);
 }
 
 .month-summary {

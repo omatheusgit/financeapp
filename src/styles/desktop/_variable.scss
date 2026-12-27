@@ -49,14 +49,14 @@
     --v-expand-panel-disabled-title-bg: rgba(var(--v-theme-on-surface), 0.02);
     --v-card-title-bg: rgba(var(--v-theme-on-surface), 0.04);
 
-    --ebk-icon-default-color: #fff;
-    --ebk-primary-color: 157, 176, 255;
+    --ebk-icon-default-color: var(--ebk-dark-text);
+    --ebk-primary-color: var(--ebk-dark-brand-rgb);
 
-    --ebk-surface: 22, 22, 24;
-    --ebk-surface-muted: 17, 17, 19;
-    --ebk-surface-raised: 32, 32, 36;
-    --ebk-auth-background: 11, 11, 13;
-    --ebk-code-background: 32, 32, 36;
+    --ebk-surface: var(--ebk-dark-card-rgb);
+    --ebk-surface-muted: var(--ebk-dark-background-rgb);
+    --ebk-surface-raised: var(--ebk-dark-card-inner-rgb);
+    --ebk-auth-background: var(--ebk-dark-background-rgb);
+    --ebk-code-background: var(--ebk-dark-card-inner-rgb);
     --ebk-border: 232, 238, 242;
     --ebk-shadow-color: 0, 0, 0;
     --ebk-shadow-sm: none;

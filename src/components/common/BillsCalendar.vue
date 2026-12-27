@@ -100,7 +100,7 @@ function cellLabel(day: number): string {
 
 .dark .bills-dot--bill,
 .v-theme--dark .bills-dot--bill {
-    background: #9db0ff;
+    background: var(--ebk-dark-brand);
 }
 
 .dark .bills-dot--statement,
@@ -189,7 +189,7 @@ button.bills-cal__cell:focus-visible {
 
 .dark .bills-cal__cell--overdue .bills-cal__day,
 .v-theme--dark .bills-cal__cell--overdue .bills-cal__day {
-    color: #ff6369;
+    color: var(--ebk-dark-expense);
 }
 
 .bills-cal__cell--selected {
@@ -204,7 +204,7 @@ button.bills-cal__cell:focus-visible {
 
 .dark .bills-cal__cell--selected .bills-cal__day,
 .v-theme--dark .bills-cal__cell--selected .bills-cal__day {
-    color: #111111;
+    color: var(--ebk-dark-on-brand);
 }
 
 .bills-cal__dots {

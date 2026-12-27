@@ -224,7 +224,7 @@ function formatPercent(percent: number): string {
 }
 
 .v-theme--dark .category-limits-widget__bar :deep(.v-progress-linear__background) {
-    background: #2c2e35 !important;
+    background: var(--ebk-dark-track) !important;
 }
 
 .category-limits-widget__detail {

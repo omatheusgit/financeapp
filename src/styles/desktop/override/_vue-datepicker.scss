@@ -5,7 +5,7 @@
 }
 
 .dp--theme-dark {
-    --dp-primary-color: #9db0ff;
+    --dp-primary-color: var(--ebk-dark-brand);
     --dp-text-color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
 }
 

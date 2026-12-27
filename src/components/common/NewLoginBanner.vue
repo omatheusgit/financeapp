@@ -114,7 +114,7 @@ onMounted(() => {
 
 :global(.dark) .new-login-banner-mobile {
     --ebk-banner-text: 242, 242, 243;
-    --ebk-banner-surface: 22, 22, 24;
+    --ebk-banner-surface: var(--ebk-dark-card-rgb);
 }
 
 .new-login-banner-mobile .new-login-banner-text {

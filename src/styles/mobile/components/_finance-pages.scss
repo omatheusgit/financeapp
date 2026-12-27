@@ -38,7 +38,7 @@
 
 .dark {
     .finance-text-ok {
-        color: #2fc18f;
+        color: var(--ebk-dark-income);
     }
 
     .finance-text-warning {
@@ -46,7 +46,7 @@
     }
 
     .finance-text-over {
-        color: #ff6369;
+        color: var(--ebk-dark-expense);
     }
 }
 

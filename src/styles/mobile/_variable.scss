@@ -31,26 +31,32 @@
 }
 
 :root.dark {
-    --f7-page-bg-color: #111111;
-    --f7-list-bg-color: #1b1b1b;
-    --f7-block-strong-bg-color: #1b1b1b;
+    --f7-page-bg-color: var(--ebk-dark-background);
+    --f7-list-bg-color: var(--ebk-dark-card);
+    --f7-block-strong-bg-color: var(--ebk-dark-card);
     --f7-list-item-border-color: transparent;
     --f7-list-border-color: transparent;
-    --f7-list-bg-color-activated: #242424;
-    --f7-bars-bg-color: #111111;
-    --f7-toolbar-bg-color: #111111;
-    --f7-navbar-bg-color: #111111;
-    --f7-card-bg-color: #1b1b1b;
-    --f7-theme-color: #9db0ff;
-    --f7-theme-color-rgb: 157, 176, 255;
+    --f7-list-bg-color-activated: var(--ebk-dark-card-inner);
+    --f7-bars-bg-color: var(--ebk-dark-background);
+    --f7-toolbar-bg-color: var(--ebk-dark-background);
+    --f7-navbar-bg-color: var(--ebk-dark-background);
+    --f7-card-bg-color: var(--ebk-dark-card);
+    --f7-theme-color: var(--ebk-dark-brand);
+    --f7-theme-color-rgb: var(--ebk-dark-brand-rgb);
+    --f7-text-color: var(--ebk-dark-text);
+    --f7-navbar-text-color: var(--ebk-dark-text);
+    --f7-block-title-text-color: var(--ebk-dark-text);
+    --f7-list-item-subtitle-text-color: var(--ebk-dark-text);
+    --f7-list-item-text-text-color: var(--ebk-dark-muted);
+    --f7-list-item-after-text-color: var(--ebk-dark-muted);
     --ebk-card-shadow: none;
     --f7-fab-bg-color: var(--f7-glass-bg-color);
     --f7-fab-pressed-bg-color: var(--f7-glass-bg-color);
     --f7-fab-text-color: var(--f7-theme-color);
     --f7-glass-shadow-fab: var(--f7-glass-shadow);
 
-    --ebk-icon-default-color: #fff;
-    --ebk-primary-color: 157, 176, 255;
+    --ebk-icon-default-color: var(--ebk-dark-text);
+    --ebk-primary-color: var(--ebk-dark-brand-rgb);
     --ebk-chevron-icon-color: rgba(255, 255, 255, 0.3);
     --ebk-transaction-tag-chip-bg-color: rgba(255, 255, 255, 0.04);
 }
@@ -77,12 +83,12 @@
 /** Dark theme: near-black navy canvas, surfaces separated by tint instead of borders (docs/design/paleta.md) **/
 html.ios.dark,
 html.ios .dark {
-    --f7-page-bg-color: #111111;
-    --f7-list-strong-bg-color: #1b1b1b;
-    --f7-block-strong-bg-color: #1b1b1b;
-    --f7-card-bg-color: #1b1b1b;
+    --f7-page-bg-color: var(--ebk-dark-background);
+    --f7-list-strong-bg-color: var(--ebk-dark-card);
+    --f7-block-strong-bg-color: var(--ebk-dark-card);
+    --f7-card-bg-color: var(--ebk-dark-card);
     --f7-list-item-border-color: rgba(255, 255, 255, 0.06);
     --f7-list-outline-inset-border-color: transparent;
-    --f7-list-group-title-bg-color: #242424;
-    --f7-bars-bg-color: #111111;
+    --f7-list-group-title-bg-color: var(--ebk-dark-card-inner);
+    --f7-bars-bg-color: var(--ebk-dark-background);
 }
