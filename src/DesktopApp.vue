@@ -2,6 +2,7 @@
     <v-app>
         <router-view />
         <offline-queue />
+        <finance-companion :get-path="getCurrentPath" />
     </v-app>
 
     <v-snackbar class="cursor-pointer" color="notification-background" location="top"
@@ -29,6 +30,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useTheme } from 'vuetify';
 import { type RouteLocationNormalized, useRouter } from 'vue-router';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
+import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
 import { register } from 'register-service-worker';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -189,6 +191,10 @@ router.afterEach((to, from, failure) => {
         setArrival(getArrival(to, from));
     }
 });
+
+function getCurrentPath(): string {
+    return router.currentRoute.value.path;
+}
 
 onMounted(() => {
     document.addEventListener('DOMContentLoaded', () => {

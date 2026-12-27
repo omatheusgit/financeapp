@@ -1,7 +1,6 @@
 <template>
     <div class="daily-strip">
         <template v-if="daily">
-            <v-icon class="daily-strip__face" :icon="getMoodIcon(daily.mood)" :color="getMoodColor(daily.mood)" size="28" />
             <span class="daily-strip__mood" :class="`text-${getMoodColor(daily.mood)}`">{{ moodText }}</span>
             <template v-if="sentence">
                 <v-divider class="daily-strip__divider" vertical />
@@ -33,17 +32,13 @@ import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 
-import type { DailyInsightsResponse, InsightMood, MissingEntry } from '@/models/finance_insights.ts';
+import type { DailyInsightsResponse, MissingEntry } from '@/models/finance_insights.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getInsightText, getMoodColor, getMoodTextKey, getReasonTextKey } from '@/lib/finance/insights.ts';
 
 // Icons live here (not in src/lib or a shared file): a shared module that imports @mdi/js creates a chunk cycle that blanks the production build.
 import {
-    mdiEmoticonExcitedOutline,
-    mdiEmoticonHappyOutline,
-    mdiEmoticonNeutralOutline,
-    mdiEmoticonSadOutline,
     mdiPlus,
     mdiTuneVariant
 } from '@mdi/js';
@@ -107,19 +102,6 @@ function dismissMissing(): void {
 function formatCents(cents: number): string {
     const amount = settingsStore.appSettings.showAmountInHomePage ? parseBigDecimal(cents) : DISPLAY_HIDDEN_AMOUNT;
     return formatAmountToLocalizedNumeralsWithCurrency(amount, userStore.currentUserDefaultCurrency);
-}
-
-function getMoodIcon(mood: InsightMood): string {
-    switch (mood) {
-        case 'great':
-            return mdiEmoticonExcitedOutline;
-        case 'good':
-            return mdiEmoticonHappyOutline;
-        case 'worried':
-            return mdiEmoticonSadOutline;
-        default:
-            return mdiEmoticonNeutralOutline;
-    }
 }
 </script>
 

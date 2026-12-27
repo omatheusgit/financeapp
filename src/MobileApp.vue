@@ -2,6 +2,7 @@
     <f7-app v-bind="f7params">
         <offline-banner />
         <offline-queue />
+        <finance-companion :get-path="getCurrentPath" mobile />
         <f7-view id="main-view" main url="/"></f7-view>
     </f7-app>
 </template>
@@ -12,6 +13,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 
 import OfflineBanner from '@/components/mobile/OfflineBanner.vue';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
+import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
 
 import type { Framework7Parameters, Notification, Actions, Dialog, Popover, Popup, Sheet } from 'framework7/types';
 import { f7ready } from 'framework7-vue';
@@ -168,11 +170,18 @@ function onBackdropChanged(element: { push?: boolean, opened?: boolean }): void 
     setThemeColorMeta(environmentsStore.framework7DarkMode);
 }
 
+let currentPath: () => string = () => '';
+
+function getCurrentPath(): string {
+    return currentPath();
+}
+
 onMounted(() => {
     setAppFontSize(settingsStore.appSettings.fontSize);
 
     f7ready((f7) => {
         setupMobileMotion(f7);
+        currentPath = () => f7.views.main?.router?.currentRoute?.path ?? '';
 
         environmentsStore.framework7DarkMode = f7.darkMode;
         setThemeColorMeta(f7.darkMode);
