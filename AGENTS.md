@@ -14,11 +14,11 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 
 ## Context and decisions
 
-- The branch you are on describes itself: its `AGENTS.md`, `docs/` and `changelog.d/`. Read those, not other branches.
+- Your branch describes itself (`AGENTS.md`, `docs/`, `changelog.d/`); do not read other branches.
 - Old branch? Newer docs or `AGENTS.md` on `main` win: merge `main` first.
 - Decisions, with date and reason, are in `docs/adr/` (index in `docs/README.md`); read one only if the task touches it.
 - What the owner decides gets an ADR, a rule in the folder's `AGENTS.md` and, where possible, a test, in the same PR.
-- Never change a decision on your own; a new one is a new ADR. Unclear? Ask. Do not guess against an ADR.
+- Never change a decision on your own. Unclear? Ask.
 
 ## Writing .md files (saves tokens)
 
@@ -38,7 +38,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 - Branch `<type>/<issue-number>-<short-slug>` (a session with a fixed branch keeps it); Conventional Commits.
 - Labels on issues and PRs: one type (`feature`, `bug`, `documentation`, `type:change`), one `area:*`; PRs also `risk:*`.
 - User-visible change: add a file in `changelog.d/`. Never edit `CHANGELOG.md` directly.
-- Versions are tags and GitHub releases cut by `release.yml`; never tag by hand.
+- `release.yml` cuts tags and releases; never tag by hand.
 - Metrics go in the PR's "Metrics" line, not in `docs/metrics/log.md`.
 - Credit agents as co-authors (`Co-Authored-By`); a commit fixing a Gemini finding also carries Gemini's.
 - Three failed attempts at one problem: stop, comment the cause, set `blocked`.
@@ -54,7 +54,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 ## Data and secrets
 
 - Never commit real financial data, spreadsheets, invoices, statements, backups or secrets. The repository is public.
-- Tests and seeds use fictitious data only (`testdata/`). Secrets come from the environment or an ignored `.env`.
+- Fictitious data only in tests and seeds. Secrets come from the environment or an ignored `.env`.
 
 ## Code
 
