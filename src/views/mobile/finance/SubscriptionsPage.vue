@@ -17,7 +17,11 @@
             <div class="text-color-gray margin-top-half">{{ tt('subscriptionsAnnualTotal') }}: {{ formatCents(data?.annualTotal ?? 0) }}</div>
         </f7-block>
 
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !items.length }">
+        <f7-list strong inset dividers class="subscriptions-list margin-vertical-half" :class="{ 'skeleton-text': loading && !items.length }">
+            <template v-if="loading && !items.length">
+                <f7-list-item aria-hidden="true" class="subscriptions-skeleton" title="Subscription name" after="0000,00"
+                              footer="Next charge: 00/00/0000" :key="index" v-for="index in 3" />
+            </template>
             <f7-list-item v-if="!loading && !items.length">
                 <template #inner>
                     <EmptyState class="finance-empty-state" illustration="receipt" :title="tt('subscriptionsEmpty')" :hint="tt('subscriptionsEmptyHint')" />
