@@ -12,6 +12,7 @@
                 </f7-link>
             </f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
+                <screen-help path="/tag/list" />
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': hasEditingTag || sortable }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="plus" :class="{ 'disabled': hasEditingTag }" :aria-label="tt('Add')" v-if="!sortable" @click="add"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': displayOrderSaving || !displayOrderModified || hasEditingTag }" :aria-label="tt('Save')" @click="saveSortResult" v-else-if="sortable"></f7-link>
@@ -218,6 +219,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed, useTemplateRef, nextTick } from 'vue';
 import type { Router } from 'framework7/types';
 

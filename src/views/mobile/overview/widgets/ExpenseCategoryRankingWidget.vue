@@ -2,6 +2,7 @@
     <f7-list strong inset dividers class="overview-widget-list no-margin-top margin-bottom">
         <f7-list-item group-title v-if="showTitle">
             <small>{{ title || tt('Expense Category Ranking') }}</small>
+            <widget-help :title="title || tt('Expense Category Ranking')" />
         </f7-list-item>
 
         <template v-if="loading && !rankingItems.length">
@@ -75,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import WidgetHelp from './WidgetHelp.vue';
 import { CategoryType } from '@/core/category.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';

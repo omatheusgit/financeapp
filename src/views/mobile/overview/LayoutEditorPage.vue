@@ -7,6 +7,7 @@
             </f7-nav-left>
             <f7-nav-title :title="tt('Customize')"></f7-nav-title>
             <f7-nav-right>
+                <screen-help path="/settings/overview_layout" />
                 <f7-link :class="{ disabled: !isModified }" :text="tt('Save')" @click="save"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -100,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import WidgetSettingsPopup from './WidgetSettingsPopup.vue';
 
 import { ref, computed } from 'vue';

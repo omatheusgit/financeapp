@@ -4,6 +4,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Default Categories')"></f7-nav-title>
             <f7-nav-right class="navbar-compact-icons" v-if="isPresetHasCategories">
+                <screen-help path="/category/preset" />
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': submitting || loadingLanguage }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': submitting || loadingLanguage }" :aria-label="tt('Save')" @click="save"></f7-link>
             </f7-nav-right>
@@ -62,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 
 import { ref, computed } from 'vue';

@@ -3,6 +3,7 @@
              v-if="loading || editing || !hideWhenEmpty || displayAccounts.length">
         <f7-list-item group-title v-if="showTitle">
             <small>{{ title || tt('Account Unreconciled Transactions') }}</small>
+            <widget-help :title="title || tt('Account Unreconciled Transactions')" />
         </f7-list-item>
         <f7-list-item :key="item.account.id" :title="item.account.name"
                       :after="formatNumberToLocalizedNumerals(item.count)"
@@ -26,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import WidgetHelp from './WidgetHelp.vue';
 import { useI18n } from '@/locales/helpers.ts';
 
 import {

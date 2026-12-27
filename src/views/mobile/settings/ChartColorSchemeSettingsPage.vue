@@ -4,6 +4,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Chart Color Scheme')"></f7-nav-title>
             <f7-nav-right class="navbar-compact-icons">
+                <screen-help path="/settings/chart_color_scheme" />
                 <f7-link icon-f7="ellipsis" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': !canSaveColorScheme }" :aria-label="tt('Save')" @click="saveChartColors"></f7-link>
             </f7-nav-right>
@@ -90,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, useTemplateRef, nextTick } from 'vue';
 import type { Router } from 'framework7/types';
 

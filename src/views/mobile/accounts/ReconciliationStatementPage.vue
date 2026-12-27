@@ -11,6 +11,7 @@
                 </f7-link>
             </f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading || updatingLastReconciledTime }">
+                <screen-help path="/account/reconciliation_statements" />
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': !validQuery }" :aria-label="tt('Continue')" @click="reload(false)" v-if="!finishQuery"></f7-link>
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': loading || updatingLastReconciledTime }" :aria-label="tt('More')" v-if="finishQuery" @click="showMoreActionSheet = true"></f7-link>
             </f7-nav-right>
@@ -358,6 +359,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed, nextTick } from 'vue';
 import type { Router } from 'framework7/types';
 
