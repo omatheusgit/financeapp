@@ -44,14 +44,14 @@ Cinco assistentes planos, desenhados pelo Gemini e escolhidos pelo dono, cada um
 | Caixinha | prancheta | Contas a pagar, Planejar, Limites |
 | Nota | caneta | Relatórios |
 
-No escuro, o desenho e o rosto são os mesmos e só as cores mudam, por variável no SVG:
+No escuro, o desenho e o rosto são os mesmos e as cores são as mesmas do claro, um pouco mais suaves (escolha do dono), por variável no SVG:
 
 | Variável | Claro | Escuro |
 |---|---|---|
-| `--p-moeda` | `#e5a92c` | `#b4bdc8` (prata) |
+| `--p-moeda` | `#e5a92c` | `#d4b059` |
 | `--p-porco` | `#df7890` | `#cc7d92` |
 | `--p-cartao` | `#2d93a8` | `#6390a8` |
-| `--p-caixa` | `#c67c4e` | `#8795aa` |
+| `--p-caixa` | `#c67c4e` | `#b8815c` |
 | `--p-nota` | `#3c946b` | `#62a08a` |
 | `--p-luz` | `#f6f4ee` | `#d8dee6` |
 | `--p-azul` | `#2f4cc0` | `#6a84cc` |
