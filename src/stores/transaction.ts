@@ -73,6 +73,7 @@ import { rememberLastAccount } from '@/lib/last_account.ts';
 import { classifySendFailure } from '@/lib/offline_queue.ts';
 import services, { type ApiResponsePromise } from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
+import { toAppPictureUrl } from '@/lib/picture_url.ts';
 
 export interface TransactionListPartialFilter {
     dateType?: number;
@@ -1940,7 +1941,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
             return undefined;
         }
 
-        return pictureInfo.originalUrl;
+        return toAppPictureUrl(pictureInfo.originalUrl);
     }
 
     function collapseMonthInTransactionList({ monthList, collapse }: { monthList: TransactionMonthList, collapse: boolean }): void {

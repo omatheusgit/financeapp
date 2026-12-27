@@ -431,6 +431,7 @@
             </f7-list-item>
 
             <f7-list-item
+                class="transaction-pictures-item"
                 link="#" no-chevron
                 :header="tt('Pictures')"
                 v-if="showTransactionPictures || (transaction.pictures && transaction.pictures.length > 0)"
@@ -522,7 +523,7 @@
                 <f7-actions-button v-if="!transaction.hideAmount" @click="transaction.hideAmount = true">{{ tt('Hide Amount') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && (mode === TransactionEditPageMode.Add || mode === TransactionEditPageMode.Edit) && isTransactionPicturesEnabled() && !showTransactionPictures">
-                <f7-actions-button @click="showTransactionPictures = true">{{ tt('Add Picture') }}</f7-actions-button>
+                <f7-actions-button @click="showPicturesField">{{ tt('Add Picture') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.View && transaction.type !== TransactionType.ModifyBalance">
                 <f7-actions-button @click="duplicate(false, false)">{{ tt('Duplicate') }}</f7-actions-button>
@@ -573,7 +574,7 @@
 
 <script setup lang="ts">
 import QuickEntry from '@/components/mobile/QuickEntry.vue';
-import { ref, computed, useTemplateRef } from 'vue';
+import { ref, computed, useTemplateRef, nextTick } from 'vue';
 import { f7 } from 'framework7-vue';
 import type { PhotoBrowser, Router } from 'framework7/types';
 
@@ -1558,6 +1559,17 @@ function showDateTimeDialog(sheetMode: string): void {
         transactionDateTimeSheetMode.value = sheetMode;
         showTransactionDateTimeSheet.value = true;
     }
+}
+
+// The quick entry keeps this field inside the closed "Details" panel, so open the panel on it.
+function showPicturesField(): void {
+    showTransactionPictures.value = true;
+
+    if (isQuickEntry.value) {
+        showDetails.value = true;
+    }
+
+    nextTick(() => document.querySelector('.page-current .transaction-pictures-item')?.scrollIntoView({ block: 'nearest' }));
 }
 
 function showOpenPictureDialog(): void {
