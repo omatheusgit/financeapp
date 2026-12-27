@@ -16,14 +16,21 @@ export function getFreshRowIds(known: ReadonlySet<string>, ids: string[]): strin
     return ids.filter((id, index) => index < lastKnown && !known.has(id));
 }
 
-// New entries saved since the app was opened that no list has shown yet.
-const savedIds = new Set<string>();
+// The newest entry saved since the app was opened, until a list shows it.
+let savedId = '';
 
 export function markSavedRow(id: string): void {
-    savedIds.add(id);
+    savedId = id;
 }
 
-// Returns which of the shown rows were just saved, only once for each.
+// Returns that entry when it is among the shown rows, only once.
 export function takeSavedRows(ids: string[]): string[] {
-    return ids.filter(id => savedIds.delete(id));
+    if (!savedId || !ids.includes(savedId)) {
+        return [];
+    }
+
+    const shown = [savedId];
+    savedId = '';
+
+    return shown;
 }

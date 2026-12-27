@@ -18,10 +18,11 @@ describe('getFreshRowIds', () => {
 });
 
 describe('takeSavedRows', () => {
-    test('a saved entry is handed out once, when the list shows it', () => {
+    test('only the last of the saved entries is handed out, once, when the list shows it', () => {
+        markSavedRow('8');
         markSavedRow('9');
         expect(takeSavedRows(['1'])).toEqual([]);
-        expect(takeSavedRows(['9', '1'])).toEqual(['9']);
-        expect(takeSavedRows(['9', '1'])).toEqual([]);
+        expect(takeSavedRows(['9', '8', '1'])).toEqual(['9']);
+        expect(takeSavedRows(['9', '8', '1'])).toEqual([]);
     });
 });
