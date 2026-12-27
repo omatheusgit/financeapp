@@ -1,13 +1,13 @@
-# src (frontend)
+# src
 
-> **Updated:** 2026-12-27 · **Decisions in force:** ADR-0001, ADR-0002
-> **Summary:** Vue 3 frontend from ezBookkeeping. Path B: keep the core, replace name, texts and look in stages. pt-BR wording follows the glossary in `scripts/i18n/`.
+> Vue 3 + TypeScript frontend: Vuetify on the computer, Framework7 on the phone. Skip for backend work.
+> Screens: `views/AGENTS.md`. Shared pieces: `components/AGENTS.md`. Logic: `lib/AGENTS.md`.
+> Updated 2026-12-27 · ADR-0001, 0002
 
-Vue 3 + TypeScript frontend from ezBookkeeping. Read the root `AGENTS.md` first.
-
-- User interface text is Portuguese (pt-BR). Add strings to `src/locales`, never hard-code them in components.
-- New screens live next to upstream screens in `src/views/mobile` and `src/views/desktop`, in a `finance/` subfolder when possible.
-- Mobile first: every new screen works on an iPhone-sized viewport.
-- Motion follows `docs/design/ux-vida.md` and reuses `src/styles/{mobile,desktop}/base/_motion.scss`; a screen never adds its own durations, curves or characters.
-- Run `npm run lint` and `npm test` before opening a PR.
-- Code imported from `src/views/base/` must live in `src/core`, `src/consts`, `src/models`, `src/stores` or directly in `src/lib/*.ts` (not a `src/lib` subfolder). `vite.config.ts` puts only those in the shared `common` chunk; anything else lands in a page chunk and the built app fails at start with "X is not a function".
+- `stores/` (Pinia state), `models/` (API shapes), `consts/`, `core/` (types), `router/`, `locales/`, `styles/`.
+- User text is pt-BR: add keys to `locales/en.json` and `locales/pt_BR.json`, never hard-code it.
+- Every screen works on the computer and on an iPhone-sized viewport.
+- Dark colors come only from `consts/dark_palette.ts` (`--ebk-dark-*`); dark-only rules in `styles/dark-theme.scss`.
+- Code imported from `views/base/` lives in `core`, `consts`, `models`, `stores` or `lib/*.ts` (not a `lib` subfolder), or the built app fails at start with "X is not a function".
+- Motion follows `docs/design/ux-vida.md` and reuses `styles/{mobile,desktop}/base/_motion.scss`; a screen adds no durations, curves or characters of its own.
+- Run `npm run lint` and `npm test`.

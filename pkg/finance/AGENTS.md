@@ -1,33 +1,44 @@
 # pkg/finance
 
-> **Updated:** 2026-12-24 · **Decisions in force:** ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0011
-> **Summary:** New backend modules (accounts, cards, installments, bills, limits, goals, savings, schedules) on top of ezBookkeeping. Own tables, own routes, money in int64 centavos, new tables only through additive numbered SQL migrations (`goose`); upstream tables keep the base's automatic sync.
+> All new backend: finance modules on top of ezBookkeeping, one Go package each. Skip for screens (`src/`).
+> Per-module detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
+> Updated 2026-12-27 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011
 
-New finance modules that extend ezBookkeeping. Read the root `AGENTS.md` first.
+## Modules
 
-- One package per module: `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings`, `schedules` (month overrides of base scheduled transactions; also the guard that lets `CatchUpScheduledTransactions` create missed ones, up to 92 days back and never before the schedule was last saved), `networth` (net worth today and by month), `capture` (log a purchase from notification text), `company` (accounts of the user's company, out of the personal numbers), `trips` (trip budgets; an expense belongs to a trip by its tag and stays out of the monthly category limits), `trips` (trip budgets, see domain doc), `forecast` (safe to spend in the month and the upcoming payments of `upcoming.json`, reads bills and cards through their interfaces), `insights` ("Dica do dia": mood and up to 3 tips from simple rules; `GET /finance/insights/daily.json`), `audit` (append-only trail of financial changes), `security` (startup configuration check), `idempotency` (durable `Idempotency-Key`), `loginevents` (login history and new-device notice, issue #178; a device is browser/system family plus client /24 or /64 prefix, the first login never alerts, recording never fails a login), `rates` (official CDI from the Central Bank SGS API, stored by a job; never read from the API on a request), `statementcheck` (card statement PDF vs ledger, ADR-0009), `recurring` (subscription detection), `categoryrepair` (one-time fixes of stored categories: food icon by mistake, then old colors to the palette; markers in `finance_data_repair`, run after the migrations), `suggest` (category from past descriptions), `currentbalance` (the user informs the balance of today and the opening balance absorbs the difference; never on cards, debts or savings boxes; the write is `services.Transactions.SetBalanceAt`, in `pkg/services/finance_current_balance.go`).
+| Package | What it does |
+|---|---|
+| `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings` | Main features |
+| `schedules` | Month overrides of base scheduled transactions and the guard for catching up missed ones |
+| `forecast` | Safe to spend, upcoming payments, cash-flow projection |
+| `networth`, `cashbasis`, `recurring`, `trips`, `thirdparty`, `company` | Views and exclusions over the ledger |
+| `insights` | "Dica do dia" (has its own `AGENTS.md`) |
+| `capture`, `suggest`, `statementcheck`, `currentbalance` | Help entering and checking data |
+| `rates`, `taxrules` | Official CDI and IPCA, IOF and income tax rules |
+| `audit`, `security`, `idempotency`, `loginevents` | Safety |
+| `categoryrepair`, `migrations`, `userdata`, `referencecases` | Fixes, schema, erase all, reference tests |
 
+## Rules
 
-- **Yield of the month (2026-12-21).** `BoxView.monthYield` = confirmed yields (`MovementYield`) dated in the current month + `monthYieldEstimated` (`Estimate.MonthPending`: the part of the CDI estimate earned from day 1). Read-only: it is computed on each list/get and never becomes a transaction; only a confirmed value check records yield (ADR-0006). The CDI itself still comes from the `rates` job.
-- Daily insights (2026-12-21): `insights` reads goals (`goals.Store.LastContributionTimes` is new), limits status and a transaction count through injectable interfaces; `Compute` is a pure rule function tested with a fixed clock. The frontend writes the text (`insights.*` keys); the home widget is `daily-insights`.
-- **Statement PDF check (ADR-0009, issue #93).** `statementcheck` is read-only: `POST /api/v1/finance/cards/statement-check.json` (multipart `accountId`, `year`, `month`, file `statement`, max 10 MB) reads the text layer in memory with `github.com/ledongthuc/pdf` (BSD-3), parses lines (`ParseLines`: dd/mm, dd/mm/yyyy, dd MMM; BRL amounts; credits as `-`/`CR`; installment markers; payments flagged `payment`) and `Compare`s them with the card's expenses and refunds in the statement period from `cards` (`StatementPeriod`, `Ledger`): same centavos and date within 3 days, closest date wins, description similarity only breaks ties, each entry matches once. No external API, no file stored, never log PDF text or amounts. Scanned PDFs fail with "PDF sem camada de texto". Tests use invented data and a PDF generated in the test.
-- **Closed months of savings boxes (2026-12-21).** Table `finance_savings_month` (PK box + `YYYY-MM`): `confirmed` (yield transactions of value checks dated in the month) + `estimated` (CDI estimate of the business days after the last check, `RateEstimator.EstimateMonth`) + the `zone` used. `Service.CloseMonths` closes every finished month from each box's first movement and is idempotent (existing rows are never rewritten); a month waits while the stored CDI does not reach its last 5 days. The job `CloseSavingsMonths` (every 15 min, but looks only every 6 h per process) closes months of every user in `America/Sao_Paulo` (the base has no per-user zone a job can read). Read: `GET /api/v1/finance/savings/months.json[?accountId=]`, one row per box and month, oldest first (the current month is in `list.json` as `monthYield`).
-- **IPCA in `rates` (2026-12-21).** SGS series 433 (monthly IPCA, percent for the month, dated the 1st, can be negative: `ParseSignedValue`, used only for this series) is stored in `finance_rate` next to the CDI. `Service.UpdateIpca` (called by the same `RunJob`, independent of the CDI) expects month M-1 from the 11th of month M (M-2 before), fetches only what is missing and calls the API at most every `RetryAfter`. Read with `MonthlyIpca(from, to)` and `LatestIpca`. Nothing shows it on screen yet.
-- **Asset class of a savings box (2026-12-22).** `finance_savings_box.asset_class` (`reserve` default, `fixed_income`, `variable_income`), validated in Go. `save.json` takes an optional `assetClass`: left out, an existing box keeps its class and a new one is a reserve. The yield chart groups `savings/months.json` rows by the class of each box.
-- **Yield vs inflation (2026-12-21).** `BoxView.inflation` (`Service.InflationFor`, optional `Ipca` source) compares the box's gross rate (its CDI% or fixed rate compounded over the business days, not tied to the balance or to tax) with the IPCA of the newest published month and of the 12 months ending there (`has12` only with 12 stored IPCA months). Left out when the box does not yield, the IPCA is missing or the stored CDI does not reach the last 5 days of the period. Both screens show it with theme classes only (`text-success`/`text-warning`, `finance-text-ok`/`finance-text-warning`).
-- **Idempotency (#175).** `POST /api/v1/transactions/add.json` and `/finance/installments/add.json` take `Idempotency-Key` (8-64 chars `[A-Za-z0-9_-]`, else 400), stored in `finance_idempotency_key` in the same DB transaction as the resource; a replay returns the original response. New create endpoints with money impact use `idempotency.Run` with their own scope. Details: `docs/domain/finance-modules.md`.
-- `referencecases` holds only tests (`docs/domain/reference-cases.md`). If one breaks, fix the code, never the expected value, unless the owner agrees.
-- A new finance table with a `uid` goes into `userdata/purge.go`, so "clear all data" erases it.
-- Each module exposes a Go interface; other modules depend on it, never on its tables or structs.
-- Money is `int64` centavos. Split rounding: leftover cents go to the first parts (100.00 in 3 = 33.34 + 33.33 + 33.33).
-- Scheduled jobs are idempotent (unique key in the database, not only in code).
-- Schema changes are goose migrations in `migrations/sql/`, named `<YYYYMMDDHHMMSS>_<module>_<description>.sql`, with Up and Down (ADR-0003). Never `SyncStructs` for finance tables.
-- Up sections only add. A new `NOT NULL` column needs a `DEFAULT`. Drop/rename needs its own ADR, cited as `-- finance:allow-destructive ADR-NNNN` (`TestMigrationFilesAreAdditive`).
-- One SQL file serves PostgreSQL and SQLite: portable types, no autoincrement, PKs from `uuid.Container.GenerateUuid`. Enum-like strings are validated in Go, no `CHECK`. Test on PostgreSQL: `FINANCE_TEST_POSTGRES_DSN=postgres://... go test ./pkg/finance/migrations/` (wipes the database).
-- Every business rule has a table-driven test. Reference cases in `testdata/finance/` change only with owner review.
-- Upstream hook points stay small: `cmd/database.go`, `cmd/webserver.go`, `pkg/cron/cron_jobs.go`, `pkg/cron/cron_container.go`, `pkg/api/transactions.go`, `pkg/api/accounts.go`, `pkg/api/authorizations.go`, `pkg/datastore/database.go`, `pkg/services/transactions.go` (scheduled hook and `OnAccountsChanged`), `pkg/api/model_context_protocols.go`, `pkg/mcp/*`, `pkg/core/mcp_tool.go`.
-- Every module that changes data records it with `audit.Record*` after the change succeeds (never passwords, tokens, comments, pictures; use `audit.Snapshot`). A failed audit write never fails the request. No update/delete in `audit`.
-- MCP finance tools (ADR-0008) are read-only and reach modules through the interfaces in `pkg/mcp/finance.go`; modules never import `pkg/mcp`. A new tool needs a `core.MCP_TOOL_TYPE_*`, an entry in `src/consts/mcp.ts` and locale keys.
-- The only MCP write is adding a transaction in two steps (ADR-0011): `add_transaction` never saves, `confirm_transaction` saves once (idempotency key + audit). No MCP tool edits or deletes.
-- Per-module detail (goals, installments, recurring, limits, savings, statement check, audit, MCP): `docs/domain/finance-modules.md`.
-- **Savings tips in the daily insights (2026-12-21).** `insights.Input.Savings` (from the optional `Savings` reader = `savings.ListBoxes`) feeds two info tips, at most one box each: `savings_check_stale` (box with yield and money, last value check or setup older than 30 days; the longest idle box) and `savings_iof_soon` (money still inside the IOF days whose whole amount is free in 1 to 7 days; the soonest). Params: `accountId`, `boxName`, `days`, and `amount` (centavos, formatted by `getInsightText`). Info severity: they never change the mood.
+- A module exposes a Go interface; others depend on it, never on its tables or structs.
+- Money is `int64` centavos. Splits give leftover cents to the first parts (100.00 in 3 = 33.34 + 33.33 + 33.33).
+- Every business rule has a table-driven test.
+- `referencecases` holds only tests (`docs/domain/reference-cases.md`): fix the code, never the expected value.
+- A new table with a `uid` goes into `userdata/purge.go`, so "clear all data" erases it.
+- A module that changes data calls `audit.Record*` after success (no passwords, tokens, comments or pictures). A failed audit never fails the request.
+- A new create endpoint that moves money uses `idempotency.Run` with its own scope.
+- Scheduled jobs are idempotent with a unique key in the database.
+- Never read an external API on a request; a job stores the data (`rates`).
+
+## Schema
+
+- goose migrations in `migrations/sql/`, `<YYYYMMDDHHMMSS>_<module>_<description>.sql`, with Up and Down (ADR-0003). Never `SyncStructs`.
+- Up only adds. A new `NOT NULL` column has a `DEFAULT`. Drop or rename needs an ADR, cited as `-- finance:allow-destructive ADR-NNNN`.
+- One file serves PostgreSQL and SQLite: portable types, no autoincrement, ids from `uuid.Container.GenerateUuid`, no `CHECK`.
+- PostgreSQL test: `FINANCE_TEST_POSTGRES_DSN=... go test ./pkg/finance/migrations/` (wipes the database).
+
+## Upstream and MCP
+
+- Hook points stay small: `cmd/{database,webserver}.go`, `pkg/cron/cron_{jobs,container}.go`, `pkg/api/{transactions,accounts,authorizations,model_context_protocols}.go`, `pkg/datastore/database.go`, `pkg/services/transactions.go`, `pkg/mcp/`, `pkg/core/mcp_tool.go`.
+- MCP reaches modules through `pkg/mcp/finance.go`; modules never import `pkg/mcp`. A new tool needs `core.MCP_TOOL_TYPE_*`, `src/consts/mcp.ts` and locale keys.
+- MCP is read-only except adding a transaction in two steps (ADR-0011). No tool edits or deletes.

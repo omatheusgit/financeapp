@@ -13,11 +13,12 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | `docs/domain/` | Regras de negócio e estudos da base (saldos, cartões, parcelas). |
 | `docs/runbooks/` | Passo a passo de operação (rodar no WSL, backup e restauração, configurar o GitHub, sincronizar com o upstream, privacidade e LGPD em `runbooks/privacy-lgpd.md`). |
 | `docs/metrics/` | Registro de PRs entregues, recusados e retrabalho. |
+| `changelog.d/` | Uma entrada de changelog por mudança, para PRs paralelos não darem conflito. |
 | `docs/upstream/` | README original do ezBookkeeping. |
 
 ## Como o contexto funciona
 
-1. **`AGENTS.md` em camadas.** Raiz com regras gerais; `pkg/finance/`, `src/` e `deploy/` têm o seu. O cabeçalho (data, ADRs em vigor, resumo) dispensa ler o resto quando não há dúvida. Só regras: o detalhe por funcionalidade fica em `docs/domain/` ou em runbooks.
+1. **`AGENTS.md` em camadas.** Raiz com regras gerais e um curto em cada pasta com código próprio (`pkg/`, `pkg/finance/`, `src/` e subpastas, `e2e/`, `scripts/`, `deploy/`, `docs/`, `.github/`). As primeiras linhas dizem o que é a pasta, para o agente seguir ou sair. Só regras: o detalhe por funcionalidade fica em `docs/domain/`.
 2. **ADRs com data e hora.** Nunca apagadas nem reescritas; uma nova substitui a antiga e a antiga ganha "substituída por ADR-NNNN". Leia só a do assunto.
 3. **A `main` vence** sobre branches antigas. Mudou a decisão, muda a documentação no mesmo PR.
 4. **Como escrever .md novo:** ver "Writing .md files" no `AGENTS.md` da raiz.
