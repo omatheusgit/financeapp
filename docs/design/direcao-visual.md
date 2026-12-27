@@ -1,6 +1,6 @@
 # Direção visual
 
-> **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0002 · **Base:** `paleta.md`, `ux-vida.md` e o protótipo (artboards `Assistentes*`; o escuro recomendado é o `EscuroB`)
+> **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0002 · **Base:** `paleta.md`, `ux-vida.md` e o protótipo (artboards `Assistentes*`; o escuro escolhido é o `EscuroC`)
 > **Resumo:** azul, lima e creme (50/30/20), uma turma de cinco assistentes, telas que se montam em até 400 ms e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
 
 Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" é o azul `#2f4cc0` e "ardósia" é o azul-marinho `#27306b`.
@@ -11,17 +11,24 @@ Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" 
 
 ### Cores e fonte
 
-O claro está aprovado. O escuro tem **paleta própria**, não é o claro escurecido; o padrão é a B (UI, UX e Gemini). **Os valores das cores ficam só nesta tabela**: para trocar de paleta, muda-se aqui e nas variáveis do tema, em nenhum outro lugar.
+O claro está aprovado. O escuro tem **paleta própria**, não é o claro escurecido; o padrão é a C, cinza neutro (escolha do dono, com o Gemini e três avaliadores que não sabiam a preferência dele): sem cor cheia e sem branco puro, cor só onde informa. **Os valores das cores ficam só nesta tabela**: para trocar de paleta, muda-se aqui e nas variáveis do tema, em nenhum outro lugar.
 
-| Papel | Claro | Escuro (paleta B, padrão) |
+| Papel | Claro | Escuro (C) |
 |---|---|---|
-| Fundo / cartão (50) | `#f6f4ee` / `#ffffff` | `#111214` / `#1b1d21`, sem sombra |
-| Texto / apoio | `#1b1a2e` / `#62607a` | `#e2e6ea` / `#a4abb4` |
-| Marca: links e barras (30) | `#2f4cc0` | `#8fc7ff` |
-| Cartão principal | `#2f4cc0` | `#1d3b5c` |
-| Destaque: ação principal e valor que sobra (20), texto `#1b1a2e` | `#d6f34c` | `#6fd6f7` |
-| Saída / entrada, só em números | `#c41d3f` / `#047857` | `#ff7b84` / `#3fd09b` |
-| Âmbar, só atenção | `#f2b134` | `#f2b134` |
+| Fundo / cartão (50) | `#f6f4ee` / `#ffffff` | `#0f141a` / `#161c24`, borda de 1 px `#2a333f`, sem sombra |
+| Texto / apoio | `#1b1a2e` / `#62607a` | `#d3dae3` / `#8b96a5` |
+| Marca: links / barras (30) | `#2f4cc0` | `#7aa7d9` / `#5f8cc0` |
+| Barra em destaque no gráfico | `#d6f34c` | `#c2dcf8` |
+| Cartão principal (saldo) | `#2f4cc0` | `#1b2838`, borda `#34486a` |
+| Ação principal (20), fundo / texto | `#d6f34c` / `#1b1a2e` | `#3f6fa8` / `#f0f4f8` |
+| Valor que sobra | selo `#d6f34c` | sem selo, `#e3e9f0` |
+| Fundo suave / trilho da barra | `#e6eafa` / `#ebe8df` | `#212a35` / `#242d38` |
+| Saída / entrada, só em números | `#c41d3f` / `#047857` | `#e0847f` / `#6dbb8d` |
+| Âmbar, só atenção | `#f2b134` | `#cf9f52` |
+| Linha de conta atrasada | sem fundo | `#e0847f` a 11% |
+| Comemoração: fundo / confete | `#2f4cc0` | `#14263d` / `#5aa2f0`, `#f0f4f8`, `#f48fb1`, `#f5c451` |
+
+No escuro, a comemoração e o confete são o único momento de cor viva. Contraste conferido: texto 12,2:1, apoio 5,7:1, botão 4,7:1, atrasada 5,4:1.
 
 Fredoka 700 em título e número grande; Plus Jakarta Sans no texto. Cartões com cantos de 24 px; botões em pílula. Ícones de banco ficam nas cores da marca.
 
@@ -37,6 +44,21 @@ Cinco assistentes planos, desenhados pelo Gemini e escolhidos pelo dono, cada um
 | Caixinha | prancheta | Contas a pagar, Planejar, Limites |
 | Nota | caneta | Relatórios |
 
+No escuro, o desenho e o rosto são os mesmos e só as cores mudam, por variável no SVG:
+
+| Variável | Claro | Escuro |
+|---|---|---|
+| `--p-moeda` | `#e5a92c` | `#b4bdc8` (prata) |
+| `--p-porco` | `#df7890` | `#cc7d92` |
+| `--p-cartao` | `#2d93a8` | `#6390a8` |
+| `--p-caixa` | `#c67c4e` | `#8795aa` |
+| `--p-nota` | `#3c946b` | `#62a08a` |
+| `--p-luz` | `#f6f4ee` | `#d8dee6` |
+| `--p-azul` | `#2f4cc0` | `#6a84cc` |
+| `--p-lima` | `#d6f34c` | `#b5c27a` |
+| `--p-alerta` | `#f2b134` | `#c99a55` |
+| `--p-traco` | `#1b1a2e` | igual; o "zz" usa `--p-luz` |
+
 Humores: normal, atenção (selo âmbar com "!"), comemorando e vazio (dormindo). O movimento de cada um (parado, toque, carregando, comemorando, vazio) está em `movimento.css`, junto dos SVGs; só `transform` e `opacity`. Atenção balança 3° a cada 2,4 s.
 
 ### Assistente solto
@@ -48,9 +70,11 @@ Um por vez, **sem cartão nem quadrado em volta**. O cartão principal fica só 
 | Tamanho | 48 px (toque de 44 no mínimo) | 56 px |
 | Canto padrão | inferior esquerdo, 8 px da borda, acima da barra | inferior direito, 24 px |
 | Passo | 40 px a cada 20 a 30 s | 120 px |
+| Corredor | 66 px acima da barra | 90 px no pé da janela |
 
+- **Não cobre nada:** ele tem um corredor próprio e o conteúdo rola acima dele. Guardado, o corredor some.
 - Some ao rolar (160 ms) e volta 600 ms depois; some com formulário, folha ou campo em foco.
-- Balão ao toque, ou sozinho em atenção (uma vez por dia por assunto). Fecha em 6 s ou no "×". Cartão com borda, canto de 16 px, 13 px em peso 700, até 230 px; "Guardar" em texto.
+- Balão ao toque, ou sozinho em atenção (uma vez por dia por assunto). Fecha em 6 s ou no "×". Cartão com borda, canto de 16 px, 12,5 px em peso 700, até 310 px, texto e ações na mesma linha; "Guardar" em texto.
 - Guardado: aba de 14 px na borda, com toque de 44 px.
 - Comemoração curta é o próprio assistente com o balão. A turma inteira só aparece na abertura, no login, no carregamento e, se a tela pedir, na comemoração cheia.
 
