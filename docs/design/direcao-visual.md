@@ -1,7 +1,7 @@
 # Direção visual
 
 > **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0002 · **Base:** `paleta.md`, `ux-vida.md` e o protótipo (artboards `Assistentes*`; o escuro escolhido é o `EscuroC`)
-> **Resumo:** azul, lima e creme (50/30/20), uma turma de cinco assistentes, telas que se montam em menos de 1 s, tocáveis desde o começo, e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
+> **Resumo:** azul, lima e creme (50/30/20), uma turma de cinco assistentes, telas que se montam no celular e abrem na hora no computador, e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
 
 Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" é o azul `#2f4cc0` e "ardósia" é o azul-marinho `#27306b`.
 
@@ -84,10 +84,10 @@ Só posição, escala e opacidade. Curva de entrada `cubic-bezier(.2,.8,.3,1.2)`
 
 | Peça | Duração | De onde |
 |---|---|---|
-| Bloco chegando | computador: 500 ms, atraso de 80 ms por passo, até 5 passos; celular: 240 e 30 ms | 28 px abaixo (celular: 14 px, escala 0,98) |
-| Troca de aba ou tela | 380 ms (celular: 220 ms) | 40 px ao lado (celular: 26 px) |
+| Bloco chegando (celular) | 240 ms, atraso de 30 ms por passo, até 5 passos | 14 px abaixo, escala 0,98 |
+| Troca de aba ou tela (celular) | 220 ms | 26 px ao lado |
 | Folha de lançar | 300 ms | de baixo |
-| Barra crescendo | 900 ms (celular: 500 deitada, 450 em pé) | zero |
+| Barra crescendo (celular) | 500 ms (deitada), 450 ms (em pé) | zero |
 | Número principal | 500 ms, só quando mudou | valor anterior |
 | Pressionar | 120 ms | escala 0,94 |
 | Tema | 200 ms | cores |

@@ -14,7 +14,7 @@
 ## Opening and the pages without the menu
 
 - `components/common/AppSplash.vue` is mounted once by `DesktopApp.vue` and `MobileApp.vue`. It is gone at 800 ms, a click or a key skips it, and it is not mounted with reduced motion or with animations off. It emits `leaving` when it starts to fade; the desktop app then plays the arrival of the screen again.
-- On a desktop page without the menu, a card inside `.auth-card` rises once (`styles/desktop/base/_motion.scss`). Only the log in and unlock pages show the five, standing still.
+- On the computer nothing rises on arrival (ADR-0022); only the log in and unlock pages show the five, standing still.
 
 ## Celebrating
 

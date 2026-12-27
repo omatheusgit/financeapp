@@ -93,7 +93,7 @@ const trendsChartData = computed<AccountBalanceTrendsChartData>(() => {
         selected: true,
         type: 'line',
         stack: 'a',
-        animation: !props.skeleton,
+        animation: false,
         data: []
     };
     const originalData: (BigDecimal | BigDecimal[])[] = [];

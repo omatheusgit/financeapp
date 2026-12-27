@@ -251,7 +251,7 @@ const chartOptions = computed<object>(() => {
         series: mapObjectToArray(heatMapData.value.data, (item, _, index) => {
             return {
                 type: 'heatmap',
-                animation: !props.skeleton,
+                animation: false,
                 coordinateSystem: 'calendar',
                 calendarIndex: index,
                 data: item.data,

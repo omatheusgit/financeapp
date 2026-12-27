@@ -183,7 +183,7 @@ const chartOptions = computed<object>(() => {
                 }
             }
         ],
-        animation: !props.skeleton,
+        animation: false,
         nodeClick: false
     };
 

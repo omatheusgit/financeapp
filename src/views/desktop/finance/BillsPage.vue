@@ -1196,28 +1196,6 @@ onMounted(() => {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    /* The blocks rise one after the other when the screen is opened from the menu. */
-    html[data-ebk-nav='enter'] .bills-block {
-        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
-        animation-delay: var(--ebk-step-gap);
-    }
-
-    html[data-ebk-nav='enter'] .bills-block--2 {
-        animation-delay: 60ms;
-    }
-
-    html[data-ebk-nav='enter'] .bills-block--3 {
-        animation-delay: 90ms;
-    }
-
-    html[data-ebk-nav='enter'] .bills-block--4 {
-        animation-delay: 120ms;
-    }
-
-    html[data-ebk-nav='enter'] .bills-block--5 {
-        animation-delay: 150ms;
-    }
-
     /* The paid row goes down once the payment dialog is out of the way. */
     .bills-row-move {
         transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms;

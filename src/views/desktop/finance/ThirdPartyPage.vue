@@ -21,7 +21,7 @@
 
                             <v-skeleton-loader class="ebk-skeleton" type="heading, table-row@3" v-if="loading && !data" />
 
-                            <div class="ebk-rise-item mb-4" v-if="data?.tagFound">
+                            <div class="mb-4" v-if="data?.tagFound">
                                 <div class="text-caption text-medium-emphasis">{{ tt('thirdPartyTotal') }}</div>
                                 <div class="text-h5">{{ formatCents(data.total) }}</div>
                             </div>
@@ -35,7 +35,7 @@
                                        @click="createTag">{{ tt('format.misc.createTag', { tag: data.tagName }) }}</v-btn>
                             </div>
 
-                            <v-table density="comfortable" class="ebk-rise-item third-party-table" v-if="data?.entries.length">
+                            <v-table density="comfortable" class="third-party-table" v-if="data?.entries.length">
                                 <thead>
                                     <tr>
                                         <th>{{ tt('Date') }}</th>

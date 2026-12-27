@@ -256,7 +256,7 @@ const chartOptions = computed<object>(() => {
         },
         series: {
             type: 'heatmap',
-            animation: !props.skeleton,
+            animation: false,
             coordinateSystem: 'calendar',
             data: heatMapData.value.data,
             label: {

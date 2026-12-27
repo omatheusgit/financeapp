@@ -4,7 +4,6 @@
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" />
         <guided-tour :get-path="getCurrentPath" :go-to="goTo" />
-        <app-splash @leaving="arriveAgain" v-if="showSplash" />
     </v-app>
 
     <v-snackbar class="cursor-pointer" color="notification-background" location="top"
@@ -30,11 +29,10 @@
 import { ref, computed, watch, onMounted } from 'vue';
 
 import { useTheme } from 'vuetify';
-import { type RouteLocationNormalized, START_LOCATION, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
 import GuidedTour from '@/components/common/GuidedTour.vue';
-import AppSplash from '@/components/common/AppSplash.vue';
 import { register } from 'register-service-worker';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -56,8 +54,6 @@ import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { updateMapCacheExpiration, updateTransactionPictureCacheExpiration } from '@/lib/cache.ts';
 import { getSystemTheme, setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
-import { findMenuSection, isActiveTab } from '@/lib/menu_sections.ts';
-import { isEnableAnimate } from '@/lib/settings.ts';
 
 interface SnackbarMessage {
     text: string;
@@ -151,74 +147,7 @@ const toastQueue = computed<SnackbarMessage[]>({
 
 const currentNotificationContent = computed<string | null>(() => rootStore.currentNotification);
 
-// Tells the styles how the screen is arriving, see styles/desktop/base/_motion.scss.
-// Longer than the slowest entrance (bars, 900ms).
-const SETTLE_DELAY: number = 1000;
-const LAYOUT_EDITOR_PATH: string = '/overview/edit';
-
-let settleTimer: number | undefined;
 let themeTimer: number | undefined;
-
-function getTabIndex(route: RouteLocationNormalized): number {
-    const pageType = route.query['pageType'] as string | undefined;
-    return findMenuSection(route.path)?.tabs.findIndex(tab => isActiveTab(tab, route.path, pageType)) ?? -1;
-}
-
-function getArrival(to: RouteLocationNormalized, from: RouteLocationNormalized): string {
-    // opening the app: the start location has the path "/", the same as the home screen
-    if (from === START_LOCATION) {
-        return 'enter';
-    }
-
-    const section = findMenuSection(to.path);
-
-    if (section && section === findMenuSection(from.path)) {
-        const step = getTabIndex(to) - getTabIndex(from);
-        return step > 0 ? 'next' : (step < 0 ? 'prev' : 'settled');
-    }
-
-    // a filter or the layout editor: the screen is already there
-    if (to.path === from.path || to.path === LAYOUT_EDITOR_PATH || from.path === LAYOUT_EDITOR_PATH) {
-        return 'settled';
-    }
-
-    return 'enter';
-}
-
-function setArrival(arrival: string): void {
-    document.documentElement.dataset['ebkNav'] = arrival;
-    window.clearTimeout(settleTimer);
-
-    if (arrival !== 'settled') {
-        // Counted from the first painted frame: a slow computer takes a while to build the screen,
-        // and the time spent on that would cut the entrance short.
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            window.clearTimeout(settleTimer);
-
-            if (document.documentElement.dataset['ebkNav'] === arrival) {
-                settleTimer = window.setTimeout(() => setArrival('settled'), SETTLE_DELAY);
-            }
-        }));
-    }
-}
-
-setArrival('enter');
-
-router.afterEach((to, from, failure) => {
-    if (!failure) {
-        setArrival(getArrival(to, from));
-    }
-});
-
-// Only when the app is opened: coming back from the background does not mount it again.
-const showSplash: boolean = isEnableAnimate() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// The first screen was built behind the splash, so it arrives again for the person to see.
-function arriveAgain(): void {
-    setArrival('settled');
-    void document.body.offsetWidth; // a reflow, so that the animations start over
-    setArrival('enter');
-}
 
 function getCurrentPath(): string {
     return router.currentRoute.value.path;

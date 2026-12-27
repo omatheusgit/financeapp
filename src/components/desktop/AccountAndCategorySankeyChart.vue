@@ -398,7 +398,7 @@ const chartOptions = computed<object>(() => {
                 },
                 data: sankeyData.value.nodes,
                 links: sankeyData.value.links,
-                animation: !props.skeleton && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                animation: false
             }
         ]
     };
