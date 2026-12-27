@@ -38,6 +38,8 @@ Frase com nome longo que passe de 60: usar a versão sem nome ("1 limite estoura
 | Conta paga, ainda há atrasada | atrasadas ≥ 1 | Atenção, curta | Conta paga. Ainda falta 1 atrasada. |
 | Pagou a última atrasada | atrasadas = 0, sem sobra negativa nem limite estourado | Comemora, cheia | Atrasadas em dia! |
 | 1ª conta paga do dia | sem problema da regra 1 | Comemora, cheia | Conta paga! |
+| Pagou a fatura que quita uma compra | 1ª vez; no lugar de "Conta paga!". Com problema da regra 1, curta e sem confete | Comemora, cheia | Compra quitada! {nome}: tudo pago. R$ X por mês deixam de pesar. |
+| Conquista achada sem ação (mês fechado, parcela paga pela conta) | só computador, 1 vez | Normal, balão | Conquista nova: {nome}. |
 | Guardou em meta ou caixinha | | curta | Guardado! |
 | Completou a meta | 1ª vez, sem problema | Comemora, cheia | Meta completa! Você juntou o valor. |
 | Entrada ou "Me devem" recebido | sem problema | curta | Entrada anotada. / Recebido. |

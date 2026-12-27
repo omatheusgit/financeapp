@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getReviewDoneAnnouncement, getSavedAnnouncement } from '../announce_rules.ts';
+import { getAchievementNews, getBillPaidAnnouncement, getFinishedPurchases, getGoalSavedAnnouncement, getNewsText, getReviewDoneAnnouncement, getSavedAnnouncement } from '../announce_rules.ts';
+import type { AchievementPurchaseResponse, AchievementsResponse } from '@/models/finance_achievement.ts';
 import type { DailyInsightsResponse, MoodReason } from '@/models/finance_insights.ts';
 
 function day(kind?: MoodReason['kind'], count = 1): DailyInsightsResponse {
@@ -46,5 +47,52 @@ describe('getReviewDoneAnnouncement', () => {
     it('covers the screen only when nothing is wrong', () => {
         expect(getReviewDoneAnnouncement({ mood: 'great', insights: [] })).toMatchObject({ party: true, full: 'always' });
         expect(getReviewDoneAnnouncement({ mood: 'worried', reason: { kind: 'overdue_bills', count: 1 }, insights: [] }).full).toBeUndefined();
+    });
+});
+
+function purchase(planId: string, more: Partial<AchievementPurchaseResponse> = {}): AchievementPurchaseResponse {
+    return { planId, name: `Compra ${planId}`, count: 2, lastAmount: 15000, totalAmount: 30000, finishedUnixTime: 100, otherCurrency: false, ...more };
+}
+
+function achievements(unseen: string[], purchases: AchievementPurchaseResponse[] = []): AchievementsResponse {
+    return {
+        count: 0, goals: [], purchases, freedPerMonth: 0, paidOffTotal: 0, inProgress: [], streaks: [],
+        reserve: { available: false, months: 0, earnedMark: 0, earnedMonth: '', nextMark: 1 }, unseen
+    };
+}
+
+describe('a purchase finished by a statement payment', () => {
+    it('is the unseen one paid at that time', () => {
+        const data = achievements(['purchase:1', 'purchase:2'], [purchase('1'), purchase('2', { finishedUnixTime: 90 }), purchase('3')]);
+
+        expect(getFinishedPurchases(data, 100).map(item => item.planId)).toEqual(['1']);
+    });
+
+    it('replaces the bill celebration, without a party when there is a problem', () => {
+        expect(getBillPaidAnnouncement(true, day(), [purchase('1')])).toMatchObject({
+            key: 'celebration.purchasePaidOff', party: true, full: 'always', purchase: { name: 'Compra 1', amount: 15000 }
+        });
+        expect(getBillPaidAnnouncement(false, day(), [purchase('1'), purchase('2')])).toMatchObject({
+            key: 'celebration.purchasesPaidOff', count: 2, purchase: { amount: 30000 }
+        });
+        expect(getBillPaidAnnouncement(false, day('limits_over'), [purchase('1', { otherCurrency: true })]))
+            .toMatchObject({ party: false, full: undefined, purchase: { amount: null } });
+    });
+});
+
+describe('getAchievementNews', () => {
+    const translate = (key: string, values: Record<string, unknown>) => key === 'companion.purchasePaidOff' ? `Compra quitada: ${values['name']}.` : key;
+
+    it('says nothing without news, and one balloon for several', () => {
+        expect(getAchievementNews(achievements([]))).toBeNull();
+        expect(getAchievementNews(achievements(['saving:3', 'reserve:1']))).toMatchObject({ key: 'companion.newAchievements', count: 2 });
+        expect(getAchievementNews(achievements(['saving:3']))).toMatchObject({ nameKey: 'achievements.kind.saving' });
+    });
+
+    it('leaves a long name out', () => {
+        const news = (name: string) => getNewsText(getAchievementNews(achievements(['purchase:1'], [purchase('1', { name })]))!, translate);
+
+        expect(news('Sofá')).toBe('Compra quitada: Sofá.');
+        expect(news('x'.repeat(60))).toBe('companion.purchasePaidOffShort');
     });
 });

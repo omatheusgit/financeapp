@@ -44,6 +44,8 @@ type Service struct {
 	Ledger Ledger
 	// History is optional; nil means no streaks and no reserve.
 	History *History
+	// Seen is optional; nil means nothing is flagged as unseen.
+	Seen SeenStore
 }
 
 // List returns the achievements of the user at now (in the client's time zone).
@@ -97,6 +99,12 @@ func (s *Service) List(ctx context.Context, uid int64, now time.Time) (*Result, 
 
 	if s.History != nil {
 		if err := s.History.apply(ctx, uid, now, &result); err != nil {
+			return nil, err
+		}
+	}
+
+	if s.Seen != nil {
+		if err := s.flagUnseen(ctx, uid, now, &result); err != nil {
 			return nil, err
 		}
 	}

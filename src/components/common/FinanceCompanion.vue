@@ -4,9 +4,9 @@
          v-if="mobile && area && !stashed && !busy"></div>
     <div class="finance-companion" :class="[`finance-companion--${side}`, { 'finance-companion--mobile': mobile, 'finance-companion--away': away, 'finance-companion--stashed': stashed }]"
          :style="{ bottom: `${bottom}px` }" v-if="area">
-        <div class="finance-companion__balloon" role="status" v-if="open && alert && !stashed"
+        <div class="finance-companion__balloon" role="status" v-if="open && balloonText && !stashed"
              @mouseenter="pauseClose" @mouseleave="scheduleClose" @focusin="pauseClose">
-            <span>{{ message }}</span>
+            <span>{{ balloonText }}</span>
             <button type="button" class="finance-companion__keep" @click="stash(true)">{{ tt('companion.keep') }}</button>
             <button type="button" class="finance-companion__close" :aria-label="tt('companion.close')" @click="open = false">×</button>
         </div>
@@ -26,11 +26,17 @@ import FinanceAssistant from './FinanceAssistant.vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import { useSettingsStore } from '@/stores/setting.ts';
+import { useUserStore } from '@/stores/user.ts';
+import { useFinanceAchievementsStore } from '@/stores/financeAchievements.ts';
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
+import { getAchievementNews, getNewsText } from '@/lib/announce_rules.ts';
 import { setAnnounceTranslator } from '@/lib/announce_saved.ts';
 import { getCompanionAlert, getCompanionArea, type CompanionArea } from '@/lib/companion.ts';
 import { getMoodTextKey, getReasonTextKey } from '@/lib/finance/insights.ts';
+import logger from '@/lib/logger.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 import { isEnableAnimate } from '@/lib/settings.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 
@@ -48,11 +54,17 @@ const SAID_KEY = 'ebk_companion_said';
 const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip), .swipeout-opened, .sortable-enabled, .guided-tour, .guided-tour-offer, [data-own-assistant]';
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 
-const { tt } = useI18n();
+const { tt, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
 
-setAnnounceTranslator((key, values) => tt(key, values ?? {}));
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+
+setAnnounceTranslator((key, values) => tt(key, values ?? {}), cents => settingsStore.appSettings.showAmountInHomePage
+    ? formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), userStore.currentUserDefaultCurrency)
+    : null);
 
 const insightsStore = useFinanceInsightsStore();
+const achievementsStore = useFinanceAchievementsStore();
 const pet = useTemplateRef<InstanceType<typeof FinanceAssistant>>('pet');
 
 const size = props.mobile ? 48 : 56;
@@ -65,6 +77,8 @@ const bottom = ref<number>(props.mobile ? 8 : 24);
 const busy = ref<boolean>(false);
 const scrolling = ref<boolean>(false);
 const open = ref<boolean>(false);
+// what it says when it is not the reason of the day, such as a new achievement
+const notice = ref<string>('');
 const walk = ref<number>(0);
 
 let poll = 0;
@@ -84,6 +98,7 @@ const message = computed<string>(() => {
 
     return `${tt(getMoodTextKey(insightsStore.daily.mood))}: ${tt(getReasonTextKey(alert.value), { count: alert.value.count })}`;
 });
+const balloonText = computed<string>(() => notice.value || message.value);
 const label = computed<string>(() => {
     const name = area.value ? tt(`companion.${area.value.character}`) : '';
     return message.value ? `${name}: ${message.value}` : name;
@@ -102,12 +117,30 @@ function scheduleClose(): void {
     closeTimer = window.setTimeout(() => open.value = false, 6000);
 }
 
-function showBalloon(): void {
+function showBalloon(text = ''): void {
+    notice.value = text;
     open.value = true;
     scheduleClose();
 }
 
-// On its own it speaks only about a problem, once a day for each subject.
+// Achievements found without an action of the user are told once, on the computer only.
+function speakNews(): void {
+    const news = achievementsStore.data ? getAchievementNews(achievementsStore.data) : null;
+
+    if (props.mobile || !news || !area.value || !insightsStore.loaded || open.value || away.value || stashed.value
+        || document.hidden || document.querySelector('.finance-celebration')) {
+        return;
+    }
+
+    // claimed first: another device may have told it already
+    achievementsStore.claim(news.keys).then(marked => {
+        if (marked.length) {
+            showBalloon(getNewsText(news, (key, values) => tt(key, values)));
+        }
+    });
+}
+
+// On its own it speaks about a problem, once a day for each subject.
 function speakOnce(): void {
     if (!alert.value || away.value || stashed.value) {
         return;
@@ -136,6 +169,11 @@ function update(): void {
         }
     }
 
+    // the first load records what was earned before this feature, so it comes before any payment
+    if (path && !achievementsStore.requested) {
+        achievementsStore.loadAchievements().catch(error => logger.warn('failed to load the achievements', error));
+    }
+
     const focused = !!document.activeElement?.matches(TYPING);
     busy.value = focused || !!document.querySelector(BUSY);
 
@@ -148,6 +186,7 @@ function update(): void {
     // row, so the home layout has to make room for it first.
     document.body.classList.toggle('has-companion', !!area.value && !stashed.value && (!!props.mobile || path !== '/'));
     speakOnce();
+    speakNews();
 }
 
 function onScroll(event: Event): void {
@@ -210,8 +249,12 @@ function onTap(): void {
 
     pet.value?.poke();
 
+    const count = achievementsStore.data?.count ?? 0;
+
     if (alert.value) {
         showBalloon();
+    } else if (count > 0 && lastPath.startsWith('/finance/achievements')) {
+        showBalloon(count === 1 ? tt('companion.oneAchievement') : tt('companion.achievementCount', { count }));
     }
 }
 

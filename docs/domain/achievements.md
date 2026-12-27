@@ -69,6 +69,14 @@ A closed month is before the current month in the client's time zone. The reques
 - Divided by the average expense of the last 3 closed months; available only when all 3 have expenses.
 - A mark reached is stored with the current month and stays.
 
+## Announcing (#472)
+
+- `list.json` returns `unseen`: keys not announced yet (`purchase:<planId>`, `<kind>:<mark>` for streaks and reserve). Reached goals are never in it: "Meta completa!" already celebrates them. A mark at or below one already seen is not new.
+- The first list of a user records everything earned as seen (`finance_achievement_seen`, key `start`), so nothing old is announced. The app loads the list when it opens.
+- `POST /api/v1/finance/achievements/mark_seen.json` `{keys}` returns `marked`, the keys nobody had recorded. A device announces only those, so each one is told once.
+- Marking a statement paid that finishes a purchase (its `finishedUnixTime` is the payment time): "Compra quitada!" instead of the bill celebration, short and without confetti with a problem; computer and phone.
+- The rest: one balloon of the loose assistant, computer only. On the screen, touching the piggy says the `count`; a purchase new in this session is highlighted as "Nova".
+
 ## Screen (#471)
 
 Desktop only, `/finance/achievements`, third tab of "Goals and savings boxes" (`desktopOnly` keeps it off the phone). Ordering and limits in `src/lib/finance/achievements.ts`.

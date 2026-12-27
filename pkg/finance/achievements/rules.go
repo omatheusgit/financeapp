@@ -80,6 +80,11 @@ type Result struct {
 	Streaks       []Streak     `json:"streaks"`
 	Reserve       Reserve      `json:"reserve"`
 
+	// Unseen holds the keys of what was not announced yet (never of goals).
+	Unseen []string `json:"unseen"`
+
+	// seeded is how many keys the first run recorded as seen.
+	seeded int
 	// stored is how many month results this request wrote, for the audit trail.
 	stored int
 }
@@ -100,6 +105,8 @@ type Purchase struct {
 	LastAmount       int64  `json:"lastAmount"`
 	TotalAmount      int64  `json:"totalAmount"`
 	FinishedUnixTime int64  `json:"finishedUnixTime"`
+	// OtherCurrency says the amounts are not in the default currency.
+	OtherCurrency bool `json:"otherCurrency"`
 }
 
 // InProgress is a purchase that is not finished yet.
@@ -145,7 +152,7 @@ func Compute(in Input) Result {
 		}
 
 		result.Purchases = append(result.Purchases, Purchase{PlanId: plan.PlanId, Name: plan.Name, Count: plan.Count,
-			LastAmount: last.Amount, TotalAmount: plan.TotalAmount, FinishedUnixTime: finished})
+			LastAmount: last.Amount, TotalAmount: plan.TotalAmount, FinishedUnixTime: finished, OtherCurrency: plan.OtherCurrency})
 
 		if plan.OtherCurrency {
 			continue

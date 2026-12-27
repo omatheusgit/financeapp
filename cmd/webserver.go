@@ -566,6 +566,7 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: paid-off purchases and reached goals, computed on read
 			apiV1Route.GET("/finance/achievements/list.json", bindApi(achievements.ListHandler, config))
+			apiV1Route.POST("/finance/achievements/mark_seen.json", bindApi(achievements.SeenHandler, config))
 
 			// Finance: new-device login notices (issue #178)
 			apiV1Route.GET("/finance/security/login_events.json", bindApi(loginevents.ListHandler, config))
