@@ -75,6 +75,9 @@
 | **Curta** | os outros gastos e contas pagas do dia; guardar numa meta ou caixinha | o próprio assistente solto comemora, com um balão e um pouco de confete, sem bloquear. Some sozinho em 2,5 s; com ação ("Lançar outro"), em 4 s. Guardado ou desligado, vira o aviso simples |
 
 - Só aparece **depois** que o app confirmou o salvamento. Erro mostra o erro, sem festa.
+- **Sem festa com problema.** Se depois da ação a sobra ficar negativa, houver conta atrasada ou limite estourado, não há comemoração cheia, confete nem pulo, só o balão curto. Vale para todos os casos da tabela.
+- Comemora o hábito ou a dívida quitada, nunca o gasto: o texto não sugere que gastar melhorou o saldo.
+- Resgate de caixinha ou poupança não comemora.
 - Gasto que estoura um limite não tem confete: balão curto, assistente em atenção e "Passou R$ X do limite de Lazer". Esse aviso aparece só nessa hora.
 - Editar, apagar, duplicar, importar e desfazer não comemoram.
 - Entrada e transferência usam sempre a curta.
@@ -151,7 +154,7 @@ Cada item vale para celular e computador, salvo indicação.
 - **Objetivo:** comparar meses e categorias.
 - **Primeiro:** o resumo do mês e o primeiro gráfico.
 - **Assistente:** Nota; balão só ao toque, com uma comparação que a tela já calcula.
-- **Ajuda:** barras crescendo uma vez ao abrir a aba.
+- **Ajuda:** barras crescendo uma vez ao abrir a aba. O balão só compara meses fechados, nunca o mês aberto com o anterior inteiro.
 - **Atrapalha:** contagem em número comparado; refazer o gráfico do zero ao trocar mês (as barras passam do valor antigo ao novo); tabelas animadas.
 
 ### 10. Abertura, login, cadastro e desbloqueio
