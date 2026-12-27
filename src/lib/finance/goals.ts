@@ -1,6 +1,6 @@
 // Helpers for savings goals (pkg/finance/goals).
 
-import type { GoalContributionCreateRequest, GoalContributionResponse } from '@/models/finance_goal.ts';
+import type { GoalContributionCreateRequest, GoalContributionResponse, GoalProgress } from '@/models/finance_goal.ts';
 
 /**
  * Converts a "YYYY-MM-DD" date to the unix time of noon on that day in the browser's time zone,
@@ -37,6 +37,11 @@ export function unixTimeToTargetDate(unixTime: number): string {
     const value = new Date(unixTime * 1000);
 
     return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+}
+
+// Whether this deposit is the one that takes the goal to its target.
+export function completesGoal(progress: GoalProgress | undefined, amount: number): boolean {
+    return !!progress && !progress.reached && amount >= progress.remaining;
 }
 
 export interface ContributionInput {
