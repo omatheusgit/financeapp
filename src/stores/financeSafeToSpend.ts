@@ -12,6 +12,8 @@ export const useFinanceSafeToSpendStore = defineStore('financeSafeToSpend', () =
     const forecast = ref<SafeToSpendResponse | null>(null);
     const loaded = ref<boolean>(false);
     const loadFailed = ref<boolean>(false);
+    // the amount the dashboard showed last, so the next change can count from it
+    const lastShownAmount = ref<number | null>(null);
 
     function loadSafeToSpend(): Promise<SafeToSpendResponse | null> {
         return services.getSafeToSpend().then(response => {
@@ -46,12 +48,14 @@ export const useFinanceSafeToSpendStore = defineStore('financeSafeToSpend', () =
         forecast.value = null;
         loaded.value = false;
         loadFailed.value = false;
+        lastShownAmount.value = null;
     }
 
     return {
         forecast,
         loaded,
         loadFailed,
+        lastShownAmount,
         loadSafeToSpend,
         saveSavingTarget,
         resetSafeToSpend

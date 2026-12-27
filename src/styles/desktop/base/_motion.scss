@@ -2,7 +2,7 @@
 @keyframes ebk-rise {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(20px);
     }
 
     to {
@@ -11,10 +11,22 @@
     }
 }
 
+@keyframes ebk-grow-x {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes ebk-grow-y {
+    from {
+        transform: scaleY(0);
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     // Cards and widgets fade and rise when a page opens. Dialogs and menus keep their own transitions.
     .v-main .v-card--variant-elevated:not(.v-overlay__content .v-card) {
-        animation: ebk-rise 240ms var(--ebk-spring) backwards;
+        animation: ebk-rise 360ms var(--ebk-spring) backwards;
     }
 
     .v-btn:not(.v-btn--disabled) {
@@ -34,6 +46,41 @@
             transform: scale(0.985);
         }
     }
+
+    // Bars fill up from the start when they appear.
+    .v-progress-linear__determinate,
+    .safe-to-spend-widget__segment,
+    .networth-bar {
+        transform-origin: left center;
+        animation: ebk-grow-x 700ms ease-out backwards;
+    }
+
+    .month-widget__bar,
+    .home-month-bar {
+        transform-origin: center bottom;
+        animation: ebk-grow-y 600ms var(--ebk-spring) backwards;
+    }
+
+    // Blocks come in one after the other.
+    .overview-dashboard > .overview-dashboard-item:nth-child(2) .v-card {
+        animation-delay: 60ms;
+    }
+
+    .overview-dashboard > .overview-dashboard-item:nth-child(3) .v-card {
+        animation-delay: 120ms;
+    }
+
+    .overview-dashboard > .overview-dashboard-item:nth-child(4) .v-card {
+        animation-delay: 180ms;
+    }
+
+    .overview-dashboard > .overview-dashboard-item:nth-child(5) .v-card {
+        animation-delay: 240ms;
+    }
+
+    .overview-dashboard > .overview-dashboard-item:nth-child(6) .v-card {
+        animation-delay: 300ms;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -42,6 +89,7 @@
     *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+        animation-delay: 0ms !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
