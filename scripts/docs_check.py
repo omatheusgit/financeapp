@@ -5,9 +5,13 @@ Usage: docs_check.py BASE HEAD. A rule that does not apply is waived in any comm
 with a line `Docs-Skip: <rule> <reason>`.
 """
 import posixpath
+import pathlib
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "changelog"))
+import collect  # noqa: E402
 
 CODE = re.compile(r"\.(go|ts|vue|scss|css|py|sh|sql)$")
 TEST = re.compile(r"(_test\.go|\.test\.ts|\.e2e\.ts)$|(^|/)(__tests__|test_[^/]+)(/|$)")
@@ -75,6 +79,15 @@ def check_agents(path, data):
     return errors
 
 
+def check_releases(changelog, tags, skips):
+    """Every published version has its section before a new entry comes in."""
+    missing = [t for t in tags if t[1:] not in collect.sections(changelog)]
+    if not missing or "release-notes" in skips:
+        return []
+    return [("release-notes", f"CHANGELOG.md lacks {', '.join(missing)}: run 'git fetch --tags && "
+             "python3 scripts/changelog/collect.py' and commit the result in this PR.")]
+
+
 def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
@@ -94,11 +107,14 @@ def main(base, head):
             data = subprocess.run(["git", "show", f"{head}:{path}"], check=True, capture_output=True).stdout
             errors += check_agents(path, data)
 
+    if any(s != "D" and re.match(r"changelog\.d/(?!README).+\.md$", p) for s, p in changes):
+        errors += check_releases(git("show", f"{head}:CHANGELOG.md"), collect.release_tags(".", merged=base), skips)
+
     for rule, message in errors:
         print(f"::error title=docs: {rule}::{message}")
     if errors:
         print("How to fix: AGENTS.md (root) and docs/AGENTS.md. If a rule does not apply, say why in a commit"
-              " message line: 'Docs-Skip: <rule> <reason>' (rules: changelog, adr, architecture, screen-help, agents).")
+              " message line: 'Docs-Skip: <rule> <reason>' (rules: changelog, release-notes, adr, architecture, screen-help, agents).")
     return 1 if errors else 0
 
 
