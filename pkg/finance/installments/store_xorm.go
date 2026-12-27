@@ -231,3 +231,11 @@ func newId() (int64, error) {
 
 	return id, nil
 }
+
+// PostedEntries returns the installments of a plan that have a transaction, ordered by number.
+func (XormStore) PostedEntries(ctx context.Context, uid int64, planId int64) ([]*Entry, error) {
+	var entries []*Entry
+	err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND plan_id=? AND transaction_id>?", uid, planId, 0).OrderBy("number").Find(&entries)
+
+	return entries, err
+}
