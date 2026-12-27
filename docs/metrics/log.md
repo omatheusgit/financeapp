@@ -49,3 +49,5 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-26 | #383 | Claude | merged | 1 | 1 | Open Gemini findings fixed; CI caught a change that contradicted an existing bills test. No Gemini review. |
 | 2026-12-26 | #385 | Claude | merged | 0 | 0 | Approved prototype motion on the dashboard. No Gemini review. |
 | 2026-12-26 | #388 | Claude | merged | 0 | 0 | UX definition of the lively visual, screen by screen (docs only). |
+| 2026-12-27 | #391 | Claude | merged | 0 | 0 | UX of the loose assistant companion (docs only). |
+| 2026-12-27 | #393 | Claude | merged | 0 | 0 | Assistant rests on the left on the phone (docs only). |
