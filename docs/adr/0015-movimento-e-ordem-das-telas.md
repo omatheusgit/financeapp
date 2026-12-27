@@ -1,6 +1,6 @@
 # ADR-0015: Movimento e ordem dos blocos
 
-- **Status:** aceita
+- **Status:** aceita (tempos do computador e "voltar ao Início" substituídos pela ADR-0020)
 - **Data:** 2026-12-27T01:22-03:00 (ISO 8601, horário de Brasília)
 - **Decidido por:** Matheus
 - **Substitui:** nenhuma

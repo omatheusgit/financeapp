@@ -9,8 +9,8 @@
 
 | Momento | Regra |
 |---|---|
-| Chegada na tela | blocos sobem em sequência: 240 ms cada, 30 ms entre eles, no máximo 5 passos, tudo parado em até 400 ms. Do sexto bloco em diante, todos entram no quinto passo |
-| Troca de aba ou de item da barra | o conteúdo desliza no sentido da aba, até 240 ms; menu, abas e barra ficam parados |
+| Chegada na tela | blocos sobem em sequência: 500 ms cada, 80 ms entre eles, no máximo 5 passos, tudo parado em até 900 ms (no celular ainda 240 e 30 ms). Do sexto bloco em diante, todos entram no quinto passo |
+| Troca de aba ou de item da barra | o conteúdo desliza no sentido da aba, 380 ms no computador e até 240 ms no celular; menu, abas e barra ficam parados |
 | Abrir formulário ou folha | sobe de baixo (celular) ou aparece no centro (computador), até 240 ms |
 | Voltar de um detalhe ou fechar um formulário | a tela já está montada, na mesma posição de rolagem; não entra de novo |
 | Trocar mês ou filtro | só o conteúdo que mudou faz uma passagem suave de 160 ms, sem sequência |
@@ -196,7 +196,7 @@ Cada item vale para celular e computador, salvo indicação.
 
 ## 3. Aceite de cada PR de tela
 
-1. Tudo no lugar em até 400 ms e tocável desde o primeiro quadro.
+1. Tudo no lugar em até 900 ms no computador (400 ms no celular) e tocável desde o primeiro quadro.
 2. Voltar de um detalhe não repete a entrada.
 3. O assistente some nas situações da tabela e, com a tela rolada até o fim, não cobre nada, em 360 px e em 1366x768, claro e escuro.
 4. Com reduzir movimento, nada se mexe e nada some.
