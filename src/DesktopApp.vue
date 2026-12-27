@@ -27,6 +27,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 
 import { useTheme } from 'vuetify';
+import { type RouteLocationNormalized, useRouter } from 'vue-router';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import { register } from 'register-service-worker';
 
@@ -49,6 +50,7 @@ import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { updateMapCacheExpiration, updateTransactionPictureCacheExpiration } from '@/lib/cache.ts';
 import { getSystemTheme, setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
+import { findMenuSection, isActiveTab } from '@/lib/menu_sections.ts';
 
 interface SnackbarMessage {
     text: string;
@@ -59,6 +61,7 @@ interface SnackbarMessage {
 const { tt, te, getCurrentLanguageInfo, setLanguage, initLocale } = useI18n();
 
 const theme = useTheme();
+const router = useRouter();
 
 const rootStore = useRootStore();
 const desktopPageStore = useDesktopPageStore();
@@ -141,6 +144,52 @@ const toastQueue = computed<SnackbarMessage[]>({
 
 const currentNotificationContent = computed<string | null>(() => rootStore.currentNotification);
 
+// Tells the styles how the screen is arriving, see styles/desktop/base/_motion.scss.
+const SETTLE_DELAY: number = 600;
+const LAYOUT_EDITOR_PATH: string = '/overview/edit';
+
+let settleTimer: number | undefined;
+let themeTimer: number | undefined;
+
+function getTabIndex(route: RouteLocationNormalized): number {
+    const pageType = route.query['pageType'] as string | undefined;
+    return findMenuSection(route.path)?.tabs.findIndex(tab => isActiveTab(tab, route.path, pageType)) ?? -1;
+}
+
+function getArrival(to: RouteLocationNormalized, from: RouteLocationNormalized): string {
+    const section = findMenuSection(to.path);
+
+    if (section && section === findMenuSection(from.path)) {
+        const step = getTabIndex(to) - getTabIndex(from);
+        return step > 0 ? 'next' : (step < 0 ? 'prev' : 'settled');
+    }
+
+    // a filter, the layout editor or another page inside the same frame: the screen is already there
+    if (to.path === from.path || to.path === LAYOUT_EDITOR_PATH || from.path === LAYOUT_EDITOR_PATH
+        || (to.matched.length > 1 && to.matched[0] === from.matched[0])) {
+        return 'settled';
+    }
+
+    return 'enter';
+}
+
+function setArrival(arrival: string): void {
+    document.documentElement.dataset['ebkNav'] = arrival;
+    window.clearTimeout(settleTimer);
+
+    if (arrival !== 'settled') {
+        settleTimer = window.setTimeout(() => setArrival('settled'), SETTLE_DELAY);
+    }
+}
+
+setArrival('enter');
+
+router.afterEach((to, from, failure) => {
+    if (!failure) {
+        setArrival(getArrival(to, from));
+    }
+});
+
 onMounted(() => {
     document.addEventListener('DOMContentLoaded', () => {
         const languageInfo = getCurrentLanguageInfo();
@@ -159,6 +208,12 @@ if (settingsStore.appSettings.theme === ThemeType.Light) {
 } else {
     theme.change(getSystemTheme());
 }
+
+watch(() => theme.global.name.value, () => {
+    document.documentElement.classList.add('ebk-theme-switching');
+    window.clearTimeout(themeTimer);
+    themeTimer = window.setTimeout(() => document.documentElement.classList.remove('ebk-theme-switching'), 250);
+});
 
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
     if (settingsStore.appSettings.theme === 'auto') {
