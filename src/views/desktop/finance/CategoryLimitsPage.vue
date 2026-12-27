@@ -46,9 +46,15 @@
                             <EmptyState illustration="gauge" :title="tt('No limits for this month')" :hint="tt('emptyStateLimitsHint')"
                                         v-if="!loading && items.length < 1" />
 
-                            <v-row>
-                                <v-col cols="12" md="6" lg="4" :key="item.limitId" v-for="item in items">
-                                    <v-card variant="flat" class="ebk-inner-card h-100">
+                            <v-row aria-hidden="true" v-if="loading && items.length < 1">
+                                <v-col cols="12" md="6" lg="4" :key="index" v-for="index in 3">
+                                    <v-skeleton-loader class="ebk-inner-card limits-skeleton" type="list-item-avatar-two-line, article" />
+                                </v-col>
+                            </v-row>
+
+                            <v-row ref="grid" :class="{ 'limits-grown': grown }">
+                                <v-col cols="12" md="6" lg="4" :key="item.categoryId" v-for="item in sortedItems">
+                                    <v-card variant="flat" class="ebk-inner-card limits-card h-100">
                                         <v-card-item>
                                             <template #prepend>
                                                 <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
@@ -142,7 +148,7 @@
 <script setup lang="ts">
 import { getReferenceText } from '@/lib/finance_reference.ts';
 import EmptyState from '@/components/common/EmptyState.vue';
-import { ref, computed, onMounted, useTemplateRef } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 
@@ -166,7 +172,8 @@ import {
     getCurrentLimitYearMonth,
     shiftLimitYearMonth,
     getLimitLevelColor,
-    getLimitProgressValue
+    getLimitProgressValue,
+    sortLimitItemsByUrgency
 } from '@/lib/finance/limits.ts';
 import { useCategoryLimitAverage } from '@/lib/finance_limit_average.ts';
 
@@ -210,6 +217,18 @@ const referenceDate = ref<string>('');
 const showDialog = ref<boolean>(false);
 const editing = ref<boolean>(false);
 const form = ref<LimitForm>(emptyForm());
+
+const grid = useTemplateRef<{ $el: HTMLElement }>('grid');
+
+// The bars fill up once, when the cards arrive. After that they only go from the old value to the
+// new one, also when a card changes place in the list.
+const GROW_DURATION: number = 600;
+const grown = ref<boolean>(false);
+let grownTimer: number = 0;
+let shownMonth: LimitYearMonth = viewedMonth.value;
+
+// Over the limit first, then close to it, then the rest.
+const sortedItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByUrgency(items.value));
 
 const average = useCategoryLimitAverage(() => form.value.categoryId, () => showDialog.value);
 
@@ -342,6 +361,7 @@ function reload(): Promise<void> {
         otherCurrencyExcluded.value = !!response.data?.result?.otherCurrencyExcluded;
         referenceSource.value = items.value.some(i => i.comparison) ? (response.data?.result?.referenceSource ?? '') : '';
         referenceDate.value = response.data?.result?.referenceDate ?? '';
+        fadeInOtherMonth(month);
     }).catch(error => {
         // Never leave another month's cards under this month's title.
         if (month === viewedMonth.value) {
@@ -352,6 +372,21 @@ function reload(): Promise<void> {
     }).finally(() => {
         loading.value = false;
     });
+}
+
+// Another month fades in as a whole, without the sequence of an arriving screen.
+function fadeInOtherMonth(month: LimitYearMonth): void {
+    if (month === shownMonth) {
+        return;
+    }
+
+    shownMonth = month;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    nextTick(() => grid.value?.$el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease' }));
 }
 
 function changeMonth(months: number): void {
@@ -424,8 +459,18 @@ function remove(item: CategoryLimitStatusItem): void {
     });
 }
 
+watch(() => items.value.length > 0, hasItems => {
+    if (hasItems && !grownTimer) {
+        grownTimer = window.setTimeout(() => grown.value = true, GROW_DURATION);
+    }
+});
+
 onMounted(() => {
     reload();
+});
+
+onUnmounted(() => {
+    window.clearTimeout(grownTimer);
 });
 </script>
 
@@ -433,5 +478,27 @@ onMounted(() => {
 .limits-month-label {
     min-width: 140px;
     text-align: center;
+}
+</style>
+
+<style scoped>
+.limits-skeleton {
+    border-radius: 24px;
+}
+
+.limits-grown :deep(.v-progress-linear__determinate) {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The cards rise one after the other when the screen is opened from the menu. */
+    html[data-ebk-nav='enter'] .limits-card {
+        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
+        animation-delay: calc((var(--ebk-step, 0) + 1) * 30ms);
+    }
+
+    .limits-card :deep(.v-progress-linear__determinate) {
+        transition: width 500ms var(--ebk-ease-slide), background-color 200ms ease;
+    }
 }
 </style>
