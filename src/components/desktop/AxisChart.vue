@@ -200,7 +200,7 @@ const axisChartData = computed<AxisChartData>(() => {
             type: 'line',
             smooth: props.smoothCurve,
             showSymbol: !props.hideLineSymbols,
-            animation: props.noAnimation ? false : !props.skeleton,
+            animation: props.noAnimation ? false : !props.skeleton && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
             data: allAmounts.map(amount => amount.toDoubleNumber())
         };
 
