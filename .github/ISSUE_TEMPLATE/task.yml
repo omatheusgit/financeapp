@@ -2,6 +2,14 @@ name: Task
 description: A unit of work for one branch and one PR
 labels: ["proposal"]
 body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Add the matching area label.
+      options: [front, savings, cards, limits, goals, business, infra, process]
+    validations:
+      required: true
   - type: textarea
     id: context
     attributes:
