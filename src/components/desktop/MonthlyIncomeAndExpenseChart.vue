@@ -185,6 +185,8 @@ const chartOptions = computed<object>(() => {
     });
 
     return {
+        // the canvas ignores the CSS rule for reduced motion
+        animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         textStyle: {
             fontFamily: getChartFontFamily()
         },
