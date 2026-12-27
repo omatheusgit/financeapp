@@ -49,6 +49,9 @@ test('phone: every home block and screen has its "i" next to the title', async (
 
     // the eye button is not pushed off a narrow phone
     await expect(current.getByRole('link', { name: 'Ocultar valores' })).toBeInViewport({ ratio: 1 });
+    // a long name takes a second line instead of ending in "..."
+    const greeting = current.locator('.home-greeting');
+    expect(await greeting.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     await tip('Início').click();
     await expect(sheet).toContainText('Cada bloco tem o seu');
     await sheet.getByText('Fechar').click();

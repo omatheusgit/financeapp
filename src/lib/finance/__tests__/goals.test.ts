@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { buildContributionRequest, buildTransactionGoalContribution, canSubmitContribution, groupContributionsByMonth, targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
+import { buildContributionRequest, buildTransactionGoalContribution, canSubmitContribution, groupContributionsByMonth, targetDateToUnixTime, unixTimeToTargetDate, completesGoal } from '@/lib/finance/goals.ts';
 
 describe('goal target date', () => {
     test.each([
@@ -105,5 +105,20 @@ describe('groupContributionsByMonth', () => {
 
     test('no contributions', () => {
         expect(groupContributionsByMonth([])).toEqual([]);
+    });
+});
+
+describe('completesGoal', () => {
+    const progress = { saved: 1600, remaining: 400, percent: 80, reached: false, hasTargetDate: false, monthsLeft: 0, monthlyNeeded: 0, overdue: false, onTrack: true };
+
+    test('is the deposit that covers what was missing', () => {
+        expect(completesGoal(progress, 400)).toBe(true);
+        expect(completesGoal(progress, 500)).toBe(true);
+        expect(completesGoal(progress, 399)).toBe(false);
+    });
+
+    test('is not a goal already reached or without progress', () => {
+        expect(completesGoal({ ...progress, remaining: 0, reached: true }, 100)).toBe(false);
+        expect(completesGoal(undefined, 100)).toBe(false);
     });
 });
