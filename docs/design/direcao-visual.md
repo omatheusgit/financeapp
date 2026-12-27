@@ -11,9 +11,9 @@ Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" 
 
 ### Cores e fonte
 
-O claro está aprovado. O escuro tem **paleta própria**, não é o claro escurecido.
+O claro está aprovado. O escuro tem **paleta própria**, não é o claro escurecido; o padrão é a B (UI, UX e Gemini). **Os valores das cores ficam só nesta tabela**: para trocar de paleta, muda-se aqui e nas variáveis do tema, em nenhum outro lugar.
 
-| Papel | Claro | Escuro (recomendado, aguarda o dono) |
+| Papel | Claro | Escuro (paleta B, padrão) |
 |---|---|---|
 | Fundo / cartão (50) | `#f6f4ee` / `#ffffff` | `#111214` / `#1b1d21`, sem sombra |
 | Texto / apoio | `#1b1a2e` / `#62607a` | `#e2e6ea` / `#a4abb4` |
