@@ -739,3 +739,26 @@ func TestSaveBoxDeletesOpeningWhenBoxSaveFails(t *testing.T) {
 		t.Fatalf("opening transaction not removed: created=%v deleted=%v", bank.created, bank.deleted)
 	}
 }
+
+func TestBoxValidateRedeemRule(t *testing.T) {
+	base := Box{YieldKind: YieldNone, TaxKind: TaxIrRegressive, AssetClass: ClassReserve}
+	for _, c := range []struct {
+		rule  string
+		grace int
+		date  string
+		ok    bool
+	}{
+		{RedeemDaily, 0, "", true},
+		{RedeemGrace, 90, "", true},
+		{RedeemGrace, 0, "", false},
+		{RedeemMaturity, 0, "2028-01-31", true},
+		{RedeemMaturity, 0, "31/01/2028", false},
+		{"whenever", 0, "", false},
+	} {
+		box := base
+		box.RedeemRule, box.GraceDays, box.MaturityDate = c.rule, c.grace, c.date
+		if (box.Validate() == nil) != c.ok {
+			t.Fatalf("rule %q grace %d date %q: %v", c.rule, c.grace, c.date, box.Validate())
+		}
+	}
+}

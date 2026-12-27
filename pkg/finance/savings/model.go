@@ -3,6 +3,12 @@
 // value the bank shows and confirms what the difference was (yield, deposit or withdrawal).
 package savings
 
+import (
+	"time"
+
+	"github.com/mayswind/ezbookkeeping/pkg/finance/taxrules"
+)
+
 // Yield kinds. yield_rate_bp is in basis points: 10000 = 100% of CDI (cdi_percent) or 100% a year
 // (fixed_rate).
 const (
@@ -28,6 +34,17 @@ const (
 	ClassReserve        = "reserve"
 	ClassFixedIncome    = "fixed_income"
 	ClassVariableIncome = "variable_income"
+)
+
+// Redeem rules: when the money of a box can leave. Unknown is the default: the app never assumes it.
+const (
+	RedeemUnknown = "unknown"
+	// RedeemDaily: daily liquidity, any deposit can leave at any time.
+	RedeemDaily = "daily"
+	// RedeemGrace: each deposit can leave GraceDays days after it was made.
+	RedeemGrace = "grace"
+	// RedeemMaturity: everything leaves only on MaturityDate.
+	RedeemMaturity = "maturity"
 )
 
 // Check kinds: what the owner said the difference between the typed and the recorded value was.
@@ -59,6 +76,9 @@ type Box struct {
 	AssetClass      string `xorm:"VARCHAR(16) NOT NULL" json:"assetClass"`
 	LiquidityDays   int    `xorm:"NOT NULL" json:"liquidityDays"`
 	GoalId          int64  `xorm:"NOT NULL" json:"goalId,string"`
+	RedeemRule      string `xorm:"VARCHAR(16) NOT NULL" json:"redeemRule"`
+	GraceDays       int    `xorm:"NOT NULL" json:"graceDays"`
+	MaturityDate    string `xorm:"VARCHAR(10) NOT NULL" json:"maturityDate"`
 	CreatedUnixTime int64  `json:"createdUnixTime"`
 	UpdatedUnixTime int64  `json:"-"`
 }
@@ -123,6 +143,19 @@ func (b *Box) Validate() error {
 	}
 	if b.LiquidityDays < 0 || b.LiquidityDays > MaxLiquidityDays {
 		return errInvalid("liquidityDays is out of range")
+	}
+	switch b.RedeemRule {
+	case "", RedeemUnknown, RedeemDaily:
+	case RedeemGrace:
+		if b.GraceDays < 1 || b.GraceDays > MaxLiquidityDays {
+			return errInvalid("graceDays is out of range")
+		}
+	case RedeemMaturity:
+		if _, err := time.Parse(taxrules.DateLayout, b.MaturityDate); err != nil {
+			return errInvalid("maturityDate is required")
+		}
+	default:
+		return errInvalid("redeemRule must be unknown, daily, grace or maturity")
 	}
 	if b.GoalId < 0 {
 		return errInvalid("goalId is invalid")

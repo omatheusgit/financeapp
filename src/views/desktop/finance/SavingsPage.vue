@@ -69,6 +69,40 @@
                                                 <span class="text-medium-emphasis">{{ tt('Earned') }}</span>
                                                 <span>{{ formatCents(box.expected - box.principal, box.currency) }}</span>
                                             </div>
+                                            <div class="savings-withdrawal" v-if="box.expected > 0">
+                                                <div class="d-flex justify-space-between" v-if="box.withdrawal.iof">
+                                                    <span class="text-medium-emphasis">{{ tt('IOF (estimated)') }}</span>
+                                                    <span>{{ formatCents(-box.withdrawal.iof, box.currency) }}</span>
+                                                </div>
+                                                <div class="d-flex justify-space-between" v-if="box.withdrawal.ir">
+                                                    <span class="text-medium-emphasis">{{ tt('Income tax (estimated)') }}</span>
+                                                    <span>{{ formatCents(-box.withdrawal.ir, box.currency) }}</span>
+                                                </div>
+                                                <div class="d-flex justify-space-between" v-if="box.withdrawal.uncredited">
+                                                    <span class="text-medium-emphasis">{{ tt('Yield not paid before the anniversary') }}</span>
+                                                    <span>{{ formatCents(-box.withdrawal.uncredited, box.currency) }}</span>
+                                                </div>
+                                                <div class="d-flex justify-space-between" v-if="box.withdrawal.rule !== 'unknown' && box.withdrawal.locked">
+                                                    <span class="text-medium-emphasis">{{ tt('Still locked') }}</span>
+                                                    <span>{{ formatCents(-box.withdrawal.locked, box.currency) }}</span>
+                                                </div>
+                                                <v-divider class="my-2"/>
+                                                <div class="d-flex align-center justify-space-between font-weight-bold">
+                                                    <span class="d-flex align-center">
+                                                        {{ box.withdrawal.rule === 'unknown' ? tt('Estimated after taxes') : tt('You can withdraw today') }}
+                                                        <explain-tip :title="tt('When can I withdraw?')" :text="getWithdrawalHelp(box, tt, formatRateDate)" />
+                                                    </span>
+                                                    <span>{{ formatCents(box.withdrawal.rule === 'unknown' ? box.withdrawal.net : box.withdrawal.available, box.currency) }}</span>
+                                                </div>
+                                                <div class="text-caption text-medium-emphasis" v-if="box.withdrawal.rule !== 'unknown' && box.withdrawal.nextUnlockDate">
+                                                    {{ tt('format.misc.savingsNextUnlock', { amount: formatCents(box.withdrawal.nextUnlockAmount, box.currency), date: formatRateDate(box.withdrawal.nextUnlockDate) }) }}
+                                                </div>
+                                                <template v-if="box.withdrawal.rule === 'unknown'">
+                                                    <div class="text-caption text-warning">{{ tt('savingsUnknownRule') }}</div>
+                                                    <v-btn class="px-0" variant="text" density="compact" color="primary"
+                                                           :disabled="submitting" @click="openBoxDialog(box)">{{ tt('Set when I can withdraw') }}</v-btn>
+                                                </template>
+                                            </div>
                                             <div class="text-caption text-warning mt-2" v-if="box.rateDate && box.yieldKind !== 'none' && isRateStale(box.rateDate, new Date())">
                                                 {{ tt('format.misc.savingsRateStale', { date: formatRateDate(box.rateDate) }) }}
                                             </div>
@@ -192,8 +226,19 @@
                                 <v-select :label="tt('Asset class')" item-title="title" item-value="value"
                                           :items="assetClassOptions" v-model="boxForm.assetClass" />
                             </v-col>
+                            <v-col cols="12" sm="6" v-if="boxForm.taxKind !== 'exempt'">
+                                <v-select :label="tt('When can the money leave?')" item-title="title" item-value="value"
+                                          :items="redeemRuleOptions" v-model="boxForm.redeemRule" />
+                            </v-col>
+                            <v-col cols="12" sm="6" v-if="boxForm.taxKind !== 'exempt' && boxForm.redeemRule === 'grace'">
+                                <v-text-field :label="tt('Grace period in days')" type="number" min="1" max="3650"
+                                              v-model.number="boxForm.graceDays" />
+                            </v-col>
+                            <v-col cols="12" sm="6" v-if="boxForm.taxKind !== 'exempt' && boxForm.redeemRule === 'maturity'">
+                                <v-text-field :label="tt('Maturity date')" type="date" v-model="boxForm.maturityDate" />
+                            </v-col>
                             <v-col cols="12" sm="6">
-                                <v-text-field :label="tt('Days until you can withdraw')" type="number" min="0" max="3650"
+                                <v-text-field :label="tt('Days for the money to arrive')" type="number" min="0" max="3650"
                                               :hint="tt('savingsLiquidityHint')" :persistent-hint="true"
                                               v-model.number="boxForm.liquidityDays" />
                             </v-col>
@@ -285,6 +330,7 @@
                                     <v-list-item-subtitle class="savings-lot-tax">
                                         <span :class="lot.tax.iofPercent ? 'text-warning' : ''">{{ iofText(lot) }}</span>
                                         · {{ irText(lot) }}
+                                        <template v-if="lot.unlockDate"> · {{ tt('format.misc.savingsLotUnlock', { date: formatRateDate(lot.unlockDate) }) }}</template>
                                     </v-list-item-subtitle>
                                     <template #append>
                                         <div class="text-end">
@@ -310,6 +356,10 @@
                                 <div class="d-flex justify-space-between">
                                     <span class="text-medium-emphasis">{{ tt('Income tax') }}</span>
                                     <span>{{ formatCents(detail.redemption.ir, detail.currency) }}</span>
+                                </div>
+                                <div class="d-flex justify-space-between" v-if="detail.withdrawal.uncredited">
+                                    <span class="text-medium-emphasis">{{ tt('Yield not paid before the anniversary') }}</span>
+                                    <span>{{ formatCents(-detail.withdrawal.uncredited, detail.currency) }}</span>
                                 </div>
                                 <div class="d-flex justify-space-between font-weight-bold">
                                     <span>{{ tt('You would receive') }}</span>
@@ -342,6 +392,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
 import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
+import ExplainTip from '@/components/desktop/ExplainTip.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
@@ -363,6 +414,7 @@ import type {
     SavingsSuggestionResponse,
     SavingsTaxKind,
     SavingsAssetClass,
+    SavingsRedeemRule,
     SavingsYieldKind
 } from '@/models/finance_savings.ts';
 
@@ -373,7 +425,7 @@ import services from '@/lib/services.ts';
 import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
-import { basisPointsToPercent, buildYieldByClass, formatRatePercent, isRateStale, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, formatRatePercent, getWithdrawalHelp, isRateStale, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance, mdiChevronDown, mdiChevronUp } from '@mdi/js';
 
@@ -387,6 +439,9 @@ interface BoxForm {
     taxKind: SavingsTaxKind;
     assetClass: SavingsAssetClass;
     liquidityDays: number;
+    redeemRule: SavingsRedeemRule;
+    graceDays: number;
+    maturityDate: string;
     goalId: string;
     initialBalance: number;
     initialDate: string;
@@ -410,6 +465,12 @@ const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const boxes = ref<SavingsBoxResponse[]>([]);
 const averageExpense = ref<number>(0);
+const redeemRuleOptions = computed<{ value: SavingsRedeemRule, title: string }[]>(() => [
+    { value: 'unknown', title: tt('I do not know yet') },
+    { value: 'daily', title: tt('At any time (daily liquidity)') },
+    { value: 'grace', title: tt('After a grace period') },
+    { value: 'maturity', title: tt('Only at maturity') }
+]);
 const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(boxes.value, averageExpense.value, defaultCurrency.value));
 const closedMonths = ref<SavingsMonthResponse[]>([]);
 const expanded = ref<Set<string>>(new Set());
@@ -485,6 +546,14 @@ const canSubmitBox = computed<boolean>(() => {
     }
 
     const days = f.liquidityDays;
+    if (f.taxKind !== 'exempt') {
+        if (f.redeemRule === 'grace' && !(Number.isInteger(f.graceDays) && f.graceDays >= 1 && f.graceDays <= 3650)) {
+            return false;
+        }
+        if (f.redeemRule === 'maturity' && !f.maturityDate) {
+            return false;
+        }
+    }
     return !!f.accountId
         && (f.yieldKind === 'none' || (rateBp.value > 0 && rateBp.value <= 100000))
         && Number.isInteger(days) && days >= 0 && days <= 3650;
@@ -530,6 +599,9 @@ function emptyBoxForm(): BoxForm {
         taxKind: 'ir_regressive',
         assetClass: 'reserve',
         liquidityDays: 0,
+        redeemRule: 'unknown',
+        graceDays: 0,
+        maturityDate: '',
         goalId: '0',
         initialBalance: 0,
         initialDate: todayDate()
@@ -729,6 +801,9 @@ function openBoxDialog(box?: SavingsBoxResponse): void {
             taxKind: box.taxKind,
             assetClass: box.assetClass || 'reserve',
             liquidityDays: box.liquidityDays,
+            redeemRule: box.redeemRule || 'unknown',
+            graceDays: box.graceDays,
+            maturityDate: box.maturityDate,
             goalId: box.goalId || '0',
             initialBalance: 0,
             initialDate: todayDate()
@@ -759,6 +834,9 @@ function submitBox(): void {
         taxKind: f.taxKind,
         assetClass: f.assetClass,
         liquidityDays: f.liquidityDays,
+        redeemRule: f.redeemRule,
+        graceDays: f.redeemRule === 'grace' ? f.graceDays : 0,
+        maturityDate: f.redeemRule === 'maturity' ? f.maturityDate : '',
         goalId: f.goalId,
         initialBalance: f.editing ? 0 : Math.max(0, Math.round(f.initialBalance || 0)),
         initialUnixTime: f.editing ? 0 : initialUnixTime(f)
