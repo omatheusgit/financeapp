@@ -97,6 +97,8 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
+          # The release notes compare this commit with the last version tag.
+          fetch-depth: 0
       - name: Log in to GHCR
         env:
           ACTOR: ${{ github.actor }}
@@ -139,8 +141,9 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
           PUBLISHED: ${{ steps.build.outputs.image }}
         run: |
+          python3 -B scripts/changelog/collect.py notes > "$RUNNER_TEMP/notes.md"
           printf 'Imagem: `%s:%s` (digest `%s`)\n\nVoltar para esta versão: ver docs/runbooks/release.md.\n' \
-            "$PUBLISHED" "$VERSION" "$DIGEST" > "$RUNNER_TEMP/notes.md"
+            "$PUBLISHED" "$VERSION" "$DIGEST" >> "$RUNNER_TEMP/notes.md"
           gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
             -f tag_name="v$VERSION" -f target_commitish="$SHA" -f name="v$VERSION" \
             -F generate_release_notes=true -F body=@"$RUNNER_TEMP/notes.md" \

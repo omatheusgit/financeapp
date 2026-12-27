@@ -1,6 +1,6 @@
 import unittest
 
-from docs_check import check_agents, check_changes
+from docs_check import check_agents, check_changes, check_releases
 
 
 def rules(changes, base_dirs=frozenset({"src/lib", "src/views/desktop", "pkg/finance/bills", "deploy"}), skips=frozenset()):
@@ -36,6 +36,12 @@ class CheckAgents(unittest.TestCase):
         self.assertEqual(check_agents("a/AGENTS.md", good), [])
         self.assertTrue(check_agents("a/AGENTS.md", b"# x\n\n- rule\n"))
         self.assertTrue(check_agents("a/AGENTS.md", good + b"x" * 4096))
+
+    def test_published_version_without_section(self):
+        log = "## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n"
+        self.assertEqual(check_releases(log, ["v0.1.0"], set()), [])
+        self.assertEqual([r for r, _ in check_releases(log, ["v0.1.0", "v0.2.0"], set())], ["release-notes"])
+        self.assertEqual(check_releases(log, ["v0.2.0"], {"release-notes"}), [])
 
 
 if __name__ == "__main__":
