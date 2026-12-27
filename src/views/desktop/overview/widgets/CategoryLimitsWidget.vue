@@ -11,7 +11,7 @@
             <div class="category-limits-widget__item link-no-color" role="button" :tabindex="editing ? -1 : 0" :key="item.limitId"
                  :aria-label="tt('format.misc.drillOpenCategory', { category: getCategoryName(item.categoryId) })"
                  @click="openCategory(item)" @keydown.enter.prevent="openCategory(item)" @keydown.space.prevent="openCategory(item)"
-                 v-for="item in visibleItems">
+                 :style="{ '--ebk-bar': Math.min(index, 4) }" v-for="(item, index) in visibleItems">
                 <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
                     <ItemIcon size="22px" :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                               :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color" />
@@ -158,6 +158,16 @@ function formatPercent(percent: number): string {
     min-height: 52px;
     text-decoration: none;
     cursor: pointer;
+    transition: transform 120ms ease;
+}
+
+.category-limits-widget__item:active {
+    transform: scale(0.985);
+}
+
+/* one bar after the other */
+.category-limits-widget__item :deep(.v-progress-linear__determinate) {
+    animation-delay: calc(var(--ebk-bar) * 50ms);
 }
 
 .category-limits-widget__item:focus-visible {
