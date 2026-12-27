@@ -69,7 +69,8 @@
             <template #content-left-column>
                 <div class="px-4">
                     <v-tabs class="v-tabs-pill" direction="vertical" :class="{ 'readonly': type === TransactionEditPageType.Transaction && mode !== TransactionEditPageMode.Add && mode !== TransactionEditPageMode.Edit }"
-                            :disabled="loading || submitting || recognizing" v-model="transaction.type">
+                            :disabled="loading || submitting || recognizing" v-model="transaction.type"
+                            @click="activeTab = 'basicInfo'">
                         <v-tab :value="TransactionType.Expense" :disabled="type === TransactionEditPageType.Transaction && mode !== TransactionEditPageMode.Add && mode !== TransactionEditPageMode.Edit && transaction.type !== TransactionType.Expense" v-if="transaction.type !== TransactionType.ModifyBalance">
                             <span>{{ tt('Expense') }}</span>
                         </v-tab>
