@@ -7,3 +7,4 @@ Business rules and studies of the base code. Portuguese or English; rules quoted
 - `security-review.md`: security review before real data (issue #82) and the checklist for the first real entry.
 - `finance-modules.md`: detail of each `pkg/finance` module; read only the bullet you need.
 - `prototype-installments.md`: installment prototype study.
+- `screen-help.md`: "i" text and tour step of new screens.

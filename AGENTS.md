@@ -4,22 +4,26 @@
 > Then read only the `AGENTS.md` nearest to the files you change; its first lines say whether it is the one you need.
 > Updated 2026-12-27 · ADR-0001, 0002, 0010 (CI), 0011 (MCP writes)
 
-This is the only versioned agent instruction file name; `CLAUDE.md`, `GEMINI.md` and similar are ignored by Git.
+**Mandatory for every change:** issue, labels, changelog entry, docs true in the same branch, tests; a new screen or function also needs its "i" and tour step (`docs/domain/screen-help.md`).
+Before editing, read each `AGENTS.md` from the root down to the file's folder; the first lines say whether it applies.
+
+## Map
+
+- `src/` frontend (screens in `src/views/`; **visual decisions that must not change are in `src/AGENTS.md`**).
+- `pkg/` backend (`pkg/finance/` is ours). `e2e/`, `scripts/`, `deploy/`, `docs/`, `.github/`.
 
 ## Context and decisions
 
 - The branch you are on describes itself: its `AGENTS.md`, `docs/` and `changelog.d/`. Read those, not other branches.
-- Old branch? `git log origin/main --since=<branch date> -- docs/ '*AGENTS.md'`. Something newer on `main` wins: merge `main` first.
-- Decisions live in `docs/adr/` (index in `docs/README.md`); read one only if the task touches its subject.
-- Changing a decision means a new ADR (the old one only gets `substituída por ADR-NNNN`) and new headers, in the same PR.
-- Unclear? Ask in the issue. Do not guess against an ADR.
+- Old branch? `git log origin/main --since=<branch date> -- docs/ '*AGENTS.md'`. Newer on `main` wins: merge it first.
+- Decisions, with date and reason, are in `docs/adr/` (index in `docs/README.md`); read one only if the task touches it.
+- What the owner decides gets an ADR, a rule in the folder's `AGENTS.md` and, where possible, a test, in the same PR.
+- Never change a decision on your own; a new one is a new ADR. Unclear? Ask. Do not guess against an ADR.
 
 ## Writing .md files (saves tokens)
 
-- An `AGENTS.md` starts with a quote block of 3 to 5 lines: what the folder is, when to skip it, updated date, ADRs.
-- Add one only to a folder with code of its own (not assets, generated files or folders a parent already explains).
-- `AGENTS.md` keeps rules only, under 4 KB. Per-feature detail goes to `docs/domain/<subject>.md`, linked in one line.
-- Runbooks under 6 KB, ADRs under 3 KB. Say it once and link. No changelog prose.
+- `AGENTS.md`: starts with a quote of 3 to 5 lines (what it is, when to skip, date, ADRs), then rules only, under 4 KB.
+- Details go to `docs/domain/` or a runbook (under 6 KB); ADRs under 3 KB. No `AGENTS.md` for folders without own code.
 
 ## Languages
 
@@ -54,6 +58,7 @@ This is the only versioned agent instruction file name; `CLAUDE.md`, `GEMINI.md`
 
 ## Code
 
+- Comments in English, only to explain why. Every behavior change has a test.
 - Upstream code (`cmd/`, `pkg/` outside `pkg/finance/`, `src/`) changes as little as possible; list touched files in the PR.
 - New backend code lives in `pkg/finance/<module>`. A module uses another's Go interface, never its tables.
 - Money is an integer in centavos. Never floats.

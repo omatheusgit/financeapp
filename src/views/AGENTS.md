@@ -1,11 +1,13 @@
 # src/views
 
-> Screens. `desktop/` is the computer, `mobile/` the phone, `base/` the logic both share. Skip for shared components.
-> Finance screens are in `desktop/finance/` and `mobile/finance/`.
-> Updated 2026-12-27 · ADR-0002
+> Screens: `desktop/` (computer), `mobile/` (phone), `base/` (shared logic). Skip for shared components.
+> Screen rules are in the folder of each platform. Forbidden visual changes: `src/AGENTS.md`.
+> Updated 2026-12-27 · ADR-0015
 
-- One PR per screen and platform for visual work.
-- Before a visual change read the screen's section in `docs/design/ux-vida.md` and the colors in `docs/design/direcao-visual.md`.
-- Motion: the computer animates cards, tabs and bars by itself (`styles/desktop/base/_motion.scss`); add only what is specific. Phone: `lib/ui/mobile_motion.ts`.
-- The phone tab bar rebuilds a page on each visit: "enter only once" needs a module variable.
+- **Mandatory:** a new screen or function ships its "i" explanation and a guided tour step, in the same PR or in one with its own issue. How, while the tour does not exist: `docs/domain/screen-help.md`.
+- A look or behavior asked for "the app" applies to every screen and both platforms, not only Início; list the screens in the issue and open the PRs.
+- Changing one detail changes only that detail: keep motion, assistant space, colors, order and every function.
+- One PR per screen and platform. A new screen or a redesign goes through PO, UX and UI before code.
+- Before a visual change read that screen in `docs/design/ux-vida.md` (section 2).
+- Everything is in place within 400 ms; going back does not replay the entrance; reduced motion stops all of it.
 - A changed flow updates `e2e/`.

@@ -1,0 +1,9 @@
+# src/views/mobile
+
+> Phone screens (Framework7). Skip if the change is only on the computer (`../desktop/`).
+> Home (Início): `HomePage.vue` and `overview/`. Entry and list: `transactions/`. Planning screens: `finance/`.
+> Updated 2026-12-27 · ADR-0012 to 0016
+
+- Motion: `lib/ui/mobile_motion.ts`. The tab bar rebuilds a page on each visit: "enter only once" needs a module variable (see `data-ebk-entered`).
+- The assistant rests at the bottom left in its own 66 px lane; values are on the right.
+- Check 360 px width, light and dark.
