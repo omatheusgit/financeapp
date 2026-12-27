@@ -40,8 +40,8 @@ Cinco assistentes planos, desenhados pelo Gemini e escolhidos pelo dono, cada um
 |---|---|---|
 | Moeda | óculos | Início, Movimentações |
 | Porquinho | gravata | Metas e caixinhas |
-| Cartão | crachá | Bancos e cartões, Mais, Configurações |
-| Caixinha | prancheta | Contas a pagar, Planejar, Limites |
+| Cartão | crachá | Bancos e cartões, Menu, Configurações |
+| Caixinha | prancheta | Contas a pagar, Limites |
 | Nota | caneta | Relatórios |
 
 No escuro, o desenho e o rosto são os mesmos e as cores são as mesmas do claro, um pouco mais suaves (escolha do dono), por variável no SVG:
@@ -375,37 +375,37 @@ Referência: iPhone, com o app na tela de início. Desenhado em 360x780 e 430x93
 
 **A barra aparece em toda tela que tem abas ou é destino dela. Some só em formulário, detalhe e Personalizar.** Hoje ela existe só no Início, e por isso cada tela tem um botão de casinha no topo. A casinha sai de todas.
 
+Barra e Menu seguem a ADR-0020 (2026-12-27).
+
 | Item | Abre | Fica ativo também em |
 |---|---|---|
 | Início | painel | |
 | Movimentações | Lista | Calendário, Comprovantes, Revisar |
 | + | Nova movimentação, sempre em Saída | |
-| Planejar | Contas a pagar, Limites, Metas e caixinhas | todas as abas dessas três |
-| Mais | Bancos e cartões, Relatórios, ajustes | todas as abas dessas duas |
+| Guardar | Metas e caixinhas | Caixinhas |
+| Menu | todos os destinos e ajustes | tudo que se abre por ele |
 
 - 58 px mais a área segura de baixo, cor de cartão, **opaca**, com linha divisória em cima. Hoje ela é translúcida e o texto da lista aparece por trás dos nomes.
+- Ícones da família do menu do computador (`src/consts/menu_icon.ts`).
 - Ícone de 24 px, nome de 11 px em peso 600. Ativo: ícone cheio, petróleo, peso 700. O "+" tem 54 px e sobe 20 px.
-- Larguras em 360 px: o "+" tem 60 px e fica no centro; à esquerda, Início 43% e Movimentações 57% do espaço; à direita, metade para cada. Com quatro partes iguais, "Movimentações" não cabe.
+- Larguras em 360 px: o "+" tem 60 px e fica no centro; à esquerda, Início 43% e Movimentações 57% do espaço; à direita, Guardar e Menu com metade cada. Com quatro partes iguais, "Movimentações" não cabe.
 - Trocar de item não empilha telas: a volta (gesto ou seta) sai de uma seção para o item da barra, nunca para o item anterior. Tocar no item já ativo volta ao topo dele.
 - Segurar o "+" continua abrindo os modelos e a leitura de recibo, em qualquer tela.
 
 **Títulos.** Os quatro destinos da barra têm título à esquerda, 22 px, peso 700, sem seta. As outras telas têm seta, título no centro com 17 px e no máximo **um** botão à direita. O título é o nome da seção ("Bancos e cartões", não "Lista de Contas"); a aba ativa diz o resto. Sem linha de título repetida no conteúdo.
 
-### 8.2 Planejar e Mais
+### 8.2 Menu
 
-Os grupos são os mesmos do menu do computador: Planejar é o grupo Planejamento; Mais tem o resto. Bancos e cartões e Relatórios saem de Planejar, porque não são planejamento.
+Os grupos são os do menu do computador. Linhas com selo de 40 px, nome e uma linha de apoio; área de toque de pelo menos 44 px e nada cortado em 360 px.
 
-**Planejar** deixa de ser uma lista de nomes. São três cartões, cada um com selo, nome, **a situação de agora** e atalhos para as outras abas:
+| Grupo | Linhas |
+|---|---|
+| (sem título) | Bancos e cartões |
+| Planejamento | Contas a pagar ("1 atrasada"), Limites de gastos ("1 estourado"), Guardar (Metas e caixinhas) |
+| Análises | Relatórios |
+| Configurações | Organizar (Categorias, Tags, Modelos, Agendadas), Aplicativo (tema, preferências e os outros ajustes), Você (Perfil, segurança, sessões, dados) |
 
-| Cartão | Situação | Atalhos |
-|---|---|---|
-| Contas a pagar | "Falta pagar R$ 699,90, 1 atrasada" (vermelho se houver atrasada); "Tudo pago em dezembro" | Parcelas, Assinaturas, Me devem |
-| Limites | "4 estourados em dezembro" (vermelho); "1 perto do limite" (âmbar de texto); "Tudo dentro do combinado"; "Nenhum limite definido" | Viagens |
-| Metas e caixinhas | "R$ 9.150,00 de R$ 23.000,00" e a barra | Caixinhas |
-
-Tocar no cartão abre a primeira aba. Enquanto carrega ou se falhar, o cartão mostra só nome e atalhos.
-
-**Mais**, em listas de 48 px por linha com ícone: Bancos e cartões, Relatórios | Organizar: Categorias, Tags, Modelos, Agendadas | Aplicativo: Tema, Tamanho do texto, Preferências e os outros itens de hoje | Você: Perfil, Segurança e sessões, Seus dados, Sair. Nenhum item atual some.
+No fim, "Fazer o tour" e "Sair". Os avisos em vermelho só aparecem quando há o que avisar. `/finance`, a antiga tela Planejar, abre o Menu.
 
 ### 8.3 Abas e filtros
 
@@ -509,6 +509,7 @@ Três PRs. O 1 e o 2 podem andar juntos; o 3 espera o 1 e os blocos novos do pai
 | 3. Painel e Personalizar | 8.4, 8.5 | `src/views/mobile/HomePage.vue`; `src/views/mobile/overview/**`; `src/{consts,lib,core}/overview_layout.ts`, só a parte do celular; `src/components/common/NewLoginBanner.vue` |
 
 - Se o PR 1 passar de uns 25 arquivos, Movimentações sai dele e vira um PR próprio.
+- (A barra, o Planejar e o Mais do PR 1 foram revistos pela ADR-0020.)
 - Os três mexem em `src/locales/*.json` e em `e2e/mobile/app.ts`. No 1, `openPlanned` muda: Bancos e cartões e Relatórios passam a ser abertos por Mais. No 2, `addMovement` e `typeOnPad` mudam: o teclado já está aberto e a categoria precisa ser escolhida.
 - `EditPage.vue` e `HomePage.vue` usam a mesma base do computador (`src/views/base/`): deixar de marcar a categoria vale só para o celular e não muda essa base.
 - O PR 2 não precisa de nada novo no servidor: usa `suggest/frequent.json` e `limits/status.json`.

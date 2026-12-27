@@ -15,7 +15,7 @@
         <section-tabs current="/account/list" v-if="!sortable" />
 
         <template #fixed>
-            <main-tab-bar active="more" v-if="!sortable" />
+            <main-tab-bar active="menu" v-if="!sortable" />
         </template>
 
         <div class="account-net-worth" :class="{ 'skeleton-text': loading }">

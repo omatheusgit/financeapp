@@ -14,7 +14,8 @@ test('phone: login and unlock show the five assistants standing still and take t
 
     await signUp(page);
     await onboard(page, 'Banco de teste', '1000');
-    await page.locator('.page-current .main-tabbar').getByRole('link', { name: 'Mais', exact: true }).tap();
+    await page.locator('.page-current .main-tabbar').getByRole('link', { name: 'Menu', exact: true }).tap();
+    await page.locator('.page-current a[href="/settings/app"]').click();
     await page.locator('.page-current').getByRole('link', { name: 'Bloqueio de Aplicativo' }).click();
     await page.locator('.page-current').getByText('Habilitar', { exact: true }).click();
     await page.locator('.sheet-modal.modal-in input').first().pressSequentially('135790');

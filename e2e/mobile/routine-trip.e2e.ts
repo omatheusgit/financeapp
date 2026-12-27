@@ -14,7 +14,7 @@ async function plan(page: Page, name: string): Promise<void> {
     await expect(current(page)).toContainText('Saldo das contas');
     await openPlanned(page, name);
     // A tab shows the title of its section.
-    await expect(current(page).locator('.navbar .title').first()).toContainText(name === 'Viagens' ? 'Limites' : name);
+    await expect(current(page).locator('.navbar .title').first()).toContainText(name === 'Viagens' ? 'Limites de gastos' : name);
 }
 
 test('a trip on the phone: budget, expense apart from the month, delete', async ({ page }) => {

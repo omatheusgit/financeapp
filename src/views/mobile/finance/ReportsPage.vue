@@ -8,7 +8,7 @@
         <section-tabs current="/finance/reports" />
 
         <template #fixed>
-            <main-tab-bar active="more" />
+            <main-tab-bar active="menu" />
         </template>
 
         <f7-block-title>{{ tt('Where the money went') }}</f7-block-title>

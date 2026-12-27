@@ -13,7 +13,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **"i" de um número dentro da tela:** Contas a pagar ("Falta pagar no mês" e faturas), Caixinhas ("Quando posso sacar?").
 
-**Celular:** "Quanto sobra no mês", Contas a pagar, Limites, Metas e Caixinhas; o resto entra com o menu novo. Conquistas (#471) ainda não existe no celular.
+**Celular:** "Quanto sobra no mês", Contas a pagar, Limites de gastos, Metas, Caixinhas, o Menu e suas telas Organizar, Aplicativo e Você (ADR-0020). Conquistas (#471) ainda não existe no celular.
 
 ## O tutorial no código
 
@@ -22,7 +22,7 @@ Passos por tela em `TOUR_PAGES` (`src/lib/tour.ts`), desenho em `components/comm
 Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: uma entrada com `key`, `title`, `path`), o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se mudar o número de telas, o `e2e`. Aponte para algo que exista com a conta vazia (botão do topo ou texto fixo da tela); passo sem alvo é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
 
 - Computador (#475): todas as telas do menu, com as abas, e Configurações.
-- Celular: só o Início e a barra (#422). As outras telas vêm com o #476, depois do menu novo; até lá, função nova no celular entra no texto do passo da aba ou numa seção aqui, com "Tutorial: o que o passo aponta e o que diz".
+- Celular: só o Início e a barra, com Guardar e Menu (#422, #488). As outras telas vêm com o #476; até lá, função nova no celular entra no texto do passo da aba ou numa seção aqui, com "Tutorial: o que o passo aponta e o que diz".
 
 ## Caixinhas (finance/savings)
 

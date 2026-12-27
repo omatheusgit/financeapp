@@ -4,7 +4,8 @@ import { getSlideDirection } from '@/lib/ui/mobile_motion.ts';
 
 describe('getSlideDirection', () => {
     test('follows the order of the bottom bar', () => {
-        expect(getSlideDirection('/', '/finance')).toBe('forward');
+        expect(getSlideDirection('/', '/finance/goals')).toBe('forward');
+        expect(getSlideDirection('/finance/savings', '/settings')).toBe('forward');
         expect(getSlideDirection('/settings', '/transaction/list')).toBe('back');
     });
 

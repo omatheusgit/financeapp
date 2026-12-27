@@ -2,9 +2,9 @@
     <f7-page ptr class="limits-page" @ptr:refresh="reload">
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
-            <f7-nav-title :title="tt('Limits')"></f7-nav-title>
+            <f7-nav-title :title="tt('Spending limits')"></f7-nav-title>
             <f7-nav-right>
-                <ExplainTip :title="tt('Limits')" :text="tt('explain.limits')" />
+                <ExplainTip :title="tt('Spending limits')" :text="tt('explain.limits')" />
                 <f7-link icon-f7="plus" :aria-label="tt('New limit')" @click="openForm()"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -12,7 +12,7 @@
         <section-tabs current="/finance/limits" />
 
         <template #fixed>
-            <main-tab-bar active="plan" />
+            <main-tab-bar active="menu" />
         </template>
 
         <f7-block class="finance-month-switcher margin-vertical-half">

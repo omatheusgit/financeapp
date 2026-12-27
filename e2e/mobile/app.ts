@@ -109,7 +109,7 @@ const TABS: Record<string, string> = {
     'Projeção': 'Relatórios'
 };
 
-// The address behind each entry. Their icons are part of the link's name, so tap by address.
+// The address behind each entry of the Menu. Their icons and subtitles are part of the link's name, so tap by address.
 const ENTRIES: Record<string, string> = {
     'Contas a pagar': '/finance/bills',
     'Limites': '/finance/limits',
@@ -118,15 +118,11 @@ const ENTRIES: Record<string, string> = {
     'Relatórios': '/finance/reports'
 };
 
-// Banks and cards and the reports are under "Mais"; the rest of the sections under "Planejar".
-const UNDER_MORE = ['Bancos e cartões', 'Relatórios'];
-
-// Opens a screen from the bottom bar: the entry of its section, then the tab when it is not the first.
+// Opens a screen from the Menu on the bottom bar: the entry of its section, then the tab when it is not the first.
 export async function openPlanned(page: Page, name: string): Promise<void> {
     const current = page.locator('.page-current');
     const entry = TABS[name] ?? name;
-    const group = UNDER_MORE.includes(entry) ? 'Mais' : 'Planejar';
-    await current.getByRole('link', { name: group, exact: true }).click();
+    await openMenu(page);
     await expect(current.locator(`a[href="${ENTRIES[entry]}"]`)).toBeVisible();
     await current.locator(`a[href="${ENTRIES[entry]}"]`).click();
 
@@ -134,4 +130,8 @@ export async function openPlanned(page: Page, name: string): Promise<void> {
         await expect(current.locator('.section-tabs')).toBeVisible();
         await current.locator('.section-tabs').getByRole('link', { name, exact: true }).click();
     }
+}
+
+export async function openMenu(page: Page): Promise<void> {
+    await page.locator('.page-current .main-tabbar').getByRole('link', { name: 'Menu', exact: true }).click();
 }

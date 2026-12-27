@@ -24,7 +24,7 @@ test('phone: banks and cards rise in order and the net worth tab puts the total 
     await signUp(page);
     await onboard(page, 'Banco de teste', '1000');
 
-    await current.getByRole('link', { name: 'Mais', exact: true }).click();
+    await current.getByRole('link', { name: 'Menu', exact: true }).click();
     await watchRises(page);
     await current.locator('a[href="/account/list"]').click();
     await expect(current.locator('.account-today')).toBeVisible();

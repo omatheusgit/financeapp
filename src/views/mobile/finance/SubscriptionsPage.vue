@@ -8,7 +8,7 @@
         <section-tabs current="/finance/subscriptions" />
 
         <template #fixed>
-            <main-tab-bar active="plan" />
+            <main-tab-bar active="menu" />
         </template>
 
         <f7-block strong inset class="margin-vertical-half" v-if="activeItems.length">

@@ -7,7 +7,7 @@ import { MENU_SECTIONS, getMobileTabs } from '@/lib/menu_sections.ts';
 export type SlideDirection = 'forward' | 'back';
 
 // The screens of the bottom bar, from left to right.
-const BAR_PATHS = ['/', '/transaction/list', '/finance', '/settings'];
+const BAR_PATHS = ['/', '/transaction/list', '/finance/goals', '/settings'];
 // After this the screen is in place: what shows up later does not come in again.
 const ENTRANCE_MILLISECONDS = 450;
 const THEME_FADE_MILLISECONDS = 250;
@@ -22,8 +22,10 @@ export function getSlideDirection(fromPath: string | undefined, toPath: string |
     const orders = [...MENU_SECTIONS.map(section => getMobileTabs(section).map(tab => tab.mobilePath || tab.path)), BAR_PATHS];
 
     for (const paths of orders) {
-        const from = paths.indexOf(fromPath);
-        const to = paths.indexOf(toPath);
+        // "Guardar" stays the bar item on its second tab
+        const onBar = (path: string): string => paths === BAR_PATHS && path === '/finance/savings' ? '/finance/goals' : path;
+        const from = paths.indexOf(onBar(fromPath));
+        const to = paths.indexOf(onBar(toPath));
 
         if (from >= 0 && to >= 0) {
             return to > from ? 'forward' : 'back';

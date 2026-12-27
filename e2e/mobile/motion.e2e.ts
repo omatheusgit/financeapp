@@ -8,12 +8,13 @@ test('phone: the screen comes in once, the bar slides it and the theme changes w
     await signUp(page);
     await onboard(page, 'Banco de teste', '1000');
 
-    await bar('Mais');
+    await bar('Menu');
     await expect(current).toHaveAttribute('data-ebk-slide', 'forward');
     await expect(current).toHaveAttribute('data-ebk-entered', '');
     await expect(current).not.toHaveAttribute('data-ebk-slide');
 
-    await current.getByText('Tema', { exact: true }).first().tap();
+    await current.locator('a[href="/settings/app"]').tap();
+    await current.locator('.menu-list .item-title').filter({ hasText: /^Tema/ }).tap();
     await page.evaluate(() => document.body.setAttribute('data-same-document', ''));
     await page.getByText('Escuro', { exact: true }).last().tap();
     await expect(page.locator('html')).toHaveClass(/(^| )dark( |$)/);

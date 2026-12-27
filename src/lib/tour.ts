@@ -156,8 +156,8 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
                 { targets: ['safe-to-spend'], text: 'tour.step.safeToSpend' },
                 { targets: ['add'], text: 'tour.step.add' },
                 { targets: ['tab-movements'], text: 'tour.step.movements' },
-                { targets: ['tab-plan'], text: 'tour.step.plan' },
-                { targets: ['tab-more'], text: 'tour.step.more' }
+                { targets: ['tab-save'], text: 'tour.step.save' },
+                { targets: ['tab-menu'], text: 'tour.step.menu' }
             ]
         }
     ]

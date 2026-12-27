@@ -28,7 +28,7 @@ test('phone: the "i" explains a number with a tap and closes with a tap outside'
     await expect(sheet).toBeHidden();
 
     await openPlanned(page, 'Limites');
-    await current.getByRole('button', { name: 'Como funciona: Limites' }).click();
+    await current.getByRole('button', { name: 'Como funciona: Limites de gastos' }).click();
     await expect(sheet).toContainText('a partir de 80%');
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();

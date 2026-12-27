@@ -35,14 +35,14 @@ async function expectActive(page: Page, name: string): Promise<void> {
 }
 
 test('the bottom bar goes between its screens without stacking them', async ({ page }) => {
-    await bar(page, 'Planejar').click();
-    await arrive(page, 'Planejar');
-    await expectActive(page, 'Planejar');
+    await bar(page, 'Guardar').click();
+    await arrive(page, 'Guardar');
+    await expectActive(page, 'Guardar');
     await expect(current(page).locator('.navbar a.back')).toHaveCount(0);
 
-    await bar(page, 'Mais').click();
-    await arrive(page, 'Mais');
-    await expectActive(page, 'Mais');
+    await bar(page, 'Menu').click();
+    await arrive(page, 'Menu');
+    await expectActive(page, 'Menu');
     await expect(current(page).locator('.navbar a.back')).toHaveCount(0);
 
     await bar(page, 'Início').click();
@@ -58,16 +58,16 @@ test('the bottom bar goes between its screens without stacking them', async ({ p
 
 // Screen -> its address, the bar item that leads to it and the title of its section.
 const planning: [string, string, string, string][] = [
-    ['Contas a pagar', 'finance/bills', 'Planejar', 'Contas a pagar'],
-    ['Parcelas', 'finance/installments', 'Planejar', 'Contas a pagar'],
-    ['Assinaturas', 'finance/subscriptions', 'Planejar', 'Contas a pagar'],
-    ['Limites', 'finance/limits', 'Planejar', 'Limites'],
-    ['Viagens', 'finance/trips', 'Planejar', 'Limites'],
-    ['Metas', 'finance/goals', 'Planejar', 'Metas e caixinhas'],
-    ['Caixinhas', 'finance/savings', 'Planejar', 'Metas e caixinhas'],
-    ['Patrimônio', 'finance/net-worth', 'Mais', 'Bancos e cartões'],
-    ['Relatórios', 'finance/reports', 'Mais', 'Relatórios'],
-    ['Projeção', 'finance/projection', 'Mais', 'Relatórios']
+    ['Contas a pagar', 'finance/bills', 'Menu', 'Contas a pagar'],
+    ['Parcelas', 'finance/installments', 'Menu', 'Contas a pagar'],
+    ['Assinaturas', 'finance/subscriptions', 'Menu', 'Contas a pagar'],
+    ['Limites', 'finance/limits', 'Menu', 'Limites de gastos'],
+    ['Viagens', 'finance/trips', 'Menu', 'Limites de gastos'],
+    ['Metas', 'finance/goals', 'Guardar', 'Guardar'],
+    ['Caixinhas', 'finance/savings', 'Guardar', 'Guardar'],
+    ['Patrimônio', 'finance/net-worth', 'Menu', 'Bancos e cartões'],
+    ['Relatórios', 'finance/reports', 'Menu', 'Relatórios'],
+    ['Projeção', 'finance/projection', 'Menu', 'Relatórios']
 ];
 
 test('every section screen opens with the bar and returns one step', async ({ page }) => {
@@ -78,8 +78,15 @@ test('every section screen opens with the bar and returns one step', async ({ pa
             await arrive(page, title);
             await expectActive(page, group);
             // Switching tabs replaces the screen, so one step back is always the bar item.
-            await back(page);
-            await arrive(page, group);
+            // "Guardar" is a bar screen, without a back arrow: the phone's own back still returns to the Menu.
+            if (group === 'Guardar') {
+                await expect(current(page).locator('.navbar a.back')).toHaveCount(0);
+                await page.goBack();
+            } else {
+                await back(page);
+            }
+
+            await arrive(page, 'Menu');
         });
     }
 });
@@ -135,9 +142,9 @@ test('the filter sheet narrows the list and clears', async ({ page }) => {
 
 test('the browser back button leaves a screen without leaving the app', async ({ page }) => {
     await openPlanned(page, 'Metas');
-    await arrive(page, 'Metas e caixinhas');
+    await arrive(page, 'Guardar');
     await page.goBack();
-    await arrive(page, 'Planejar');
+    await arrive(page, 'Menu');
 });
 
 test('a block removed in "Personalizar" leaves the home and can be added again', async ({ page }) => {
