@@ -37,6 +37,17 @@ test('add a picture, keep using the entry and save it', async ({ page }) => {
     await expect(dialog.locator('.transaction-picture img')).toHaveCount(0);
     await addPhoto();
 
+    // The type buttons lead back to the fields too, the selected one included.
+    const description = dialog.getByRole('textbox', { name: 'Descrição' });
+
+    for (const type of ['Entrada', 'Saída', 'Saída']) {
+        await dialog.getByRole('tab', { name: 'Imagens' }).click();
+        await expect(description).toBeHidden();
+        await dialog.getByRole('tab', { name: type, exact: true }).click();
+        await expect(description).toBeVisible();
+    }
+
+    await dialog.getByRole('tab', { name: 'Imagens' }).click();
     await dialog.getByRole('tab', { name: 'Informações Básicas' }).click();
     await dialog.getByRole('textbox', { name: 'Descrição' }).fill('Com foto');
     await dialog.getByRole('tab', { name: 'Imagens' }).click();
