@@ -1,6 +1,6 @@
 name: Bug
 description: Something does not work as expected
-labels: ["proposal"]
+labels: ["proposal", "bug"]
 body:
   - type: textarea
     id: what

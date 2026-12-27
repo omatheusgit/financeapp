@@ -20,7 +20,7 @@ Settings that make automatic merge safe. They need admin rights, so they are app
 - Changes only through PRs, squash merge.
 - Required checks: Backend, Frontend, CodeQL Go and JavaScript/TypeScript.
 - Required approvals: 0 for now. PRs are opened with the owner's account, and GitHub does not let an author approve their own PR. When agents open PRs with the `financeapp-agent-pwmj` GitHub App, raise this to 1 and turn on CODEOWNERS review.
-- Workflow-change gate: during the foundation phase the owner allowed agents to merge `risk:high` PRs. The gate applies from the MVP phase on (see `AGENTS.md`).
+- `risk:high` marks workflow, permission and reference-case changes; the agent still merges them on green CI (see `AGENTS.md`).
 
 Apply or update:
 
