@@ -6,7 +6,7 @@
 
 ## Forbidden without a new decision from the owner
 
-- Changing the light colors or the fonts (`docs/adr/0012-tema-claro-e-fontes.md`).
+- Changing the light colors or the font families (a size asked for by the owner is fine) (`docs/adr/0012-tema-claro-e-fontes.md`).
 - Bright colors or pure white in the dark theme (`docs/adr/0013-tema-escuro-neutro.md`).
 - Changing, boxing in or removing the assistants (`docs/adr/0014-assistentes.md`).
 - Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`).
@@ -19,6 +19,5 @@ A small change must keep all of the above. If a request seems to need one of the
 - User text is pt-BR: add keys to `locales/en.json` and `locales/pt_BR.json`, never hard-code it.
 - Every screen works on the computer and on an iPhone-sized viewport.
 - Code imported from `views/base/` lives in `core`, `consts`, `models`, `stores` or `lib/*.ts` (not a `lib` subfolder), or the built app fails at start with "X is not a function".
-- Motion follows `docs/design/ux-vida.md` and reuses `styles/{mobile,desktop}/base/_motion.scss`; a screen adds no durations, curves or characters of its own.
 - Motion follows `docs/design/ux-vida.md` and reuses `styles/{mobile,desktop}/base/_motion.scss`; a screen adds no durations, curves or characters of its own.
 - Run `npm run lint` and `npm test`.

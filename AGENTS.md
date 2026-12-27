@@ -1,12 +1,10 @@
 # AGENTS.md
 
 > Root rules for `financeapp`, a personal finance app on the ezBookkeeping core (MIT). Every agent reads this.
-> Then read only the `AGENTS.md` nearest to the files you change; its first lines say whether it is the one you need.
+> Then read those from the root down to your folder; first lines say whether to go on.
 > Updated 2026-12-27 · ADR-0001, 0002, 0010 (CI), 0011 (MCP writes)
 
 **Mandatory for every change:** issue, labels, changelog entry, docs true in the same branch, tests; a new screen or function also needs its "i" and tour step (`docs/domain/screen-help.md`).
-Before editing, read each `AGENTS.md` from the root down to the file's folder; the first lines say whether it applies.
-
 ## Map
 
 - `src/` frontend (screens in `src/views/`; **visual decisions that must not change are in `src/AGENTS.md`**).
@@ -17,7 +15,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 - Your branch describes itself (`AGENTS.md`, `docs/`, `changelog.d/`); do not read other branches.
 - Old branch? Newer docs or `AGENTS.md` on `main` win: merge `main` first.
 - Decisions, with date and reason, are in `docs/adr/` (index in `docs/README.md`); read one only if the task touches it.
-- What the owner decides gets an ADR, a rule in the folder's `AGENTS.md` and, where possible, a test, in the same PR.
+- A lasting decision of the owner (not a one-off tweak) gets an ADR, a rule in the folder's `AGENTS.md` and, where possible, a test, in the same PR.
 - Never change a decision on your own. Unclear? Ask.
 
 ## Writing .md files (saves tokens)
@@ -36,7 +34,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 - Every PR has an issue. None fits? Open it first (`proposal` if the owner did not ask for the work). Set `in-progress`.
 - One issue, one branch. A large issue may take several PRs: each says `Part of #N`, the last `Closes #N`.
 - Branch `<type>/<issue-number>-<short-slug>` (a session with a fixed branch keeps it); Conventional Commits.
-- Labels on issues and PRs: one type (`feature`, `bug`, `documentation`, `type:change`), one `area:*`; PRs also `risk:*`.
+- Labels on issues and PRs: one type (`feature`, `bug`, `documentation`, `type:change`), one `area:*` (`front`, `savings`, `cards`, `limits`, `goals`, `business`, `infra`, `process`); PRs also `risk:low|high`.
 - User-visible change: add a file in `changelog.d/`. Never edit `CHANGELOG.md` directly.
 - `release.yml` cuts tags and releases; never tag by hand.
 - Metrics go in the PR's "Metrics" line, not in `docs/metrics/log.md`.
@@ -58,7 +56,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 
 ## Code
 
-- Comments in English, only to explain why. Every behavior change has a test.
+- Comments in English, only to explain why. Behavior changes have a test.
 - Upstream code (`cmd/`, `pkg/` outside `pkg/finance/`, `src/`) changes as little as possible; list touched files in the PR.
 - New backend code lives in `pkg/finance/<module>`. A module uses another's Go interface, never its tables.
 - Money is an integer in centavos. Never floats.
