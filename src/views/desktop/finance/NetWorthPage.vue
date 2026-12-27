@@ -13,65 +13,66 @@
         </template>
 
         <template #content>
-            <v-row class="match-height">
-                <v-col cols="12">
-                    <v-card>
+            <v-row class="mb-0">
+                <v-col cols="12" sm="4" :key="summary.title" v-for="summary in summaries">
+                    <v-card class="h-100">
                         <v-card-text>
-                            <div class="text-medium-emphasis mb-4">{{ tt('netWorthPageHint') }}</div>
-
-                            <v-row v-if="data" class="mb-2">
-                                <v-col cols="12" sm="4">
-                                    <div class="text-caption text-medium-emphasis">{{ tt('Net worth') }}</div>
-                                    <div class="text-h5" :class="{ 'text-error': data.netWorth < 0 }">{{ formatCents(data.netWorth) }}</div>
-                                </v-col>
-                                <v-col cols="12" sm="4">
-                                    <div class="text-caption text-medium-emphasis">{{ tt('netWorthAssets') }}</div>
-                                    <div class="text-h6">{{ formatCents(data.assets) }}</div>
-                                </v-col>
-                                <v-col cols="12" sm="4">
-                                    <div class="text-caption text-medium-emphasis">{{ tt('netWorthLiabilities') }}</div>
-                                    <div class="text-h6">{{ formatCents(Math.abs(data.liabilities)) }}</div>
-                                </v-col>
-                            </v-row>
-
-                            <div class="text-caption text-medium-emphasis mb-2" v-if="estimatedYield > 0">
-                                {{ tt('format.misc.netWorthSavingsEstimate', { amount: formatCents(estimatedYield) }) }}
-                            </div>
-
-                            <div class="text-caption text-medium-emphasis mb-2" v-if="data?.skippedCurrencies?.length">{{ tt('limitsOtherCurrencyExcluded') }}</div>
-
-                            <v-row>
-                                <v-col cols="12" md="5">
-                                    <div class="text-subtitle-1 mb-2">{{ tt('netWorthByKind') }}</div>
-                                    <v-table density="compact">
-                                        <tbody>
-                                            <tr v-for="g in data?.groups ?? []" :key="g.category">
-                                                <td>{{ getCategoryName(g.category) }} <span class="text-medium-emphasis">({{ g.accounts }})</span></td>
-                                                <td class="text-end" :class="{ 'text-error': g.total < 0 }">{{ formatCents(g.total) }}</td>
-                                            </tr>
-                                        </tbody>
-                                    </v-table>
-                                </v-col>
-                                <v-col cols="12" md="7">
-                                    <div class="text-subtitle-1 mb-2">{{ tt('netWorthByMonth') }}</div>
-                                    <v-table density="compact">
-                                        <tbody>
-                                            <tr v-for="row in rows" :key="row.year * 100 + row.month">
-                                                <td class="networth-month">{{ monthLabel(row) }}</td>
-                                                <td class="networth-bar-cell">
-                                                    <div class="networth-bar" :class="{ 'networth-bar-negative': row.netWorth < 0 }" :style="{ width: row.barPercent + '%' }"></div>
-                                                </td>
-                                                <td class="text-end text-no-wrap">{{ formatCents(row.netWorth) }}</td>
-                                                <td class="text-end text-no-wrap text-medium-emphasis">{{ row.change === null ? '' : (row.change > 0 ? '+' : '') + formatCents(row.change) }}</td>
-                                            </tr>
-                                        </tbody>
-                                    </v-table>
-                                </v-col>
-                            </v-row>
+                            <div class="text-body-medium text-medium-emphasis">{{ tt(summary.title) }}</div>
+                            <v-skeleton-loader class="skeleton-no-margin my-2" width="120px" type="text" :loading="true"
+                                               v-if="loading && !data"></v-skeleton-loader>
+                            <div class="networth-amount text-truncate" :class="{ 'text-error': summary.negative }" v-else>{{ summary.amount }}</div>
                         </v-card-text>
                     </v-card>
                 </v-col>
             </v-row>
+
+            <div class="text-caption text-medium-emphasis mt-2" v-if="estimatedYield > 0">
+                {{ tt('format.misc.netWorthSavingsEstimate', { amount: formatCents(estimatedYield) }) }}
+            </div>
+            <div class="text-caption text-medium-emphasis mt-2" v-if="data?.skippedCurrencies?.length">{{ tt('limitsOtherCurrencyExcluded') }}</div>
+
+            <v-row class="match-height mt-4">
+                <v-col cols="12" md="5">
+                    <v-card>
+                        <v-card-text>
+                            <h2 class="text-subtitle-1 mb-2">{{ tt('netWorthByKind') }}</h2>
+                            <v-skeleton-loader class="skeleton-no-margin" type="text@3" :loading="true"
+                                               v-if="loading && !data"></v-skeleton-loader>
+                            <v-table density="compact" v-else>
+                                <tbody>
+                                    <tr v-for="g in data?.groups ?? []" :key="g.category">
+                                        <td>{{ getCategoryName(g.category) }} <span class="text-medium-emphasis">({{ g.accounts }})</span></td>
+                                        <td class="text-end" :class="{ 'text-error': g.total < 0 }">{{ formatCents(g.total) }}</td>
+                                    </tr>
+                                </tbody>
+                            </v-table>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+                <v-col cols="12" md="7">
+                    <v-card>
+                        <v-card-text>
+                            <h2 class="text-subtitle-1 mb-2">{{ tt('netWorthByMonth') }}</h2>
+                            <v-skeleton-loader class="skeleton-no-margin" type="text@6" :loading="true"
+                                               v-if="loading && !data"></v-skeleton-loader>
+                            <v-table density="compact" v-else>
+                                <tbody>
+                                    <tr v-for="row in rows" :key="row.year * 100 + row.month">
+                                        <td class="networth-month">{{ monthLabel(row) }}</td>
+                                        <td class="networth-bar-cell">
+                                            <div class="networth-bar" :class="{ 'networth-bar-negative': row.netWorth < 0 }" :style="{ width: row.barPercent + '%' }"></div>
+                                        </td>
+                                        <td class="text-end text-no-wrap">{{ formatCents(row.netWorth) }}</td>
+                                        <td class="text-end text-no-wrap text-medium-emphasis">{{ row.change === null ? '' : (row.change > 0 ? '+' : '') + formatCents(row.change) }}</td>
+                                    </tr>
+                                </tbody>
+                            </v-table>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+            </v-row>
+
+            <div class="text-caption text-medium-emphasis mt-4">{{ tt('netWorthPageHint') }}</div>
         </template>
     </main-page-layout>
 </template>
@@ -106,6 +107,15 @@ const data = ref<NetWorthResponse | null>(null);
 
 const { estimatedYield, loadEstimatedYield } = useEstimatedSavingsYield(() => data.value?.currency);
 const rows = computed(() => buildNetWorthRows(data.value?.history ?? []));
+const summaries = computed(() => {
+    const value = data.value;
+
+    return [
+        { title: 'Net worth', amount: value ? formatCents(value.netWorth) : '', negative: !!value && value.netWorth < 0 },
+        { title: 'netWorthAssets', amount: value ? formatCents(value.assets) : '', negative: false },
+        { title: 'netWorthLiabilities', amount: value ? formatCents(Math.abs(value.liabilities)) : '', negative: false }
+    ];
+});
 
 function getCategoryName(category: number): string {
     const found = AccountCategory.valueOf(category);
@@ -146,6 +156,13 @@ onMounted(() => {
 </script>
 
 <style>
+.networth-amount {
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
 .networth-month {
     white-space: nowrap;
 }

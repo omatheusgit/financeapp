@@ -69,7 +69,8 @@
                         <v-card-text>{{ tt('No available account') }}</v-card-text>
                     </v-card>
 
-                    <v-card class="account-group mt-4" :key="group.category.type" v-for="group in accountGroups">
+                    <v-card class="account-group mt-4" :style="{ '--ebk-step': Math.min(index + 2, 4) }"
+                            :key="group.category.type" v-for="(group, index) in accountGroups">
                         <div class="account-group-header d-flex align-center ga-3 px-4">
                             <h2 class="account-group-name text-truncate">{{ tt(group.category.name) }}</h2>
                             <v-spacer />
@@ -341,9 +342,9 @@ const accountGroups = computed<AccountGroup[]>(() => AccountCategory.values(cust
 }).filter(group => group.visibleCount > 0));
 
 const summaries = computed(() => [
+    { title: 'Net assets', amount: netAssets.value, color: '' },
     { title: 'Total assets', amount: totalAssets.value, color: 'text-income' },
-    { title: 'Total liabilities', amount: totalLiabilities.value, color: 'text-expense' },
-    { title: 'Net assets', amount: netAssets.value, color: '' }
+    { title: 'Total liabilities', amount: totalLiabilities.value, color: 'text-expense' }
 ]);
 
 function reload(force: boolean): void {
