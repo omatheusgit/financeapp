@@ -273,9 +273,10 @@ import type { TransactionInfoResponse } from '@/models/transaction.ts';
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { announceGoalSaved } from '@/lib/announce_saved.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { CHALLENGE_WEEKS, getChallengeEndDate, getChallengeTarget, getChallengeWeekAmount } from '@/lib/finance/challenge52.ts';
-import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
+import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, completesGoal, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiPiggyBankOutline, mdiClose, mdiCheckCircleOutline } from '@mdi/js';
 
@@ -681,7 +682,11 @@ function submitContribution(): void {
         transactionId: f.destination === 'transaction' ? f.transactionId : null
     })).then(() => {
         showContributionDialog.value = false;
-        desktopPageStore.addToast('Money saved to goal');
+
+        if (f.withdraw || !announceGoalSaved({ completed: completesGoal(goal.progress, f.amount) })) {
+            desktopPageStore.addToast('Money saved to goal');
+        }
+
         return reload();
     }).catch(error => {
         handleError(error, 'Unable to save money to goal');

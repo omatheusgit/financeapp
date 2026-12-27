@@ -195,9 +195,10 @@ import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { GoalResponse, GoalStatus, GoalContributionResponse } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
+import { announceGoalSaved } from '@/lib/announce_saved.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { CHALLENGE_WEEKS, getChallengeEndDate, getChallengeTarget, getChallengeWeekAmount } from '@/lib/finance/challenge52.ts';
-import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
+import { targetDateToUnixTime, unixTimeToTargetDate, buildContributionRequest, groupContributionsByMonth, completesGoal, canSubmitContribution as canSubmitContributionForm } from '@/lib/finance/goals.ts';
 
 interface GoalForm {
     id: string;
@@ -466,7 +467,11 @@ function submitContribution(): void {
         transactionId: contributionForm.value.destination === 'transaction' ? contributionForm.value.transactionId : null
     })).then(() => {
         showContribution.value = false;
-        showToast('Money saved to goal');
+
+        if (contributionForm.value.withdraw || !announceGoalSaved({ completed: completesGoal(goal.progress, amount) })) {
+            showToast('Money saved to goal');
+        }
+
         reload();
     }).catch(error => {
         handleError(error, 'Unable to save money to goal');
