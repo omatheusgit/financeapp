@@ -15,7 +15,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 ## Context and decisions
 
 - The branch you are on describes itself: its `AGENTS.md`, `docs/` and `changelog.d/`. Read those, not other branches.
-- Old branch? `git log origin/main --since=<branch date> -- docs/ '*AGENTS.md'`. Newer on `main` wins: merge it first.
+- Old branch? Newer docs or `AGENTS.md` on `main` win: merge `main` first.
 - Decisions, with date and reason, are in `docs/adr/` (index in `docs/README.md`); read one only if the task touches it.
 - What the owner decides gets an ADR, a rule in the folder's `AGENTS.md` and, where possible, a test, in the same PR.
 - Never change a decision on your own; a new one is a new ADR. Unclear? Ask. Do not guess against an ADR.
@@ -29,7 +29,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 
 - English: code, comments, commits, branches, issues, PRs, labels and every `AGENTS.md`.
 - Portuguese (pt-BR): user interface text, `README.md` and ADRs.
-- Plain, direct text. No marketing tone, no emoji, no filler.
+- Plain text: no marketing tone, emoji or filler.
 
 ## Workflow
 
@@ -39,9 +39,9 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 - Labels on issues and PRs: one type (`feature`, `bug`, `documentation`, `type:change`), one `area:*`; PRs also `risk:*`.
 - User-visible change: add a file in `changelog.d/`. Never edit `CHANGELOG.md` directly.
 - Versions are tags and GitHub releases cut by `release.yml`; never tag by hand.
-- Metrics go in the PR's "Metrics" line. Do not append to `docs/metrics/log.md`.
+- Metrics go in the PR's "Metrics" line, not in `docs/metrics/log.md`.
 - Credit agents as co-authors (`Co-Authored-By`); a commit fixing a Gemini finding also carries Gemini's.
-- After three failed attempts at one problem, stop, comment the cause on the issue and set `blocked`.
+- Three failed attempts at one problem: stop, comment the cause, set `blocked`.
 - Never weaken, skip or delete a test or a check to make a PR pass.
 
 ## Merge policy
@@ -49,7 +49,7 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 - The agent merges its own PR when "CI result" is green. Gemini review is advisory.
 - `risk:high`: workflows, `CODEOWNERS`, auth and permissions, reference cases (`testdata/finance/`, `docs/domain/reference-cases.md`).
 - Never change an expected value of a reference case without the owner's agreement.
-- PRs from people outside the project are merged by the owner.
+- Outside contributions are merged by the owner.
 
 ## Data and secrets
 
@@ -64,4 +64,4 @@ Before editing, read each `AGENTS.md` from the root down to the file's folder; t
 - Money is an integer in centavos. Never floats.
 - Backend: `go build ./...`, `go vet ./...`, `go test ./...`. Frontend: `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 - Browser tests (`e2e/`, `docs/runbooks/e2e.md`) change in the same PR as the screen flow.
-- CI (ADR-0010) runs on every PR push and on `main`. The owner's notebook is never an Actions runner.
+- CI: ADR-0010. The owner's notebook is never an Actions runner.
