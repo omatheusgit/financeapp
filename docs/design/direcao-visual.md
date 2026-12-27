@@ -22,14 +22,14 @@ Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" 
 
 ### A turma
 
-Cinco assistentes planos, com sombra de um tom, brilho, braços, pés e um detalhe de escritório. Substituem o consultor (`FinanceMascot.vue`, `public/img/mascot/`). As cores próprias são só deles e nunca viram cor de ícone, barra ou número.
+Cinco assistentes planos, com sombra de um tom, brilho, sem bochechas, braços, pés e um detalhe de escritório. Substituem o consultor (`FinanceMascot.vue`, `public/img/mascot/`). As cores próprias são só deles e nunca viram cor de ícone, barra ou número.
 
 | Assistente | Cor / sombra | Detalhe | Cuida de |
 |---|---|---|---|
 | Moeda | `#ffc93c` / `#e9a81d` | colarinho e gravata azul | Início, lançar, Movimentações |
 | Porquinho | `#ff9dbb` / `#ee7aa0` | óculos azuis | Metas e caixinhas |
 | Cartão | `#8f7bf0` / `#7560d8` | crachá | Bancos e cartões, faturas, Mais, Configurações |
-| Caixinha | `#ff9a4d` / `#ea7b2b` | caneta na tampa | Contas a pagar, Planejar, Limites |
+| Caixinha | `#ff9a4d` / `#ea7b2b` | prancheta | Contas a pagar, Planejar, Limites |
 | Nota | `#57cf94` / `#37b279` | fone de atendimento | Relatórios, Revisar |
 
 Desenho em SVG com `viewBox="0 0 120 124"` e grupos separados para corpo, olhos, braços e sinal. Um componente só recebe personagem, humor e tamanho.
@@ -37,7 +37,7 @@ Desenho em SVG com `viewBox="0 0 120 124"` e grupos separados para corpo, olhos,
 | Humor ou estado | Rosto e corpo | Movimento |
 |---|---|---|
 | Normal | olhos com brilho, sorriso | respira a cada 3,2 s (3 px), pisca a cada 4,4 s; acena duas vezes (1,1 s) na chegada |
-| Atenção | sobrancelhas, boca para baixo, selo vermelho com "!" | balança 2° a cada 2,4 s; o selo cresce 18% a cada 1,6 s |
+| Atenção | sobrancelhas, boca para baixo, selo âmbar `#f2b134` com "!" em tinta | balança 2° a cada 2,4 s; o selo cresce 18% a cada 1,6 s |
 | Comemorando | olhos fechados de alegria, boca aberta, braços para cima, brilhos | pula 12 px a cada 0,9 s |
 | Vazio | olhos fechados, "z z" | respira devagar (5 s) |
 | Toque | o mesmo rosto | achata, pula 14 px e volta em 600 ms |
