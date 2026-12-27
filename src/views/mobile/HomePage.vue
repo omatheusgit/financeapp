@@ -296,15 +296,19 @@ init();
 }
 
 .home-navbar .home-greeting {
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 700;
+    line-height: 1.15;
     letter-spacing: -0.01em;
     padding-inline-start: 4px;
-    /* A long display name must not push the "i" and the eye buttons off the screen. */
+    /* A long display name takes a second line, without pushing the "i" and the eye off the screen. */
     max-width: calc(100vw - 148px);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 </style>
 
