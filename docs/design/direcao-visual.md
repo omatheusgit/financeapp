@@ -1,56 +1,58 @@
 # Direção visual
 
-> **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0002 · **Base:** `paleta.md`, `ux-vida.md` e o protótipo (artboards `Assistentes*`)
+> **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0002 · **Base:** `paleta.md`, `ux-vida.md` e o protótipo (artboards `Assistentes*`; o escuro recomendado é o `EscuroB`)
 > **Resumo:** azul, lima e creme (50/30/20), uma turma de cinco assistentes, telas que se montam em até 400 ms e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
 
 Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" é o azul `#2f4cc0` e "ardósia" é o azul-marinho `#27306b`.
 
 ## 0. Visual com vida
 
-`ux-vida.md` diz **quando** algo se mexe e onde o assistente aparece. Aqui está **como** ele é e se move. Uma tela não inventa cor, duração, curva nem personagem.
+`ux-vida.md` diz **quando** algo se mexe e **onde** o assistente aparece. `regras-financeiras.md` (arquivos do projeto, `genz/`) diz o que ele fala e quando comemora. Aqui está **como** ele é e se move. Uma tela não inventa cor, duração, curva nem personagem.
 
 ### Cores e fonte
 
-| Papel | Valor |
-|---|---|
-| Creme e branco (50) | `#f6f4ee`, `#ffffff`; no escuro `#111111`, `#1b1b1b` |
-| Azul (30) | `#2f4cc0`; no escuro `#9db0ff`. O cartão principal é `#2f4cc0` nos dois temas |
-| Lima (20) | `#d6f34c`, texto `#1b1a2e`: ação principal, valor que sobra e lançamento recém-salvo |
-| Título e número grande | Fredoka 700 |
-| Texto | Plus Jakarta Sans |
-| Cartões / botões | cantos de 24 px / pílula |
+O claro está aprovado. O escuro tem **paleta própria**, não é o claro escurecido; o padrão é a B (UI, UX e Gemini). **Os valores das cores ficam só nesta tabela**: para trocar de paleta, muda-se aqui e nas variáveis do tema, em nenhum outro lugar.
+
+| Papel | Claro | Escuro (paleta B, padrão) |
+|---|---|---|
+| Fundo / cartão (50) | `#f6f4ee` / `#ffffff` | `#111214` / `#1b1d21`, sem sombra |
+| Texto / apoio | `#1b1a2e` / `#62607a` | `#e2e6ea` / `#a4abb4` |
+| Marca: links e barras (30) | `#2f4cc0` | `#8fc7ff` |
+| Cartão principal | `#2f4cc0` | `#1d3b5c` |
+| Destaque: ação principal e valor que sobra (20), texto `#1b1a2e` | `#d6f34c` | `#6fd6f7` |
+| Saída / entrada, só em números | `#c41d3f` / `#047857` | `#ff7b84` / `#3fd09b` |
+| Âmbar, só atenção | `#f2b134` | `#f2b134` |
+
+Fredoka 700 em título e número grande; Plus Jakarta Sans no texto. Cartões com cantos de 24 px; botões em pílula. Ícones de banco ficam nas cores da marca.
 
 ### A turma
 
-Cinco assistentes planos, com sombra de um tom, brilho, sem bochechas, braços, pés e um detalhe de escritório. Substituem o consultor (`FinanceMascot.vue`, `public/img/mascot/`). As cores próprias são só deles e nunca viram cor de ícone, barra ou número.
+Cinco assistentes planos, desenhados pelo Gemini e escolhidos pelo dono, cada um com um acessório de trabalho. Substituem o consultor (`FinanceMascot.vue`, `public/img/mascot/`). As cores deles nunca viram cor de ícone, barra ou número. SVG inline, `viewBox="0 0 120 120"`, grupos `.eyes`, `.mouth`, `.acc` e `.zz`.
 
-| Assistente | Cor / sombra | Detalhe | Cuida de |
-|---|---|---|---|
-| Moeda | `#ffc93c` / `#e9a81d` | colarinho e gravata azul | Início, lançar, Movimentações |
-| Porquinho | `#ff9dbb` / `#ee7aa0` | óculos azuis | Metas e caixinhas |
-| Cartão | `#8f7bf0` / `#7560d8` | crachá | Bancos e cartões, faturas, Mais, Configurações |
-| Caixinha | `#ff9a4d` / `#ea7b2b` | prancheta | Contas a pagar, Planejar, Limites |
-| Nota | `#57cf94` / `#37b279` | fone de atendimento | Relatórios, Revisar |
-
-Desenho em SVG com `viewBox="0 0 120 124"` e grupos separados para corpo, olhos, braços e sinal. Um componente só recebe personagem, humor e tamanho.
-
-| Humor ou estado | Rosto e corpo | Movimento |
+| Assistente | Acessório | Área |
 |---|---|---|
-| Normal | olhos com brilho, sorriso | respira a cada 3,2 s (3 px), pisca a cada 4,4 s; acena duas vezes (1,1 s) na chegada |
-| Atenção | sobrancelhas, boca para baixo, selo âmbar `#f2b134` com "!" em tinta | balança 2° a cada 2,4 s; o selo cresce 18% a cada 1,6 s |
-| Comemorando | olhos fechados de alegria, boca aberta, braços para cima, brilhos | pula 12 px a cada 0,9 s |
-| Vazio | olhos fechados, "z z" | respira devagar (5 s) |
-| Toque | o mesmo rosto | achata, pula 14 px e volta em 600 ms |
-| Carregando (turma inteira) | normal | pulam em fila, 0,7 s cada, 110 ms entre um e outro |
+| Moeda | óculos | Início, Movimentações |
+| Porquinho | gravata | Metas e caixinhas |
+| Cartão | crachá | Bancos e cartões, Mais, Configurações |
+| Caixinha | prancheta | Contas a pagar, Planejar, Limites |
+| Nota | caneta | Relatórios |
 
-| Tamanho | Celular | Computador |
+Humores: normal, atenção (selo âmbar com "!"), comemorando e vazio (dormindo). O movimento de cada um (parado, toque, carregando, comemorando, vazio) está em `movimento.css`, junto dos SVGs; só `transform` e `opacity`. Atenção balança 3° a cada 2,4 s.
+
+### Assistente solto
+
+Um por vez, **sem cartão nem quadrado em volta**. O cartão principal fica só com números.
+
+| Item | Celular | Computador |
 |---|---|---|
-| Turma no cartão principal | 56 px cada | 68 px cada |
-| Resumo no topo da tela | 84 px | 84 px |
-| Vazio | 130 px | 130 px |
-| Cartão curto / comemoração cheia | 66 / 190 px | 66 / 190 px |
+| Tamanho | 48 px (toque de 44 no mínimo) | 56 px |
+| Canto padrão | inferior esquerdo, 8 px da borda, acima da barra | inferior direito, 24 px |
+| Passo | 40 px a cada 20 a 30 s | 120 px |
 
-Balão: canto de 16 px com a ponta de 4 px do lado do assistente, 13 px em peso 700, entra 350 ms depois da tela em 300 ms. Branco sobre o azul; `#e6eafa` (escuro `#262a36`) sobre cartão.
+- Some ao rolar (160 ms) e volta 600 ms depois; some com formulário, folha ou campo em foco.
+- Balão ao toque, ou sozinho em atenção (uma vez por dia por assunto). Fecha em 6 s ou no "×". Cartão com borda, canto de 16 px, 13 px em peso 700, até 230 px; "Guardar" em texto.
+- Guardado: aba de 14 px na borda, com toque de 44 px.
+- Comemoração curta é o próprio assistente com o balão. A turma inteira só aparece na abertura, no login, no carregamento e, se a tela pedir, na comemoração cheia.
 
 ### Movimento
 
@@ -66,10 +68,10 @@ Só posição, escala e opacidade. Curva de entrada `cubic-bezier(.2,.8,.3,1.2)`
 | Pressionar | 120 ms | escala 0,94 |
 | Tema | 200 ms | cores |
 | Abertura | até 800 ms, um toque pula | turma caindo |
-| Comemoração cheia | entra em 300 ms, fecha em 1,8 s | azul, 36 confetes por 1,7 s |
-| Cartão curto | entra em 240 ms, some em 2,5 s (4 s com "Lançar outro") | 30 px abaixo, 13 confetes |
+| Comemoração cheia | entra em 300 ms, fecha em 1,8 s | 36 confetes por 1,7 s |
+| Comemoração curta | 2,5 s (4 s com "Lançar outro") | 8 confetes sobre o assistente |
 
-Com `prefers-reduced-motion`, nada se mexe, o confete some e a comemoração vira o cartão curto.
+Com `prefers-reduced-motion`, nada se mexe, o confete some e a comemoração vira o balão.
 
 ## 1. Cor dos ícones
 
@@ -210,7 +212,7 @@ Isso substitui posição livre (`x`, `y`, `w`, `h`): o painel salvo passa a ser 
 
 ### Faixa do dia, no lugar do bloco Dica do dia
 
-O humor e a frase agora são o balão da turma no cartão principal (seção 0 e `ux-vida.md`); a faixa fica só com Personalizar e Adicionar gasto. O texto a seguir vale para o conteúdo do balão. Antes: uma linha de 40 px acima da grade, sem cartão, com rosto de 28 px, humor com o motivo em peso 600 ("Preocupado: 4 limites estourados"), divisória, **uma** frase, a ação dela ("Já lancei") e, à direita, Personalizar e Adicionar gasto. Se faltar largura, a frase corta com reticências e aparece inteira ao passar o mouse. Sem frase no dia, fica só o humor. A faixa é fixa: não é bloco e não sai no Personalizar.
+O humor e a frase agora são o balão do assistente (`ux-vida.md`); a faixa fica só com Personalizar e Adicionar gasto. O texto a seguir vale para o conteúdo do balão. Antes: uma linha de 40 px acima da grade, sem cartão, com rosto de 28 px, humor com o motivo em peso 600 ("Preocupado: 4 limites estourados"), divisória, **uma** frase, a ação dela ("Já lancei") e, à direita, Personalizar e Adicionar gasto. Se faltar largura, a frase corta com reticências e aparece inteira ao passar o mouse. Sem frase no dia, fica só o humor. A faixa é fixa: não é bloco e não sai no Personalizar.
 
 **Botões flutuantes saem do painel.** Adicionar gasto continua sendo o maior botão da tela, agora na faixa, sem cobrir nada. Como ele já está ali, o "+" da barra de cima some no Início; nas outras telas ele aparece com o texto "Adicionar".
 
