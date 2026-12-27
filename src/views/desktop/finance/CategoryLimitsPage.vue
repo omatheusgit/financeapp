@@ -33,6 +33,7 @@
         </template>
 
         <template #content>
+            <page-assistant character="piggy" message="Set a limit and I guard it with you." />
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
@@ -141,6 +142,7 @@
 
 <script setup lang="ts">
 import { getReferenceText } from '@/lib/finance_reference.ts';
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 

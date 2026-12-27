@@ -535,6 +535,7 @@ import SnackBar from '@/components/desktop/SnackBar.vue';
 
 import { ref, computed, useTemplateRef, watch, nextTick } from 'vue';
 
+import { celebrate } from '@/lib/ui/effects.ts';
 import { useI18n } from '@/locales/helpers.ts';
 import {
     TransactionEditPageMode,
@@ -1015,6 +1016,10 @@ function save(afterAction: AfterSaveAction): void {
                     }
 
                     goalId.value = '';
+
+                    if (!offlineQueueStore.isQueued(savedTransaction)) {
+                        celebrate('coin', tt('Noted!'), tt('Your numbers are updated.'));
+                    }
                 }
 
                 if (mode.value === TransactionEditPageMode.Add && !noTransactionDraft.value && !addByTemplateId.value && !duplicateFromId.value) {

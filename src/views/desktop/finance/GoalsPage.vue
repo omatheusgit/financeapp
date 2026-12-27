@@ -15,6 +15,7 @@
         </template>
 
         <template #content>
+            <page-assistant character="box" message="Little by little, the box fills up." />
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
@@ -240,6 +241,7 @@
 </template>
 
 <script setup lang="ts">
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 

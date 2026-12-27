@@ -14,6 +14,8 @@
 
         <section-tabs current="/account/list" v-if="!sortable" />
 
+        <page-assistant character="coin" message="Your banks and cards, all in one place." v-if="!sortable" />
+
         <template #fixed>
             <main-tab-bar active="more" v-if="!sortable" />
         </template>
@@ -281,6 +283,7 @@
 </template>
 
 <script setup lang="ts">
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 

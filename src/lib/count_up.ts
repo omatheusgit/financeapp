@@ -13,8 +13,7 @@ export function getCountUpValue(from: number, to: number, elapsed: number, durat
     return Math.round(from + (to - from) * eased);
 }
 
-// Counts from the last value shown to the new one. The first value appears at once,
-// so an amount of money is never shown as something it has not been.
+// Counts from the last value shown to the new one. The first value counts up from zero.
 export function useCountUp(source: () => number | null, getLast: () => number | null, setLast: (value: number) => void): Ref<number> {
     const shown = ref<number>(getLast() ?? source() ?? 0);
     let frame = 0;
@@ -25,10 +24,10 @@ export function useCountUp(source: () => number | null, getLast: () => number | 
         }
 
         cancelAnimationFrame(frame);
-        const from = getLast();
+        const from = getLast() ?? 0;
         setLast(target);
 
-        if (from === null || from === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (from === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             shown.value = target;
             return;
         }

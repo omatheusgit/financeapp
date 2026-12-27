@@ -14,7 +14,7 @@ Aprovado pelo dono a partir de um protótipo clicável. Onde divergir do texto a
 - Lima: a ação principal (adicionar gasto) e o destaque do valor que sobra. Texto sobre lima: `#1b1a2e`.
 - "Quanto sobra" é o bloco principal: fundo azul nos dois temas. Sobre ele, saídas usam um vermelho claro (`#ffd1d8`) pelo contraste.
 - Títulos em Fredoka; texto em Plus Jakarta Sans. Cartões do computador e do celular com cantos de 24 px.
-- Consultor (`public/img/mascot/`, desenho do Gemini): um só personagem, no bloco principal, com o humor da Dica do dia.
+- Turma de assistentes (`public/img/mascot/`): moeda, porquinho, cartão, caixinha e nota, com cara de escritório (óculos e gravata). A turma fica no bloco principal; uma por tela de dinheiro. O cartão fica preocupado quando a Dica do dia é de atenção.
 
 | Papel | Claro | Escuro | Uso |
 |---|---|---|---|

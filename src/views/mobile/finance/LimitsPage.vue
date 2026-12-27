@@ -10,6 +10,8 @@
 
         <section-tabs current="/finance/limits" />
 
+        <page-assistant character="piggy" message="Set a limit and I guard it with you." />
+
         <template #fixed>
             <main-tab-bar active="plan" />
         </template>
@@ -90,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';

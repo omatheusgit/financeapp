@@ -1,0 +1,88 @@
+.ebk-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    overflow: hidden;
+    pointer-events: none;
+    text-align: center;
+    color: #ffffff;
+    background: #2f4cc0;
+    font-family: 'Fredoka Variable', sans-serif;
+}
+
+.ebk-overlay--splash {
+    animation: ebk-overlay-out 400ms ease-in 1200ms forwards;
+}
+
+.ebk-overlay--celebration {
+    animation: ebk-overlay-in 300ms cubic-bezier(0.34, 1.56, 0.64, 1), ebk-overlay-out 400ms ease-in 1800ms forwards;
+}
+
+.ebk-overlay__crew {
+    display: flex;
+    justify-content: center;
+}
+
+.ebk-overlay--splash .ebk-overlay__mascot {
+    width: min(84px, 17vw);
+}
+
+.ebk-overlay__mascot {
+    width: 180px;
+    height: auto;
+    animation: ebk-overlay-jump 600ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.ebk-overlay__title::after {
+    content: attr(data-text);
+    font-size: 40px;
+    font-weight: 600;
+}
+
+.ebk-overlay__text::after {
+    content: attr(data-text);
+    font-size: 18px;
+}
+
+.ebk-overlay__confetti {
+    position: absolute;
+    top: -24px;
+    width: 10px;
+    height: 16px;
+    border-radius: 3px;
+    animation: ebk-overlay-fall 1.6s ease-in forwards;
+}
+
+@keyframes ebk-overlay-in {
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+}
+
+@keyframes ebk-overlay-out {
+    to {
+        opacity: 0;
+        transform: translateY(-4%);
+        visibility: hidden;
+    }
+}
+
+@keyframes ebk-overlay-jump {
+    from {
+        opacity: 0;
+        transform: translateY(120px) scale(0.4);
+    }
+}
+
+@keyframes ebk-overlay-fall {
+    to {
+        transform: translateY(110vh) rotate(600deg);
+    }
+}

@@ -76,13 +76,14 @@
 .safe-to-spend-widget {
     position: relative;
 
-    .safe-to-spend-widget__mascot {
-        position: absolute;
-        inset-block-start: 8px;
-        inset-inline-end: 12px;
+    .safe-to-spend-widget__crew {
+        margin-block-start: 8px;
     }
 
-    .safe-to-spend-widget__per-day {
-        padding-inline-end: 72px;
-    }
+
+}
+
+// The assistant sits above the list of each money page.
+.page-content > .page-assistant {
+    margin: 12px 16px 0;
 }

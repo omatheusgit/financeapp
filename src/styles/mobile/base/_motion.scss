@@ -2,7 +2,7 @@
 @keyframes ebk-rise {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(32px);
     }
 
     to {
@@ -37,7 +37,7 @@
     .page-content .list.inset,
     .page-content .card,
     .page-content .block-strong.inset {
-        animation: ebk-rise 360ms var(--ebk-spring) backwards;
+        animation: ebk-rise 480ms var(--ebk-spring) backwards;
     }
 
     .button,
@@ -80,11 +80,11 @@
 
     // Blocks come in one after the other.
     .mobile-overview-dashboard-item:nth-child(2) .card {
-        animation-delay: 60ms;
+        animation-delay: 90ms;
     }
 
     .mobile-overview-dashboard-item:nth-child(3) .card {
-        animation-delay: 120ms;
+        animation-delay: 270ms;
     }
 
     .mobile-overview-dashboard-item:nth-child(4) .card {
@@ -92,11 +92,11 @@
     }
 
     .mobile-overview-dashboard-item:nth-child(5) .card {
-        animation-delay: 240ms;
+        animation-delay: 360ms;
     }
 
     .mobile-overview-dashboard-item:nth-child(6) .card {
-        animation-delay: 300ms;
+        animation-delay: 450ms;
     }
 }
 

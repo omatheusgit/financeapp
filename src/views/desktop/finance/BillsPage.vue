@@ -29,6 +29,7 @@
         </template>
 
         <template #content>
+            <page-assistant character="card" message="Every bill on time. I keep an eye on the dates." />
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
@@ -395,6 +396,7 @@
 </template>
 
 <script setup lang="ts">
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';
 import BillsCalendar from '@/components/common/BillsCalendar.vue';
@@ -405,6 +407,7 @@ import BillsSummary from '@/components/common/BillsSummary.vue';
 import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
 import { ref, computed, watch, onMounted } from 'vue';
 
+import { celebrate } from '@/lib/ui/effects.ts';
 import { useI18n } from '@/locales/helpers.ts';
 import { sumByCurrency, withLinkedAccount } from '@/lib/finance/linked.ts';
 
@@ -877,6 +880,7 @@ function payStatement(): void {
         createTransfer: f.createTransfer,
         sourceAccountId: f.createTransfer ? f.sourceAccountId : undefined
     }).then(response => {
+        celebrate('card', tt('Bill paid!'), tt('One less thing to worry about.'));
         if (response.data?.result) {
             replaceCardStatement(f.accountId, response.data.result);
         }
@@ -952,6 +956,7 @@ function payBill(): void {
         accountId: f.createExpense ? f.accountId : undefined,
         categoryId: f.createExpense ? f.categoryId ?? undefined : undefined
     }).then(response => {
+        celebrate('card', tt('Bill paid!'), tt('One less thing to worry about.'));
         replaceOccurrence(response.data?.result);
 
         if (f.createExpense) {

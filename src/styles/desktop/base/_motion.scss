@@ -2,12 +2,19 @@
 @keyframes ebk-rise {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(32px);
     }
 
     to {
         opacity: 1;
         transform: none;
+    }
+}
+
+@keyframes ebk-page {
+    from {
+        opacity: 0;
+        transform: translateX(48px);
     }
 }
 
@@ -26,7 +33,7 @@
 @media (prefers-reduced-motion: no-preference) {
     // Cards and widgets fade and rise when a page opens. Dialogs and menus keep their own transitions.
     .v-main .v-card--variant-elevated:not(.v-overlay__content .v-card) {
-        animation: ebk-rise 360ms var(--ebk-spring) backwards;
+        animation: ebk-rise 480ms var(--ebk-spring) backwards;
     }
 
     .v-btn:not(.v-btn--disabled) {
@@ -47,6 +54,11 @@
         }
     }
 
+    // A new page slides in.
+    .app-main .page-content-container {
+        animation: ebk-page 420ms ease-out backwards;
+    }
+
     // Bars fill up from the start when they appear.
     .v-progress-linear__determinate,
     .safe-to-spend-widget__segment,
@@ -63,11 +75,11 @@
 
     // Blocks come in one after the other.
     .overview-dashboard > .overview-dashboard-item:nth-child(2) .v-card {
-        animation-delay: 60ms;
+        animation-delay: 90ms;
     }
 
     .overview-dashboard > .overview-dashboard-item:nth-child(3) .v-card {
-        animation-delay: 120ms;
+        animation-delay: 270ms;
     }
 
     .overview-dashboard > .overview-dashboard-item:nth-child(4) .v-card {
@@ -75,11 +87,11 @@
     }
 
     .overview-dashboard > .overview-dashboard-item:nth-child(5) .v-card {
-        animation-delay: 240ms;
+        animation-delay: 360ms;
     }
 
     .overview-dashboard > .overview-dashboard-item:nth-child(6) .v-card {
-        animation-delay: 300ms;
+        animation-delay: 450ms;
     }
 }
 

@@ -44,6 +44,7 @@
         </template>
 
         <template #content>
+            <page-assistant character="coin" message="Your banks and cards, all in one place." />
             <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab">
                 <v-window-item value="accountPage">
                     <v-row class="mb-0">
@@ -220,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import EditDialog from './list/dialogs/EditDialog.vue';
 import ReconciliationStatementDialog from './list/dialogs/ReconciliationStatementDialog.vue';

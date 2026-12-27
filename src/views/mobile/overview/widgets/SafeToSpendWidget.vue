@@ -1,7 +1,7 @@
 <template>
     <overview-block class="safe-to-spend-widget" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
             <template v-if="forecast">
-                <finance-mascot class="safe-to-spend-widget__mascot" />
+                <finance-crew class="safe-to-spend-widget__crew" />
                 <div class="safe-to-spend-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
                     {{ formatCents(shownAmount) }}
                 </div>
@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import FinanceMascot from '@/components/common/FinanceMascot.vue';
+import FinanceCrew from '@/components/common/FinanceCrew.vue';
 import OverviewBlock from './OverviewBlock.vue';
 
 import { computed } from 'vue';

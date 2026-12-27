@@ -37,6 +37,7 @@ import { updateMapCacheExpiration, updateTransactionPictureCacheExpiration } fro
 import { setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import { isiOSHomeScreenMode, isModalShowing, setAppFontSize, useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import logger from '@/lib/logger.ts';
+import { showSplash } from '@/lib/ui/effects.ts';
 
 const { tt, getCurrentLanguageInfo, setLanguage, initLocale } = useI18n();
 const { showToast } = useI18nUIComponents();
@@ -153,6 +154,8 @@ function onBackdropChanged(element: { push?: boolean, opened?: boolean }): void 
 }
 
 onMounted(() => {
+    showSplash(tt('global.app.title'));
+
     setAppFontSize(settingsStore.appSettings.fontSize);
 
     f7ready((f7) => {
