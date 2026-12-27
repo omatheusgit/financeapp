@@ -151,6 +151,7 @@
         </template>
 
         <template #content>
+            <page-assistant character="note" message="Every entry tells where the money went." />
             <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab">
                 <v-window-item value="transactionPage">
                     <v-card min-height="920">
@@ -717,6 +718,7 @@
 <script setup lang="ts">
 import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';
 import { VMenu } from 'vuetify/components/VMenu';
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import PaginationButtons from '@/components/desktop/PaginationButtons.vue';
 import EditDialog from './list/dialogs/EditDialog.vue';
 import BatchAddDialog from './list/dialogs/BatchAddDialog.vue';

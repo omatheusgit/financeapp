@@ -30,6 +30,8 @@
 
         <section-tabs current="/transaction/list" :page-type="String(pageType)" @select="changePageType" />
 
+        <page-assistant character="note" message="Every entry tells where the money went." />
+
         <template #fixed>
             <main-tab-bar active="movements" />
         </template>
@@ -550,6 +552,7 @@
 </template>
 
 <script setup lang="ts">
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';

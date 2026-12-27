@@ -49,6 +49,7 @@ import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { updateMapCacheExpiration, updateTransactionPictureCacheExpiration } from '@/lib/cache.ts';
 import { getSystemTheme, setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
+import { showSplash } from '@/lib/ui/effects.ts';
 
 interface SnackbarMessage {
     text: string;
@@ -142,6 +143,8 @@ const toastQueue = computed<SnackbarMessage[]>({
 const currentNotificationContent = computed<string | null>(() => rootStore.currentNotification);
 
 onMounted(() => {
+    showSplash(tt('global.app.title'));
+
     document.addEventListener('DOMContentLoaded', () => {
         const languageInfo = getCurrentLanguageInfo();
         initMapProvider(languageInfo?.alternativeLanguageTag);

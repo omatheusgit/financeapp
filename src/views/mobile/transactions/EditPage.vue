@@ -577,6 +577,7 @@ import { ref, computed, useTemplateRef } from 'vue';
 import { f7 } from 'framework7-vue';
 import type { PhotoBrowser, Router } from 'framework7/types';
 
+import { celebrate } from '@/lib/ui/effects.ts';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, isiOS, showLoading, hideLoading, closeAllDialog } from '@/lib/ui/mobile.ts';
 import {
@@ -1274,6 +1275,10 @@ function save(afterAction: AfterSaveAction): void {
                     }
 
                     goalId.value = '';
+
+                    if (!offlineQueueStore.isQueued(savedTransaction)) {
+                        celebrate('coin', tt('Noted!'), tt('Your numbers are updated.'));
+                    }
                 }
 
                 if (mode.value === TransactionEditPageMode.Add && query['noTransactionDraft'] !== 'true' && !addByTemplateId.value && !duplicateFromId.value) {

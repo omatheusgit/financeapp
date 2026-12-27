@@ -10,6 +10,8 @@
 
         <section-tabs current="/finance/bills" />
 
+        <page-assistant character="card" message="Every bill on time. I keep an eye on the dates." />
+
         <template #fixed>
             <main-tab-bar active="plan" />
         </template>
@@ -306,6 +308,7 @@
 </template>
 
 <script setup lang="ts">
+import PageAssistant from '@/components/common/PageAssistant.vue';
 import CardTotalsPopup from '@/components/mobile/CardTotalsPopup.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
@@ -349,6 +352,7 @@ import {
 } from '@/lib/bills_calendar.ts';
 import { getAccountIconType, getCategoryIconType } from '@/lib/icon.ts';
 import { getCurrentDateTime, parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { celebrate } from '@/lib/ui/effects.ts';
 import { useI18n } from '@/locales/helpers.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import {
@@ -865,6 +869,7 @@ function payStatement(): void {
         createTransfer: p.createTransfer,
         sourceAccountId: p.createTransfer ? p.sourceAccountId : undefined
     }).then(response => {
+        celebrate('card', tt('Bill paid!'), tt('One less thing to worry about.'));
         if (response.data?.result) {
             replaceCardStatement(p.accountId, response.data.result);
         }
@@ -973,6 +978,7 @@ function payBill(): void {
         accountId: p.createExpense ? p.accountId : undefined,
         categoryId: p.createExpense ? p.categoryId : undefined
     }).then(response => {
+        celebrate('card', tt('Bill paid!'), tt('One less thing to worry about.'));
         replaceOccurrence(response.data?.result);
 
         if (p.createExpense) {
