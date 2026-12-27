@@ -14,14 +14,8 @@
             <main-tab-bar active="plan" />
         </template>
 
-        <f7-block strong inset class="margin-vertical-half" v-if="reserve">
-            <div class="text-color-gray">{{ tt('Emergency reserve') }}</div>
-            <strong>{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</strong>
-            <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
-            <div class="text-color-gray">
-                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total), average: formatCents(reserve.averageExpense), target: RESERVE_TARGET_MONTHS }) }}
-                <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
-            </div>
+        <f7-block class="margin-vertical-half" v-if="boxes.length > 1">
+            <span class="text-color-gray">{{ tt('Total saved') }}</span> <strong>{{ formatCents(totalSaved) }}</strong>
         </f7-block>
 
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !boxes.length }">
@@ -39,30 +33,39 @@
                 </template>
                 <template #footer>
                     <!-- Under the name, not beside it: a balance on the side squeezes these lines into a narrow column. -->
-                    <div class="savings-box-balance">{{ formatCents(box.expected, box.currency) }}</div>
-                    <div v-if="box.pendingYield">{{ box.taxKind === 'exempt' ? tt('savingsEstimate') : tt('savingsEstimateBeforeTax') }}</div>
-                    <div v-if="box.pendingYield">{{ tt('savingsConfirmed') }} {{ formatCents(box.balance, box.currency) }}</div>
-                    <div>{{ yieldLabel(box) }}</div>
+                    <div class="savings-box-top">
+                        <div>
+                            <div class="savings-box-balance">{{ formatCents(box.expected, box.currency) }}</div>
+                            <div v-if="box.pendingYield">{{ box.taxKind === 'exempt' ? tt('savingsEstimate') : tt('savingsEstimateBeforeTax') }}</div>
+                            <div>{{ yieldLabel(box) }}</div>
+                        </div>
+                        <FinanceAssistant character="piggy" :size="56" :mood="box.expected > 0 ? 'normal' : 'empty'" />
+                    </div>
                     <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.expected - box.principal, box.currency) }}</div>
-                    <div v-if="box.monthYield">{{ tt('Earned this month') }} {{ formatCents(box.monthYield, box.currency) }}<template v-if="box.monthYieldEstimated"> ({{ tt('estimate') }})</template></div>
-                    <div v-if="box.inflation">
-                        {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
-                        <span :class="box.inflation.aboveMonth ? 'finance-text-ok' : 'finance-text-warning'">{{ box.inflation.aboveMonth ? tt('Above inflation') : tt('Below inflation') }}</span>
-                    </div>
-                    <div v-if="box.inflation && box.inflation.has12">
-                        {{ tt('format.misc.savingsVsIpca12', { yield: formatRatePercent(box.inflation.yield12), ipca: formatRatePercent(box.inflation.ipca12) }) }}
-                        <span :class="box.inflation.above12 ? 'finance-text-ok' : 'finance-text-warning'">{{ box.inflation.above12 ? tt('Above inflation') : tt('Below inflation') }}</span>
-                    </div>
-                    <div v-if="box.dailyYield">{{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}</div>
                     <div class="finance-text-warning" v-if="box.underIof">
                         {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatIsoDate(box.iofFreeDate) }) }}
                     </div>
-                    <div v-if="box.lastCheck">{{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}</div>
-                    <div v-else>{{ tt('Never checked') }}</div>
                     <div class="finance-text-warning" v-if="box.rateDate && box.yieldKind !== 'none' && isRateStale(box.rateDate, new Date())">
                         {{ tt('format.misc.savingsRateStale', { date: formatIsoDate(box.rateDate) }) }}
                     </div>
                     <div v-if="!box.rateDate && box.openLots > 0 && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
+                    <template v-if="expanded.has(box.accountId)">
+                        <div v-if="box.pendingYield">{{ tt('savingsConfirmed') }} {{ formatCents(box.balance, box.currency) }}</div>
+                        <div v-if="box.monthYield">{{ tt('Earned this month') }} {{ formatCents(box.monthYield, box.currency) }}<template v-if="box.monthYieldEstimated"> ({{ tt('estimate') }})</template></div>
+                        <div v-if="box.inflation">
+                            {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
+                            <span :class="box.inflation.aboveMonth ? 'finance-text-ok' : 'finance-text-warning'">{{ box.inflation.aboveMonth ? tt('Above inflation') : tt('Below inflation') }}</span>
+                        </div>
+                        <div v-if="box.inflation && box.inflation.has12">
+                            {{ tt('format.misc.savingsVsIpca12', { yield: formatRatePercent(box.inflation.yield12), ipca: formatRatePercent(box.inflation.ipca12) }) }}
+                            <span :class="box.inflation.above12 ? 'finance-text-ok' : 'finance-text-warning'">{{ box.inflation.above12 ? tt('Above inflation') : tt('Below inflation') }}</span>
+                        </div>
+                        <div v-if="box.dailyYield">{{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}</div>
+                        <div v-if="box.lastCheck">{{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}</div>
+                        <div v-else>{{ tt('Never checked') }}</div>
+                    </template>
+                    <div class="savings-box-more" role="button" :aria-expanded="expanded.has(box.accountId)"
+                         @click.stop.prevent="toggleDetails(box.accountId)">{{ tt('Details') }}</div>
                 </template>
                 <f7-swipeout-actions right>
                     <f7-swipeout-button color="red" :text="tt('Delete')" @click="remove(box)"></f7-swipeout-button>
@@ -79,6 +82,16 @@
                 </template>
             </f7-list-item>
         </f7-list>
+
+        <f7-block strong inset class="margin-vertical-half" v-if="reserve">
+            <div class="text-color-gray">{{ tt('Emergency reserve') }}</div>
+            <strong>{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</strong>
+            <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
+            <div class="text-color-gray">
+                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total), average: formatCents(reserve.averageExpense), target: RESERVE_TARGET_MONTHS }) }}
+                <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
+            </div>
+        </f7-block>
 
         <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('savingsPageHint') }}</f7-block>
 
@@ -238,6 +251,7 @@
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 import { ref, computed } from 'vue';
 
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
@@ -289,6 +303,20 @@ const submitting = ref<boolean>(false);
 const boxes = ref<SavingsBoxResponse[]>([]);
 const averageExpense = ref<number>(0);
 const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(boxes.value, averageExpense.value, defaultCurrency.value));
+
+const expanded = ref<Set<string>>(new Set());
+const totalSaved = computed<number>(() => boxes.value.filter(box => box.currency === defaultCurrency.value)
+    .reduce((sum, box) => sum + box.expected, 0));
+
+function toggleDetails(accountId: string): void {
+    const next = new Set(expanded.value);
+
+    if (!next.delete(accountId)) {
+        next.add(accountId);
+    }
+
+    expanded.value = next;
+}
 
 const showActions = ref<boolean>(false);
 const actionBox = ref<SavingsBoxResponse | null>(null);
@@ -671,6 +699,19 @@ reload();
 </script>
 
 <style>
+.savings-box-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.savings-box-more {
+    color: var(--f7-theme-color);
+    font-weight: 700;
+    padding: 12px 0 4px;
+}
+
 .savings-box-balance {
     font-size: var(--f7-list-item-title-font-size, 17px);
     color: var(--f7-list-item-title-text-color);
