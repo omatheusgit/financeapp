@@ -1,7 +1,7 @@
 <template>
     <div class="bills-summary">
         <div class="bills-summary__tile">
-            <div class="bills-summary__label">{{ tt('Still to pay this month') }}</div>
+            <div class="bills-summary__label">{{ tt('Still to pay this month') }}<slot name="to-pay-tip" /></div>
             <div class="bills-summary__value" v-if="entries.length > 0">
                 <span :key="entry.currency" v-for="entry in entries" class="bills-summary__amount bills-text-expense">{{ formatCents(entry.cents, entry.currency) }}</span>
             </div>

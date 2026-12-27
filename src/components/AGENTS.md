@@ -9,3 +9,4 @@
 - Assistants are decided (ADR-0014): same drawings, one at a time, loose, no box, never over a value or button.
 - Humor and celebration follow `docs/design/assistente-regras.md`: no party with a late bill, a limit over or a negative month.
 - Rules in `lib/companion.ts` and `lib/celebration*.ts`; respect `isEnableAnimate`.
+- The "i" explanation is `ExplainTip` (`desktop/` and `mobile/`): one per block, up to three per screen.
