@@ -1,5 +1,5 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload">
+    <f7-page ptr class="limits-page" @ptr:refresh="reload">
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Limits')"></f7-nav-title>
@@ -22,13 +22,24 @@
 
         <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="otherCurrencyExcluded">{{ tt('limitsOtherCurrencyExcluded') }}</f7-block>
 
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !items.length }">
+        <f7-list strong inset dividers ref="list" class="limits-list margin-vertical-half" :class="{ 'skeleton-text': loading && !items.length, 'limits-grown': grown }">
+            <template v-if="loading && !items.length">
+                <f7-list-item aria-hidden="true" class="limits-skeleton" title="Category name" :key="index" v-for="index in 3">
+                    <template #media><span class="ebk-tone-badge"></span></template>
+                    <template #footer>
+                        <div>0000,00 / 0000,00</div>
+                        <f7-progressbar class="margin-top-half" :progress="0" />
+                        <div class="margin-top-half">Remaining amount</div>
+                    </template>
+                </f7-list-item>
+            </template>
             <f7-list-item v-if="!loading && !items.length">
                 <template #inner>
                     <EmptyState class="finance-empty-state" illustration="gauge" :title="tt('No limits for this month')" :hint="tt('emptyStateLimitsHint')" />
                 </template>
             </f7-list-item>
-            <f7-list-item swipeout class="finance-progress-item" :key="item.limitId" v-for="item in sortedItems"
+            <f7-list-item swipeout class="finance-progress-item limits-row" :key="item.categoryId" v-for="(item, index) in sortedItems"
+                          :style="{ '--limits-step': Math.min(index + 1, 4) }"
                           :title="getCategoryTitle(item.categoryId)" @click="openForm(item)">
                 <template #media>
                     <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(getCategory(item.categoryId)?.type ?? CategoryType.Expense)}`">
@@ -94,7 +105,7 @@ import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { getReferenceText } from '@/lib/finance_reference.ts';
-import { ref, computed } from 'vue';
+import { ref, computed, watch, nextTick, onBeforeUnmount, useTemplateRef, type ComponentPublicInstance } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
@@ -136,6 +147,15 @@ const referenceDate = ref<string>('');
 const showForm = ref<boolean>(false);
 const editing = ref<boolean>(false);
 const form = ref<LimitForm>({ categoryId: '', amountText: '', validFrom: '' });
+
+const list = useTemplateRef<ComponentPublicInstance>('list');
+
+// The bars fill up once, when the rows arrive. After that they only go from the old value to the
+// new one, also when a row changes place in the list.
+const GROW_DURATION: number = 600;
+const grown = ref<boolean>(false);
+let grownTimer: number = 0;
+let shownMonth: string = `${year.value}-${month.value}`;
 
 const sortedItems = computed<CategoryLimitStatusItem[]>(() => sortLimitItemsByUrgency(items.value));
 
@@ -222,6 +242,7 @@ function reload(done?: () => void): void {
         otherCurrencyExcluded.value = !!response.data?.result?.otherCurrencyExcluded;
         referenceSource.value = items.value.some(i => i.comparison) ? (response.data?.result?.referenceSource ?? '') : '';
         referenceDate.value = response.data?.result?.referenceDate ?? '';
+        fadeInOtherMonth();
     }).catch(error => {
         // Never leave another month's cards under this month's title.
         if (requested.year === year.value && requested.month === month.value) {
@@ -233,6 +254,23 @@ function reload(done?: () => void): void {
         loading.value = false;
         done?.();
     });
+}
+
+// Another month fades in as a whole, without the sequence of an arriving screen.
+function fadeInOtherMonth(): void {
+    const viewed = `${year.value}-${month.value}`;
+
+    if (viewed === shownMonth) {
+        return;
+    }
+
+    shownMonth = viewed;
+
+    if (document.documentElement.classList.contains('ebk-still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    nextTick(() => list.value?.$el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease' }));
 }
 
 function changeMonth(delta: number): void {
@@ -287,5 +325,40 @@ function remove(item: CategoryLimitStatusItem): void {
     });
 }
 
+watch(() => items.value.length > 0, hasItems => {
+    if (hasItems && !grownTimer) {
+        grownTimer = window.setTimeout(() => grown.value = true, GROW_DURATION);
+    }
+});
+
+onBeforeUnmount(() => window.clearTimeout(grownTimer));
+
 reload();
 </script>
+
+<style>
+@media (prefers-reduced-motion: no-preference) {
+    /* The month row and then each limit rise when the screen is opened: all in place within 360ms. */
+    :root:not(.ebk-still) .limits-page:not([data-ebk-entered], [data-ebk-slide]) .page-content {
+        > .finance-month-switcher {
+            animation: ebk-rise 240ms var(--ebk-enter) backwards;
+        }
+
+        > .limits-list {
+            animation: none;
+        }
+
+        .limits-row {
+            animation: ebk-rise 240ms var(--ebk-enter) calc(var(--limits-step) * 30ms) backwards;
+        }
+    }
+
+    :root:not(.ebk-still) .limits-page .limits-list .progressbar > span {
+        transition: transform 500ms var(--ebk-glide), background-color 200ms ease;
+    }
+
+    :root:not(.ebk-still) .limits-page .limits-grown .progressbar > span {
+        animation: none;
+    }
+}
+</style>
