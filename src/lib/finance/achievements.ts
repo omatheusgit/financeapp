@@ -42,7 +42,7 @@ export function getDoneAchievements(data: AchievementsResponse, monthOf: (unixTi
 
     for (const streak of data.streaks) {
         if (streak.earnedMark > 0) {
-            list.push({ key: streak.kind, kind: streak.kind, month: streak.earnedMonth, mark: streak.earnedMark, name: '', targetAmount: 0 });
+            list.push({ key: streak.kind, kind: streak.kind, month: streak.earnedMonth, mark: streak.bestStreak, name: '', targetAmount: 0 });
         }
     }
 

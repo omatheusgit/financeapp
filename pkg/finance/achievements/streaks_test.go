@@ -195,8 +195,8 @@ func TestHistory(t *testing.T) {
 
 	for _, part := range []string{
 		`"count":4`, // saving, inBlack, withinLimits and reserve
-		`{"kind":"saving","marks":[3,6,12],"earnedMark":3,"earnedMonth":"2026-04","currentStreak":4,"nextMark":6}`,
-		`{"kind":"billsOnTime","marks":[1,3,6],"earnedMark":0,"earnedMonth":"","currentStreak":0,"nextMark":1}`,
+		`{"kind":"saving","marks":[3,6,12],"earnedMark":3,"bestStreak":4,"earnedMonth":"2026-04","currentStreak":4,"nextMark":6}`,
+		`{"kind":"billsOnTime","marks":[1,3,6],"earnedMark":0,"bestStreak":0,"earnedMonth":"","currentStreak":0,"nextMark":1}`,
 		`"reserve":{"available":true,"months":31,"earnedMark":3,"earnedMonth":"2026-06","nextMark":6}`,
 	} {
 		if !strings.Contains(string(data), part) {

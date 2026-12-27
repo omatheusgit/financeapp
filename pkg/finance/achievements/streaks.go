@@ -64,6 +64,8 @@ type Streak struct {
 	Marks []int  `json:"marks"`
 	// EarnedMark is the highest mark the best streak ever reached, 0 when none.
 	EarnedMark int `json:"earnedMark"`
+	// BestStreak is the longest run of months that met the rule.
+	BestStreak int `json:"bestStreak"`
 	// EarnedMonth is the month ("YYYY-MM") that first reached EarnedMark, "" when none.
 	EarnedMonth string `json:"earnedMonth"`
 	// CurrentStreak ends in the last closed month.
@@ -113,6 +115,8 @@ func streak(kind string, met map[Month]bool, lastClosed Month) Streak {
 		} else {
 			run = 1
 		}
+
+		result.BestStreak = max(result.BestStreak, run)
 
 		for _, mark := range marks {
 			if run >= mark && mark > result.EarnedMark {

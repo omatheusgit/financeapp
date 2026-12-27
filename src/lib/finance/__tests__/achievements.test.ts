@@ -4,7 +4,7 @@ import { getDoneAchievements, getMonthUnixTime, getOpenAchievements, getRunStart
 import type { AchievementsResponse, AchievementStreakResponse, StreakKind } from '@/models/finance_achievement.ts';
 
 function streak(kind: StreakKind, values: Partial<AchievementStreakResponse> = {}): AchievementStreakResponse {
-    return { kind, marks: [1, 3, 6], earnedMark: 0, earnedMonth: '', currentStreak: 0, nextMark: 1, ...values };
+    return { kind, marks: [1, 3, 6], earnedMark: 0, bestStreak: 0, earnedMonth: '', currentStreak: 0, nextMark: 1, ...values };
 }
 
 function data(values: Partial<AchievementsResponse> = {}): AchievementsResponse {
@@ -23,9 +23,9 @@ describe('getDoneAchievements', () => {
         const list = getDoneAchievements(data({
             goals: [goal('1', '2027-01'), goal('2', '2027-05')],
             streaks: [
-                streak('billsOnTime', { earnedMark: 6, earnedMonth: '2027-06' }),
-                streak('saving', { earnedMark: 6, earnedMonth: '2027-06' }),
-                streak('withinLimits', { earnedMark: 1, earnedMonth: '2027-05' }),
+                streak('billsOnTime', { earnedMark: 6, bestStreak: 6, earnedMonth: '2027-06' }),
+                streak('saving', { earnedMark: 6, bestStreak: 6, earnedMonth: '2027-06' }),
+                streak('withinLimits', { earnedMark: 1, bestStreak: 1, earnedMonth: '2027-05' }),
                 streak('inBlack')
             ],
             reserve: { available: true, months: 16, earnedMark: 1, earnedMonth: '2027-04', nextMark: 3 }

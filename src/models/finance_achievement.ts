@@ -28,6 +28,7 @@ export interface AchievementStreakResponse {
     kind: StreakKind;
     marks: number[];
     earnedMark: number;
+    bestStreak: number;
     earnedMonth: string; // "YYYY-MM", "" when none
     currentStreak: number;
     nextMark: number;
