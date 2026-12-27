@@ -15,6 +15,7 @@
 | `insights` | "Dica do dia" (has its own `AGENTS.md`) |
 | `capture`, `suggest`, `statementcheck`, `currentbalance` | Help entering and checking data |
 | `rates`, `taxrules` | Official CDI and IPCA, IOF and income tax rules |
+| `tour` | Whether the guided tour was answered (a screen preference, not audited) |
 | `audit`, `security`, `idempotency`, `loginevents` | Safety |
 | `categoryrepair`, `migrations`, `userdata`, `referencecases` | Fixes, schema, erase all, reference tests |
 
