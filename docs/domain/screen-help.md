@@ -14,3 +14,8 @@ Acrescente aqui uma seção para a tela, no formato abaixo. Quando as peças exi
 - i: uma a três frases, em português simples.
 - Tutorial: o que o passo aponta e o que diz.
 ```
+
+## Caixinhas (finance/savings)
+
+- i: já no código, ao lado de "Dá para sacar hoje" (`ExplainTip.vue` em `components/desktop` e `components/mobile`; texto em `getWithdrawalHelp`, `src/lib/finance/savings.ts`).
+- Tutorial: aponta a linha "Dá para sacar hoje" e diz: "Aqui está quanto sai hoje, já sem IOF e IR estimados. Informe em Editar quando o dinheiro pode sair."
