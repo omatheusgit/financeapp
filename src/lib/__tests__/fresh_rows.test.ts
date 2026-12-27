@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { getFreshRowIds } from '../fresh_rows.ts';
+import { getFreshRowIds, markSavedRow, takeSavedRows } from '../fresh_rows.ts';
 
 describe('getFreshRowIds', () => {
     test('a new entry at the top or in the middle is fresh', () => {
@@ -14,5 +14,14 @@ describe('getFreshRowIds', () => {
 
     test('the first entry of an empty list is fresh', () => {
         expect(getFreshRowIds(new Set(), ['1'])).toEqual(['1']);
+    });
+});
+
+describe('takeSavedRows', () => {
+    test('a saved entry is handed out once, when the list shows it', () => {
+        markSavedRow('9');
+        expect(takeSavedRows(['1'])).toEqual([]);
+        expect(takeSavedRows(['9', '1'])).toEqual(['9']);
+        expect(takeSavedRows(['9', '1'])).toEqual([]);
     });
 });

@@ -15,3 +15,15 @@ export function getFreshRowIds(known: ReadonlySet<string>, ids: string[]): strin
 
     return ids.filter((id, index) => index < lastKnown && !known.has(id));
 }
+
+// New entries saved since the app was opened that no list has shown yet.
+const savedIds = new Set<string>();
+
+export function markSavedRow(id: string): void {
+    savedIds.add(id);
+}
+
+// Returns which of the shown rows were just saved, only once for each.
+export function takeSavedRows(ids: string[]): string[] {
+    return ids.filter(id => savedIds.delete(id));
+}
