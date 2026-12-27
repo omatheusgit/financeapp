@@ -383,10 +383,22 @@ body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
     color: #8fc7ff;
 }
 
-/* the "+" of the bottom bar sticks out into the strip */
+/* The "+" of the bottom bar sticks out into the strip: the strip is cut around its circle
+   (28 px of radius, centre 7 px under the top of the bar), so it shows whole and takes the tap. */
 .finance-companion-corridor {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(50% + 31px) 100%, calc(50% + 31px) calc(100% - 24px),
-        calc(50% - 31px) calc(100% - 24px), calc(50% - 31px) 100%, 0 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%,
+        calc(50% + 27.1px) calc(100% - 0.0px),
+        calc(50% + 24.4px) calc(100% - 6.8px),
+        calc(50% + 19.9px) calc(100% - 12.7px),
+        calc(50% + 14.1px) calc(100% - 17.2px),
+        calc(50% + 7.3px) calc(100% - 20.0px),
+        calc(50% + 0.0px) calc(100% - 21.0px),
+        calc(50% - 7.3px) calc(100% - 20.0px),
+        calc(50% - 14.1px) calc(100% - 17.2px),
+        calc(50% - 19.9px) calc(100% - 12.7px),
+        calc(50% - 24.4px) calc(100% - 6.8px),
+        calc(50% - 27.1px) calc(100% - 0.0px),
+        0 100%);
 }
 
 /* The corridor: a plain strip the content scrolls behind, and room after the last row so that

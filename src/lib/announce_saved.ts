@@ -36,7 +36,7 @@ function show(announcement: Announcement, character: AssistantCharacter, onAddAn
         actionText: onAddAnother ? translate('Add another') : undefined,
         onAction: onAddAnother,
         illustration: FinanceAssistant,
-        illustrationProps: { character: character, mood: announcement.party ? 'celebrating' : 'normal', size: full ? 190 : 66 }
+        illustrationProps: { character: character, mood: announcement.party ? 'celebrating' : 'normal' }
     });
 }
 

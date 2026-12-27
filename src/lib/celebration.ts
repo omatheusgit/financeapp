@@ -41,6 +41,8 @@ export function celebrate(options: CelebrationOptions): void {
     app = createApp(FinanceCelebration, {
         ...options,
         full: full,
+        // the assistant is big on the full screen and small on the card that may follow it
+        illustrationProps: { ...options.illustrationProps, size: full ? 190 : 66 },
         confetti: animate && (options.confetti ?? true),
         still: !animate,
         // Vuetify marks the dark theme below <body>, Framework7 on <html>.
