@@ -1,11 +1,14 @@
 <template>
-    <div class="finance-companion" :class="[`finance-companion--${side}`, { 'finance-companion--away': away, 'finance-companion--stashed': stashed }]"
+    <!-- its own strip at the foot of the phone screen, so that it never sits on a value -->
+    <div class="finance-companion-corridor" aria-hidden="true" :style="{ bottom: `${bottom - 8}px` }"
+         v-if="mobile && area && !stashed && !busy"></div>
+    <div class="finance-companion" :class="[`finance-companion--${side}`, { 'finance-companion--mobile': mobile, 'finance-companion--away': away, 'finance-companion--stashed': stashed }]"
          :style="{ bottom: `${bottom}px` }" v-if="area">
         <div class="finance-companion__balloon" role="status" v-if="open && alert && !stashed"
              @mouseenter="pauseClose" @mouseleave="scheduleClose" @focusin="pauseClose">
-            <button type="button" class="finance-companion__close" :aria-label="tt('companion.close')" @click="open = false">×</button>
-            <div>{{ message }}</div>
+            <span>{{ message }}</span>
             <button type="button" class="finance-companion__keep" @click="stash(true)">{{ tt('companion.keep') }}</button>
+            <button type="button" class="finance-companion__close" :aria-label="tt('companion.close')" @click="open = false">×</button>
         </div>
 
         <button type="button" class="finance-companion__tab" :aria-label="tt('companion.bringBack')" @click="stash(false)" v-if="stashed"></button>
@@ -137,8 +140,8 @@ function update(): void {
         bottom.value = 8 + (bar?.offsetHeight ?? 0);
     }
 
-    // Room at the end of the page, so that the last row is never under it. Not on the computer
-    // home, which fits the window without scrolling.
+    // The computer home fits the window without scrolling: a corridor there would hide its bottom
+    // row, so the home layout has to make room for it first.
     document.body.classList.toggle('has-companion', !!area.value && !stashed.value && (!!props.mobile || path !== '/'));
     speakOnce();
 }
@@ -243,12 +246,17 @@ onBeforeUnmount(() => {
 <style>
 .finance-companion {
     position: fixed;
-    z-index: 900; /* under the dialogs of both interfaces */
+    z-index: 1100; /* under the Vuetify dialogs */
     display: flex;
     flex-direction: column;
     gap: 8px;
     pointer-events: none;
     transition: transform 160ms ease;
+}
+
+/* over the Framework7 views, under its sheets and dialogs */
+.finance-companion--mobile {
+    z-index: 5500;
 }
 
 .finance-companion--left {
@@ -290,7 +298,12 @@ onBeforeUnmount(() => {
     transition: transform 1.2s cubic-bezier(.2, .8, .2, 1);
 }
 
-.finance-companion--stashed.finance-companion--left {
+.finance-companion--stashed/* over the Framework7 views, under its sheets and dialogs */
+.finance-companion--mobile {
+    z-index: 5500;
+}
+
+.finance-companion--left {
     left: 0;
 }
 
@@ -323,15 +336,17 @@ onBeforeUnmount(() => {
 }
 
 .finance-companion__balloon {
-    position: relative;
-    max-width: 230px;
-    padding: 12px 30px 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(310px, calc(100vw - 16px));
+    padding: 8px 6px 8px 14px;
     border: 1px solid #e4e2ea;
     border-radius: 16px;
     background: #fff;
     color: #1b1a2e;
     box-shadow: 0 8px 24px rgba(27, 26, 46, .18);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     line-height: 1.4;
 }
@@ -344,9 +359,7 @@ body:has(.v-theme--dark) .finance-companion__balloon {
 }
 
 .finance-companion .finance-companion__close {
-    position: absolute;
-    top: 2px;
-    right: 2px;
+    flex: none;
     width: 28px;
     height: 28px;
     padding: 0;
@@ -355,12 +368,11 @@ body:has(.v-theme--dark) .finance-companion__balloon {
 }
 
 .finance-companion .finance-companion__keep {
-    display: block;
+    flex: none;
     min-height: 28px;
-    margin-top: 2px;
     padding: 0;
     color: #2f4cc0;
-    font-size: 13px;
+    font-size: inherit;
 }
 
 .dark .finance-companion .finance-companion__keep,
@@ -368,16 +380,35 @@ body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
     color: #8fc7ff;
 }
 
+/* The corridor: a plain strip the content scrolls behind, and room after the last row so that
+   everything can be scrolled above it. */
+.finance-companion-corridor {
+    position: fixed;
+    z-index: 5400;
+    inset-inline: 0;
+    height: 66px;
+    background: var(--f7-page-bg-color);
+}
+
 .has-companion .page > .page-content::after {
     content: '';
     display: block;
-    height: 64px !important;
+    height: 66px !important;
+}
+
+.has-companion .v-main {
+    padding-bottom: 90px !important;
 }
 
 .has-companion .v-main::after {
     content: '';
-    display: block;
-    height: 80px;
+    position: fixed;
+    z-index: 900;
+    bottom: 0;
+    left: var(--v-layout-left);
+    right: 0;
+    height: 90px;
+    background: rgb(var(--v-theme-background));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -388,7 +419,8 @@ body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
 }
 
 @media print {
-    .finance-companion {
+    .finance-companion,
+    .finance-companion-corridor {
         display: none;
     }
 }
