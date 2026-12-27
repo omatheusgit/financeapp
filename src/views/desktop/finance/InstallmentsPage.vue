@@ -26,7 +26,13 @@
                             <EmptyState illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')"
                                         v-if="!loading && plans.length < 1" />
 
-                            <v-card variant="flat" class="ebk-inner-card mb-4" v-if="outlook && outlook.peak">
+                            <v-row aria-hidden="true" v-if="loading && plans.length < 1">
+                                <v-col cols="12" md="6" lg="4" :key="index" v-for="index in 3">
+                                    <v-skeleton-loader class="ebk-inner-card ebk-skeleton" type="list-item-two-line, article" />
+                                </v-col>
+                            </v-row>
+
+                            <v-card variant="flat" class="ebk-inner-card ebk-rise-item mb-4" v-if="outlook && outlook.peak">
                                 <v-card-item>
                                     <v-card-title>{{ tt('installmentsOutlookTitle') }}</v-card-title>
                                     <v-card-subtitle class="text-wrap">
@@ -50,9 +56,9 @@
                                 </v-card-text>
                             </v-card>
 
-                            <v-row>
+                            <v-row class="ebk-grow-once" :class="{ 'ebk-grown': grown }">
                                 <v-col cols="12" md="6" lg="4" :key="plan.id" v-for="plan in plans">
-                                    <v-card variant="flat" class="ebk-inner-card h-100">
+                                    <v-card variant="flat" class="ebk-inner-card ebk-rise-item installment-card h-100">
                                         <v-card-item>
                                             <template #append>
                                                 <v-btn density="compact" color="default" variant="text" :icon="true" :aria-label="tt('Edit')"
@@ -203,6 +209,7 @@ import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
+import { useGrownOnce } from '@/lib/grown_once.ts';
 import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh, mdiTarget, mdiPencilOutline, mdiDeleteOutline } from '@mdi/js';
@@ -243,6 +250,7 @@ const showAddDialog = ref<boolean>(false);
 const editing = ref<InstallmentPlanResponse | null>(null);
 const confirmDialog = useTemplateRef<InstanceType<typeof ConfirmDialog>>('confirmDialog');
 const form = ref<InstallmentForm>(emptyForm());
+const grown = useGrownOnce(() => plans.value.length > 0);
 
 const availableAccounts = computed(() => accountsStore.allVisiblePlainAccounts.map(account => ({ id: account.id, name: account.name })));
 
