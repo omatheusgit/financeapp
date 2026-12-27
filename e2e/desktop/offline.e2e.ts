@@ -28,9 +28,13 @@ test('entries typed without a connection survive a reload and are sent once', as
     await page.reload();
     await expect(waiting(page, 2)).toBeVisible();
 
-    await page.unroute(ADD_URL);
+    // The server stays away until the queue is open: otherwise the automatic retry can send the
+    // entries first and take the button away.
     await waiting(page, 2).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Enviar agora' }).click();
+    const sendNow = page.getByRole('dialog').getByRole('button', { name: 'Enviar agora' });
+    await expect(sendNow).toBeVisible();
+    await page.unroute(ADD_URL);
+    await sendNow.click();
     await expect(page.getByRole('button', { name: 'Lançamentos enviados: 2' })).toBeVisible();
 
     await expectOnce(page, 'Mercado sem rede');
