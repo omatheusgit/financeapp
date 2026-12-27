@@ -35,7 +35,11 @@
                         <v-card-text ref="content">
                             <div class="text-medium-emphasis mb-4">{{ tt('billsPageHint') }}</div>
 
-                            <BillsSummary class="bills-block mb-6" :summary="shownSummary" />
+                            <BillsSummary class="bills-block mb-6" :summary="shownSummary">
+                                <template #to-pay-tip>
+                                    <ExplainTip topic="Still to pay this month" text="explain.toPay" />
+                                </template>
+                            </BillsSummary>
 
                             <div class="bills-block bills-block--2 d-flex align-center flex-wrap ga-3 mb-6">
                                 <BillsViewToggle v-model="viewMode" />
@@ -67,6 +71,7 @@
 
                             <div class="bills-block bills-block--3 d-flex align-center mb-3">
                                 <span class="text-h6">{{ tt('Credit card statements') }}</span>
+                                <ExplainTip class="ms-2" topic="Credit card statements" text="explain.cardTotal" />
                                 <v-spacer/>
                                 <v-btn variant="tonal" size="small" :prepend-icon="mdiCashEdit" :disabled="loading || submitting"
                                        v-if="cards.length > 0" @click="showCardTotals = true">{{ tt('All card totals') }}</v-btn>
@@ -407,6 +412,7 @@ import CardTotalsDialog from '@/components/desktop/CardTotalsDialog.vue';
 import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
 import BillsSummary from '@/components/common/BillsSummary.vue';
+import ExplainTip from '@/components/desktop/ExplainTip.vue';
 import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useTemplateRef, type ComponentPublicInstance } from 'vue';
 

@@ -89,6 +89,13 @@
 
 Só quando o app abre do zero: fundo azul, turma e nome, **no máximo 800 ms**. O app carrega por baixo, um toque pula, e voltar do segundo plano não mostra de novo. Se houver bloqueio por senha, o teclado já fica pronto quando ela termina.
 
+### Ícone "i" (explicação)
+
+- Ao lado do título do bloco, área de toque de 44 px. Abre por clique, toque e teclado, nunca só ao passar o mouse; fecha com Esc ou tocando fora.
+- Texto curto, sem jargão, conferido com a regra no código. Nome acessível "Como funciona: <assunto>".
+- Um por bloco e no máximo três por tela, sem cobrir valor nem botão. O assistente sai da frente enquanto está aberto.
+- Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), textos em `explain.*` nos locales.
+
 ## 2. Tela por tela
 
 Cada item vale para celular e computador, salvo indicação.
