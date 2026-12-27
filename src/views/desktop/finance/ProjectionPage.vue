@@ -32,22 +32,25 @@
                                 {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
                             </v-alert>
 
+                            <v-skeleton-loader class="ebk-skeleton" type="heading, table-row@6" v-if="loading && !data" />
+
+                            <div class="projection-numbers" :class="{ 'projection-numbers--updating': loading }" :aria-busy="loading">
                             <v-row v-if="data" class="mb-2">
-                                <v-col cols="12" sm="4">
+                                <v-col cols="12" sm="4" class="ebk-rise-item">
                                     <div class="text-caption text-medium-emphasis">{{ tt('projectionStart') }}</div>
                                     <div class="text-h6">{{ formatCents(data.startBalance) }}</div>
                                 </v-col>
-                                <v-col cols="12" sm="4">
+                                <v-col cols="12" sm="4" class="ebk-rise-item">
                                     <div class="text-caption text-medium-emphasis">{{ tt('projectionAverageIncome') }}</div>
                                     <div class="text-h6">{{ formatCents(data.averageIncome) }}</div>
                                 </v-col>
-                                <v-col cols="12" sm="4">
+                                <v-col cols="12" sm="4" class="ebk-rise-item">
                                     <div class="text-caption text-medium-emphasis">{{ tt('projectionLowest') }}</div>
                                     <div class="text-h6" :class="{ 'text-error': lowest < 0 }">{{ formatCents(lowest) }}</div>
                                 </v-col>
                             </v-row>
 
-                            <v-table density="comfortable" v-if="rows.length">
+                            <v-table density="comfortable" class="ebk-rise-item projection-table" v-if="rows.length">
                                 <thead>
                                     <tr>
                                         <th>{{ tt('Month') }}</th>
@@ -69,6 +72,7 @@
                                     </tr>
                                 </tbody>
                             </v-table>
+                            </div>
 
                             <div class="text-caption text-medium-emphasis mt-2" v-if="data">{{ tt('projectionVariableHint', { amount: formatCents(data.variableEstimate) }) }}</div>
                             <div class="text-caption text-medium-emphasis" v-if="data?.skippedCurrencies?.length">{{ tt('limitsOtherCurrencyExcluded') }}</div>
@@ -210,5 +214,23 @@ onMounted(() => {
 <style>
 .projection-horizon {
     max-width: 180px;
+}
+</style>
+
+<style scoped>
+/* the table rises after the three numbers, as one block */
+.projection-table {
+    --ebk-step: 3;
+}
+
+/* another horizon replaces the numbers in place */
+.projection-numbers--updating {
+    opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .projection-numbers {
+        transition: opacity 160ms ease;
+    }
 }
 </style>
