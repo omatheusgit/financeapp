@@ -88,8 +88,9 @@ def main(base, head):
     skips = set(re.findall(r"^Docs-Skip: *([a-z-]+) +\S.*$", messages, re.M))
 
     errors = check_changes(changes, base_dirs, skips)
-    for path in git("ls-tree", "-r", "--name-only", head).splitlines():
-        if posixpath.basename(path) == "AGENTS.md":
+    # Only the ones this PR touches: a branch behind main is not blamed for old files.
+    for status, path in changes:
+        if status != "D" and posixpath.basename(path) == "AGENTS.md":
             data = subprocess.run(["git", "show", f"{head}:{path}"], check=True, capture_output=True).stdout
             errors += check_agents(path, data)
 
