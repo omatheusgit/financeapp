@@ -98,6 +98,7 @@ import '@fontsource-variable/fredoka/wght.css';
 import '@/styles/mobile/font-size-default.scss';
 import '@/styles/mobile/font-size-small.scss';
 import '@/styles/mobile/font-size-large.scss';
+import '@/styles/dark-theme.scss';
 import '@/styles/mobile/font-size-x-large.scss';
 import '@/styles/mobile/font-size-xx-large.scss';
 import '@/styles/mobile/font-size-xxx-large.scss';

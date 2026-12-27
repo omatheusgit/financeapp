@@ -17,11 +17,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, type Component } from 'vue';
 
+import { DARK_PALETTE } from '@/consts/dark_palette.ts';
+
 const FULL_DURATION = 1800;
 const SHORT_DURATION = 2500;
 const SHORT_DURATION_WITH_ACTION = 4000;
 const COLORS = ['#d6f34c', '#ffffff', '#ff9dbb', '#ffc93c'];
 const SHORT_COLORS = ['#d6f34c', '#2f4cc0', '#ff9dbb', '#ffc93c'];
+
+const DARK_COLORS = [DARK_PALETTE.confettiBlue, DARK_PALETTE.confettiWhite, DARK_PALETTE.confettiPink, DARK_PALETTE.confettiYellow];
 
 const props = defineProps<{
     full?: boolean;
@@ -44,11 +48,11 @@ let timer = 0;
 
 const pieces = computed(() => Array.from({ length: props.full ? 36 : 13 }, (_, index) => props.full ? {
     left: `${(index * 37) % 100}%`,
-    background: COLORS[index % COLORS.length],
+    background: (props.dark ? DARK_COLORS : COLORS)[index % 4],
     animationDelay: `${(index % 9) * 0.09}s`
 } : {
     left: `${8 + index * 7}%`,
-    background: SHORT_COLORS[index % SHORT_COLORS.length],
+    background: (props.dark ? DARK_COLORS : SHORT_COLORS)[index % 4],
     animationDelay: `${(index % 5) * 0.06}s`
 }));
 
@@ -110,8 +114,19 @@ onBeforeUnmount(() => {
 }
 
 .finance-celebration--short.finance-celebration--dark {
-    background: #242424;
-    color: #fff;
+    border: 1px solid var(--ebk-dark-card-border);
+    background: var(--ebk-dark-card);
+    color: var(--ebk-dark-text);
+}
+
+.finance-celebration--full.finance-celebration--dark {
+    background: var(--ebk-dark-celebration);
+    color: var(--ebk-dark-text);
+}
+
+.finance-celebration--dark .finance-celebration__action {
+    background: var(--ebk-dark-action);
+    color: var(--ebk-dark-on-action);
 }
 
 .finance-celebration__texts {

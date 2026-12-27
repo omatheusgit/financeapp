@@ -65,7 +65,7 @@
             <template :key="section.name" v-for="section in sections">
                 <f7-block-title>{{ tt(section.name) }}</f7-block-title>
                 <f7-list strong inset dividers class="bills-rows margin-vertical-half">
-                    <f7-list-item link="#" no-chevron :key="row.key" v-for="row in section.rows" @click="openRowActions(row)">
+                    <f7-list-item link="#" no-chevron :key="row.key" :class="{ 'bills-row--overdue': section.name === 'Overdue bills' }" v-for="row in section.rows" @click="openRowActions(row)">
                         <template #media>
                             <span class="ebk-tone-badge ebk-tone--primary">
                                 <ItemIcon :icon-type="getAccountIconType(getAccount(row.accountId)?.iconType)"

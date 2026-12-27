@@ -78,21 +78,21 @@
 }
 
 .v-theme--dark .overview-widget__item-icon {
-    &.ebk-tone--primary { --tone-bg: var(--ebk-dark-brand); --tone-fg: var(--ebk-dark-on-brand); }
-    &.ebk-tone--slate { --tone-bg: var(--ebk-dark-slate); --tone-fg: #fff; }
+    &.ebk-tone--primary { --tone-bg: var(--ebk-dark-card-inner); --tone-fg: var(--ebk-dark-brand); }
+    &.ebk-tone--slate { --tone-bg: var(--ebk-dark-slate); --tone-fg: var(--ebk-dark-text); }
 }
 
 .ebk-tone-bar--primary { --f7-progressbar-progress-color: #2f4cc0; }
 
 .v-theme--dark .ebk-tone-badge,
 :root.dark .ebk-tone-badge {
-    --tone-bg: var(--ebk-dark-brand);
-    --tone-fg: var(--ebk-dark-on-brand);
+    --tone-bg: var(--ebk-dark-card-inner);
+    --tone-fg: var(--ebk-dark-brand);
 
-    &.ebk-tone--primary { --tone-bg: var(--ebk-dark-brand); --tone-fg: var(--ebk-dark-on-brand); }
-    &.ebk-tone--slate { --tone-bg: var(--ebk-dark-slate); --tone-fg: #fff; }
+    &.ebk-tone--primary { --tone-bg: var(--ebk-dark-card-inner); --tone-fg: var(--ebk-dark-brand); }
+    &.ebk-tone--slate { --tone-bg: var(--ebk-dark-slate); --tone-fg: var(--ebk-dark-text); }
 }
 
 :root.dark {
-    .ebk-tone-bar--primary { --f7-progressbar-progress-color: var(--ebk-dark-brand); }
+    .ebk-tone-bar--primary { --f7-progressbar-progress-color: var(--ebk-dark-bar); }
 }

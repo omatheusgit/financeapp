@@ -30,17 +30,17 @@ const lightPalette: ChartPalette = {
 };
 
 const darkPalette: ChartPalette = {
-    income: DARK_PALETTE.brand,
+    income: DARK_PALETTE.bar,
     expense: DARK_PALETTE.chartOut,
     overspent: DARK_PALETTE.amber,
-    single: DARK_PALETTE.brand,
-    account: DARK_PALETTE.slate,
-    leftOver: DARK_PALETTE.chartLeftOver,
+    single: DARK_PALETTE.bar,
+    account: DARK_PALETTE.heroBorder,
+    leftOver: DARK_PALETTE.barHighlight,
     grid: DARK_PALETTE.grid,
     text: DARK_PALETTE.text,
     secondaryText: DARK_PALETTE.muted,
-    slices: [DARK_PALETTE.brand, DARK_PALETTE.chartShade2, DARK_PALETTE.chartShade3, DARK_PALETTE.chartShade4],
-    otherSlice: DARK_PALETTE.slate
+    slices: [DARK_PALETTE.barHighlight, DARK_PALETTE.brand, DARK_PALETTE.bar, DARK_PALETTE.chartShade],
+    otherSlice: DARK_PALETTE.heroBorder
 };
 
 export function getChartPalette(isDarkMode: boolean | undefined): ChartPalette {

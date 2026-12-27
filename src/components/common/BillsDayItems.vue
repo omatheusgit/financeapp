@@ -2,7 +2,7 @@
     <div class="bills-day">
         <div class="bills-day__title">{{ title }}</div>
         <div class="bills-day__empty" v-if="items.length < 1">{{ tt(day ? 'Nothing due on this day' : 'Pick a day to see what is due') }}</div>
-        <div class="bills-day__item" :class="{ 'bills-day__item--paid': item.paid }" :key="item.key" v-for="item in items">
+        <div class="bills-day__item" :class="{ 'bills-day__item--paid': item.paid, 'bills-day__item--overdue': item.overdue }" :key="item.key" v-for="item in items">
             <span class="bills-dot" :class="`bills-dot--${item.kind}`"></span>
             <div class="bills-day__main">
                 <div class="bills-day__name">{{ item.name }}</div>

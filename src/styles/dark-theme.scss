@@ -1,0 +1,108 @@
+// What the dark theme does differently from the light one: no solid color blocks and no pure white,
+// color only where it says something (docs/design/direcao-visual.md, section 0).
+// Values come from src/consts/dark_palette.ts. `.v-theme--dark` is the desktop, `:root.dark` the phone.
+.v-theme--dark,
+:root.dark {
+    --ebk-hero: var(--ebk-dark-hero);
+    --ebk-lime: var(--ebk-dark-action);
+    --ebk-on-lime: var(--ebk-dark-on-action);
+
+    // the "safe to spend" card
+    .safe-to-spend-widget,
+    .safe-to-spend-widget .card {
+        color: var(--ebk-dark-text);
+
+        .v-card-title,
+        .v-icon,
+        .icon,
+        .link,
+        .safe-to-spend-widget__action,
+        .safe-to-spend-widget__per-day,
+        .text-medium-emphasis,
+        .overview-widget__amount,
+        .v-card-item,
+        .v-card-item * {
+            color: var(--ebk-dark-text) !important;
+        }
+
+        .safe-to-spend-widget__line .text-expense.text-expense {
+            color: var(--ebk-dark-expense) !important;
+        }
+
+        .safe-to-spend-widget__amount {
+            padding-inline: 0;
+            background: transparent;
+            color: var(--ebk-dark-amount) !important;
+        }
+
+        .safe-to-spend-widget__bg-safe,
+        .safe-to-spend-widget__bar .bg-primary,
+        .safe-to-spend-widget__dot.bg-primary {
+            background: var(--ebk-dark-bar-highlight) !important;
+        }
+
+        .safe-to-spend-widget__bg-statements,
+        .safe-to-spend-widget__bar .bg-secondary,
+        .safe-to-spend-widget__dot.bg-secondary {
+            background: var(--ebk-dark-bar) !important;
+        }
+
+        .safe-to-spend-widget__bg-save {
+            background: var(--ebk-dark-muted) !important;
+        }
+    }
+}
+
+// Desktop
+.v-theme--dark {
+    .v-card.v-card--variant-elevated {
+        border: 1px solid var(--ebk-dark-card-border);
+        box-shadow: none;
+    }
+
+    .v-card.safe-to-spend-widget,
+    .safe-to-spend-widget .v-card.card {
+        border-color: var(--ebk-dark-hero-border);
+    }
+
+    // filled buttons take the action color, links and text buttons keep the brand one
+    .v-btn.bg-primary {
+        background-color: var(--ebk-dark-action) !important;
+        color: var(--ebk-dark-on-action) !important;
+    }
+
+    .v-progress-linear__determinate.bg-primary {
+        background-color: var(--ebk-dark-bar) !important;
+    }
+
+    tr.text-error {
+        background: rgba(var(--ebk-dark-expense-rgb), 0.11);
+    }
+
+    .bills-day__item--overdue {
+        background: rgba(var(--ebk-dark-expense-rgb), 0.11);
+    }
+}
+
+// Phone
+:root.dark {
+    --f7-progressbar-progress-color: var(--ebk-dark-bar);
+    --f7-button-fill-bg-color: var(--ebk-dark-action);
+    --f7-button-fill-text-color: var(--ebk-dark-on-action);
+
+    .page-content .card,
+    .page-content .list.inset,
+    .page-content .block-strong.inset {
+        border: 1px solid var(--ebk-dark-card-border);
+    }
+
+    .page-content .card.safe-to-spend-widget,
+    .page-content .safe-to-spend-widget .card {
+        border-color: var(--ebk-dark-hero-border);
+    }
+
+    .bills-row--overdue,
+    .bills-day__item--overdue {
+        background: rgba(var(--ebk-dark-expense-rgb), 0.11);
+    }
+}

@@ -2,34 +2,43 @@
 // This is the only place with their values: scripts read DARK_PALETTE, styles read the
 // `--ebk-dark-*` variables published by applyDarkPaletteVariables(). The light theme is not here.
 export const DARK_PALETTE = {
-    background: '#111111',
-    card: '#1b1b1b',
-    cardInner: '#242424',
-    track: '#2c2e35',
-    grid: '#2a2a2f',
-    selected: '#262a36',
-    text: '#f2f2f3',
-    muted: '#a3adb3',
-    // links, bars, active items and the single series of a chart
-    brand: '#9db0ff',
-    onBrand: '#101536',
+    background: '#0f141a',
+    card: '#161c24',
+    cardBorder: '#2a333f',
+    // soft background: a card inside a card, selected items
+    cardInner: '#212a35',
+    selected: '#212a35',
+    track: '#242d38',
+    grid: '#2a333f',
+    text: '#d3dae3',
+    muted: '#8b96a5',
+    // links and active items
+    brand: '#7aa7d9',
+    onBrand: '#0f141a',
+    // progress bars and the single series of a chart
+    bar: '#5f8cc0',
+    barHighlight: '#c2dcf8',
     // accounts and transfers
-    slate: '#414a8c',
+    slate: '#2a333f',
     // the "safe to spend" card
-    hero: '#2f4cc0',
-    heroSoft: '#b9c6ff',
-    // main action and the amount that is left
-    highlight: '#d6f34c',
-    onHighlight: '#1b1a2e',
-    expense: '#ff6369',
-    income: '#2fc18f',
-    amber: '#f2b134',
+    hero: '#1b2838',
+    heroBorder: '#34486a',
+    // main action
+    action: '#3f6fa8',
+    onAction: '#f0f4f8',
+    // the amount that is left
+    amount: '#e3e9f0',
+    expense: '#e0847f',
+    income: '#6dbb8d',
+    amber: '#cf9f52',
     // money that went out, next to money that came in
-    chartOut: '#6d77a8',
-    chartLeftOver: '#c7d2ff',
-    chartShade2: '#7f92e6',
-    chartShade3: '#5c6fc0',
-    chartShade4: '#434f8f'
+    chartOut: '#44556d',
+    chartShade: '#45678f',
+    celebration: '#14263d',
+    confettiBlue: '#5aa2f0',
+    confettiWhite: '#f0f4f8',
+    confettiPink: '#f48fb1',
+    confettiYellow: '#f5c451'
 } as const;
 
 function toRgb(color: string): string {

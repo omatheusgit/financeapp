@@ -49,7 +49,7 @@
     --v-expand-panel-disabled-title-bg: rgba(var(--v-theme-on-surface), 0.02);
     --v-card-title-bg: rgba(var(--v-theme-on-surface), 0.04);
 
-    --ebk-icon-default-color: #fff;
+    --ebk-icon-default-color: var(--ebk-dark-text);
     --ebk-primary-color: var(--ebk-dark-brand-rgb);
 
     --ebk-surface: var(--ebk-dark-card-rgb);

@@ -152,6 +152,7 @@ import '@/styles/desktop/amount-color.scss';
 import '@/styles/brand-icons.scss';
 import '@/styles/tone-badge.scss';
 import '@/styles/desktop/components/_surfaces.scss';
+import '@/styles/dark-theme.scss';
 
 import App from './DesktopApp.vue';
 
@@ -431,10 +432,10 @@ const vuetify = createVuetify({
                     'on-primary': DARK_PALETTE.onBrand,
                     'secondary': DARK_PALETTE.slate,
                     'secondary-darken-1': '#3a5160',
-                    'on-secondary': '#ffffff',
+                    'on-secondary': DARK_PALETTE.text,
                     'success': DARK_PALETTE.income,
                     'success-darken-1': '#24a579',
-                    'on-success': '#111111',
+                    'on-success': DARK_PALETTE.background,
                     'info': DARK_PALETTE.brand,
                     'info-darken-1': '#38aec4',
                     'on-info': DARK_PALETTE.onBrand,
@@ -443,14 +444,14 @@ const vuetify = createVuetify({
                     'on-warning': '#2c1f00',
                     'error': DARK_PALETTE.expense,
                     'error-darken-1': '#e55056',
-                    'on-error': '#111111',
+                    'on-error': DARK_PALETTE.background,
                     'teal': DARK_PALETTE.brand,
                     'background': DARK_PALETTE.background,
                     'on-background': DARK_PALETTE.text,
                     'surface': DARK_PALETTE.card,
                     'on-surface': DARK_PALETTE.text,
                     'notification-background': DARK_PALETTE.cardInner,
-                    'on-notification-background': '#fff',
+                    'on-notification-background': DARK_PALETTE.text,
                     'grey': '#4d4c4b',
                     'grey-50': '#212121',
                     'grey-100': '#424242',
@@ -469,8 +470,8 @@ const vuetify = createVuetify({
                 variables: {
                     'code-color': DARK_PALETTE.brand,
                     'overlay-scrim-background': '#000000',
-                    'tooltip-background': '#333333',
-                    'tooltip-color': '#eeeeee',
+                    'tooltip-background': DARK_PALETTE.cardInner,
+                    'tooltip-color': DARK_PALETTE.text,
                     'overlay-scrim-opacity': 0.2,
                     'hover-opacity': 0.12,
                     'focus-opacity': 0.1,
@@ -479,7 +480,7 @@ const vuetify = createVuetify({
                     'pressed-opacity': 0.14,
                     'disabled-opacity': 0.4,
                     'dragged-opacity': 0.1,
-                    'border-color': '#ffffff',
+                    'border-color': DARK_PALETTE.text,
                     'border-opacity': 0.12,
                     'table-header-background': DARK_PALETTE.cardInner,
                     'high-emphasis-opacity': 0.9,

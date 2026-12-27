@@ -43,13 +43,19 @@
     --f7-card-bg-color: var(--ebk-dark-card);
     --f7-theme-color: var(--ebk-dark-brand);
     --f7-theme-color-rgb: var(--ebk-dark-brand-rgb);
+    --f7-text-color: var(--ebk-dark-text);
+    --f7-navbar-text-color: var(--ebk-dark-text);
+    --f7-block-title-text-color: var(--ebk-dark-text);
+    --f7-list-item-subtitle-text-color: var(--ebk-dark-text);
+    --f7-list-item-text-text-color: var(--ebk-dark-muted);
+    --f7-list-item-after-text-color: var(--ebk-dark-muted);
     --ebk-card-shadow: none;
     --f7-fab-bg-color: var(--f7-glass-bg-color);
     --f7-fab-pressed-bg-color: var(--f7-glass-bg-color);
     --f7-fab-text-color: var(--f7-theme-color);
     --f7-glass-shadow-fab: var(--f7-glass-shadow);
 
-    --ebk-icon-default-color: #fff;
+    --ebk-icon-default-color: var(--ebk-dark-text);
     --ebk-primary-color: var(--ebk-dark-brand-rgb);
     --ebk-chevron-icon-color: rgba(255, 255, 255, 0.3);
     --ebk-transaction-tag-chip-bg-color: rgba(255, 255, 255, 0.04);
