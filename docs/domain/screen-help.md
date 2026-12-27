@@ -9,13 +9,11 @@ Toda tela ou função nova traz o "i" (o que é, como funciona, a regra que conf
 
 Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), com `title` e `text` já traduzidos (textos gerais em `explain.*` nos locales). Regras de uso em `docs/design/ux-vida.md`.
 
-| Tela | "i" no computador (#419) e no celular (#420) |
-|---|---|
-| Início | "Quanto sobra no mês" |
-| Contas a pagar | "Falta pagar no mês" e faturas dos cartões (no celular, ao lado de "Total de todos os cartões") |
-| Limites | título da tela |
-| Metas | título da tela |
-| Caixinhas | "Quando posso sacar?" em cada caixinha |
+**Computador (ADR-0019):** o "i" da tela fica na barra do topo (`ScreenHelp.vue`) e o de cada bloco do Início no título do bloco. Os textos são escolhidos em `src/lib/screen_help.ts` (rota ou tipo de bloco). Tela ou bloco novo: uma linha lá e o texto nos dois locales.
+
+**"i" de um número dentro da tela:** Contas a pagar ("Falta pagar no mês" e faturas), Caixinhas ("Quando posso sacar?").
+
+**Celular:** "Quanto sobra no mês", Contas a pagar, Limites, Metas e Caixinhas; o resto entra com o menu novo.
 
 ## O tutorial no código
 

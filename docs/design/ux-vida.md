@@ -93,7 +93,7 @@ Só quando o app abre do zero: fundo azul, turma e nome, **no máximo 800 ms**. 
 
 - Ao lado do título do bloco, área de toque de 44 px. Abre por clique, toque e teclado, nunca só ao passar o mouse; fecha com Esc ou tocando fora.
 - Texto curto, sem jargão, conferido com a regra no código. Nome acessível "Como funciona: <assunto>".
-- Um por bloco e no máximo três por tela, sem cobrir valor nem botão. O assistente sai da frente enquanto está aberto.
+- Toda tela de menu e todo bloco do Início têm o seu (ADR-0019), sem cobrir valor nem botão. No computador o da tela fica na barra do topo. O assistente sai da frente enquanto está aberto.
 - Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), textos em `explain.*` nos locales.
 
 ### Tutorial guiado (#421, #422, #475)

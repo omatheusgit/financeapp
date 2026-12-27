@@ -1,7 +1,6 @@
 <template>
     <main-page-layout no-navbar>
         <template #page-actions>
-            <ExplainTip class="ms-2" :title="tt('Goals')" :text="tt('explain.goals')" />
             <v-btn density="compact" color="default" variant="text" class="ms-2"
                    :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
                    :loading="loading" @click="reload">
@@ -249,7 +248,6 @@
 </template>
 
 <script setup lang="ts">
-import ExplainTip from '@/components/desktop/ExplainTip.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';

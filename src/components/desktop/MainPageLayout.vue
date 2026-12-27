@@ -21,6 +21,7 @@
                     <v-icon :icon="mdiTune" size="22" />
                     <v-tooltip activator="parent">{{ tt('Page menu') }}</v-tooltip>
                 </v-btn>
+                <ScreenHelp class="ms-4" />
                 <div class="app-top-toolbar d-inline-flex ms-2">
                     <slot name="top-toolbar" />
                 </div>
@@ -181,6 +182,7 @@
 
 <script setup lang="ts">
 import SectionTabs from '@/components/desktop/SectionTabs.vue';
+import ScreenHelp from '@/components/desktop/ScreenHelp.vue';
 import AboutDialog from '@/views/desktop/common/dialogs/AboutDialog.vue';
 
 import { ref, computed, watch } from 'vue';
