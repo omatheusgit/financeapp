@@ -27,6 +27,8 @@ test('phone: skip one month of a monthly income', async ({ page }) => {
 
     await test.step('skip next month, see it listed and undo it', async () => {
         await page.goto('/mobile/#!/schedule/list');
+        // a new load shows the splash, which covers the list and eats the swipe
+        await expect(page.locator('.app-splash')).toHaveCount(0);
         const row = current.locator('.scheduled-transaction-list li').filter({ hasText: 'Salário mensal' });
         await swipeLeft(page, row);
         await page.waitForTimeout(600);
