@@ -7,6 +7,7 @@
             </f7-nav-left>
             <f7-nav-title :title="tt('Change Group Display Order')"></f7-nav-title>
             <f7-nav-right :class="{ 'disabled': loading }">
+                <screen-help path="/tag/group/list" />
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': displayOrderSaving || !displayOrderModified }" :aria-label="tt('Save')" @click="saveSortResult"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -43,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

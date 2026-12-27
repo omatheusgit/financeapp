@@ -2,6 +2,9 @@
     <f7-page ptr @ptr:refresh="reloadWithDone" @page:afterin="onPageAfterIn">
         <f7-navbar>
             <f7-nav-left class="destination-title">{{ tt('Movements') }}</f7-nav-left>
+            <f7-nav-right>
+                <screen-help path="/finance/review" />
+            </f7-nav-right>
         </f7-navbar>
 
         <section-tabs current="/finance/review" />
@@ -39,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';

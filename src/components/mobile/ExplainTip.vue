@@ -1,12 +1,13 @@
 <template>
     <!-- Taps stay here: the "i" often sits inside a list item that opens something else. -->
     <span class="explain-tip" role="button" tabindex="0" :aria-label="tt('format.misc.howItWorks', { subject: title })"
-          @click.stop.prevent="opened = true" @keydown.enter.stop.prevent="opened = true">
+          @click.stop.prevent="open" @keydown.enter.stop.prevent="open">
         <f7-icon f7="info_circle"></f7-icon>
     </span>
     <f7-sheet class="explain-tip-sheet" swipe-to-close backdrop close-by-backdrop-click close-on-escape
-              :opened="opened" @sheet:closed="opened = false">
-        <f7-page-content>
+              :opened="opened" @sheet:closed="opened = false; shown = false">
+        <!-- written only while shown, so the closed sheet does not repeat the screen's title in the page -->
+        <f7-page-content v-if="shown">
             <f7-block-title medium>{{ title }}</f7-block-title>
             <f7-block class="explain-tip-text">{{ text }}</f7-block>
             <f7-block>
@@ -31,8 +32,14 @@ defineProps<{ title: string, text: string }>();
 const { tt } = useI18n();
 
 const opened = ref<boolean>(false);
+const shown = ref<boolean>(false);
 
 const tourStore = useTourStore();
+
+function open(): void {
+    shown.value = true;
+    opened.value = true;
+}
 
 function takeTour(): void {
     opened.value = false;

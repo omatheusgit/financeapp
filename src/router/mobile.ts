@@ -245,7 +245,7 @@ const routes: Router.RouteParameters[] = [
         beforeEnter: [checkLogin]
     },
     {
-        // the Planning screen gave way to the Menu (ADR-0020); old links still work
+        // the Planning screen gave way to the Menu (ADR-0021); old links still work
         path: '/finance',
         redirect: '/settings'
     },

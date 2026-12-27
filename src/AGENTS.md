@@ -2,15 +2,15 @@
 
 > Vue 3 + TypeScript frontend (Vuetify on the computer, Framework7 on the phone). Skip for backend work.
 > Next: screens in `views/`, shared pieces in `components/`, logic in `lib/`, colors and fonts in `styles/` and `consts/`.
-> Updated 2026-12-27 · ADR-0002, 0012 to 0016, 0019, 0020
+> Updated 2026-12-27 · ADR-0002, 0012 to 0016, 0019, 0020, 0021
 
 ## Forbidden without a new decision from the owner
 
 - Changing the light colors or the font families (a size asked for by the owner is fine) (`docs/adr/0012-tema-claro-e-fontes.md`).
 - Bright colors or pure white in the dark theme (`docs/adr/0013-tema-escuro-neutro.md`).
 - Changing, boxing in or removing the assistants (`docs/adr/0014-assistentes.md`).
-- Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`).
-- Green expenses, recolored bank logos, changed menus (`docs/adr/0016-cores-do-dinheiro-logos-e-menus.md`; phone menus: `docs/adr/0020-menu-do-celular.md`).
+- Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`, `0020-movimento-do-prototipo.md`).
+- Green expenses, recolored bank logos, changed menus (`docs/adr/0016-cores-do-dinheiro-logos-e-menus.md`; phone menus: `docs/adr/0021-menu-do-celular.md`).
 
 A small change must keep all of the above. If a request seems to need one of them, ask first.
 

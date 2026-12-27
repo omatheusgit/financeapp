@@ -3,6 +3,9 @@
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Reports')"></f7-nav-title>
+            <f7-nav-right>
+                <screen-help path="/finance/reports" />
+            </f7-nav-right>
         </f7-navbar>
 
         <section-tabs current="/finance/reports" />
@@ -218,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { CategoryType } from '@/core/category.ts';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';

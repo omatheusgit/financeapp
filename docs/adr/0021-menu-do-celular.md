@@ -1,4 +1,4 @@
-# ADR-0020: Menu do celular e direção do "Guardar"
+# ADR-0021: Menu do celular e direção do "Guardar"
 
 - **Status:** aceita
 - **Data:** 2026-12-27T12:00-03:00 (ISO 8601, horário de Brasília)

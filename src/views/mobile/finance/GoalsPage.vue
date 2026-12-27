@@ -3,7 +3,7 @@
         <f7-navbar>
             <f7-nav-left class="destination-title">{{ tt('navSave') }}</f7-nav-left>
             <f7-nav-right>
-                <ExplainTip :title="tt('Goals')" :text="tt('explain.goals')" />
+                <screen-help path="/finance/goals" />
                 <f7-link icon-f7="plus" :aria-label="tt('New goal')" @click="openForm()"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -173,7 +173,7 @@
 </template>
 
 <script setup lang="ts">
-import ExplainTip from '@/components/mobile/ExplainTip.vue';
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';

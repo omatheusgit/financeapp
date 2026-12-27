@@ -33,3 +33,34 @@ test('phone: the "i" explains a number with a tap and closes with a tap outside'
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
 });
+
+test('phone: every home block and screen has its "i" next to the title', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    const current = page.locator('.page-current');
+    const sheet = page.locator('.explain-tip-sheet.modal-in');
+    const tip = (subject: string) => current.getByRole('button', { name: `Como funciona: ${subject}`, exact: true });
+
+    await signUp(page);
+    await onboard(page, 'Banco de teste', '1000');
+
+    for (const block of ['Quanto sobra no mês', 'Contas a vencer', 'Limites', 'Meu mês', 'Saldo das contas', 'Últimas movimentações']) {
+        await expect(tip(block)).toBeVisible();
+    }
+
+    // the eye button is not pushed off a narrow phone
+    await expect(current.getByRole('link', { name: 'Ocultar valores' })).toBeInViewport({ ratio: 1 });
+    await tip('Início').click();
+    await expect(sheet).toContainText('Cada bloco tem o seu');
+    await sheet.getByText('Fechar').click();
+    await expect(sheet).toBeHidden();
+
+    await openPlanned(page, 'Parcelas');
+    await tip('Parcelas').click();
+    await expect(sheet).toContainText('Compras parceladas');
+    await sheet.getByText('Fechar').click();
+    await expect(sheet).toBeHidden();
+
+    await openPlanned(page, 'Patrimônio');
+    await tip('Patrimônio').click();
+    await expect(sheet).toContainText('menos o que você deve');
+});

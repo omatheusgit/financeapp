@@ -12,6 +12,7 @@
             <f7-nav-title :title="tt('Movements')" v-if="canGoBack"></f7-nav-title>
             <f7-nav-left class="destination-title" v-else>{{ tt('Movements') }}</f7-nav-left>
             <f7-nav-right :class="{ 'disabled': loading }">
+                <screen-help path="/transaction/list" :page-type="String(pageType)" />
                 <f7-link icon-f7="search" :aria-label="tt('Search')" @click="toggleSearchbar"></f7-link>
             </f7-nav-right>
 
@@ -551,6 +552,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';

@@ -4,6 +4,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Text Size')"></f7-nav-title>
             <f7-nav-right>
+                <screen-help path="/settings/textsize" />
                 <f7-link icon-f7="checkmark_alt" :aria-label="tt('Save')" @click="setFontSize"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -116,6 +117,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

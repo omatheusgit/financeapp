@@ -1,10 +1,10 @@
 <template>
-    <!-- The Menu: every destination of the computer menu and every setting (ADR-0020). -->
+    <!-- The Menu: every destination of the computer menu and every setting (ADR-0021). -->
     <f7-page class="menu-page" @page:afterin="loadStatus">
         <f7-navbar>
             <f7-nav-left class="destination-title">
                 {{ tt('Menu') }}
-                <explain-tip :title="tt('Menu')" :text="tt('explain.screen.menu')" />
+                <screen-help path="/settings" />
             </f7-nav-left>
         </f7-navbar>
 
@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
-import ExplainTip from '@/components/mobile/ExplainTip.vue';
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MenuBadge from '@/components/mobile/MenuBadge.vue';
 import MenuIcon from '@/components/mobile/MenuIcon.vue';
 

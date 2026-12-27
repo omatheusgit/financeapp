@@ -43,8 +43,9 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0013](adr/0013-tema-escuro-neutro.md) | aceita | Tema escuro neutro |
 | [0014](adr/0014-assistentes.md) | aceita | Assistentes |
 | [0015](adr/0015-movimento-e-ordem-das-telas.md) | aceita | Movimento e ordem das telas |
-| [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita (menus do celular: ver 0020) | Cores do dinheiro, logos e menus |
+| [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita (menus do celular: ver 0021) | Cores do dinheiro, logos e menus |
 | [0017](adr/0017-notebook-agora-oci-depois.md) | aceita | Notebook agora, OCI depois |
 | [0018](adr/0018-conquistas.md) | aceita | Conquistas só por quitar, guardar e cumprir |
 | [0019](adr/0019-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |
-| [0020](adr/0020-menu-do-celular.md) | aceita | Menu do celular e direção do "Guardar" |
+| [0020](adr/0020-movimento-do-prototipo.md) | aceita | Movimento do computador nos tempos do protótipo |
+| [0021](adr/0021-menu-do-celular.md) | aceita | Menu do celular e direção do "Guardar" |

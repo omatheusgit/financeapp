@@ -3,6 +3,9 @@
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Application Lock')"></f7-nav-title>
+            <f7-nav-right>
+                <screen-help path="/app_lock" />
+            </f7-nav-right>
         </f7-navbar>
 
         <f7-list strong inset dividers class="margin-top-half">
@@ -44,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, watch, nextTick } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

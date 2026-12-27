@@ -5,7 +5,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Application')"></f7-nav-title>
             <f7-nav-right>
-                <explain-tip :title="tt('Application')" :text="tt('explain.screen.menuApp')" />
+                <screen-help path="/settings/app" />
             </f7-nav-right>
         </f7-navbar>
 
@@ -96,7 +96,7 @@
 
 <script setup lang="ts">
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
-import ExplainTip from '@/components/mobile/ExplainTip.vue';
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MenuBadge from '@/components/mobile/MenuBadge.vue';
 
 import { ref, computed } from 'vue';

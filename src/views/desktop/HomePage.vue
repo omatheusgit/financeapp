@@ -2,19 +2,14 @@
     <main-page-layout no-navbar>
         <template #content>
             <new-login-banner in-flow @error="desktopPageStore.addErrorToast" />
-            <daily-strip class="home-strip" :class="{ 'home-seen': seen }" @add-expense="addExpense" />
-            <overview-dashboard :class="{ 'home-seen': seen }" :layout="layout" :loading="loadingOverview" @refresh="reload($event)" />
+            <daily-strip class="home-strip" @add-expense="addExpense" />
+            <overview-dashboard :layout="layout" :loading="loadingOverview" @refresh="reload($event)" />
         </template>
     </main-page-layout>
 
     <onboarding-dialog @done="reload(true)" />
     <edit-dialog ref="editDialog" :type="TransactionEditPageType.Transaction" />
 </template>
-
-<script lang="ts">
-// The home is the screen opened most: it builds itself once, then it is simply there.
-let homeShown = false;
-</script>
 
 <script setup lang="ts">
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
@@ -78,8 +73,6 @@ const desktopPageStore = useDesktopPageStore();
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
 
 const loadingOverview = ref<boolean>(true);
-const seen = homeShown;
-homeShown = true;
 
 const layout = computed<DesktopOverviewLayout>(() => {
     try {
@@ -251,14 +244,7 @@ if (isUserLogined() && isUserUnlocked()) {
 // The strip comes with the cards; see styles/desktop/base/_motion.scss.
 @media (prefers-reduced-motion: no-preference) {
     html[data-ebk-nav='enter'] .home-strip {
-        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
+        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
     }
 }
-
-// Coming back to the home, nothing builds itself again. A row that is new still flashes.
-.home-seen,
-.home-seen :is(.v-card, .v-progress-linear__determinate, .safe-to-spend-widget__segment, .month-widget__bar) {
-    animation: none !important;
-}
-
 </style>

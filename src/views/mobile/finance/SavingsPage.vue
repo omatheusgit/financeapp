@@ -3,6 +3,7 @@
         <f7-navbar>
             <f7-nav-left class="destination-title">{{ tt('navSave') }}</f7-nav-left>
             <f7-nav-right>
+                <screen-help path="/finance/savings" />
                 <f7-link icon-f7="plus" :aria-label="tt('New savings box')" @click="openForm()"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -285,6 +286,7 @@ import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import ExplainTip from '@/components/mobile/ExplainTip.vue';
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 import { ref, computed } from 'vue';
 

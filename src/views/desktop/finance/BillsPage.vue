@@ -1198,8 +1198,8 @@ onMounted(() => {
 @media (prefers-reduced-motion: no-preference) {
     /* The blocks rise one after the other when the screen is opened from the menu. */
     html[data-ebk-nav='enter'] .bills-block {
-        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
-        animation-delay: 30ms;
+        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
+        animation-delay: var(--ebk-step-gap);
     }
 
     html[data-ebk-nav='enter'] .bills-block--2 {

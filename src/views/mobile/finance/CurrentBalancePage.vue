@@ -3,6 +3,9 @@
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('currentBalance.title')"></f7-nav-title>
+            <f7-nav-right>
+                <screen-help path="/finance/current-balance" />
+            </f7-nav-right>
         </f7-navbar>
 
         <f7-block>{{ tt('currentBalance.hint') }}</f7-block>
@@ -26,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useCurrentBalanceBase } from '@/views/base/finance/CurrentBalanceBase.ts';

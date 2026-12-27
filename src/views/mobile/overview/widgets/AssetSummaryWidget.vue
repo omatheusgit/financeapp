@@ -4,6 +4,7 @@
             <p class="no-margin">
                 <small class="card-header-content" v-if="loading">Net assets</small>
                 <small class="card-header-content" v-else-if="!loading">{{ tt('Net assets') }}</small>
+                <widget-help :title="tt('Net assets')" v-if="scene === 'overview'" />
             </p>
             <p class="no-margin">
                 <span class="net-assets" v-if="loading">0.00 USD</span>
@@ -32,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import WidgetHelp from './WidgetHelp.vue';
 import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

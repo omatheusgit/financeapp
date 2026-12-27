@@ -5,7 +5,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Organize')"></f7-nav-title>
             <f7-nav-right>
-                <explain-tip :title="tt('Organize')" :text="tt('explain.screen.menuOrganize')" />
+                <screen-help path="/settings/organize" />
             </f7-nav-right>
         </f7-navbar>
 
@@ -32,7 +32,7 @@
 
 <script setup lang="ts">
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
-import ExplainTip from '@/components/mobile/ExplainTip.vue';
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MenuBadge from '@/components/mobile/MenuBadge.vue';
 
 import { useI18n } from '@/locales/helpers.ts';

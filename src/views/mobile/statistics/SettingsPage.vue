@@ -1,6 +1,10 @@
 <template>
     <f7-page>
-        <f7-navbar :title="tt('Statistics Settings')" :back-link="tt('Back')"></f7-navbar>
+        <f7-navbar :title="tt('Statistics Settings')" :back-link="tt('Back')">
+            <f7-nav-right>
+                <screen-help path="/statistic/settings" />
+            </f7-nav-right>
+        </f7-navbar>
 
         <f7-block-title class="margin-top">{{ tt('Common Settings') }}</f7-block-title>
         <f7-list strong inset dividers class="settings-list">
@@ -264,6 +268,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

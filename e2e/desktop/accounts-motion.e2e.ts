@@ -16,7 +16,7 @@ test('the accounts and net worth screens put net worth first and rise in order',
     const main = page.getByRole('main');
 
     await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Bancos e cartões', exact: true }).click();
-    await expect.poll(() => cards(page)).toEqual(['ebk-rise 0s', 'ebk-rise 0.03s', 'ebk-rise 0.06s', 'ebk-rise 0.06s']);
+    await expect.poll(() => cards(page)).toEqual(['ebk-rise 0s', 'ebk-rise 0.08s', 'ebk-rise 0.16s', 'ebk-rise 0.16s']);
     await expect(main.locator('.account-summary-amount')).toHaveCount(3);
     await expect(main).toContainText(/Patrimônio[\s\S]*O que você tem[\s\S]*O que você deve/);
 

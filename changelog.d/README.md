@@ -5,4 +5,4 @@
 - Add `changelog.d/<issue>-<slug>.md` in the same PR as the change. Never edit `CHANGELOG.md` directly.
 - First line is `### Added`, `### Changed` or `### Fixed`; then `- ` bullets in plain English, saying what the user notices.
 - Docs-only, test-only and CI-only PRs need no entry.
-- `python3 scripts/changelog/collect.py` moves every entry into `CHANGELOG.md` and deletes the files. Run it in a PR of its own.
+- After a release, `python3 scripts/changelog/collect.py` writes its section in `CHANGELOG.md` and deletes the released entries. The first PR with an entry after a release runs it; CI asks for it (`docs/runbooks/release.md`).

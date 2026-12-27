@@ -7,7 +7,7 @@ function started(page: Page): Promise<string[]> {
     return page.evaluate(() => (window as unknown as { started: string[] }).started.splice(0));
 }
 
-test('the home builds itself once and then flashes what is new', async ({ page }) => {
+test('the home builds itself every time it is opened and flashes what is new', async ({ page }) => {
     await page.addInitScript(() => {
         const names: string[] = [];
         (window as unknown as { started: string[] }).started = names;
@@ -30,9 +30,8 @@ test('the home builds itself once and then flashes what is new', async ({ page }
     await expect(page).toHaveURL(/finance\/bills/);
     await started(page);
     await menu.getByRole('link', { name: 'Início', exact: true }).click();
-    await expect(page.locator('.home-strip')).toHaveClass(/home-seen/);
+    await expect.poll(async () => (await started(page)).includes('ebk-rise')).toBe(true);
     await expect(page.locator('html')).toHaveAttribute('data-ebk-nav', 'settled');
-    expect(await started(page)).toEqual([]);
 
     await addMovement(page, { type: 'Saída', amount: '10', description: 'primeiro', newCategory: 'Mercado' });
     await addMovement(page, { type: 'Saída', amount: '20', description: 'segundo' });

@@ -1,4 +1,4 @@
-// The "i" of every computer screen and home block: which title and text each one shows.
+// The "i" of every screen and home block, computer and phone: which title and text each one shows.
 // A new screen or block needs its line here; `__tests__/screen_help.test.ts` fails without it.
 import { OverviewWidgetType } from '@/core/overview_layout.ts';
 
@@ -50,7 +50,73 @@ export const SCREEN_HELP: Record<string, ScreenHelpText> = {
     '/settings/developer_tools': { title: 'Developer Tools', text: 'explain.screen.developer' }
 };
 
+// the phone has its own routes
+export const MOBILE_SCREEN_HELP: Record<string, ScreenHelpText> = {
+    '/': { title: 'Home', text: 'explain.screen.home' },
+    '/transaction/list': { title: 'Transactions', text: 'explain.screen.transactions' },
+    '/transaction/list?1': { title: 'Calendar', text: 'explain.screen.calendar' },
+    '/transaction/list?2': { title: 'Receipts', text: 'explain.screen.receipts' },
+    '/transaction/filter/amount': { title: 'Filter Amount', text: 'explain.screen.amountFilter' },
+    '/transaction/add': { title: 'Add Transaction', text: 'explain.screen.newTransaction' },
+    '/transaction/edit': { title: 'Edit Transaction', text: 'explain.screen.editTransaction' },
+    '/transaction/detail': { title: 'Transaction Detail', text: 'explain.screen.transactionDetail' },
+    '/finance/review': { title: 'Review', text: 'explain.screen.review' },
+    '/account/list': { title: 'Balances', text: 'explain.screen.accounts' },
+    '/account/add': { title: 'Add Account', text: 'explain.screen.account' },
+    '/account/edit': { title: 'Edit Account', text: 'explain.screen.account' },
+    '/account/reconciliation_statements': { title: 'Reconciliation Statement', text: 'explain.screen.reconciliation' },
+    '/account/move_all_transactions': { title: 'Move All Transactions', text: 'explain.screen.moveAll' },
+    '/statistic/transaction': { title: 'Charts', text: 'explain.screen.charts' },
+    '/statistic/settings': { title: 'Statistics Settings', text: 'explain.screen.statisticsSettings' },
+    '/finance/reports': { title: 'Reports', text: 'explain.screen.reports' },
+    '/finance/projection': { title: 'Projection', text: 'explain.screen.projection' },
+    '/finance/net-worth': { title: 'Net worth', text: 'explain.screen.netWorth' },
+    '/finance/bills': { title: 'Bills and statements', text: 'explain.screen.bills' },
+    '/finance/installments': { title: 'Installments', text: 'explain.screen.installments' },
+    '/finance/subscriptions': { title: 'Subscriptions', text: 'explain.screen.subscriptions' },
+    '/finance/third-party': { title: 'To receive back', text: 'explain.screen.thirdParty' },
+    '/finance/limits': { title: 'Spending limits', text: 'explain.limits' },
+    '/finance/trips': { title: 'Trips', text: 'explain.screen.trips' },
+    '/finance/goals': { title: 'Goals', text: 'explain.goals' },
+    '/finance/savings': { title: 'Savings boxes', text: 'explain.screen.savings' },
+    '/settings': { title: 'Menu', text: 'explain.screen.menu' },
+    '/settings/organize': { title: 'Organize', text: 'explain.screen.menuOrganize' },
+    '/settings/app': { title: 'Application', text: 'explain.screen.menuApp' },
+    '/settings/account': { title: 'You', text: 'explain.screen.menuAccount' },
+    '/finance/current-balance': { title: 'currentBalance.title', text: 'explain.screen.currentBalance' },
+    '/settings/textsize': { title: 'Text Size', text: 'explain.screen.textSize' },
+    '/settings/filter/account': { title: 'Accounts', text: 'explain.screen.accountFilter' },
+    '/settings/filter/category': { title: 'Transaction Categories', text: 'explain.screen.categoryFilter' },
+    '/settings/filter/tag': { title: 'Transaction Tags', text: 'explain.screen.tagFilter' },
+    '/settings/preferences': { title: 'Preferences', text: 'explain.screen.preferences' },
+    '/settings/overview_layout': { title: 'Customize', text: 'explain.screen.customize' },
+    '/settings/chart_color_scheme': { title: 'Chart Color Scheme', text: 'explain.screen.chartColors' },
+    '/settings/account_category_display_order': { title: 'Account Category Order', text: 'explain.screen.accountOrder' },
+    '/settings/sync': { title: 'Settings Sync', text: 'explain.screen.sync' },
+    '/settings/browser_caches': { title: 'Browser Cache Management', text: 'explain.screen.cache' },
+    '/app_lock': { title: 'Application Lock', text: 'explain.screen.appLock' },
+    '/exchange_rates': { title: 'Exchange Rates Data', text: 'explain.screen.rates' },
+    '/exchange_rates/update': { title: 'Update User Custom Exchange Rate', text: 'explain.screen.ratesUpdate' },
+    '/about': { title: 'About', text: 'explain.screen.about' },
+    '/user/profile': { title: 'User Profile', text: 'explain.screen.profile' },
+    '/user/data/management': { title: 'Data Management', text: 'explain.screen.data' },
+    '/user/2fa': { title: 'Two-Factor Authentication', text: 'explain.screen.twoFactor' },
+    '/user/sessions': { title: 'Device & Sessions', text: 'explain.screen.sessions' },
+    '/category/all': { title: 'Transaction Categories', text: 'explain.screen.categories' },
+    '/category/list': { title: 'Transaction Categories', text: 'explain.screen.categories' },
+    '/category/add': { title: 'Category', text: 'explain.screen.category' },
+    '/category/edit': { title: 'Category', text: 'explain.screen.category' },
+    '/category/preset': { title: 'Preset Categories', text: 'explain.screen.categoryPreset' },
+    '/tag/list': { title: 'Transaction Tags', text: 'explain.screen.tags' },
+    '/tag/group/list': { title: 'Change Group Display Order', text: 'explain.screen.tagGroups' },
+    '/template/list': { title: 'Transaction Templates', text: 'explain.screen.templates' },
+    '/schedule/list': { title: 'Scheduled Transactions', text: 'explain.screen.schedules' },
+    '/template/add': { title: 'Transaction Templates', text: 'explain.screen.template' },
+    '/template/edit': { title: 'Transaction Templates', text: 'explain.screen.template' }
+};
+
 export const WIDGET_HELP: Partial<Record<OverviewWidgetType, string>> = {
+    [OverviewWidgetType.AssetSummary]: 'explain.screen.netWorth',
     [OverviewWidgetType.SafeToSpend]: 'explain.safeToSpend',
     [OverviewWidgetType.UpcomingPayments]: 'explain.block.upcoming',
     [OverviewWidgetType.CategoryLimits]: 'explain.block.widgetLimits',
@@ -64,6 +130,6 @@ export const WIDGET_HELP: Partial<Record<OverviewWidgetType, string>> = {
     [OverviewWidgetType.TransactionCalendar]: 'explain.block.widgetCalendar'
 };
 
-export function getScreenHelp(path: string, pageType?: string): ScreenHelpText | undefined {
-    return SCREEN_HELP[pageType && pageType !== '0' ? `${path}?${pageType}` : path];
+export function getScreenHelp(path: string, pageType?: string, screens = SCREEN_HELP): ScreenHelpText | undefined {
+    return screens[pageType && pageType !== '0' ? `${path}?${pageType}` : path];
 }
