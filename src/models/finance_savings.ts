@@ -3,6 +3,7 @@
 export type SavingsYieldKind = 'none' | 'cdi_percent' | 'fixed_rate';
 export type SavingsTaxKind = 'ir_regressive' | 'exempt' | 'lci' | 'lca';
 export type SavingsAssetClass = 'reserve' | 'fixed_income' | 'variable_income';
+export type SavingsRedeemRule = 'unknown' | 'daily' | 'grace' | 'maturity';
 export type SavingsCheckKind = 'none' | 'yield' | 'deposit' | 'withdrawal';
 
 export interface SavingsCheckResponse {
@@ -30,6 +31,22 @@ export interface SavingsInflationResponse {
     readonly above12: boolean;
 }
 
+// What redeeming today would pay, by estimate. net = available + locked + uncredited.
+export interface SavingsWithdrawalResponse {
+    // 'savings' is poupança, whose rule is set by law.
+    readonly rule: SavingsRedeemRule | 'savings';
+    readonly gain: number;
+    readonly iof: number;
+    readonly ir: number;
+    readonly net: number;
+    // Always 0 when the rule is unknown.
+    readonly available: number;
+    readonly locked: number;
+    readonly nextUnlockDate: string;
+    readonly nextUnlockAmount: number;
+    readonly uncredited: number;
+}
+
 export interface SavingsBoxResponse {
     readonly accountId: string;
     readonly yieldKind: SavingsYieldKind;
@@ -38,8 +55,13 @@ export interface SavingsBoxResponse {
     readonly assetClass: SavingsAssetClass;
     readonly liquidityDays: number;
     readonly goalId: string;
+    readonly redeemRule: SavingsRedeemRule;
+    readonly graceDays: number;
+    // "YYYY-MM-DD", "" when the rule is not maturity.
+    readonly maturityDate: string;
     readonly createdUnixTime: number;
     readonly name: string;
+    readonly withdrawal: SavingsWithdrawalResponse;
     readonly currency: string;
     readonly icon: string;
     readonly color: string;
@@ -82,6 +104,8 @@ export interface SavingsLotViewResponse extends SavingsLotResponse {
     readonly gain: number;
     readonly tax: SavingsLotTaxResponse;
     readonly net: number;
+    // "" when nothing holds the deposit.
+    readonly unlockDate: string;
 }
 
 export interface SavingsRedemptionResponse {
@@ -106,6 +130,10 @@ export interface SavingsBoxSaveRequest {
     readonly assetClass?: SavingsAssetClass;
     readonly liquidityDays: number;
     readonly goalId: string;
+    /** Optional: left out, an existing box keeps its rule. */
+    readonly redeemRule?: SavingsRedeemRule;
+    readonly graceDays?: number;
+    readonly maturityDate?: string;
     /** Centavos the box already held before the app; only used when the box is created. */
     readonly initialBalance?: number;
     /** Unix time of that balance; 0 or omitted means now. */

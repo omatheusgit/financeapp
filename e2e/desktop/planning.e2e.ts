@@ -116,6 +116,16 @@ test('a new savings box shows the money already in the account', async ({ page }
     await expect(page.getByText('CDB, RDB, Tesouro ou parecido')).toHaveCount(0);
     await page.getByRole('button', { name: 'Detalhes' }).click();
     await expect(page.getByRole('main')).toContainText('CDB, RDB, Tesouro ou parecido');
+
+    // Without the redeem rule the app does not promise the money can leave.
+    const main = page.getByRole('main');
+    await expect(main).toContainText(/Líquido estimado.*R\$\s1\.000,00/s);
+    await expect(main).not.toContainText('Dá para sacar hoje');
+    await page.getByRole('button', { name: 'Informar quando posso sacar' }).click();
+    await select(page, form, 'Quando o dinheiro pode sair?', 'A qualquer momento');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+    await expect(main).toContainText(/Dá para sacar hoje.*R\$\s1\.000,00/s);
 });
 
 test('a goal shows how much is saved and how much is missing', async ({ page }) => {
