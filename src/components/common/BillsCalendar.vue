@@ -87,7 +87,7 @@ function cellLabel(day: number): string {
 }
 
 .bills-dot--bill {
-    background: #0b7a8f;
+    background: #2f4cc0;
 }
 
 .bills-dot--statement {
@@ -100,7 +100,7 @@ function cellLabel(day: number): string {
 
 .dark .bills-dot--bill,
 .v-theme--dark .bills-dot--bill {
-    background: #4cc3d9;
+    background: #9db0ff;
 }
 
 .dark .bills-dot--statement,
@@ -164,7 +164,7 @@ button.bills-cal__cell:hover {
 }
 
 button.bills-cal__cell:focus-visible {
-    outline: 2px solid var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143)));
+    outline: 2px solid var(--f7-theme-color, rgb(var(--v-theme-primary, 47, 76, 192)));
     outline-offset: 1px;
 }
 
@@ -179,7 +179,7 @@ button.bills-cal__cell:focus-visible {
 }
 
 .bills-cal__cell--today .bills-cal__day {
-    box-shadow: inset 0 0 0 1.5px var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143)));
+    box-shadow: inset 0 0 0 1.5px var(--f7-theme-color, rgb(var(--v-theme-primary, 47, 76, 192)));
 }
 
 .bills-cal__cell--overdue .bills-cal__day {
@@ -193,18 +193,18 @@ button.bills-cal__cell:focus-visible {
 }
 
 .bills-cal__cell--selected {
-    background: color-mix(in srgb, var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143))) 16%, transparent);
+    background: color-mix(in srgb, var(--f7-theme-color, rgb(var(--v-theme-primary, 47, 76, 192))) 16%, transparent);
 }
 
 .bills-cal__cell--selected .bills-cal__day {
-    background: var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143)));
+    background: var(--f7-theme-color, rgb(var(--v-theme-primary, 47, 76, 192)));
     color: #fff;
     box-shadow: none;
 }
 
 .dark .bills-cal__cell--selected .bills-cal__day,
 .v-theme--dark .bills-cal__cell--selected .bills-cal__day {
-    color: #0b0b0d;
+    color: #111111;
 }
 
 .bills-cal__dots {

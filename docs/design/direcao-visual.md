@@ -11,8 +11,8 @@ Os valores das telas propostas são fictícios. O conteúdo do painel (quais blo
 
 | O que o selo mostra | Cor | Selo claro (fundo / ícone) | Selo escuro (fundo / ícone) |
 |---|---|---|---|
-| Categoria de saída ou de entrada, principal ou subcategoria | petróleo | `#0b7a8f` / `#ffffff` | `#4cc3d9` / `#06323b` |
-| Categoria de transferência (inclui pagamento de fatura e pró-labore) | ardósia | `#3d5a6c` / `#ffffff` | `#4a6578` / `#ffffff` |
+| Categoria de saída ou de entrada, principal ou subcategoria | petróleo | `#2f4cc0` / `#ffffff` | `#9db0ff` / `#101536` |
+| Categoria de transferência (inclui pagamento de fatura e pró-labore) | ardósia | `#27306b` / `#ffffff` | `#414a8c` / `#ffffff` |
 | Conta, cartão, poupança ou caixinha sem logo | ardósia | igual | igual |
 | Meta e viagem | petróleo | igual | igual |
 | Marca (Nubank, Inter, iFood, Netflix) | a arte da marca | sem fundo próprio | sem fundo próprio |
@@ -31,8 +31,8 @@ Para programar (`src/lib/tone.ts`): trocar `getCategoryTone(id)` por duas funç�
 
 | Cor | Claro | Escuro | Significa | Onde aparece |
 |---|---|---|---|---|
-| Petróleo | `#0b7a8f` | `#4cc3d9` | principal | botão, link, item ativo, barra normal, série única de gráfico |
-| Ardósia | `#3d5a6c` | `#4a6578` | apoio | selo de conta e de transferência |
+| Petróleo | `#2f4cc0` | `#9db0ff` | principal | botão, link, item ativo, barra normal, série única de gráfico |
+| Ardósia | `#27306b` | `#414a8c` | apoio | selo de conta e de transferência |
 | Âmbar | `#f2b134` | `#f2b134` | atenção: está perto, falta fazer algo | barra entre 80% e 100%, conta que vence em até 3 dias, aviso |
 | Vermelho | `#c62a2f` | `#ff6369` | dinheiro que saiu, dívida, limite estourado, conta atrasada | número, e a barra do limite estourado |
 | Verde | `#047857` | `#2fc18f` | dinheiro que entrou | só número |
@@ -47,12 +47,12 @@ Para programar (`src/lib/tone.ts`): trocar `getCategoryTone(id)` por duas funç�
 
 | Gráfico | Cor |
 |---|---|
-| Entra e sai (painel e Relatórios > Mês a mês) | entrou `#0b7a8f` / escuro `#4cc3d9`; saiu `#8aa5b5` / escuro `#6b8798`. No mês em que saiu mais do que entrou, a barra de saiu fica âmbar. |
+| Entra e sai (painel e Relatórios > Mês a mês) | entrou `#2f4cc0` / escuro `#9db0ff`; saiu `#a9b2d8` / escuro `#6d77a8`. No mês em que saiu mais do que entrou, a barra de saiu fica âmbar. |
 | Uma série só (comparar dias, gasto por dia, patrimônio) | petróleo. Nunca vermelho em bloco. |
 | Mapa de calor | rampa do fundo do cartão até petróleo, como já é |
 | Divisão por categoria | barras horizontais, todas em petróleo, da maior para a menor. É o padrão no lugar da pizza. |
-| Pizza ou rosca, se a pessoa escolher | 4 maiores e "Outros". Claro: `#085d6e` `#0b7a8f` `#3f9aab` `#7fbcc8`, Outros `#c3ced5`. Escuro: `#4cc3d9` `#37a3b8` `#2a8497` `#1f5f6e`, Outros `#4a6578`. Vão de 2 px entre fatias, nome e % ao lado. |
-| Fluxo (Sankey) | entradas petróleo, saídas ardósia clara (a cor de "saiu"), "Sobrou" `#085d6e` / escuro `#9fe0ec`; faixas com 25% de opacidade da cor de origem |
+| Pizza ou rosca, se a pessoa escolher | 4 maiores e "Outros". Claro: `#22389a` `#2f4cc0` `#5a72d0` `#9fadde`, Outros `#cfd2e0`. Escuro: `#9db0ff` `#7f92e6` `#5c6fc0` `#434f8f`, Outros `#414a8c`. Vão de 2 px entre fatias, nome e % ao lado. |
+| Fluxo (Sankey) | entradas petróleo, saídas ardósia clara (a cor de "saiu"), "Sobrou" `#22389a` / escuro `#c7d2ff`; faixas com 25% de opacidade da cor de origem |
 
 Entra e sai não usa verde e vermelho por dois motivos: em bloco cheio eles dominam a tela, e quem não distingue verde de vermelho perde o gráfico. Os números ao lado continuam verdes e vermelhos. O par escolhido foi conferido em simulação de daltonismo (diferença mínima de 15 no claro e no escuro; o mínimo aceito é 8). A cor de "saiu" tem contraste baixo no claro (2,6:1), por isso **os valores ficam sempre escritos** nas barras ou numa tabela junto.
 
@@ -62,11 +62,11 @@ Regras comuns a todo gráfico:
 - Um valor muito maior que os outros é cortado no teto e leva o valor escrito em cima. Teto: o segundo maior, quando o maior passa de 2,5 vezes ele.
 - Começa no primeiro mês com lançamento. Com menos de 3 meses, mostrar só os que existem, alinhados à esquerda. Mês sem dado no começo não ocupa espaço.
 - Fonte do app (`var(--ebk-font-family)`) em eixo, legenda e dica: 12 px, cor de texto secundário. O ECharts não herda a fonte: passar em `textStyle.fontFamily`.
-- Linhas de grade horizontais, 1 px, `#e4ecef` no claro e `#2a2a2f` no escuro. Sem grade vertical e sem borda.
+- Linhas de grade horizontais, 1 px, `#e4e2ea` no claro e `#2a2a2f` no escuro. Sem grade vertical e sem borda.
 
 ### Barras de progresso
 
-6 px de altura, pontas redondas, trilho `#e1eef1` no claro e `#26343a` no escuro.
+6 px de altura, pontas redondas, trilho `#ebe8df` no claro e `#2c2e35` no escuro.
 
 | Situação | Cor da barra | Texto à direita |
 |---|---|---|
@@ -81,11 +81,11 @@ O selo "Estourou" sai: a barra vermelha e "passou R$" já dizem. Hoje o mesmo it
 
 | Superfície | Claro | Escuro |
 |---|---|---|
-| Fundo da página | `#f3f7f8` | `#0b0b0d` |
-| Cartão | `#ffffff`, sombra `0 1px 2px rgba(22,34,42,.06)` | `#161618`, sem sombra |
-| Cartão dentro de cartão | `#f3f7f8` | `#202024` |
-| Item selecionado, botão secundário | `#e1eff2` com texto `#0b7a8f` | `#17303a` com texto `#4cc3d9` |
-| Linha divisória | `#e4ecef` | `#2a2a2f` |
+| Fundo da página | `#f6f4ee` | `#111111` |
+| Cartão | `#ffffff`, sombra `0 1px 2px rgba(22,34,42,.06)` | `#1b1b1b`, sem sombra |
+| Cartão dentro de cartão | `#f6f4ee` | `#242424` |
+| Item selecionado, botão secundário | `#e6eafa` com texto `#2f4cc0` | `#262a36` com texto `#9db0ff` |
+| Linha divisória | `#e4e2ea` | `#2a2a2f` |
 
 - Sai o cinza neutro (`#ececec`, `#f5f5f5`) dos cartões de Limites, Contas e faturas e Relatórios.
 - Saem os degradês e manchas de luz dentro dos cartões. Cartão tem cor lisa.
@@ -262,7 +262,7 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 | Texto de apoio, link do cartão, filtro de linha | 13 / 18 | 500, link 600 |
 | Legenda, data, segunda linha do item | 12 / 16 | 500 |
 
-Mínimo de 12 px; a única exceção é 11 px nos dias das barrinhas e no calendário Normal. Valores sempre com algarismos tabulares e alinhados à direita. Texto secundário: `#5a6b75` no claro, `#a3adb3` no escuro.
+Mínimo de 12 px; a única exceção é 11 px nos dias das barrinhas e no calendário Normal. Valores sempre com algarismos tabulares e alinhados à direita. Texto secundário: `#62607a` no claro, `#a3adb3` no escuro.
 
 | Estado | Como fica |
 |---|---|

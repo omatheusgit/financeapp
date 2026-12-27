@@ -15,31 +15,31 @@ export interface ChartPalette {
 }
 
 const lightPalette: ChartPalette = {
-    income: '#0b7a8f',
-    expense: '#8aa5b5',
+    income: '#2f4cc0',
+    expense: '#a9b2d8',
     overspent: '#f2b134',
-    single: '#0b7a8f',
-    account: '#3d5a6c',
-    leftOver: '#085d6e',
-    grid: '#e4ecef',
-    text: '#16222a',
-    secondaryText: '#5a6b75',
-    slices: ['#085d6e', '#0b7a8f', '#3f9aab', '#7fbcc8'],
-    otherSlice: '#c3ced5'
+    single: '#2f4cc0',
+    account: '#27306b',
+    leftOver: '#22389a',
+    grid: '#e4e2ea',
+    text: '#1b1a2e',
+    secondaryText: '#62607a',
+    slices: ['#22389a', '#2f4cc0', '#5a72d0', '#9fadde'],
+    otherSlice: '#cfd2e0'
 };
 
 const darkPalette: ChartPalette = {
-    income: '#4cc3d9',
-    expense: '#6b8798',
+    income: '#9db0ff',
+    expense: '#6d77a8',
     overspent: '#f2b134',
-    single: '#4cc3d9',
-    account: '#4a6578',
-    leftOver: '#9fe0ec',
+    single: '#9db0ff',
+    account: '#414a8c',
+    leftOver: '#c7d2ff',
     grid: '#2a2a2f',
     text: '#f2f2f3',
     secondaryText: '#a3adb3',
-    slices: ['#4cc3d9', '#37a3b8', '#2a8497', '#1f5f6e'],
-    otherSlice: '#4a6578'
+    slices: ['#9db0ff', '#7f92e6', '#5c6fc0', '#434f8f'],
+    otherSlice: '#414a8c'
 };
 
 export function getChartPalette(isDarkMode: boolean | undefined): ChartPalette {

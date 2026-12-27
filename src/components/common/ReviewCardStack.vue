@@ -108,10 +108,10 @@ function hintOpacity(side: 'confirm' | 'edit'): number {
     --rv-card: #fff;
     --rv-card-edge: rgba(22, 34, 42, 0.08);
     --rv-ghost: #efedf8;
-    --rv-text: #16222a;
+    --rv-text: #1b1a2e;
     --rv-muted: #5f5a73;
-    --rv-chip: rgba(11, 122, 143, 0.1);
-    --rv-primary: #0b7a8f;
+    --rv-chip: rgba(47, 76, 192, 0.1);
+    --rv-primary: #2f4cc0;
     --rv-on-primary: #fff;
     --rv-confirm: #12a378;
     --rv-edit: #a16207;
@@ -128,14 +128,14 @@ function hintOpacity(side: 'confirm' | 'edit'): number {
 
 .v-theme--dark .ebk-review,
 :root.dark .ebk-review {
-    --rv-card: #202024;
+    --rv-card: #242424;
     --rv-card-edge: rgba(238, 235, 247, 0.08);
-    --rv-ghost: #161618;
+    --rv-ghost: #1b1b1b;
     --rv-text: #f2f2f3;
     --rv-muted: #b4afc9;
-    --rv-chip: rgba(76, 195, 217, 0.16);
-    --rv-primary: #4cc3d9;
-    --rv-on-primary: #0b0b0d;
+    --rv-chip: rgba(157, 176, 255, 0.16);
+    --rv-primary: #9db0ff;
+    --rv-on-primary: #111111;
     --rv-confirm: #2fc18f;
     --rv-edit: #fbbf24;
     --rv-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);

@@ -1652,13 +1652,13 @@ init();
 }
 
 .filter-row .filter-button-active {
-    background: #e1eff2;
-    color: #0b7a8f;
+    background: #e6eafa;
+    color: #2f4cc0;
 }
 
 .dark .filter-row .filter-button-active {
-    background: #17303a;
-    color: #4cc3d9;
+    background: #262a36;
+    color: #9db0ff;
 }
 
 .month-summary {
@@ -1734,7 +1734,7 @@ init();
 }
 
 .list.transaction-info-list li.transaction-info .swipe-edit {
-    background-color: #3d5a6c;
+    background-color: #27306b;
 }
 
 .filter-sheet {

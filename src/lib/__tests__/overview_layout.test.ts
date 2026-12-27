@@ -241,7 +241,7 @@ describe('mobile overview layout', () => {
             ]
         });
 
-        expect(layout.widgets[0]?.settings).toEqual({ height: 2, lightBackgroundColor: '112233', darkBackgroundColor: '202024' });
+        expect(layout.widgets[0]?.settings).toEqual({ height: 2, lightBackgroundColor: '112233', darkBackgroundColor: '242424' });
         expect(layout.widgets[1]?.settings).toEqual({ itemCount: 3 });
     });
 

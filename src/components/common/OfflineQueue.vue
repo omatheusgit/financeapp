@@ -136,7 +136,7 @@ store.start();
     font: 600 13px/1.3 inherit;
     font-family: inherit;
     color: #fff;
-    background-color: #0b7a8f;
+    background-color: #2f4cc0;
     box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
     cursor: pointer;
 }
@@ -205,9 +205,9 @@ store.start();
 
 .offline-queue-panel .offline-queue-primary {
     width: 100%;
-    border-color: #0b7a8f;
+    border-color: #2f4cc0;
     color: #fff;
-    background-color: #0b7a8f;
+    background-color: #2f4cc0;
 }
 
 .offline-queue-panel .offline-queue-danger, .offline-queue-error {

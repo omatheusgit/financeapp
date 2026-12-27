@@ -21,6 +21,7 @@
     "perf:budget": "node scripts/perf/bundle-budget.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "6.0.0",
     "@fontsource-variable/plus-jakarta-sans": "5.3.1",
     "@mdi/js": "7.4.47",
     "@vuepic/vue-datepicker": "14.0.0",

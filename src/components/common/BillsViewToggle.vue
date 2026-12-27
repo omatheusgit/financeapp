@@ -45,17 +45,17 @@ const modes: BillsViewMode[] = ['list', 'calendar'];
 }
 
 .bills-toggle__btn--on {
-    background: var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143)));
+    background: var(--f7-theme-color, rgb(var(--v-theme-primary, 47, 76, 192)));
     color: #fff;
 }
 
 .dark .bills-toggle__btn--on,
 .v-theme--dark .bills-toggle__btn--on {
-    color: #0b0b0d;
+    color: #111111;
 }
 
 .bills-toggle__btn:focus-visible {
-    outline: 2px solid var(--f7-theme-color, rgb(var(--v-theme-primary, 11, 122, 143)));
+    outline: 2px solid var(--f7-theme-color, rgb(var(--v-theme-primary, 47, 76, 192)));
     outline-offset: 2px;
 }
 

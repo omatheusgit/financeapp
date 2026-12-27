@@ -1,0 +1,319 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220" role="img" aria-label="Consultor FinanceApp" data-humor="comemorando">
+  <style>
+    /* Paleta estrita 50/30/20: creme/branco (#f6f4ee/#ffffff), azul (#2f4cc0/#21368f/#141b3d), lima (#d6f34c) */
+    .humor { display: none; }
+    #humor-feliz { display: inline; }
+
+    /* Alternancia por atributo data-humor, classe no root ou :target */
+    svg[data-humor="comemorando"] #humor-feliz,
+    svg.mood-feliz #humor-feliz { display: inline; }
+    svg[data-humor="comemorando"] #humor-preocupado,
+    svg[data-humor="comemorando"] #humor-comemorando,
+    svg.mood-feliz #humor-preocupado,
+    svg.mood-feliz #humor-comemorando { display: none; }
+
+    svg[data-humor="preocupado"] #humor-preocupado,
+    svg.mood-preocupado #humor-preocupado,
+    #humor-preocupado:target { display: inline; }
+    svg[data-humor="preocupado"] #humor-feliz,
+    svg[data-humor="preocupado"] #humor-comemorando,
+    svg.mood-preocupado #humor-feliz,
+    svg.mood-preocupado #humor-comemorando { display: none; }
+
+    svg[data-humor="comemorando"] #humor-comemorando,
+    svg.mood-comemorando #humor-comemorando,
+    #humor-comemorando:target { display: inline; }
+    svg[data-humor="comemorando"] #humor-feliz,
+    svg[data-humor="comemorando"] #humor-preocupado,
+    svg.mood-comemorando #humor-feliz,
+    svg.mood-comemorando #humor-preocupado { display: none; }
+
+    /* Animacoes refinadas e formais (sem elasticidade infantil) */
+    .torso-breath {
+      transform-origin: 100px 220px;
+      animation: consul-breathe 4.4s ease-in-out infinite;
+    }
+    .head-idle {
+      transform-origin: 100px 136px;
+      animation: consul-nod 5.2s ease-in-out infinite;
+    }
+    .head-concern {
+      transform-origin: 100px 136px;
+      animation: consul-tilt 3.8s ease-in-out infinite;
+    }
+    .head-joy {
+      transform-origin: 100px 136px;
+      animation: consul-joy 1.9s cubic-bezier(.22, 1, .36, 1) infinite;
+    }
+    .eyes-blink {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: consul-blink 4.6s ease-in-out infinite;
+    }
+    .hand-adjust {
+      transform-origin: 159px 196px;
+      animation: consul-glasses 3.8s ease-in-out infinite;
+    }
+    .hand-cheer {
+      transform-origin: 168px 186px;
+      animation: consul-cheer 1.9s cubic-bezier(.22, 1, .36, 1) infinite;
+    }
+    .badge-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: consul-pulse 2.2s ease-in-out infinite;
+    }
+    .spark {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: consul-spark 1.8s ease-in-out infinite;
+    }
+    .spark-2 { animation-delay: 0.35s; }
+    .spark-3 { animation-delay: 0.7s; }
+
+    /* Reacao ao clique/cutucar via classe .poked no root */
+    svg.poked .torso-breath {
+      animation: consul-poke 0.55s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    @keyframes consul-breathe {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-2.5px) scaleY(1.012); }
+    }
+    @keyframes consul-nod {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      45% { transform: rotate(1.4deg) translateY(-1.5px); }
+      75% { transform: rotate(-0.8deg) translateY(0); }
+    }
+    @keyframes consul-tilt {
+      0%, 100% { transform: rotate(-2.5deg) translateY(0); }
+      50% { transform: rotate(-5deg) translateY(1.5px); }
+    }
+    @keyframes consul-joy {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      35% { transform: translateY(-5px) rotate(2deg); }
+      65% { transform: translateY(-2px) rotate(-1.5deg); }
+    }
+    @keyframes consul-blink {
+      0%, 91%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+    @keyframes consul-glasses {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-2.5deg); }
+    }
+    @keyframes consul-cheer {
+      0%, 100% { transform: rotate(0deg); }
+      35% { transform: rotate(-6deg); }
+      65% { transform: rotate(-2deg); }
+    }
+    @keyframes consul-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.9; }
+    }
+    @keyframes consul-spark {
+      0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.6; }
+      50% { transform: scale(1.18) rotate(20deg); opacity: 1; }
+    }
+    @keyframes consul-poke {
+      0% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-7px) scale(1.03); }
+      65% { transform: translateY(1.5px) scale(0.99); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+
+  <!-- Halo sutil para contraste limpo do terno e cabelo sobre azul #2f4cc0 e fundo escuro neutro -->
+  <circle cx="100" cy="118" r="84" fill="#ffffff" fill-opacity="0.14" />
+  <circle cx="100" cy="118" r="71" fill="#ffffff" fill-opacity="0.09" />
+
+  <!-- Base formal compartilhada (terno sob medida, camisa branca, gravata e lenco lima) -->
+  <g class="torso-breath">
+    <!-- Terno com recorte sutil azul para nao sumir em fundos escuros -->
+    <path d="M28 220 C30 166 56 143 100 143 C144 143 170 166 172 220 Z" fill="#141b3d" stroke="#5c78ee" stroke-width="1.6" stroke-opacity="0.65" />
+    <!-- Luz de recorte nos ombros para leitura nitida a 90px sobre azul e escuro -->
+    <path d="M34 198 C40 166 60 147 92 145" fill="none" stroke="#6c87f5" stroke-width="2.6" stroke-linecap="round" opacity="0.85" />
+    <path d="M166 198 C160 166 140 147 108 145" fill="none" stroke="#6c87f5" stroke-width="2.6" stroke-linecap="round" opacity="0.65" />
+    <!-- Camisa branca -->
+    <path d="M81 143 L100 202 L119 143 Z" fill="#ffffff" />
+    <!-- Lapelas estruturadas -->
+    <path d="M81 143 L60 159 L73 173 L66 181 L98 209 L83 145 Z" fill="#2a43a8" />
+    <path d="M119 143 L140 159 L127 173 L134 181 L102 209 L117 145 Z" fill="#2a43a8" />
+    <!-- Gola da camisa -->
+    <path d="M82 142 L95 156 L84 161 Z" fill="#f6f4ee" />
+    <path d="M118 142 L105 156 L116 161 Z" fill="#f6f4ee" />
+    <!-- Gravata lima assinatura -->
+    <path d="M94 152 L106 152 L104 163 L96 163 Z" fill="#c1df37" />
+    <path d="M96 163 L104 163 L109 203 L100 214 L91 203 Z" fill="#d6f34c" />
+    <path d="M99 166 L103 166 L105 198 L100 205 Z" fill="#eafd8d" opacity="0.7" />
+    <!-- Lenco de bolso lima -->
+    <path d="M126 187 L133 177 L140 184 L147 178 L150 187 Z" fill="#d6f34c" />
+    <line x1="124" y1="187" x2="152" y2="187" stroke="#2f4cc0" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- ===================================================== -->
+    <!-- HUMOR 1: FELIZ (confiante, sereno, consultor formal)  -->
+    <!-- ===================================================== -->
+    <g id="humor-feliz" class="humor">
+      <g class="head-idle">
+        <!-- Pescoco -->
+        <path d="M89 124 L111 124 L111 147 Q100 155 89 147 Z" fill="#e5e0d2" />
+        <!-- Orelhas -->
+        <ellipse cx="56" cy="86" rx="7" ry="11" fill="#e8e3d5" />
+        <ellipse cx="144" cy="86" rx="7" ry="11" fill="#e8e3d5" />
+        <!-- Cabeca editorial em creme -->
+        <rect x="57" y="34" width="86" height="96" rx="40" fill="#f6f4ee" />
+        <!-- Sombra geometrica sutil no queixo -->
+        <path d="M58 92 C60 117 77 130 100 130 C106 130 112 129 117 127 C91 127 69 113 64 90 Z" fill="#e6e1d3" opacity="0.8" />
+        <!-- Cabelo formal com contorno sutil e brilho superior para leitura no escuro -->
+        <path d="M55 77 C53 45 70 23 102 23 C133 23 147 41 145 77 C141 64 134 54 122 49 C112 45 94 53 77 51 C66 50 60 61 55 77 Z" fill="#141b3d" stroke="#5c78ee" stroke-width="1.5" stroke-opacity="0.7" />
+        <path d="M74 33 C94 26 119 28 133 41" fill="none" stroke="#6c87f5" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+        <!-- Sobrancelhas serenas -->
+        <path d="M67 63 Q79 58 91 62" fill="none" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+        <path d="M109 62 Q121 58 133 63" fill="none" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+        <!-- Olhos com piscada natural -->
+        <g class="eyes-blink">
+          <circle cx="80" cy="83" r="4.6" fill="#141b3d" />
+          <circle cx="81.6" cy="81.3" r="1.4" fill="#ffffff" />
+          <circle cx="120" cy="83" r="4.6" fill="#141b3d" />
+          <circle cx="121.6" cy="81.3" r="1.4" fill="#ffffff" />
+        </g>
+        <!-- Oculos executivos retangulares -->
+        <g>
+          <rect x="65" y="72" width="30" height="22" rx="7" fill="#ffffff" fill-opacity="0.28" stroke="#141b3d" stroke-width="4" />
+          <rect x="105" y="72" width="30" height="22" rx="7" fill="#ffffff" fill-opacity="0.28" stroke="#141b3d" stroke-width="4" />
+          <path d="M95 81 Q100 78 105 81" fill="none" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M57 80 L65 80 M135 80 L143 80" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M71 77 L77 77 M111 77 L117 77" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
+        </g>
+        <!-- Nariz minimalista -->
+        <path d="M100 84 L98 96 Q100 98 103 97" fill="none" stroke="#c5bfb0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Sorriso confiante composto -->
+        <path d="M84 106 Q100 118 116 106" fill="none" stroke="#141b3d" stroke-width="4.2" stroke-linecap="round" />
+      </g>
+      <!-- Selo discreto de "tudo certo" em lima no ombro direito -->
+      <g class="badge-pulse">
+        <circle cx="163" cy="60" r="15" fill="#d6f34c" />
+        <path d="M156 60 L161 65 L171 54" fill="none" stroke="#141b3d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </g>
+
+    <!-- =========================================================== -->
+    <!-- HUMOR 2: PREOCUPADO (atento, ajustando oculos, alerta util) -->
+    <!-- =========================================================== -->
+    <g id="humor-preocupado" class="humor">
+      <g class="head-concern">
+        <!-- Pescoco -->
+        <path d="M89 124 L111 124 L111 147 Q100 155 89 147 Z" fill="#e5e0d2" />
+        <!-- Orelhas -->
+        <ellipse cx="56" cy="86" rx="7" ry="11" fill="#e8e3d5" />
+        <ellipse cx="144" cy="86" rx="7" ry="11" fill="#e8e3d5" />
+        <!-- Cabeca -->
+        <rect x="57" y="34" width="86" height="96" rx="40" fill="#f6f4ee" />
+        <path d="M58 92 C60 117 77 130 100 130 C106 130 112 129 117 127 C91 127 69 113 64 90 Z" fill="#e6e1d3" opacity="0.8" />
+        <!-- Cabelo -->
+        <path d="M55 77 C53 45 70 23 102 23 C133 23 147 41 145 77 C141 64 134 54 122 49 C112 45 94 53 77 51 C66 50 60 61 55 77 Z" fill="#141b3d" stroke="#5c78ee" stroke-width="1.5" stroke-opacity="0.7" />
+        <path d="M74 33 C94 26 119 28 133 41" fill="none" stroke="#6c87f5" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+        <!-- Sobrancelhas atentas/preocupadas -->
+        <path d="M67 66 L91 59" fill="none" stroke="#141b3d" stroke-width="4" stroke-linecap="round" />
+        <path d="M133 66 L109 59" fill="none" stroke="#141b3d" stroke-width="4" stroke-linecap="round" />
+        <!-- Olhos focados olhando para o aviso a esquerda -->
+        <g class="eyes-blink">
+          <circle cx="77" cy="84" r="4.6" fill="#141b3d" />
+          <circle cx="78.5" cy="82.3" r="1.4" fill="#ffffff" />
+          <circle cx="117" cy="84" r="4.6" fill="#141b3d" />
+          <circle cx="118.5" cy="82.3" r="1.4" fill="#ffffff" />
+        </g>
+        <!-- Oculos levemente inclinados -->
+        <g>
+          <rect x="65" y="73" width="30" height="22" rx="7" fill="#ffffff" fill-opacity="0.28" stroke="#141b3d" stroke-width="4" />
+          <rect x="105" y="73" width="30" height="22" rx="7" fill="#ffffff" fill-opacity="0.28" stroke="#141b3d" stroke-width="4" />
+          <path d="M95 82 Q100 79 105 82" fill="none" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M57 81 L65 81 M135 81 L143 81" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M71 78 L77 78 M111 78 L117 78" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
+        </g>
+        <!-- Nariz -->
+        <path d="M100 85 L98 97 Q100 99 103 98" fill="none" stroke="#c5bfb0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Boca seria/atenta (sem caricatura) -->
+        <path d="M87 111 Q100 105 113 111" fill="none" stroke="#141b3d" stroke-width="4" stroke-linecap="round" />
+      </g>
+      <!-- Braco ligado ao ombro ajustando os oculos -->
+      <path d="M134 152 C160 156 176 174 176 198 C176 208 166 214 156 210 L138 198 Z" fill="#141b3d" stroke="#5c78ee" stroke-width="1.4" stroke-opacity="0.65" />
+      <g class="hand-adjust">
+        <path d="M159 196 L151 115" fill="none" stroke="#141b3d" stroke-width="21" stroke-linecap="round" />
+        <path d="M168 188 L161 122" fill="none" stroke="#6c87f5" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+        <path d="M148 188 C153 196 163 198 168 190" fill="none" stroke="#6c87f5" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
+        <path d="M143 116 L159 113" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+        <path d="M142 112 L158 109 L156 91 C155 86 149 85 144 87 L139 92 Z" fill="#f6f4ee" stroke="#141b3d" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M144 92 L134 83 C132 81 135 77 139 79 L151 87" fill="#f6f4ee" stroke="#141b3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M143 99 L135 92 C133 90 136 86 140 88 L149 94" fill="#f6f4ee" stroke="#141b3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <!-- Emblema de atencao em lima (sem vermelho fora de numeros) -->
+      <g class="badge-pulse">
+        <rect x="148" y="34" width="30" height="30" rx="10" fill="#d6f34c" />
+        <line x1="163" y1="42" x2="163" y2="51" stroke="#141b3d" stroke-width="4" stroke-linecap="round" />
+        <circle cx="163" cy="57.5" r="2.3" fill="#141b3d" />
+      </g>
+    </g>
+
+    <!-- =========================================================== -->
+    <!-- HUMOR 3: COMEMORANDO (orgulhoso, limpo, faiscas lima)       -->
+    <!-- =========================================================== -->
+    <g id="humor-comemorando" class="humor">
+      <g class="head-joy">
+        <!-- Pescoco -->
+        <path d="M89 124 L111 124 L111 147 Q100 155 89 147 Z" fill="#e5e0d2" />
+        <!-- Orelhas -->
+        <ellipse cx="56" cy="86" rx="7" ry="11" fill="#e8e3d5" />
+        <ellipse cx="144" cy="86" rx="7" ry="11" fill="#e8e3d5" />
+        <!-- Cabeca -->
+        <rect x="57" y="34" width="86" height="96" rx="40" fill="#f6f4ee" />
+        <path d="M58 92 C60 117 77 130 100 130 C106 130 112 129 117 127 C91 127 69 113 64 90 Z" fill="#e6e1d3" opacity="0.8" />
+        <!-- Cabelo -->
+        <path d="M55 77 C53 45 70 23 102 23 C133 23 147 41 145 77 C141 64 134 54 122 49 C112 45 94 53 77 51 C66 50 60 61 55 77 Z" fill="#141b3d" stroke="#5c78ee" stroke-width="1.5" stroke-opacity="0.7" />
+        <path d="M74 33 C94 26 119 28 133 41" fill="none" stroke="#6c87f5" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+        <!-- Sobrancelhas erguidas de satisfacao -->
+        <path d="M67 59 Q79 53 91 58" fill="none" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+        <path d="M109 58 Q121 53 133 59" fill="none" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+        <!-- Olhos sorridentes elegantes -->
+        <path d="M71 84 Q80 75 89 84" fill="none" stroke="#141b3d" stroke-width="4" stroke-linecap="round" />
+        <path d="M111 84 Q120 75 129 84" fill="none" stroke="#141b3d" stroke-width="4" stroke-linecap="round" />
+        <!-- Oculos -->
+        <g>
+          <rect x="65" y="72" width="30" height="22" rx="7" fill="#ffffff" fill-opacity="0.32" stroke="#141b3d" stroke-width="4" />
+          <rect x="105" y="72" width="30" height="22" rx="7" fill="#ffffff" fill-opacity="0.32" stroke="#141b3d" stroke-width="4" />
+          <path d="M95 81 Q100 78 105 81" fill="none" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M57 80 L65 80 M135 80 L143 80" stroke="#141b3d" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M71 77 L77 77 M111 77 L117 77" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
+        </g>
+        <!-- Nariz -->
+        <path d="M100 84 L98 95 Q100 97 103 96" fill="none" stroke="#c5bfb0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Sorriso aberto limpo (sem boca marrom caricata) -->
+        <path d="M83 103 Q100 122 117 103 Z" fill="#141b3d" stroke="#141b3d" stroke-width="3" stroke-linejoin="round" />
+        <path d="M87 104 L113 104 Q110 109 100 109 Q90 109 87 104 Z" fill="#ffffff" />
+      </g>
+      <!-- Braco ligado ao ombro com polegar para cima (joinha inequivoco) -->
+      <path d="M134 152 C162 154 180 168 180 188 C180 198 170 205 160 200 L140 188 Z" fill="#141b3d" stroke="#5c78ee" stroke-width="1.4" stroke-opacity="0.65" />
+      <g class="hand-cheer">
+        <path d="M168 186 L171 114" fill="none" stroke="#141b3d" stroke-width="21" stroke-linecap="round" />
+        <path d="M178 178 L180 122" fill="none" stroke="#6c87f5" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+        <path d="M158 180 C163 188 173 189 178 182" fill="none" stroke="#6c87f5" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
+        <path d="M162 114 L180 114" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+        <path d="M161 112 L160 95 L155 82 C154 76 158 72 162 73 C166 74 167 79 167 85 L167 90 L180 90 C183 90 185 93 185 96 L184 108 C184 111 181 112 178 112 Z" fill="#f6f4ee" stroke="#141b3d" stroke-width="2.6" stroke-linejoin="round" />
+        <rect x="171" y="89" width="15" height="7.5" rx="3.75" fill="#f6f4ee" stroke="#141b3d" stroke-width="2.4" />
+        <rect x="171" y="96.5" width="14.5" height="7.5" rx="3.75" fill="#f6f4ee" stroke="#141b3d" stroke-width="2.4" />
+        <rect x="170.5" y="104" width="13.5" height="7.5" rx="3.75" fill="#f6f4ee" stroke="#141b3d" stroke-width="2.4" />
+      </g>
+      <!-- Faiscas geometricas lima e branco -->
+      <path class="spark" d="M34 46 L37 36 L40 46 L50 49 L40 52 L37 62 L34 52 L24 49 Z" fill="#d6f34c" />
+      <path class="spark spark-2" d="M162 30 L164.5 22 L167 30 L175 32.5 L167 35 L164.5 43 L162 35 L154 32.5 Z" fill="#d6f34c" />
+      <path class="spark spark-3" d="M144 16 L146 10 L148 16 L154 18 L148 20 L146 26 L144 20 L138 18 Z" fill="#ffffff" />
+    </g>
+  </g>
+</svg>
