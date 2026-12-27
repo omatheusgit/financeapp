@@ -19,10 +19,13 @@
                 <v-col cols="12">
                     <v-card>
                         <v-card-text>
-                            <div class="text-medium-emphasis mb-4">{{ tt('goalsPageHint') }}</div>
-
                             <EmptyState illustration="target" :title="tt('No goals yet')" :hint="tt('emptyStateGoalsHint')"
                                         v-if="!loading && goals.length < 1" />
+
+                            <div class="d-flex align-baseline ga-2 mb-4" v-if="goals.length > 1">
+                                <span class="text-medium-emphasis">{{ tt('Total saved') }}</span>
+                                <span class="text-h5">{{ formatCents(totalSaved) }}</span>
+                            </div>
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="goal.id" v-for="goal in goals">
@@ -50,9 +53,12 @@
                                             </template>
                                         </v-card-item>
                                         <v-card-text class="flex-grow-1">
-                                            <div class="d-flex align-center justify-space-between mb-1">
-                                                <span class="text-h6">{{ formatCents(goal.progress?.saved ?? 0) }}</span>
-                                                <span>{{ goal.progress?.percent ?? 0 }}%</span>
+                                            <div class="d-flex align-center justify-space-between ga-3 mb-1">
+                                                <div>
+                                                    <div class="text-h5">{{ formatCents(goal.progress?.saved ?? 0) }}</div>
+                                                    <div class="text-medium-emphasis">{{ goal.progress?.percent ?? 0 }}%</div>
+                                                </div>
+                                                <FinanceAssistant character="piggy" :size="64" :mood="goalMood(goal)" />
                                             </div>
                                             <v-progress-linear height="6" rounded class="ebk-bar"
                                                                color="primary"
@@ -87,6 +93,8 @@
                                     </v-card>
                                 </v-col>
                             </v-row>
+
+                            <div class="text-caption text-medium-emphasis mt-4">{{ tt('goalsPageHint') }}</div>
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -241,6 +249,7 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
+import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
@@ -329,6 +338,9 @@ const contributionMonths = computed(() => groupContributionsByMonth(contribution
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 
 // The account a goal already points to stays in the list after being hidden, so it shows its name.
+const totalSaved = computed<number>(() => goals.value.filter(goal => goal.status !== 'archived')
+    .reduce((sum, goal) => sum + (goal.progress?.saved ?? 0), 0));
+
 const availableAccounts = computed(() => withLinkedAccount(accountsStore.allVisiblePlainAccounts, goalForm.value.accountId, accountsStore.allAccountsMap)
     .map(account => ({ id: account.id, name: account.name })));
 
@@ -424,6 +436,15 @@ function emptyGoalForm(): GoalForm {
 function formatMonthKey(month: string): string {
     const [year, monthNumber] = month.split('-');
     return `${monthNumber}/${year}`;
+}
+
+// The little pig of each goal: asleep with nothing saved, worried when the date passed.
+function goalMood(goal: GoalResponse): 'normal' | 'attention' | 'empty' {
+    if (!goal.progress?.saved) {
+        return 'empty';
+    }
+
+    return goal.progress.overdue && !goal.progress.reached ? 'attention' : 'normal';
 }
 
 function getAccountName(accountId: string): string {
