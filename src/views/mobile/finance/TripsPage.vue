@@ -1,5 +1,5 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload" @page:afterin="reload()">
+    <f7-page ptr class="trips-page" @ptr:refresh="reload" @page:afterin="reload()">
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Limits')"></f7-nav-title>
@@ -14,6 +14,16 @@
             <main-tab-bar active="plan" />
         </template>
 
+        <f7-list strong inset dividers class="trips-list margin-vertical-half skeleton-text" aria-hidden="true" v-if="loading && !trips.length">
+            <f7-list-item class="trips-skeleton" title="Trip name" after="00%" :key="index" v-for="index in 2">
+                <template #footer>
+                    <div>00/00/0000 – 00/00/0000</div>
+                    <f7-progressbar class="margin-top-half" :progress="0" />
+                    <div class="margin-top-half">Remaining amount</div>
+                </template>
+            </f7-list-item>
+        </f7-list>
+
         <f7-list strong inset dividers class="margin-vertical-half" v-if="!loading && !trips.length">
             <f7-list-item>
                 <template #inner>
@@ -22,7 +32,7 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-list strong inset dividers class="margin-vertical-half" :key="trip.id" v-for="trip in trips">
+        <f7-list strong inset dividers class="trips-list margin-vertical-half" :class="{ 'trips-grown': grown }" :key="trip.id" v-for="trip in trips">
             <f7-list-item class="finance-progress-item" link="#" no-chevron :title="trip.name" @click="openDetail(trip)">
                 <template #after>
                     <span :class="`finance-text-${getTripLevel(trip)}`">{{ formatPercent(getTripPercent(trip)) }}</span>
@@ -101,6 +111,7 @@ import { TransactionType } from '@/core/transaction.ts';
 import type { TripSummaryResponse } from '@/models/finance_trip.ts';
 import { getTripLevel, getTripPercent } from '@/lib/finance_trips.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
+import { useGrownOnce } from '@/lib/grown_once.ts';
 
 const props = defineProps<{
     f7router: Router.Router;
@@ -112,6 +123,9 @@ const {
     load, loadDetail, openForm: openTripForm, save, deleteTrip,
     formatCents, formatPercent, formatTime, getPeriod, getPhaseName, getRemainingText, getCategoryName
 } = useTripsPageBase();
+
+// the bars fill once; after that they only go from the old value to the new one
+const grown = useGrownOnce(() => trips.value.length > 0);
 
 const budgetText = ref<string>('');
 const showDetail = ref<boolean>(false);
@@ -130,7 +144,8 @@ function reload(done?: () => void): void {
 
 function getBarColor(trip: TripSummaryResponse): string {
     const level = getTripLevel(trip);
-    return level === 'over' ? 'var(--f7-color-red)' : level === 'warning' ? 'var(--f7-color-orange)' : 'var(--f7-color-green)';
+    // green is only for money that came in: a healthy bar keeps the theme color (direcao-visual.md)
+    return level === 'over' ? 'var(--f7-color-red)' : level === 'warning' ? '#f2b134' : '';
 }
 
 function openForm(trip?: TripSummaryResponse): void {
@@ -190,3 +205,15 @@ function editExpense(id: string): void {
     props.f7router.navigate(`/transaction/edit?id=${id}&type=${TransactionType.Expense}`);
 }
 </script>
+
+<style>
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .trips-page .trips-list .progressbar > span {
+        transition: transform 500ms var(--ebk-glide);
+    }
+
+    :root:not(.ebk-still) .trips-page .trips-grown .progressbar > span {
+        animation: none;
+    }
+}
+</style>
