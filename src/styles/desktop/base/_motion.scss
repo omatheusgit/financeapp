@@ -1,13 +1,33 @@
-// Short spring-like motion. Everything here is switched off for users who ask for reduced motion.
+// Movement of the desktop app (docs/design/direcao-visual.md, section 0). Only position, scale and
+// opacity move, except for the theme change. Everything here is switched off for reduced motion.
+//
+// How a screen arrives is told by `data-ebk-nav` on <html>, set in DesktopApp.vue:
+//   enter      another menu entry: cards rise one after the other
+//   next/prev  another tab of the same entry: the content under the tabs slides in from that side
+//   settled    the screen is already there: nothing that shows up later comes in again
 @keyframes ebk-rise {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(14px) scale(0.98);
     }
 
     to {
         opacity: 1;
         transform: none;
+    }
+}
+
+@keyframes ebk-slide-next {
+    from {
+        opacity: 0;
+        transform: translateX(26px);
+    }
+}
+
+@keyframes ebk-slide-prev {
+    from {
+        opacity: 0;
+        transform: translateX(-26px);
     }
 }
 
@@ -23,24 +43,63 @@
     }
 }
 
+:root {
+    --ebk-ease-in: cubic-bezier(0.2, 0.8, 0.3, 1.2);
+    --ebk-ease-slide: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-    // Cards and widgets fade and rise when a page opens. Dialogs and menus keep their own transitions.
+    // Cards rise when a screen arrives: 240ms each, 30ms apart, five steps at most (360ms in all).
+    // Dialogs and menus keep their own transitions.
     .v-main .v-card--variant-elevated:not(.v-overlay__content .v-card) {
-        animation: ebk-rise 360ms var(--ebk-spring) backwards;
+        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
+        animation-delay: calc(var(--ebk-step, 0) * 30ms);
     }
 
-    .v-btn:not(.v-btn--disabled) {
-        transition-duration: 180ms;
-        transition-timing-function: var(--ebk-spring);
+    // The place of a block in its row or in the dashboard gives its step.
+    .v-main :is(.v-row > .v-col, .overview-dashboard > .overview-dashboard-item) {
+        @for $step from 1 through 4 {
+            &:nth-child(#{$step + 1}) {
+                --ebk-step: #{$step};
+            }
+        }
+
+        &:nth-child(n + 6) {
+            --ebk-step: 4;
+        }
+    }
+
+    html:not([data-ebk-nav='enter']) .v-main .v-card--variant-elevated:not(.v-overlay__content .v-card) {
+        animation-name: none;
+    }
+
+    // The menu, the top bar and the tabs stay still while the content slides.
+    .app-main .layout-page-content {
+        overflow-x: clip;
+    }
+
+    html[data-ebk-nav='next'] .app-main .page-content-container > :not(.section-bar) {
+        animation: ebk-slide-next 220ms var(--ebk-ease-slide) backwards;
+    }
+
+    html[data-ebk-nav='prev'] .app-main .page-content-container > :not(.section-bar) {
+        animation: ebk-slide-prev 220ms var(--ebk-ease-slide) backwards;
+    }
+
+    // Buttons and clickable cards give in while pressed. List rows are wide, so they give in less.
+    .v-btn:not(.v-btn--disabled),
+    .v-card--link,
+    .section-tabs .section-tab {
+        transition-duration: 120ms;
         transition-property: transform, box-shadow, background-color, color, opacity;
 
         &:active {
-            transform: scale(0.95);
+            transform: scale(0.94);
         }
     }
 
     .v-list-item {
-        transition: transform 150ms var(--ebk-spring), background-color 150ms ease;
+        transition: transform 120ms ease, background-color 120ms ease;
 
         &:active {
             transform: scale(0.985);
@@ -52,34 +111,26 @@
     .safe-to-spend-widget__segment,
     .networth-bar {
         transform-origin: left center;
-        animation: ebk-grow-x 700ms ease-out backwards;
+        animation: ebk-grow-x 500ms var(--ebk-ease-slide) backwards;
     }
 
     .month-widget__bar,
     .home-month-bar {
         transform-origin: center bottom;
-        animation: ebk-grow-y 600ms var(--ebk-spring) backwards;
+        animation: ebk-grow-y 450ms var(--ebk-ease-slide) backwards;
     }
 
-    // Blocks come in one after the other.
-    .overview-dashboard > .overview-dashboard-item:nth-child(2) .v-card {
-        animation-delay: 60ms;
-    }
-
-    .overview-dashboard > .overview-dashboard-item:nth-child(3) .v-card {
-        animation-delay: 120ms;
-    }
-
-    .overview-dashboard > .overview-dashboard-item:nth-child(4) .v-card {
-        animation-delay: 180ms;
-    }
-
-    .overview-dashboard > .overview-dashboard-item:nth-child(5) .v-card {
-        animation-delay: 240ms;
-    }
-
-    .overview-dashboard > .overview-dashboard-item:nth-child(6) .v-card {
-        animation-delay: 300ms;
+    // Set only for the moment the theme changes, so that the colors fade instead of jumping.
+    html.ebk-theme-switching {
+        &,
+        *,
+        *::before,
+        *::after {
+            transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+            transition-duration: 200ms !important;
+            transition-timing-function: ease !important;
+            transition-delay: 0ms !important;
+        }
     }
 }
 
