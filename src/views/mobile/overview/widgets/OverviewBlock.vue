@@ -1,7 +1,7 @@
 <template>
     <div class="home-block" :class="{ 'skeleton-text': loading }">
         <div class="home-block-head">
-            <span class="home-block-title">{{ title }}</span>
+            <span class="home-block-title">{{ title }}<slot name="tip" /></span>
             <a :href="href" class="home-block-link" v-if="href && linkText">{{ linkText }}</a>
         </div>
         <slot></slot>

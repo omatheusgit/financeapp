@@ -27,7 +27,7 @@
 
         <div class="bills-totals">
             <div class="bills-total">
-                <div class="bills-total-label">{{ tt('Left to pay') }}</div>
+                <div class="bills-total-label">{{ tt('Left to pay') }}<ExplainTip :title="tt('Left to pay')" :text="tt('explain.toPay')" /></div>
                 <div class="bills-total-value text-expense" :key="total.currency" v-for="total in shownToPayTotals">{{ formatCents(total.cents, total.currency) }}</div>
             </div>
             <div class="bills-total">
@@ -36,8 +36,9 @@
             </div>
         </div>
 
-        <f7-block class="margin-vertical-half" v-if="cards.length">
-            <f7-button tonal round :class="{ disabled: loading }" @click="showCardTotals = true">{{ tt('All card totals') }}</f7-button>
+        <f7-block class="margin-vertical-half display-flex align-items-center bills-card-totals" v-if="cards.length">
+            <f7-button tonal round class="flex-grow-1" :class="{ disabled: loading }" @click="showCardTotals = true">{{ tt('All card totals') }}</f7-button>
+            <ExplainTip :title="tt('Credit card statements')" :text="tt('explain.cardTotal')" />
         </f7-block>
 
         <template v-if="viewMode === 'calendar'">
@@ -306,6 +307,7 @@
 </template>
 
 <script setup lang="ts">
+import ExplainTip from '@/components/mobile/ExplainTip.vue';
 import CardTotalsPopup from '@/components/mobile/CardTotalsPopup.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
