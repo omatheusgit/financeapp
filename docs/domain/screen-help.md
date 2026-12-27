@@ -9,10 +9,10 @@ Toda tela ou função nova traz o "i" (o que é, como funciona, a regra que conf
 
 Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), com `title` e `text` já traduzidos (textos gerais em `explain.*` nos locales). Regras de uso em `docs/design/ux-vida.md`.
 
-| Tela | "i" no computador (#419) |
+| Tela | "i" no computador (#419) e no celular (#420) |
 |---|---|
 | Início | "Quanto sobra no mês" |
-| Contas a pagar | "Falta pagar no mês" e "Faturas dos cartões" |
+| Contas a pagar | "Falta pagar no mês" e faturas dos cartões (no celular, ao lado de "Total de todos os cartões") |
 | Limites | título da tela |
 | Metas | título da tela |
 | Caixinhas | "Quando posso sacar?" em cada caixinha |
