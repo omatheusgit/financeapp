@@ -202,7 +202,7 @@ function formatDate(unixTime: number): string {
 
 .dark .bills-bar__fill--ok,
 .v-theme--dark .bills-bar__fill--ok {
-    background: #2fc18f;
+    background: var(--ebk-dark-income);
 }
 
 .dark .bills-bar__fill--warning,
@@ -212,7 +212,7 @@ function formatDate(unixTime: number): string {
 
 .dark .bills-bar__fill--over,
 .v-theme--dark .bills-bar__fill--over {
-    background: #ff6369;
+    background: var(--ebk-dark-expense);
 }
 
 .bills-chip {
@@ -242,7 +242,7 @@ function formatDate(unixTime: number): string {
 
 .dark .bills-chip--ok,
 .v-theme--dark .bills-chip--ok {
-    color: #2fc18f;
+    color: var(--ebk-dark-income);
 }
 
 .dark .bills-chip--warning,
@@ -252,7 +252,7 @@ function formatDate(unixTime: number): string {
 
 .dark .bills-chip--over,
 .v-theme--dark .bills-chip--over {
-    color: #ff6369;
+    color: var(--ebk-dark-expense);
 }
 
 @media (prefers-reduced-motion: reduce) {

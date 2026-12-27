@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints, isRateStale, sumEstimatedYield } from '@/lib/finance/savings.ts';
 
 describe('percentToBasisPoints', () => {
     it.each([
@@ -65,5 +65,26 @@ describe('buildYieldByClass', () => {
         expect(buildYieldByClass(closed, boxes, '2027-03').series.reserve).toEqual([50]);
         expect(buildYieldByClass([], [{ accountId: '1', assetClass: 'weird', monthYield: 0 }], '2027-03').months).toEqual([]);
         expect(buildYieldByClass([], [{ accountId: '1', assetClass: 'weird', monthYield: 9 }], '2027-03').series.reserve).toEqual([9]);
+    });
+});
+
+describe('isRateStale', () => {
+    it('accepts holidays and flags a rate older than a week', () => {
+        expect(isRateStale('2026-12-23', new Date(2026, 11, 27))).toBe(false);
+        expect(isRateStale('2026-12-20', new Date(2026, 11, 27))).toBe(false);
+        expect(isRateStale('2026-12-19', new Date(2026, 11, 27))).toBe(true);
+        expect(isRateStale('', new Date(2026, 11, 27))).toBe(false);
+    });
+});
+
+describe('sumEstimatedYield', () => {
+    it('counts only listed accounts in the currency', () => {
+        const boxes = [
+            { accountId: '1', currency: 'BRL', pendingYield: 1300 },
+            { accountId: '2', currency: 'BRL', pendingYield: 200 },
+            { accountId: '3', currency: 'USD', pendingYield: 500 }
+        ];
+
+        expect(sumEstimatedYield(boxes, 'BRL', new Set(['1', '3']))).toBe(1300);
     });
 });

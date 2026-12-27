@@ -1,4 +1,5 @@
 import { createApp } from 'vue';
+import { applyDarkPaletteVariables } from '@/consts/dark_palette.ts';
 import { createPinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
 
@@ -97,6 +98,7 @@ import '@fontsource-variable/fredoka/wght.css';
 import '@/styles/mobile/font-size-default.scss';
 import '@/styles/mobile/font-size-small.scss';
 import '@/styles/mobile/font-size-large.scss';
+import '@/styles/dark-theme.scss';
 import '@/styles/mobile/font-size-x-large.scss';
 import '@/styles/mobile/font-size-xx-large.scss';
 import '@/styles/mobile/font-size-xxx-large.scss';
@@ -146,6 +148,8 @@ Framework7.use([
 
 initOfflineTracking();
 initInstallPromptCapture();
+
+applyDarkPaletteVariables();
 
 const app = createApp(App);
 const pinia = createPinia();

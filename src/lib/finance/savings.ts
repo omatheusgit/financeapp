@@ -37,6 +37,38 @@ export function basisPointsToPercent(bp: number): string {
     return decimals ? `${whole},${decimals}` : String(whole);
 }
 
+// The CDI is published one business day late and long holidays leave a few days without it; past
+// this many days the estimate has really stopped growing.
+export const RATE_STALE_DAYS = 7;
+
+/**
+ * Whether the latest rate used ("YYYY-MM-DD") is too old for the estimate to still be growing.
+ */
+export function isRateStale(rateDate: string, now: Date): boolean {
+    const [year, month, day] = rateDate.split('-').map(Number);
+
+    if (!year || !month || !day) {
+        return false;
+    }
+
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+
+    return today - Date.UTC(year, month - 1, day) > RATE_STALE_DAYS * 86400000;
+}
+
+/**
+ * Sums the estimated yield, not yet recorded, of the boxes on the given accounts in one currency.
+ * Net worth only counts recorded balances, so the screen says how much is left out.
+ */
+export function sumEstimatedYield(
+    boxes: readonly { accountId: string, currency: string, pendingYield: number }[],
+    currency: string,
+    accountIds: ReadonlySet<string>
+): number {
+    return boxes.filter(box => box.currency === currency && accountIds.has(box.accountId))
+        .reduce((sum, box) => sum + box.pendingYield, 0);
+}
+
 export const SAVINGS_ASSET_CLASSES = ['reserve', 'fixed_income', 'variable_income'] as const;
 
 export interface YieldByClass {

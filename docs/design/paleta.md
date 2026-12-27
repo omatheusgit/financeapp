@@ -14,7 +14,7 @@ Aprovado pelo dono a partir de um protótipo clicável. Onde divergir do texto a
 - Lima: a ação principal (adicionar gasto) e o destaque do valor que sobra. Texto sobre lima: `#1b1a2e`.
 - "Quanto sobra" é o bloco principal: fundo azul nos dois temas. Sobre ele, saídas usam um vermelho claro (`#ffd1d8`) pelo contraste.
 - Títulos em Fredoka; texto em Plus Jakarta Sans. Cartões do computador e do celular com cantos de 24 px.
-- Consultor (`public/img/mascot/`, desenho do Gemini): um só personagem, no bloco principal, com o humor da Dica do dia.
+- Turma de assistentes (`src/lib/assistant_art.ts`): ver `direcao-visual.md`, seção 0.
 
 | Papel | Claro | Escuro | Uso |
 |---|---|---|---|

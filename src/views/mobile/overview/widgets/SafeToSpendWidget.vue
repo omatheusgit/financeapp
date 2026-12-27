@@ -1,7 +1,6 @@
 <template>
     <overview-block class="safe-to-spend-widget" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
             <template v-if="forecast">
-                <finance-mascot class="safe-to-spend-widget__mascot" />
                 <div class="safe-to-spend-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
                     {{ formatCents(shownAmount) }}
                 </div>
@@ -65,7 +64,6 @@
 </template>
 
 <script setup lang="ts">
-import FinanceMascot from '@/components/common/FinanceMascot.vue';
 import OverviewBlock from './OverviewBlock.vue';
 
 import { computed } from 'vue';
@@ -145,7 +143,7 @@ function formatCents(cents: number): string {
 }
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__negative {
-    color: #ff6369;
+    color: var(--ebk-dark-expense);
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__per-day {
@@ -172,7 +170,7 @@ function formatCents(cents: number): string {
 }
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__bg-safe {
-    background: #9db0ff;
+    background: var(--ebk-dark-brand);
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__bg-bills {
@@ -197,7 +195,7 @@ function formatCents(cents: number): string {
 }
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__bg-statements {
-    background: #414a8c;
+    background: var(--ebk-dark-slate);
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__line {

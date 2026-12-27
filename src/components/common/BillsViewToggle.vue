@@ -51,7 +51,7 @@ const modes: BillsViewMode[] = ['list', 'calendar'];
 
 .dark .bills-toggle__btn--on,
 .v-theme--dark .bills-toggle__btn--on {
-    color: #111111;
+    color: var(--ebk-dark-on-brand);
 }
 
 .bills-toggle__btn:focus-visible {

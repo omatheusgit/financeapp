@@ -321,7 +321,7 @@ defineExpose({
 }
 
 .dark .main-tabbar-add-circle {
-    color: #101536;
+    color: var(--ebk-dark-on-brand);
 }
 
 .toolbar.main-tabbar .link .main-tabbar-add-circle i {
