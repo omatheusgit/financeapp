@@ -1,9 +1,7 @@
 <template>
     <v-card class="overview-widget safe-to-spend-widget h-100" data-tour="safe-to-spend" :class="{ disabled: loading }">
         <template #title>
-            <overview-widget-header :title="title || tt('Safe to spend')" :icon="mdiWalletOutline">
-                <explain-tip :title="tt('Safe to spend')" :text="tt('explain.safeToSpend')" v-if="!editing" />
-            </overview-widget-header>
+            <overview-widget-header :title="title || tt('Safe to spend')" :icon="mdiWalletOutline" />
         </template>
 
         <v-card-text class="overview-widget__body safe-to-spend-widget__body">
@@ -91,7 +89,6 @@
 
 <script setup lang="ts">
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
-import ExplainTip from '@/components/desktop/ExplainTip.vue';
 
 import { computed, ref } from 'vue';
 

@@ -23,7 +23,7 @@ test('phone: the "i" explains a number with a tap and closes with a tap outside'
 
     await openPlanned(page, 'Metas e caixinhas');
     await current.getByRole('button', { name: 'Como funciona: Metas' }).click();
-    await expect(sheet).toContainText('Caixinha é o dinheiro guardado');
+    await expect(sheet).toContainText('Meta é um objetivo');
     await sheet.getByText('Fechar').click();
     await expect(sheet).toBeHidden();
 

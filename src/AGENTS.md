@@ -2,7 +2,7 @@
 
 > Vue 3 + TypeScript frontend (Vuetify on the computer, Framework7 on the phone). Skip for backend work.
 > Next: screens in `views/`, shared pieces in `components/`, logic in `lib/`, colors and fonts in `styles/` and `consts/`.
-> Updated 2026-12-27 · ADR-0002, 0012 to 0016
+> Updated 2026-12-27 · ADR-0002, 0012 to 0016, 0018
 
 ## Forbidden without a new decision from the owner
 
@@ -16,6 +16,7 @@ A small change must keep all of the above. If a request seems to need one of the
 
 ## Rules
 
+- Every menu screen and home block has its "i" (`docs/adr/0018-i-em-toda-tela.md`): add its line in `lib/screen_help.ts`; a test fails without it.
 - User text is pt-BR: add keys to `locales/en.json` and `locales/pt_BR.json`, never hard-code it.
 - Every screen works on the computer and on an iPhone-sized viewport.
 - Code imported from `views/base/` lives in `core`, `consts`, `models`, `stores` or `lib/*.ts` (not a `lib` subfolder), or the built app fails at start with "X is not a function".

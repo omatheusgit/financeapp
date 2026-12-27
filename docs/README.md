@@ -45,3 +45,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0015](adr/0015-movimento-e-ordem-das-telas.md) | aceita | Movimento e ordem das telas |
 | [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita | Cores do dinheiro, logos e menus |
 | [0017](adr/0017-notebook-agora-oci-depois.md) | aceita | Notebook agora, OCI depois |
+| [0018](adr/0018-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |

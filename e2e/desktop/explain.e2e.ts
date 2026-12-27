@@ -20,9 +20,10 @@ test('the "i" explains a number by click and keyboard and closes with Escape or 
     await expect(card).toBeHidden();
 
     const screens: [string, string[]][] = [
-        ['finance/bills', ['Falta pagar no mês', 'Faturas dos cartões']],
-        ['finance/limits', ['Limites do mês']],
-        ['finance/goals', ['Metas']]
+        ['finance/bills', ['Contas a pagar', 'Falta pagar no mês', 'Faturas dos cartões']],
+        ['finance/limits', ['Limites']],
+        ['finance/goals', ['Metas']],
+        ['category/list', ['Categorias de Movimentação']]
     ];
 
     for (const [route, topics] of screens) {
@@ -34,5 +35,15 @@ test('the "i" explains a number by click and keyboard and closes with Escape or 
             await page.keyboard.press('Escape');
             await expect(card).toBeHidden();
         }
+    }
+});
+
+test('every block of the home screen and the screen itself have an "i"', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, '');
+
+    for (const topic of ['Início', 'Quanto sobra no mês', 'Contas a vencer', 'Limites', 'Meu mês', 'Saldo das contas', 'Últimas movimentações']) {
+        await expect(page.getByRole('button', { name: `Como funciona: ${topic}` })).toBeVisible();
     }
 });
