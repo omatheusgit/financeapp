@@ -22,6 +22,7 @@ Call one of these after the server confirmed something new. They return at once;
 
 - `announceTransactionSaved({ transaction, queued, goalId, onAddAnother })`
 - `announceBillPaid({ kind, wasOverdue })`
+- `announceReviewDone()`, when the review queue is emptied
 - `announceGoalSaved({ completed })`, for money put in a goal or savings box without an entry
 
 What is celebrated is decided in `lib/announce_rules.ts`, never by the screen.

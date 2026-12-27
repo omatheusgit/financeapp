@@ -43,6 +43,12 @@ export function getGoalSavedAnnouncement(completed: boolean, daily: DailyInsight
         : { key: 'celebration.saved', party: true };
 }
 
+// The last entry of the review queue was confirmed.
+export function getReviewDoneAnnouncement(daily: DailyInsightsResponse | null): Announcement {
+    const party = !hasProblem(daily);
+    return { key: 'celebration.reviewDone', party: party, full: party ? 'always' : undefined };
+}
+
 export function getBillPaidAnnouncement(wasOverdue: boolean, daily: DailyInsightsResponse | null): Announcement {
     const late = daily?.reason?.kind === 'overdue_bills' ? daily.reason.count : 0;
 

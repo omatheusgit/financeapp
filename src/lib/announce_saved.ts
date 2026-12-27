@@ -6,7 +6,7 @@ import { TransactionType } from '@/core/transaction.ts';
 
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
-import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getSavedAnnouncement, type Announcement } from '@/lib/announce_rules.ts';
+import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getReviewDoneAnnouncement, getSavedAnnouncement, type Announcement } from '@/lib/announce_rules.ts';
 import type { AssistantCharacter } from '@/lib/assistant_art.ts';
 import { celebrate } from '@/lib/celebration.ts';
 import { takeFirstCelebrationOfDay } from '@/lib/celebration_day.ts';
@@ -76,6 +76,16 @@ export function announceBillPaid({ wasOverdue }: { kind: 'bill' | 'statement', w
     }
 
     useFinanceInsightsStore().loadDailyInsights().then(daily => show(getBillPaidAnnouncement(wasOverdue, daily), 'box'));
+
+    return true;
+}
+
+export function announceReviewDone(): boolean {
+    if (!translate) {
+        return false;
+    }
+
+    useFinanceInsightsStore().loadDailyInsights().then(daily => show(getReviewDoneAnnouncement(daily), 'note'));
 
     return true;
 }
