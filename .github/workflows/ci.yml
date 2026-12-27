@@ -57,6 +57,15 @@ jobs:
           # PRs scan their own commits; scheduled and manual runs scan the whole history.
           if [ "$EVENT" = "pull_request" ]; then range="$BASE..$HEAD"; else range="--all"; fi
           "$RUNNER_TEMP/gitleaks" git --log-opts="$range" --redact --no-banner .
+      # Living documentation (docs/AGENTS.md). Waivers go in commit messages, so a fix is a new push.
+      - name: Documentation check
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_docs_check.py'
+          python3 -B scripts/docs_check.py "$BASE" "$HEAD"
       - name: Classify changed files
         id: diff
         env:
