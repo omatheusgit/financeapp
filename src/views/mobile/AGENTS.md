@@ -6,4 +6,5 @@
 
 - Motion: `lib/ui/mobile_motion.ts`. The tab bar rebuilds a page on each visit: "enter only once" needs a module variable (see `data-ebk-entered`).
 - The assistant rests at the bottom left in its own 66 px lane; values are on the right.
+- Login and unlock (`components/_auth.scss`): the crew stands still, nothing reacts to typing, only the form card moves in.
 - Check 360 px width, light and dark.

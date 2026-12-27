@@ -3,6 +3,7 @@
         <offline-banner />
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" mobile />
+        <guided-tour :get-path="getCurrentPath" :go-home="goHome" mobile />
         <f7-view id="main-view" main url="/"></f7-view>
         <app-splash v-if="showSplash" />
     </f7-app>
@@ -15,10 +16,11 @@ import { ref, computed, watch, onMounted } from 'vue';
 import OfflineBanner from '@/components/mobile/OfflineBanner.vue';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
+import GuidedTour from '@/components/common/GuidedTour.vue';
 import AppSplash from '@/components/common/AppSplash.vue';
 
 import type { Framework7Parameters, Notification, Actions, Dialog, Popover, Popup, Sheet } from 'framework7/types';
-import { f7ready } from 'framework7-vue';
+import { f7, f7ready } from 'framework7-vue';
 import routes from './router/mobile.ts';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -179,6 +181,10 @@ const showSplash: boolean = isEnableAnimate() && !window.matchMedia('(prefers-re
 
 function getCurrentPath(): string {
     return currentPath();
+}
+
+function goHome(): void {
+    f7.views.main?.router?.navigate('/', { reloadAll: true, clearPreviousHistory: true });
 }
 
 onMounted(() => {
