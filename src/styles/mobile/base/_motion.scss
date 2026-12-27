@@ -2,12 +2,30 @@
 @keyframes ebk-rise {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(20px);
     }
 
     to {
         opacity: 1;
         transform: none;
+    }
+}
+
+@keyframes ebk-fill {
+    from {
+        transform: translate3d(-100%, 0, 0);
+    }
+}
+
+@keyframes ebk-grow-x {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes ebk-grow-y {
+    from {
+        transform: scaleY(0);
     }
 }
 
@@ -19,7 +37,7 @@
     .page-content .list.inset,
     .page-content .card,
     .page-content .block-strong.inset {
-        animation: ebk-rise 240ms var(--ebk-spring) backwards;
+        animation: ebk-rise 360ms var(--ebk-spring) backwards;
     }
 
     .button,
@@ -41,6 +59,45 @@
             transform: scale(0.99);
         }
     }
+
+    // Bars fill up from the start when they appear.
+    .safe-to-spend-widget .safe-to-spend-widget__segment,
+    .networth-bar {
+        transform-origin: left center;
+        animation: ebk-grow-x 700ms ease-out backwards;
+    }
+
+    .month-widget__bar,
+    .home-month-bar {
+        transform-origin: center bottom;
+        animation: ebk-grow-y 600ms var(--ebk-spring) backwards;
+    }
+
+    // Framework7 draws the progress with a transform, so grow from fully hidden.
+    .progressbar > span {
+        animation: ebk-fill 700ms ease-out backwards;
+    }
+
+    // Blocks come in one after the other.
+    .mobile-overview-dashboard-item:nth-child(2) .card {
+        animation-delay: 60ms;
+    }
+
+    .mobile-overview-dashboard-item:nth-child(3) .card {
+        animation-delay: 120ms;
+    }
+
+    .mobile-overview-dashboard-item:nth-child(4) .card {
+        animation-delay: 180ms;
+    }
+
+    .mobile-overview-dashboard-item:nth-child(5) .card {
+        animation-delay: 240ms;
+    }
+
+    .mobile-overview-dashboard-item:nth-child(6) .card {
+        animation-delay: 300ms;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -49,6 +106,7 @@
     *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+        animation-delay: 0ms !important;
         transition-duration: 0.01ms !important;
     }
 }

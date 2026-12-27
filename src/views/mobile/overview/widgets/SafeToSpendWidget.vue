@@ -2,7 +2,7 @@
     <overview-block class="safe-to-spend-widget" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
             <template v-if="forecast">
                 <div class="safe-to-spend-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
-                    {{ formatCents(forecast.safeToSpend) }}
+                    {{ formatCents(shownAmount) }}
                 </div>
                 <div class="safe-to-spend-widget__per-day">
                     <template v-if="forecast.perDay > 0">{{ tt('format.misc.safePerDay', { amount: formatCents(forecast.perDay) }) }}</template>
@@ -79,6 +79,7 @@ import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 import type { SafeToSpendResponse } from '@/models/finance_forecast.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
+import { useCountUp } from '@/lib/count_up.ts';
 import { getSafeToSpendSegments, type SafeToSpendSegments } from '@/lib/finance/forecast.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { isUserScheduledTransactionEnabled } from '@/lib/server_settings.ts';
@@ -97,6 +98,8 @@ const safeToSpendStore = useFinanceSafeToSpendStore();
 
 const forecast = computed<SafeToSpendResponse | null>(() => safeToSpendStore.forecast);
 const loadFailed = computed<boolean>(() => safeToSpendStore.loadFailed);
+const shownAmount = useCountUp(() => forecast.value?.safeToSpend ?? null,
+    () => safeToSpendStore.lastShownAmount, value => safeToSpendStore.lastShownAmount = value);
 const segments = computed<SafeToSpendSegments>(() => forecast.value ? getSafeToSpendSegments(forecast.value) : { safe: 0, card: 0, bills: 0, save: 0 });
 
 function editTarget(): void {
