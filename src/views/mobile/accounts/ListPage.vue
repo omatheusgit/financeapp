@@ -1,5 +1,5 @@
 <template>
-    <f7-page :ptr="!sortable" @ptr:refresh="reload" @page:afterin="onPageAfterIn">
+    <f7-page class="accounts-page" :ptr="!sortable" @ptr:refresh="reload" @page:afterin="onPageAfterIn">
         <f7-navbar>
             <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-if="!sortable"></f7-nav-left>
             <f7-nav-left v-else-if="sortable">
@@ -39,7 +39,7 @@
             </div>
         </div>
 
-        <f7-list strong inset v-if="!loading && !sortable">
+        <f7-list strong inset class="account-today" v-if="!loading && !sortable">
             <f7-list-item link="/finance/current-balance" :title="tt('currentBalance.action')">
                 <template #media>
                     <f7-icon f7="pencil_circle_fill"></f7-icon>
@@ -77,6 +77,7 @@
         </f7-list>
 
         <div :key="accountCategory.type"
+             :style="{ '--ebk-step-delay': getAccountCategoryStepDelay(accountCategory) }"
              v-for="accountCategory in AccountCategory.values(customAccountCategoryOrder)"
              v-show="!loading && ((showHidden && hasAccount(accountCategory, false)) || hasAccount(accountCategory, true))">
             <f7-list strong inset dividers sortable class="list-has-group-title account-list margin-vertical"
@@ -370,6 +371,9 @@ const textDirection = computed<TextDirection>(() => getCurrentLanguageTextDirect
 const showAvailableCreditForCreditCard = ref<boolean>(settingsStore.appSettings.defaultCreditCardAmountDisplayTypeInMobile === CreditCardAmountDisplayType.AvailableCredit.type);
 const firstShowingIds = computed<AccountShowingIds>(() => accountsStore.getFirstShowingIds(showHidden.value));
 const lastShowingIds = computed<AccountShowingIds>(() => accountsStore.getLastShowingIds(showHidden.value));
+const shownCategoryTypes = computed<number[]>(() => AccountCategory.values(customAccountCategoryOrder.value)
+    .filter(category => hasAccount(category, !showHidden.value))
+    .map(category => category.type));
 const hasAnyVisibleAccount = computed<boolean>(() => accountsStore.allVisibleAccountsCount > 0);
 const noAvailableAccount = computed<boolean>(() => {
     if (showHidden.value) {
@@ -381,6 +385,11 @@ const noAvailableAccount = computed<boolean>(() => {
 
 function hasAccount(accountCategory: AccountCategory, visibleOnly: boolean): boolean {
     return accountsStore.hasAccount(accountCategory, visibleOnly);
+}
+
+// Net worth comes in first, then the shortcut, then each group on screen: at most five steps.
+function getAccountCategoryStepDelay(accountCategory: AccountCategory): string {
+    return `${Math.min(shownCategoryTypes.value.indexOf(accountCategory.type) + 2, 4) * 30}ms`;
 }
 
 function hasVisibleSubAccount(account: Account): boolean {
@@ -706,6 +715,16 @@ init();
 </script>
 
 <style>
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .accounts-page:not([data-ebk-entered], [data-ebk-slide]) .account-net-worth {
+        animation: ebk-rise 240ms var(--ebk-enter) backwards;
+    }
+}
+
+.accounts-page .account-today {
+    --ebk-step-delay: 30ms;
+}
+
 .account-net-worth {
     margin: 8px 16px 12px;
     padding: 14px 16px;

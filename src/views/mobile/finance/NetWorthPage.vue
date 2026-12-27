@@ -11,16 +11,27 @@
             <main-tab-bar active="more" />
         </template>
 
-        <f7-block strong inset class="margin-vertical-half" v-if="data">
-            <div class="text-color-gray">{{ tt('Net worth') }}</div>
-            <div class="text-h5" :class="{ 'finance-text-over': data.netWorth < 0 }">{{ formatCents(data.netWorth) }}</div>
-            <div class="text-color-gray margin-top-half">{{ tt('netWorthAssets') }}: {{ formatCents(data.assets) }}</div>
-            <div class="text-color-gray">{{ tt('netWorthLiabilities') }}: {{ formatCents(Math.abs(data.liabilities)) }}</div>
-            <div class="text-color-gray margin-top-half" v-if="estimatedYield > 0">{{ tt('format.misc.netWorthSavingsEstimate', { amount: formatCents(estimatedYield) }) }}</div>
+        <f7-block strong inset class="networth-summary margin-vertical-half" :class="{ 'skeleton-text': loading && !data }" v-if="loading || data">
+            <div class="networth-label">{{ tt('Net worth') }}</div>
+            <div class="networth-value" :class="{ 'finance-text-over': data && data.netWorth < 0 }">{{ data ? formatCents(data.netWorth) : '0000,00' }}</div>
+            <div class="networth-parts">
+                <div>
+                    <div class="networth-label">{{ tt('netWorthAssets') }}</div>
+                    <strong>{{ data ? formatCents(data.assets) : '0000,00' }}</strong>
+                </div>
+                <div>
+                    <div class="networth-label">{{ tt('netWorthLiabilities') }}</div>
+                    <strong>{{ data ? formatCents(Math.abs(data.liabilities)) : '0000,00' }}</strong>
+                </div>
+            </div>
+            <div class="networth-label margin-top-half" v-if="estimatedYield > 0">{{ tt('format.misc.netWorthSavingsEstimate', { amount: formatCents(estimatedYield) }) }}</div>
         </f7-block>
 
         <f7-block-title>{{ tt('netWorthByKind') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !data }">
+            <template v-if="loading && !data">
+                <f7-list-item aria-hidden="true" title="Account kind" after="0000,00" :key="index" v-for="index in 3" />
+            </template>
             <f7-list-item :key="g.category" :title="getCategoryName(g.category)" v-for="g in data?.groups ?? []">
                 <template #after><span :class="{ 'finance-text-over': g.total < 0 }">{{ formatCents(g.total) }}</span></template>
             </f7-list-item>
@@ -28,6 +39,9 @@
 
         <f7-block-title>{{ tt('netWorthByMonth') }}</f7-block-title>
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !data }">
+            <template v-if="loading && !data">
+                <f7-list-item aria-hidden="true" title="Month of year" after="0000,00" :key="index" v-for="index in 6" />
+            </template>
             <f7-list-item :key="row.year * 100 + row.month" :title="monthLabel(row)" :after="formatCents(row.netWorth)" v-for="row in rows">
                 <template #footer>
                     <div class="networth-bar" :class="{ 'networth-bar-negative': row.netWorth < 0 }" :style="{ width: row.barPercent + '%' }"></div>
@@ -94,6 +108,26 @@ reload();
 </script>
 
 <style>
+.networth-label {
+    font-size: 13px;
+    color: var(--f7-list-item-footer-text-color);
+}
+
+.networth-value {
+    font-size: 32px;
+    line-height: 38px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.networth-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-top: 6px;
+    color: var(--f7-text-color);
+}
+
 .networth-bar {
     height: 8px;
     border-radius: 4px;
