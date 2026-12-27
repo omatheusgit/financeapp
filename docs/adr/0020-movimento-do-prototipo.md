@@ -1,6 +1,6 @@
 # ADR-0020: Movimento do computador nos tempos do protótipo
 
-- **Status:** substituída por ADR-0022
+- **Status:** substituída por ADR-0021
 - **Data:** 2026-12-27T18:15-03:00 (ISO 8601, horário de Brasília)
 - **Decidido por:** Matheus
 - **Substitui:** em parte a ADR-0015 (limite de 400 ms no computador)

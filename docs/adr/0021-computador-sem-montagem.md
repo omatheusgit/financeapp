@@ -1,4 +1,4 @@
-# ADR-0022: No computador as telas abrem na hora
+# ADR-0021: No computador as telas abrem na hora
 
 - **Status:** aceita
 - **Data:** 2026-12-27T19:30-03:00 (ISO 8601, horário de Brasília)

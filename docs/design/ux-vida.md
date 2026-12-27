@@ -9,7 +9,7 @@
 
 | Momento | Regra |
 |---|---|
-| Chegada na tela | só no celular, blocos sobem em sequência: 240 ms cada, 30 ms entre eles, no máximo 5 passos, tudo parado em até 400 ms. No computador a tela abre na hora (ADR-0022). Do sexto bloco em diante, todos entram no quinto passo |
+| Chegada na tela | só no celular, blocos sobem em sequência: 240 ms cada, 30 ms entre eles, no máximo 5 passos, tudo parado em até 400 ms. No computador a tela abre na hora (ADR-0021). Do sexto bloco em diante, todos entram no quinto passo |
 | Troca de aba ou de item da barra | no celular o conteúdo desliza no sentido da aba, até 240 ms; menu, abas e barra ficam parados |
 | Abrir formulário ou folha | sobe de baixo (celular) ou aparece no centro (computador), até 240 ms |
 | Voltar de um detalhe ou fechar um formulário | a tela já está montada, na mesma posição de rolagem; não entra de novo |

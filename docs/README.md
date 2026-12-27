@@ -47,5 +47,5 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0017](adr/0017-notebook-agora-oci-depois.md) | aceita | Notebook agora, OCI depois |
 | [0018](adr/0018-conquistas.md) | aceita | Conquistas só por quitar, guardar e cumprir |
 | [0019](adr/0019-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |
-| [0020](adr/0020-movimento-do-prototipo.md) | substituída por 0022 | Movimento do computador nos tempos do protótipo |
-| [0022](adr/0022-computador-sem-montagem.md) | aceita | No computador as telas abrem na hora |
+| [0020](adr/0020-movimento-do-prototipo.md) | substituída por 0021 | Movimento do computador nos tempos do protótipo |
+| [0021](adr/0021-computador-sem-montagem.md) | aceita | No computador as telas abrem na hora |
