@@ -23,9 +23,15 @@
                             <EmptyState illustration="target" :title="tt('No trips yet')" :hint="tt('emptyStateTripsHint')"
                                         v-if="!loading && trips.length < 1" />
 
-                            <v-row>
+                            <v-row aria-hidden="true" v-if="loading && trips.length < 1">
+                                <v-col cols="12" md="6" lg="4" :key="index" v-for="index in 3">
+                                    <v-skeleton-loader class="ebk-inner-card ebk-skeleton" type="list-item-two-line, article, actions" />
+                                </v-col>
+                            </v-row>
+
+                            <v-row class="ebk-grow-once" :class="{ 'ebk-grown': grown }">
                                 <v-col cols="12" md="6" lg="4" :key="trip.id" v-for="trip in trips">
-                                    <v-card variant="flat" class="ebk-inner-card h-100 d-flex flex-column trip-card">
+                                    <v-card variant="flat" class="ebk-inner-card ebk-rise-item h-100 d-flex flex-column trip-card">
                                         <v-card-item>
                                             <v-card-title class="text-wrap">{{ trip.name }}</v-card-title>
                                             <v-card-subtitle class="text-wrap">{{ getPeriod(trip) }} · {{ getPhaseName(trip) }}</v-card-subtitle>
@@ -139,6 +145,7 @@ import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import type { TripExpenseResponse, TripSummaryResponse } from '@/models/finance_trip.ts';
 import { getTripLevel, getTripPercent } from '@/lib/finance_trips.ts';
+import { useGrownOnce } from '@/lib/grown_once.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline } from '@mdi/js';
 
@@ -157,6 +164,8 @@ const {
     load, loadDetail, openForm, save, deleteTrip,
     formatCents, formatPercent, formatTime, getPeriod, getPhaseName, getRemainingText, getCategoryName
 } = useTripsPageBase();
+
+const grown = useGrownOnce(() => trips.value.length > 0);
 
 function getColor(trip: TripSummaryResponse): string {
     const level = getTripLevel(trip);
