@@ -87,6 +87,8 @@ type Service struct {
 	Transfers Transfers
 	// Targets is optional; nil means no monthly saving target.
 	Targets Targets
+	// Reservations is optional; nil means no money noted for goals.
+	Reservations Reservations
 }
 
 // SafeToSpend is the response of safe-to-spend.json. Amounts are in centavos.
@@ -101,6 +103,7 @@ type SafeToSpend struct {
 	SavingTarget       int64    `json:"savingTarget"`
 	Saved              int64    `json:"saved"`
 	HasScheduledIncome bool     `json:"hasScheduledIncome"`
+	ReservedForGoals   int64    `json:"reservedForGoals"`
 	SafeToSpend        int64    `json:"safeToSpend"`
 	DaysLeft           int      `json:"daysLeft"`
 	PerDay             int64    `json:"perDay"`
@@ -287,7 +290,18 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 		DaysLeft:           DaysLeft(now, loc),
 	}
 
-	ahead, err := s.monthAhead(ctx, uid, accounts, leftOut, currency, skipped, now, loc)
+	var noted int64
+	if s.Reservations != nil {
+		monthStart := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc).Unix()
+		total, thisMonth, err := s.Reservations.Reservations(ctx, uid, monthStart)
+		if err != nil {
+			return nil, err
+		}
+
+		in.Reserved, noted = reserve(accounts, leftOut, currency, total, thisMonth)
+	}
+
+	ahead, err := s.monthAhead(ctx, uid, accounts, leftOut, currency, skipped, noted, now, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -306,6 +320,7 @@ func (s *Service) SafeToSpend(ctx context.Context, uid int64, now time.Time, loc
 		SavingTarget:       ahead.target,
 		Saved:              ahead.saved,
 		HasScheduledIncome: ahead.hasSchedule,
+		ReservedForGoals:   in.Reserved,
 		SafeToSpend:        result.SafeToSpend,
 		DaysLeft:           in.DaysLeft,
 		PerDay:             result.PerDay,
@@ -319,7 +334,7 @@ type monthAhead struct {
 }
 
 // monthAhead reads what is still to arrive and what still has to be saved this month.
-func (s *Service) monthAhead(ctx context.Context, uid int64, accounts []*models.Account, leftOut map[int64]bool, currency string, skipped map[string]bool, now time.Time, loc *time.Location) (monthAhead, error) {
+func (s *Service) monthAhead(ctx context.Context, uid int64, accounts []*models.Account, leftOut map[int64]bool, currency string, skipped map[string]bool, noted int64, now time.Time, loc *time.Location) (monthAhead, error) {
 	var result monthAhead
 	var boxes, company []int64
 	var err error
@@ -354,7 +369,10 @@ func (s *Service) monthAhead(ctx context.Context, uid int64, accounts []*models.
 			return result, err
 		}
 
-		result.saved = roles.Saved(transfers, currency)
+		// Money noted for a goal this month is saved too, or it would be taken out twice.
+		result.saved = max(roles.netSaved(transfers, currency)+noted, 0)
+	} else {
+		result.saved = max(noted, 0)
 	}
 
 	if s.Targets != nil {

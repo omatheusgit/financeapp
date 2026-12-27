@@ -31,6 +31,29 @@ type Transfers interface {
 	MonthTransfers(ctx context.Context, uid int64, year, month int, loc *time.Location) ([]Movement, error)
 }
 
+// Reservations reads what the savings goals noted in each account (goals.Service implements it).
+type Reservations interface {
+	// Reservations returns, per account, everything noted by active goals and the part of it
+	// noted since monthStart.
+	Reservations(ctx context.Context, uid, monthStart int64) (total, month map[int64]int64, err error)
+}
+
+// reserve is the money noted for goals in the accounts that count as money to spend, never more
+// than each account holds, and the part of it put aside since the month started.
+func reserve(accounts []*models.Account, leftOut map[int64]bool, currency string, total, month map[int64]int64) (reserved, saved int64) {
+	for _, a := range accounts {
+		if a.Deleted || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || !spendableCategories[a.Category] || leftOut[a.AccountId] || a.Currency != currency {
+			continue
+		}
+
+		amount := max(min(total[a.AccountId], a.Balance), 0)
+		reserved += amount
+		saved += min(month[a.AccountId], amount)
+	}
+
+	return reserved, saved
+}
+
 // Targets keeps what the user wants to save every month.
 type Targets interface {
 	SavingTarget(ctx context.Context, uid int64) (int64, error)
@@ -108,6 +131,11 @@ func (r accountRoles) Incoming(scheduled []Movement, currency string, skipped ma
 
 // Saved is what went from the money to spend into savings, minus what came back, never negative.
 func (r accountRoles) Saved(transfers []Movement, currency string) int64 {
+	return max(r.netSaved(transfers, currency), 0)
+}
+
+// netSaved is Saved without the floor.
+func (r accountRoles) netSaved(transfers []Movement, currency string) int64 {
 	var total int64
 
 	for _, m := range transfers {
@@ -119,7 +147,7 @@ func (r accountRoles) Saved(transfers []Movement, currency string) int64 {
 		}
 	}
 
-	return max(total, 0)
+	return total
 }
 
 // SavedByTransfers is Saved for callers outside the forecast: what the transfers of a month moved

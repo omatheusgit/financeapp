@@ -39,6 +39,11 @@
                     <span class="safe-to-spend-widget__label">{{ tt('Bills until the end of the month') }}</span>
                     <span class="text-expense">{{ formatCents(forecast.unpaidBills + forecast.unpaidInstallments) }}</span>
                 </div>
+                <div class="safe-to-spend-widget__line" v-if="forecast.reservedForGoals">
+                    <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-save"></span>
+                    <span class="safe-to-spend-widget__label">{{ tt('Reserved for goals') }}</span>
+                    <span class="text-expense">{{ formatCents(forecast.reservedForGoals) }}</span>
+                </div>
                 <div class="safe-to-spend-widget__line">
                     <span class="safe-to-spend-widget__dot safe-to-spend-widget__bg-save"></span>
                     <span class="safe-to-spend-widget__label">{{ tt('To save this month') }}</span>

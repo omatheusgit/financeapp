@@ -99,6 +99,8 @@ type Service struct {
 	Months MonthStore
 	Rates  Rates
 	Ipca   Ipca // optional: the comparison with the inflation
+	// AfterDelete is called after a box is removed (the goals module unlinks its goals).
+	AfterDelete func(ctx context.Context, uid, accountId int64) error
 
 	monthJobMu   sync.Mutex
 	monthJobLast time.Time
@@ -389,7 +391,14 @@ func (s *Service) DeleteBox(ctx context.Context, uid, accountId int64) error {
 		return ErrBoxNotFound
 	}
 
-	return s.Store.DeleteBox(ctx, uid, accountId)
+	if err := s.Store.DeleteBox(ctx, uid, accountId); err != nil {
+		return err
+	}
+	if s.AfterDelete != nil {
+		return s.AfterDelete(ctx, uid, accountId)
+	}
+
+	return nil
 }
 
 // Check compares a typed value with the box and returns the suggestion. It writes nothing.

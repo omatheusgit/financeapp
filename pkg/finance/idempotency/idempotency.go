@@ -16,8 +16,10 @@ import (
 
 // Scopes of the endpoints that accept a key. A key is unique per user and scope.
 const (
-	ScopeTransaction     = "transaction"
-	ScopeInstallmentPlan = "installment_plan"
+	ScopeTransaction      = "transaction"
+	ScopeInstallmentPlan  = "installment_plan"
+	ScopeGoalWithJar      = "goal_with_jar"
+	ScopeGoalContribution = "goal_contribution"
 )
 
 // Header is the request header that carries the key.

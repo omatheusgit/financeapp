@@ -13,6 +13,7 @@ type Input struct {
 	Available          int64
 	Incoming           int64
 	ToSave             int64
+	Reserved           int64 // noted for goals in accounts that count as money to spend
 	CardDebt           int64
 	UnpaidBills        int64
 	UnpaidInstallments int64
@@ -26,9 +27,9 @@ type Result struct {
 }
 
 // Compute applies the rule: safe = available + incoming - card debt - unpaid bills - unpaid
-// installments - to save (it may be negative); per day = safe / days left rounded down to the centavo, 0 when safe is negative.
+// installments - to save - reserved for goals (it may be negative); per day = safe / days left rounded down to the centavo, 0 when safe is negative.
 func Compute(in Input) Result {
-	safe := in.Available + in.Incoming - in.CardDebt - in.UnpaidBills - in.UnpaidInstallments - in.ToSave
+	safe := in.Available + in.Incoming - in.CardDebt - in.UnpaidBills - in.UnpaidInstallments - in.ToSave - in.Reserved
 
 	perDay := int64(0)
 	if safe > 0 && in.DaysLeft > 0 {

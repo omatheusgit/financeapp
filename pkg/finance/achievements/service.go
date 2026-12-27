@@ -78,11 +78,17 @@ func (s *Service) List(ctx context.Context, uid int64, now time.Time) (*Result, 
 	}
 
 	for _, goal := range list {
+		// Reached is what the goals module says (after taxes, no shortfall). A goal that shows
+		// its box enters when concluded, which dates it.
+		if !goal.Progress.Reached || goal.Progress.Source == goals.SourceJar {
+			continue
+		}
+
 		fact := GoalFact{GoalId: goal.GoalId, Name: goal.Name, TargetAmount: goal.TargetAmount,
 			InitialAmount: goal.InitialAmount, Saved: goal.Progress.Saved}
 
 		// Only reached goals need the history, to date them.
-		if goal.Progress.Reached && goal.InitialAmount < goal.TargetAmount {
+		if goal.InitialAmount < goal.TargetAmount {
 			contributions, err := s.Goals.ListContributions(ctx, uid, goal.GoalId)
 			if err != nil {
 				return nil, err

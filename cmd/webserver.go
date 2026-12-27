@@ -590,6 +590,7 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/goals/list.json", bindApi(goals.ListHandler, config))
 			apiV1Route.GET("/finance/goals/get.json", bindApi(goals.GetHandler, config))
 			apiV1Route.POST("/finance/goals/add.json", bindApi(goals.AddHandler, config))
+			apiV1Route.POST("/finance/goals/add_with_jar.json", bindApi(goals.AddWithJarHandler, config))
 			apiV1Route.POST("/finance/goals/modify.json", bindApi(goals.ModifyHandler, config))
 			apiV1Route.POST("/finance/goals/delete.json", bindApi(goals.DeleteHandler, config))
 			apiV1Route.GET("/finance/goals/contributions/list.json", bindApi(goals.ContributionListHandler, config))

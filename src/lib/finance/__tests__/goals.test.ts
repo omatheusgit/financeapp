@@ -109,7 +109,7 @@ describe('groupContributionsByMonth', () => {
 });
 
 describe('completesGoal', () => {
-    const progress = { saved: 1600, remaining: 400, percent: 80, reached: false, hasTargetDate: false, monthsLeft: 0, monthlyNeeded: 0, overdue: false, onTrack: true };
+    const progress = { saved: 1600, remaining: 400, percent: 80, reached: false, hasTargetDate: false, monthsLeft: 0, monthlyNeeded: 0, overdue: false, onTrack: true, source: 'noted' as const, noted: 1600, netValue: 0, missingAfterTax: 0, shortfall: 0 };
 
     test('is the deposit that covers what was missing', () => {
         expect(completesGoal(progress, 400)).toBe(true);

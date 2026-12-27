@@ -100,7 +100,7 @@ func TestMonthAhead(t *testing.T) {
 			leftOut, err := s.leftOut(context.Background(), 1, accounts)
 			assert.NoError(t, err)
 
-			got, err := s.monthAhead(context.Background(), 1, accounts, leftOut, "BRL", map[string]bool{}, time.Date(2027, 1, 10, 12, 0, 0, 0, time.UTC), time.UTC)
+			got, err := s.monthAhead(context.Background(), 1, accounts, leftOut, "BRL", map[string]bool{}, 0, time.Date(2027, 1, 10, 12, 0, 0, 0, time.UTC), time.UTC)
 			assert.NoError(t, err)
 			assert.Equal(t, test.want, got)
 		})
@@ -114,3 +114,36 @@ func (f fakeAheadBoxes) BoxAccountIds(context.Context, int64) ([]int64, error) {
 type fakeAheadCompany []int64
 
 func (f fakeAheadCompany) AccountIds(context.Context, int64) ([]int64, error) { return f, nil }
+
+type fakeReservations struct{ total, month map[int64]int64 }
+
+func (f fakeReservations) Reservations(context.Context, int64, int64) (map[int64]int64, map[int64]int64, error) {
+	return f.total, f.month, nil
+}
+
+// Money noted for goals leaves "safe to spend" once: never more than the account holds, never
+// for a savings box, and it counts as saved this month.
+func TestSafeToSpendReservesGoalMoney(t *testing.T) {
+	account := func(id int64, category models.AccountCategory, balance int64) *models.Account {
+		return &models.Account{AccountId: id, Category: category, Currency: "BRL", Balance: balance, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT}
+	}
+	s := &Service{
+		Accounts: fakeAccounts{accounts: []*models.Account{
+			account(1, models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, 100000),
+			account(2, models.ACCOUNT_CATEGORY_CASH, 500),
+			account(3, models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT, 90000),
+			account(4, models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, 80000), // savings box
+		}},
+		Bills: fakePayables{}, Cards: fakePayables{}, Boxes: fakeAheadBoxes{4},
+		Targets:      fakeAhead{target: 30000},
+		Reservations: fakeReservations{total: map[int64]int64{1: 40000, 2: 9000, 3: 7000, 4: 6000}, month: map[int64]int64{1: 10000, 4: 6000}},
+	}
+
+	got, err := s.SafeToSpend(context.Background(), 1, time.Date(2027, 1, 10, 12, 0, 0, 0, time.UTC), time.UTC)
+	assert.NoError(t, err)
+	assert.Equal(t, int64(40500), got.ReservedForGoals)
+	assert.Equal(t, int64(10000), got.Saved)
+	assert.Equal(t, int64(20000), got.ToSave)
+	// 100500 to spend - 40500 reserved - 20000 still to save: the 10000 of this month once.
+	assert.Equal(t, int64(40000), got.SafeToSpend)
+}

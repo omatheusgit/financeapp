@@ -10,6 +10,7 @@ export interface SafeToSpendResponse {
     readonly savingTarget: number; // wanted every month, 0 when not set
     readonly saved: number; // already put aside this month
     readonly hasScheduledIncome: boolean;
+    readonly reservedForGoals: number; // noted for goals in accounts to spend
     readonly safeToSpend: number;
     readonly daysLeft: number;
     readonly perDay: number;
