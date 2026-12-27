@@ -122,6 +122,17 @@ func (r accountRoles) Saved(transfers []Movement, currency string) int64 {
 	return max(total, 0)
 }
 
+// SavedByTransfers is Saved for callers outside the forecast: what the transfers of a month moved
+// from the money to spend into savings boxes, savings, investment and deposit accounts.
+func SavedByTransfers(accounts []*models.Account, boxes, company []int64, transfers []Movement, currency string) int64 {
+	leftOut := LeftOutAccounts(accounts, boxes)
+	for _, id := range company {
+		leftOut[id] = true
+	}
+
+	return rolesOf(accounts, leftOut, boxes, company).Saved(transfers, currency)
+}
+
 // ScheduledSaving is what the scheduled transfers will still move into savings this month.
 func (r accountRoles) ScheduledSaving(scheduled []Movement, currency string) int64 {
 	var total int64

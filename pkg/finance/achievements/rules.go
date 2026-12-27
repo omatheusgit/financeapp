@@ -1,4 +1,5 @@
-// Package achievements lists what the user finished paying and the goals reached. The rules are
+// Package achievements lists what the user finished paying, the goals reached and the streaks of
+// closed months. The rules are
 // in docs/domain/achievements.md (ADR-0018).
 package achievements
 
@@ -76,6 +77,11 @@ type Result struct {
 	FreedPerMonth int64        `json:"freedPerMonth"`
 	PaidOffTotal  int64        `json:"paidOffTotal"`
 	InProgress    []InProgress `json:"inProgress"`
+	Streaks       []Streak     `json:"streaks"`
+	Reserve       Reserve      `json:"reserve"`
+
+	// stored is how many month results this request wrote, for the audit trail.
+	stored int
 }
 
 // Goal is a reached goal.
@@ -105,7 +111,7 @@ type InProgress struct {
 
 // Compute applies the rules. It is pure: the clock is in.Now.
 func Compute(in Input) Result {
-	result := Result{Goals: []Goal{}, Purchases: []Purchase{}, InProgress: []InProgress{}}
+	result := Result{Goals: []Goal{}, Purchases: []Purchase{}, InProgress: []InProgress{}, Streaks: []Streak{}}
 	yearAgo := in.Now.AddDate(-1, 0, 0).Unix()
 
 	for _, plan := range in.Plans {

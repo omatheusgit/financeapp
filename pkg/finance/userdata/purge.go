@@ -11,6 +11,7 @@ import (
 // keptTables (TestEveryFinanceTableIsClassified).
 var tables = []string{
 	"finance_account_profile",
+	"finance_achievement_result",
 	"finance_card_settings",
 	"finance_card_statement",
 	"finance_category_limit",

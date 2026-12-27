@@ -43,6 +43,7 @@ const (
 	EntityCategoryLimit     = "category_limit"
 	EntityCardSettings      = "card_settings"
 	EntityCardStatement     = "card_statement"
+	EntityAchievement       = "achievement"
 )
 
 // maxChangesBytes caps one event so a huge request cannot bloat the table. Over the cap the
