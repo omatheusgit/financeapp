@@ -233,7 +233,7 @@ const chartOptions = computed<object>(() => {
                         shadowColor: 'rgba(0, 0, 0, 0.5)',
                     }
                 },
-                animation: !props.skeleton
+                animation: !props.skeleton && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
             }
         ] : [],
         media: [
