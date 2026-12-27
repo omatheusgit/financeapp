@@ -9,7 +9,7 @@
 - Changing the light colors or the font families (a size asked for by the owner is fine) (`docs/adr/0012-tema-claro-e-fontes.md`).
 - Bright colors or pure white in the dark theme (`docs/adr/0013-tema-escuro-neutro.md`).
 - Changing, boxing in or removing the assistants (`docs/adr/0014-assistentes.md`).
-- Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`).
+- Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`, `0020-movimento-do-prototipo.md`).
 - Green expenses, recolored bank logos, changed menus (`docs/adr/0016-cores-do-dinheiro-logos-e-menus.md`).
 
 A small change must keep all of the above. If a request seems to need one of them, ask first.

@@ -2,8 +2,8 @@
 // position, and nothing waits for it: fields take focus and typing while they move.
 import { type ComponentPublicInstance, type Ref, onScopeDispose, ref, watch } from 'vue';
 
-// The dialog rises in 240ms and the last block starts 120ms later.
-const ARRIVAL_MS = 400;
+// The blocks rise in 500ms and the last one starts 320ms later.
+const ARRIVAL_MS = 850;
 
 interface EntryMotionSources {
     form: Readonly<Ref<ComponentPublicInstance | null>>;

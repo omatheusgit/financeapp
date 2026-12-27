@@ -654,8 +654,8 @@ reload();
 
     /* The folded comparisons rise after the cards above them. */
     html[data-ebk-nav='enter'] .reports-panels {
-        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
-        animation-delay: calc(var(--ebk-step, 0) * 30ms);
+        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
+        animation-delay: calc(var(--ebk-step, 0) * var(--ebk-step-gap));
     }
 }
 </style>

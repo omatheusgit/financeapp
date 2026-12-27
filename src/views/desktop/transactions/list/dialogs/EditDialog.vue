@@ -1453,7 +1453,7 @@ defineExpose({
    amount stays still, so it can be typed from the first frame. */
 @media (prefers-reduced-motion: no-preference) {
     .transaction-edit-enter-enter-active {
-        transition: opacity 240ms var(--ebk-ease-slide), transform 240ms var(--ebk-ease-in);
+        transition: opacity 420ms var(--ebk-ease-slide), transform 420ms var(--ebk-ease-in);
     }
 
     .transaction-edit-enter-leave-active {
@@ -1463,13 +1463,13 @@ defineExpose({
     .transaction-edit-enter-enter-from,
     .transaction-edit-enter-leave-to {
         opacity: 0;
-        transform: translateY(14px) scale(0.98);
+        transform: translateY(28px);
     }
 
     .transaction-edit-arriving > .v-row > .v-col:not(.transaction-edit-still) {
         --ebk-step: 4;
-        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
-        animation-delay: calc(var(--ebk-step) * 30ms);
+        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
+        animation-delay: calc(var(--ebk-step) * var(--ebk-step-gap));
 
         @for $step from 1 through 4 {
             &:nth-child(#{$step}) {

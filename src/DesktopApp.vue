@@ -152,7 +152,8 @@ const toastQueue = computed<SnackbarMessage[]>({
 const currentNotificationContent = computed<string | null>(() => rootStore.currentNotification);
 
 // Tells the styles how the screen is arriving, see styles/desktop/base/_motion.scss.
-const SETTLE_DELAY: number = 600;
+// Longer than the slowest entrance (bars, 900ms).
+const SETTLE_DELAY: number = 1000;
 const LAYOUT_EDITOR_PATH: string = '/overview/edit';
 
 let settleTimer: number | undefined;
@@ -189,7 +190,15 @@ function setArrival(arrival: string): void {
     window.clearTimeout(settleTimer);
 
     if (arrival !== 'settled') {
-        settleTimer = window.setTimeout(() => setArrival('settled'), SETTLE_DELAY);
+        // Counted from the first painted frame: a slow computer takes a while to build the screen,
+        // and the time spent on that would cut the entrance short.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            window.clearTimeout(settleTimer);
+
+            if (document.documentElement.dataset['ebkNav'] === arrival) {
+                settleTimer = window.setTimeout(() => setArrival('settled'), SETTLE_DELAY);
+            }
+        }));
     }
 }
 
