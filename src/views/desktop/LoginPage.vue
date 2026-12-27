@@ -9,6 +9,7 @@
         <v-row no-gutters class="auth-wrapper">
             <v-col cols="12" md="8" class="auth-image-background d-none d-md-flex align-center justify-center position-relative">
                 <auth-illustration variant="login" />
+                <finance-crew class="auth-crew" :size="80" />
                 <ul class="auth-benefits">
                     <li><v-icon :icon="mdiWalletOutline" size="20" />{{ tt('See where your money goes') }}</li>
                     <li><v-icon :icon="mdiPiggyBankOutline" size="20" />{{ tt('Save toward goals and savings boxes') }}</li>
@@ -198,6 +199,7 @@
 
 <script setup lang="ts">
 import { VTextField } from 'vuetify/components/VTextField';
+import FinanceCrew from '@/components/common/FinanceCrew.vue';
 
 import { ref, useTemplateRef, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
@@ -361,3 +363,19 @@ function verify(): void {
 
 oauth2ClientSessionId.value = generateRandomUUID();
 </script>
+
+<style scoped>
+/* The five stand still under the drawing: nothing here reacts to what is typed. */
+.auth-crew {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: 6.5rem;
+    inset-inline: 0;
+    gap: 12px;
+}
+
+.auth-crew :deep(svg),
+.auth-crew :deep(svg *) {
+    animation: none !important;
+}
+</style>

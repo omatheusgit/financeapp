@@ -9,6 +9,7 @@
         <v-row no-gutters class="auth-wrapper">
             <v-col cols="12" md="8" class="auth-image-background d-none d-md-flex align-center justify-center position-relative">
                 <auth-illustration variant="unlock" />
+                <finance-crew class="auth-crew" :size="80" />
             </v-col>
             <v-col cols="12" md="4" class="auth-card d-flex flex-column">
                 <div class="d-flex align-center justify-center h-100">
@@ -73,6 +74,7 @@
 
 <script setup lang="ts">
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import FinanceCrew from '@/components/common/FinanceCrew.vue';
 
 import { ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
@@ -229,3 +231,19 @@ function relogin(): void {
     });
 }
 </script>
+
+<style scoped>
+/* The same as the log in page: the five stand still under the drawing. */
+.auth-crew {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: 6.5rem;
+    inset-inline: 0;
+    gap: 12px;
+}
+
+.auth-crew :deep(svg),
+.auth-crew :deep(svg *) {
+    animation: none !important;
+}
+</style>
