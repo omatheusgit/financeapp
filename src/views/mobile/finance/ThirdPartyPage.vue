@@ -16,7 +16,11 @@
             <div class="text-h5">{{ formatCents(data.total) }}</div>
         </f7-block>
 
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !data }">
+        <f7-list strong inset dividers class="third-party-list margin-vertical-half" :class="{ 'skeleton-text': loading && !data }">
+            <template v-if="loading && !data">
+                <f7-list-item aria-hidden="true" class="third-party-skeleton" title="Entry description" after="0000,00"
+                              footer="00/00/0000" :key="index" v-for="index in 3" />
+            </template>
             <f7-list-item v-if="!loading && data && !data.entries.length">
                 <template #inner>
                     <EmptyState class="finance-empty-state" illustration="receipt"
