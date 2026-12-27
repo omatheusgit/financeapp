@@ -20,7 +20,6 @@ import StatisticsTransactionPage from '@/views/mobile/statistics/TransactionPage
 import StatisticsSettingsPage from '@/views/mobile/statistics/SettingsPage.vue';
 import FinanceReportsPage from '@/views/mobile/finance/ReportsPage.vue';
 import FinanceReviewPage from '@/views/mobile/finance/ReviewPage.vue';
-import FinancePlanningPage from '@/views/mobile/finance/PlanningPage.vue';
 import FinanceInstallmentsPage from '@/views/mobile/finance/InstallmentsPage.vue';
 import FinanceBillsPage from '@/views/mobile/finance/BillsPage.vue';
 import FinanceSubscriptionsPage from '@/views/mobile/finance/SubscriptionsPage.vue';
@@ -45,6 +44,9 @@ import CategoryFilterSettingsPage from '@/views/mobile/settings/CategoryFilterSe
 import TransactionTagFilterSettingsPage from '@/views/mobile/settings/TransactionTagFilterSettingsPage.vue';
 
 import SettingsPage from '@/views/mobile/SettingsPage.vue';
+import MenuOrganizePage from '@/views/mobile/MenuOrganizePage.vue';
+import MenuAppPage from '@/views/mobile/MenuAppPage.vue';
+import MenuAccountPage from '@/views/mobile/MenuAccountPage.vue';
 import ApplicationLockPage from '@/views/mobile/ApplicationLockPage.vue';
 import ExchangeRatesListPage from '@/views/mobile/exchangerates/ListPage.vue';
 import ExchangeRatesUpdatePage from '@/views/mobile/exchangerates/UpdatePage.vue';
@@ -243,9 +245,9 @@ const routes: Router.RouteParameters[] = [
         beforeEnter: [checkLogin]
     },
     {
+        // the Planning screen gave way to the Menu (ADR-0022); old links still work
         path: '/finance',
-        async: asyncResolve(FinancePlanningPage),
-        beforeEnter: [checkLogin]
+        redirect: '/settings'
     },
     {
         path: '/finance/installments',
@@ -305,6 +307,21 @@ const routes: Router.RouteParameters[] = [
     {
         path: '/statistic/settings',
         async: asyncResolve(StatisticsSettingsPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/settings/organize',
+        async: asyncResolve(MenuOrganizePage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/settings/app',
+        async: asyncResolve(MenuAppPage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/settings/account',
+        async: asyncResolve(MenuAccountPage),
         beforeEnter: [checkLogin]
     },
     {

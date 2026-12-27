@@ -2,7 +2,7 @@
     <f7-page ptr class="trips-page" @ptr:refresh="reload" @page:afterin="reload()">
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
-            <f7-nav-title :title="tt('Limits')"></f7-nav-title>
+            <f7-nav-title :title="tt('Spending limits')"></f7-nav-title>
             <f7-nav-right>
                 <screen-help path="/finance/trips" />
                 <f7-link icon-f7="plus" :aria-label="tt('New trip')" @click="openForm()"></f7-link>
@@ -12,7 +12,7 @@
         <section-tabs current="/finance/trips" />
 
         <template #fixed>
-            <main-tab-bar active="plan" />
+            <main-tab-bar active="menu" />
         </template>
 
         <f7-list strong inset dividers class="trips-list margin-vertical-half skeleton-text" aria-hidden="true" v-if="loading && !trips.length">

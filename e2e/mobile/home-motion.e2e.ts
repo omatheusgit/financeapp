@@ -26,7 +26,7 @@ test('phone: the home builds itself once and then flashes what is new', async ({
     await page.reload();
     await expect.poll(async () => (await started(page)).includes('ebk-rise')).toBe(true);
 
-    await bar('Mais');
+    await bar('Menu');
     await expect(current).toHaveAttribute('data-ebk-entered', '');
     await started(page);
     await bar('Início');

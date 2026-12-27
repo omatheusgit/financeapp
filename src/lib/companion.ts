@@ -18,7 +18,6 @@ const ALL: MoodReason['kind'][] = ['safe_negative', ...BILLS, ...LIMITS, ...GOAL
 const AREAS: Record<string, CompanionArea> = {
     '/': { character: 'coin', reasons: ALL },
     '/transaction/list': { character: 'coin', reasons: [] },
-    '/finance': { character: 'box', reasons: [...BILLS, ...LIMITS, ...GOALS] },
     '/finance/bills': { character: 'box', reasons: BILLS },
     '/finance/installments': { character: 'card', reasons: BILLS },
     '/finance/subscriptions': { character: 'box', reasons: [] },

@@ -12,7 +12,7 @@
         <section-tabs current="/finance/bills" />
 
         <template #fixed>
-            <main-tab-bar active="plan" />
+            <main-tab-bar active="menu" />
         </template>
 
         <div class="bills-month-row">

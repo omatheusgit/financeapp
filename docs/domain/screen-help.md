@@ -15,7 +15,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **Celular:** o "i" fica na barra do topo, ao lado do título (`components/mobile/ScreenHelp.vue`, `<screen-help path="...">`), e o de cada bloco do Início no título do bloco (`overview/widgets/WidgetHelp.vue`). Os textos saem do mesmo `src/lib/screen_help.ts` (`MOBILE_SCREEN_HELP`, rotas do celular); o teste falha se uma tela ou bloco ficar sem. Bloco de lista com o título escondido pelo usuário fica sem "i".
 
-Falta o "i" de "Guardar" e "Menu": vem com as telas novas (#483). Conquistas (#471) ainda não existe no celular.
+"Guardar" (Metas e Caixinhas), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). Conquistas (#471) ainda não existe no celular.
 
 ## O tutorial no código
 
@@ -24,7 +24,7 @@ Passos por tela em `TOUR_PAGES` (`src/lib/tour.ts`), desenho em `components/comm
 Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: uma entrada com `key`, `title`, `path`), o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se mudar o número de telas, o `e2e`. Aponte para algo que exista com a conta vazia (botão do topo ou texto fixo da tela); passo sem alvo é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
 
 - Computador (#475): todas as telas do menu, com as abas, e Configurações.
-- Celular: só o Início e a barra (#422). As outras telas vêm com o #476, depois do menu novo; até lá, função nova no celular entra no texto do passo da aba ou numa seção aqui, com "Tutorial: o que o passo aponta e o que diz".
+- Celular: só o Início e a barra, com Guardar e Menu (#422, #488). As outras telas vêm com o #476; até lá, função nova no celular entra no texto do passo da aba ou numa seção aqui, com "Tutorial: o que o passo aponta e o que diz".
 
 ## Caixinhas (finance/savings)
 

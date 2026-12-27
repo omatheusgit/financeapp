@@ -13,13 +13,13 @@ const popup = (page: Page) => page.locator('.popup.modal-in');
 const field = (page: Page, label: string) => popup(page).locator('li').filter({ hasText: label }).locator('input, select').first();
 
 async function arrive(page: Page, title: string): Promise<void> {
-    await expect(current(page).locator('.navbar .title').first()).toContainText(title);
+    await expect(current(page).locator('.navbar .title, .navbar .destination-title').first()).toContainText(title);
 }
 
 // Screens of a tab show the title of their section.
 const TITLES: Record<string, string> = {
     'Parcelas': 'Contas a pagar',
-    'Metas': 'Metas e caixinhas',
+    'Metas': 'Guardar',
     'Patrimônio': 'Bancos e cartões'
 };
 

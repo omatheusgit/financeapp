@@ -3,7 +3,7 @@
 // and by the "animate" setting (html.ebk-still).
 //
 // How a screen uses each piece:
-// - entrance: nothing to do. Cards, inset lists and blocks, and the home and planning blocks rise in, 30ms apart.
+// - entrance: nothing to do. Cards, inset lists and blocks, and the home blocks rise in, 30ms apart.
 // - page switch: nothing to do. Bar items and section tabs slide towards where they are.
 // - touch: nothing to do for buttons, links and list rows. Add "ebk-press" to any other tappable block.
 // - theme: change the setting; the colours cross-fade.
@@ -57,7 +57,7 @@
         .card,
         .block-strong.inset,
         .home-block,
-        .planning-card {
+        .menu-square {
             animation: ebk-rise 240ms var(--ebk-enter) var(--ebk-step-delay, 0ms) backwards;
         }
     }
@@ -97,14 +97,14 @@
         .card,
         .block-strong.inset,
         .home-block,
-        .planning-card {
+        .menu-square {
             animation: none;
         }
 
         > .list.inset,
         > .card,
         > .block-strong.inset,
-        > .planning-card {
+        > .menu-squares {
             animation: ebk-slide 220ms var(--ebk-glide) backwards;
         }
     }

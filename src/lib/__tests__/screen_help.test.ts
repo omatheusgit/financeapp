@@ -13,8 +13,6 @@ import mobileRouter from '../../router/mobile.ts?raw';
 
 const mobilePages = import.meta.glob<string>('../../views/mobile/**/*Page.vue', { query: '?raw', import: 'default', eager: true });
 
-// "Guardar" and "Menu" are being rebuilt; their "i" comes with the new screens (#483)
-const PHONE_LATER = ['/finance', '/finance/goals', '/finance/savings', '/settings'];
 
 // screens with no menu behind them
 const WITHOUT_HELP = ['/login', '/unlock', '/signup', '/verify_email', '/forgetpassword', '/resetpassword', '/oauth2_callback'];
@@ -33,8 +31,9 @@ describe('screen help', () => {
     });
 
     test('every screen of the phone has its "i"', () => {
-        const routes = [...mobileRouter.matchAll(/path: '(\/[^']*)'/g)].map(match => match[1]!);
-        expect(routes.filter(path => !WITHOUT_HELP.includes(path) && !PHONE_LATER.includes(path) && !MOBILE_SCREEN_HELP[path])).toEqual([]);
+        // an old address that only redirects is not a screen
+        const routes = [...mobileRouter.matchAll(/path: '(\/[^']*)'(?!,\s*redirect:)/g)].map(match => match[1]!);
+        expect(routes.filter(path => !WITHOUT_HELP.includes(path) && !MOBILE_SCREEN_HELP[path])).toEqual([]);
 
         const imports = new Map([...mobileRouter.matchAll(/^import (\w+) from '@\/(views\/mobile\/[^']+)';/gm)].map(match => [match[1]!, match[2]!]));
         const screens = [...mobileRouter.matchAll(/path: '(\/[^']*)',\s*async: asyncResolve\((\w+)\)/g)]

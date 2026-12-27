@@ -100,7 +100,7 @@ Só quando o app abre do zero: fundo azul, turma e nome, **no máximo 800 ms**. 
 
 - Usuário novo, ao fechar os três passos iniciais: oferta com "Ver tudo agora" (percorre as telas na ordem do menu), "Aos poucos" (cada tela se explica na primeira visita) e "Agora não". No celular, por enquanto, "Fazer o tour" e "Agora não". A resposta fica no servidor.
 - Quem já usava o app não recebe cartões sozinhos.
-- Rever: menu do avatar, "Ver o tour completo" e "Explicar esta tela"; "Explicar esta tela" no fim de todo "i"; no celular, aba Mais e o "i".
+- Rever: menu do avatar, "Ver o tour completo" e "Explicar esta tela"; "Explicar esta tela" no fim de todo "i"; no celular, o Menu e o "i".
 - Cada passo destaca um elemento, com a Moeda, a tela e o contador, Voltar e Próximo. "Sair do tour" (ou Esc) para; nos cartões de primeira visita, "Não mostrar mais" desliga. Não grava dados nem pede ação.
 - Nenhum cartão abre por cima de um diálogo, menu ou folha.
 - O cartão não cobre o destaque; tela baixa ou sem espaço vira folha em cima ou embaixo. Assistente guardado: cartão sem o personagem. Reduzir movimento: sem transição.
@@ -139,12 +139,12 @@ Cada item vale para celular e computador, salvo indicação.
 - **Ajuda:** o lançamento recém-salvo pisca uma vez (até 1,4 s) quando a lista aparece.
 - **Atrapalha:** lista longa. Só o cabeçalho e o primeiro cartão entram em sequência; rolar, buscar, carregar mais e filtrar não animam linha.
 
-### 5. Planejar (só celular)
-- **Objetivo:** ver a situação de contas, limites e metas e entrar na certa.
-- **Primeiro:** os três cartões, com o que está em atraso ou estourado.
-- **Assistente:** Caixinha, com o balão do assunto mais urgente dos três.
-- **Ajuda:** cartões grandes subindo em sequência e encolhendo ao toque. Vale também quando a barra traz a tela: aqui os cartões sobem em vez de deslizar; ao voltar de um cartão, nada se repete.
-- **Atrapalha:** um personagem em cada cartão.
+### 5. Menu (só celular)
+- **Objetivo:** chegar a qualquer tela e ver o que está atrasado ou estourado.
+- **Primeiro:** os grupos, com o aviso em vermelho na linha.
+- **Assistente:** Cartão.
+- **Ajuda:** grupos entrando em sequência; ao voltar, nada se repete.
+- **Atrapalha:** um personagem em cada linha.
 
 ### 6. Limites
 - **Objetivo:** ver onde ainda cabe gasto.
@@ -192,7 +192,7 @@ Cada item vale para celular e computador, salvo indicação.
 | Projeção | saldo dos próximos meses | Nota; atenção se ficar negativo | linha desenhada uma vez | contagem nos meses |
 | Revisar | o próximo cartão | Nota | cartão sai para o lado; cheia ao zerar | festa a cada cartão |
 | Estatísticas | o gráfico escolhido | Nota, calada | transição do gráfico | redesenho em sequência a cada filtro |
-| Configurações (e Mais) | a lista | Cartão, só em Mais ou na página inicial | entrada da lista | personagem em segurança, dados ou exclusão |
+| Configurações (e Menu) | a lista | Cartão, só no Menu ou na página inicial | entrada da lista | personagem em segurança, dados ou exclusão |
 
 ## 3. Aceite de cada PR de tela
 

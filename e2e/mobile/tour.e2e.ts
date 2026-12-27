@@ -40,9 +40,9 @@ test('a new user takes the tour on the phone without the card covering what it s
     await card.getByRole('button', { name: 'Concluir' }).click();
     expect((await (await saved).json()).result).toMatchObject({ seen: true, outcome: 'completed' });
 
-    // again from the Mais tab, which goes back home first
-    await page.locator('.page-current').getByRole('link', { name: 'Mais' }).click();
-    await page.locator('.page-current').getByText('Fazer o tour').click();
+    // again from the Menu, which goes back home first
+    await page.locator('.page-current').getByRole('link', { name: 'Menu', exact: true }).click();
+    await page.locator('.page-current').getByRole('link', { name: 'Fazer o tour' }).click();
     await expect(card).toContainText('1 de 5');
     await card.getByRole('button', { name: 'Pular tour' }).click();
     await expect(card).toBeHidden();

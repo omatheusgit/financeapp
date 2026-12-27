@@ -4,13 +4,13 @@
         <f7-link class="link main-tabbar-item main-tabbar-home" :class="{ 'tab-link-active': active === 'home' }"
                  href="#" :aria-label="tt('Home')" :aria-current="active === 'home' ? 'page' : undefined"
                  @click="open('/')">
-            <f7-icon :f7="active === 'home' ? 'house_fill' : 'house'" aria-hidden="true"></f7-icon>
+            <menu-icon :name="active === 'home' ? 'homeVariant' : 'homeVariantOutline'" />
             <span class="tabbar-label">{{ tt('Home') }}</span>
         </f7-link>
         <f7-link class="link main-tabbar-item main-tabbar-movements" data-tour="tab-movements" :class="{ 'tab-link-active': active === 'movements' }"
                  href="#" :aria-label="tt('Movements')" :aria-current="active === 'movements' ? 'page' : undefined"
                  @click="open(`/transaction/list?root=1&dateType=${DateRange.ThisMonth.type}`)">
-            <f7-icon :f7="active === 'movements' ? 'square_list_fill' : 'square_list'" aria-hidden="true"></f7-icon>
+            <menu-icon :name="active === 'movements' ? 'swapHorizontalBold' : 'swapHorizontal'" />
             <span class="tabbar-label">{{ tt('Movements') }}</span>
         </f7-link>
         <!-- the add button must have the "dragenabled" class, otherwise the popover disappears immediately after the second long press -->
@@ -22,17 +22,17 @@
                 <f7-icon f7="plus" aria-hidden="true"></f7-icon>
             </span>
         </f7-link>
-        <f7-link class="link main-tabbar-item main-tabbar-plan" data-tour="tab-plan" :class="{ 'tab-link-active': active === 'plan' }"
-                 href="#" :aria-label="tt('Plan')" :aria-current="active === 'plan' ? 'page' : undefined"
-                 @click="open('/finance')">
-            <f7-icon :f7="active === 'plan' ? 'square_grid_2x2_fill' : 'square_grid_2x2'" aria-hidden="true"></f7-icon>
-            <span class="tabbar-label">{{ tt('Plan') }}</span>
+        <f7-link class="link main-tabbar-item main-tabbar-save" data-tour="tab-save" :class="{ 'tab-link-active': active === 'save' }"
+                 href="#" :aria-label="tt('navSave')" :aria-current="active === 'save' ? 'page' : undefined"
+                 @click="open('/finance/goals')">
+            <menu-icon :name="active === 'save' ? 'piggyBank' : 'piggyBankOutline'" />
+            <span class="tabbar-label">{{ tt('navSave') }}</span>
         </f7-link>
-        <f7-link class="link main-tabbar-item main-tabbar-more" data-tour="tab-more" :class="{ 'tab-link-active': active === 'more' }"
-                 href="#" :aria-label="tt('More')" :aria-current="active === 'more' ? 'page' : undefined"
+        <f7-link class="link main-tabbar-item main-tabbar-menu" data-tour="tab-menu" :class="{ 'tab-link-active': active === 'menu' }"
+                 href="#" :aria-label="tt('Menu')" :aria-current="active === 'menu' ? 'page' : undefined"
                  @click="open('/settings')">
-            <f7-icon :f7="active === 'more' ? 'ellipsis_circle_fill' : 'ellipsis_circle'" aria-hidden="true"></f7-icon>
-            <span class="tabbar-label">{{ tt('More') }}</span>
+            <menu-icon :name="active === 'menu' ? 'menu' : 'menu'" />
+            <span class="tabbar-label">{{ tt('Menu') }}</span>
         </f7-link>
     </f7-toolbar>
 
@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import MenuIcon from './MenuIcon.vue';
 import AIImageRecognitionSheet, { type AIImageRecognitionResult } from '@/components/mobile/AIImageRecognitionSheet.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
@@ -94,7 +95,7 @@ import logger from '@/lib/logger.ts';
 type AIImageRecognitionSheetType = InstanceType<typeof AIImageRecognitionSheet>;
 
 defineProps<{
-    active: 'home' | 'movements' | 'plan' | 'more';
+    active: 'home' | 'movements' | 'save' | 'menu';
 }>();
 
 const { tt } = useI18n();
@@ -272,8 +273,8 @@ defineExpose({
     flex: 0 0 calc((100% - 60px) * 0.285);
 }
 
-.toolbar.main-tabbar .link.main-tabbar-plan,
-.toolbar.main-tabbar .link.main-tabbar-more {
+.toolbar.main-tabbar .link.main-tabbar-save,
+.toolbar.main-tabbar .link.main-tabbar-menu {
     flex: 0 0 calc((100% - 60px) * 0.25);
 }
 

@@ -12,7 +12,7 @@
         <section-tabs current="/statistics/transaction" />
 
         <template #fixed>
-            <main-tab-bar active="more" />
+            <main-tab-bar active="menu" />
         </template>
 
         <div class="statistics-filters" :class="{ 'disabled': loading }">

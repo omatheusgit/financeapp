@@ -11,7 +11,7 @@
         <section-tabs current="/finance/projection" />
 
         <template #fixed>
-            <main-tab-bar active="more" />
+            <main-tab-bar active="menu" />
         </template>
 
         <f7-block class="margin-vertical-half text-color-gray finance-page-hint" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</f7-block>

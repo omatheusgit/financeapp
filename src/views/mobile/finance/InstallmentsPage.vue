@@ -12,7 +12,7 @@
         <section-tabs current="/finance/installments" />
 
         <template #fixed>
-            <main-tab-bar active="plan" />
+            <main-tab-bar active="menu" />
         </template>
 
         <f7-list strong inset dividers class="installments-list margin-vertical-half" :class="{ 'skeleton-text': loading && !plans.length, 'installments-grown': grown }">

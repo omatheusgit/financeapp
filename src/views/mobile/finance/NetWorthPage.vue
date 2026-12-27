@@ -11,7 +11,7 @@
         <section-tabs current="/finance/net-worth" />
 
         <template #fixed>
-            <main-tab-bar active="more" />
+            <main-tab-bar active="menu" />
         </template>
 
         <f7-block strong inset class="networth-summary margin-vertical-half" :class="{ 'skeleton-text': loading && !data }" v-if="loading || data">
