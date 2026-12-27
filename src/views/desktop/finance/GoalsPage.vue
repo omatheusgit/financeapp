@@ -1,7 +1,7 @@
 <template>
     <main-page-layout no-navbar>
         <template #page-actions>
-            <ExplainTip class="ms-2" topic="Goals" text="explain.goals" />
+            <ExplainTip class="ms-2" :title="tt('Goals')" :text="tt('explain.goals')" />
             <v-btn density="compact" color="default" variant="text" class="ms-2"
                    :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
                    :loading="loading" @click="reload">

@@ -37,7 +37,7 @@
 
                             <BillsSummary class="bills-block mb-6" :summary="shownSummary">
                                 <template #to-pay-tip>
-                                    <ExplainTip topic="Still to pay this month" text="explain.toPay" />
+                                    <ExplainTip :title="tt('Still to pay this month')" :text="tt('explain.toPay')" />
                                 </template>
                             </BillsSummary>
 
@@ -71,7 +71,7 @@
 
                             <div class="bills-block bills-block--3 d-flex align-center mb-3">
                                 <span class="text-h6">{{ tt('Credit card statements') }}</span>
-                                <ExplainTip class="ms-2" topic="Credit card statements" text="explain.cardTotal" />
+                                <ExplainTip class="ms-2" :title="tt('Credit card statements')" :text="tt('explain.cardTotal')" />
                                 <v-spacer/>
                                 <v-btn variant="tonal" size="small" :prepend-icon="mdiCashEdit" :disabled="loading || submitting"
                                        v-if="cards.length > 0" @click="showCardTotals = true">{{ tt('All card totals') }}</v-btn>

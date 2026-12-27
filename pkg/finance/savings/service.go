@@ -114,6 +114,11 @@ type BoxInput struct {
 	AssetClass    string
 	LiquidityDays int
 	GoalId        int64
+	// RedeemRule is optional: empty keeps the rule of an existing box, or unknown for a new one.
+	// GraceDays goes with grace and MaturityDate with maturity.
+	RedeemRule   string
+	GraceDays    int
+	MaturityDate string
 	// InitialBalance is money (centavos) the box already held before the app: it is added to the
 	// account as a balance modification transaction, dated InitialUnixTime (0 = now). Only allowed
 	// when the box is created.
@@ -149,6 +154,8 @@ type BoxView struct {
 	UnderIof    int64  `json:"underIof"`
 	IofFreeDate string `json:"iofFreeDate"`
 	LastCheck   *Check `json:"lastCheck,omitempty"`
+	// Withdrawal is what redeeming today would pay and how much of it is released.
+	Withdrawal Withdrawal `json:"withdrawal"`
 	// Inflation compares the box with the IPCA (nil when there is no yield or no data yet).
 	Inflation *Inflation `json:"inflation,omitempty"`
 }
@@ -160,6 +167,8 @@ type LotView struct {
 	Tax  taxrules.Tax `json:"tax"`
 	// Net is what redeeming the lot today would pay: remaining + gain - IOF - income tax.
 	Net int64 `json:"net"`
+	// UnlockDate is the day the lot can first leave the box, "" when nothing holds it.
+	UnlockDate string `json:"unlockDate"`
 }
 
 // Redemption adds up the lots: what redeeming everything today would pay, by estimate.
@@ -243,16 +252,9 @@ func (s *Service) GetBox(ctx context.Context, uid, accountId int64, now time.Tim
 		checks = []*Check{}
 	}
 
-	open := OpenLots(lots)
-	var gains []int64
-	if s.Estimator != nil {
-		if gains, err = s.Estimator.LotGains(ctx, box, open, now); err != nil {
-			return nil, err
-		}
-	}
-
-	views, redemption := LotTaxes(box, open, gains, now)
-	return &BoxDetail{BoxView: view, Lots: views, Redemption: redemption, Checks: checks}, nil
+	w := view.Withdrawal
+	redemption := Redemption{Gain: w.Gain, Iof: w.Iof, Ir: w.Ir, Net: w.Net - w.Uncredited}
+	return &BoxDetail{BoxView: view, Lots: lots, Redemption: redemption, Checks: checks}, nil
 }
 
 // SaveBox turns an account into a box or changes its settings.
@@ -274,6 +276,9 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		AssetClass:    in.AssetClass,
 		LiquidityDays: in.LiquidityDays,
 		GoalId:        in.GoalId,
+		RedeemRule:    in.RedeemRule,
+		GraceDays:     in.GraceDays,
+		MaturityDate:  in.MaturityDate,
 	}
 	if box.YieldKind == "" {
 		box.YieldKind = YieldNone
@@ -283,6 +288,22 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 	}
 	if box.AssetClass == "" {
 		box.AssetClass = ClassReserve
+	}
+	existing, err := s.Store.GetBox(ctx, uid, in.AccountId)
+	if err != nil {
+		return nil, err
+	}
+	if box.RedeemRule == "" {
+		box.RedeemRule = RedeemUnknown
+		if existing != nil && existing.RedeemRule != "" {
+			box.RedeemRule, box.GraceDays, box.MaturityDate = existing.RedeemRule, existing.GraceDays, existing.MaturityDate
+		}
+	}
+	if box.RedeemRule != RedeemGrace {
+		box.GraceDays = 0
+	}
+	if box.RedeemRule != RedeemMaturity {
+		box.MaturityDate = ""
 	}
 	if err := box.Validate(); err != nil {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
@@ -295,10 +316,6 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialUnixTime is invalid"))
 	}
 
-	existing, err := s.Store.GetBox(ctx, uid, in.AccountId)
-	if err != nil {
-		return nil, err
-	}
 	if existing != nil {
 		if in.InitialBalance > 0 {
 			return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialBalance only applies when the box is created"))
@@ -554,7 +571,7 @@ func (s *Service) load(ctx context.Context, uid, accountId int64) (*Box, *models
 	return box, account, nil
 }
 
-func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models.Account, now time.Time) (BoxView, []Lot, error) {
+func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models.Account, now time.Time) (BoxView, []LotView, error) {
 	transactions, err := s.Ledger.AccountTransactions(ctx, uid, box.AccountId)
 	if err != nil {
 		return BoxView{}, nil, err
@@ -593,6 +610,19 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 	}
 	monthConfirmed := ConfirmedYieldInMonth(movements, now)
 
+	open := OpenLots(lots)
+	var gains []int64
+	if s.Estimator != nil {
+		if gains, err = s.Estimator.LotGains(ctx, box, open, now); err != nil {
+			return BoxView{}, nil, err
+		}
+	}
+	uncredited, err := s.uncreditedYield(ctx, box, open, gains, now)
+	if err != nil {
+		return BoxView{}, nil, err
+	}
+	lotViews, withdrawal := PlanWithdrawal(box, open, gains, account.Balance+estimate.Pending, uncredited, now)
+
 	return BoxView{
 		Box:                 box,
 		Name:                account.Name,
@@ -607,10 +637,11 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 		RateDate:            estimate.RateDate,
 		MonthYield:          monthConfirmed + estimate.MonthPending,
 		MonthYieldEstimated: estimate.MonthPending,
-		OpenLots:            len(OpenLots(lots)),
+		OpenLots:            len(open),
+		Withdrawal:          withdrawal,
 		UnderIof:            underIof,
 		IofFreeDate:         iofFreeDate,
 		LastCheck:           last,
 		Inflation:           inflation,
-	}, lots, nil
+	}, lotViews, nil
 }

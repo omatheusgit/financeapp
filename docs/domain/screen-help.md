@@ -7,7 +7,7 @@ Toda tela ou função nova traz o "i" (o que é, como funciona, a regra que conf
 
 ## O "i" no código
 
-Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), com `topic` e `text` em chaves `explain.*` dos locales. Regras de uso em `docs/design/ux-vida.md`.
+Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), com `title` e `text` já traduzidos (textos gerais em `explain.*` nos locales). Regras de uso em `docs/design/ux-vida.md`.
 
 | Tela | "i" no computador (#419) |
 |---|---|
@@ -15,6 +15,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 | Contas a pagar | "Falta pagar no mês" e "Faturas dos cartões" |
 | Limites | título da tela |
 | Metas | título da tela |
+| Caixinhas | "Quando posso sacar?" em cada caixinha |
 
 ## Enquanto o tour (#421, #422) não estiver na `main`
 

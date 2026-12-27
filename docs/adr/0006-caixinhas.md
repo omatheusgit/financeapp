@@ -41,3 +41,9 @@ O plano define as caixinhas assim: "você digita o valor atual; o sistema compar
 - Na base, `Amount` do ajuste é o novo saldo e `RelatedAccountAmount` é a diferença; `Movements` lê `RelatedAccountAmount`, então o ajuste conta como primeiro aporte (lote), com data `initialUnixTime`, e alimenta IOF, IR e a estimativa de rendimento.
 - `initialBalance` é o valor a somar: o saldo novo é o saldo atual da conta mais o valor informado. A base só aceita o ajuste em conta sem transações; se falhar, a linha da caixinha é apagada e o erro volta (sem caixinha pela metade).
 - Um aporte posterior pela conferência continua perguntando de qual conta o dinheiro saiu; essa pergunta vale só para dinheiro colocado depois da criação.
+
+## Atualização 2026-12-27: quando o dinheiro pode sair (#423)
+
+- A caixinha guarda a regra de resgate: não informada (padrão), liquidez diária, carência (dias contados de cada aporte) ou vencimento (data única). O app não presume: sem a regra, não afirma que dá para sacar.
+- O IOF e o IR do resgate são calculados sobre o valor estimado menos o principal, dividido entre os aportes abertos, para a conta fechar com o número da tela.
+- Poupança sai a qualquer momento (Lei 8.177/1991, art. 12), mas o rendimento desde o último aniversário de cada depósito não é pago e fica fora do valor para sacar.

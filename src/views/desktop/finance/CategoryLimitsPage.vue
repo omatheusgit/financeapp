@@ -1,7 +1,7 @@
 <template>
     <main-page-layout no-navbar>
         <template #page-actions>
-            <ExplainTip class="ms-2" topic="Category Limits" text="explain.limits" />
+            <ExplainTip class="ms-2" :title="tt('Category Limits')" :text="tt('explain.limits')" />
             <v-btn density="compact" color="default" variant="text" class="ms-2"
                    :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
                    :loading="loading" @click="reload">

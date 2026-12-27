@@ -128,3 +128,57 @@ export function buildYieldByClass(
         }
     };
 }
+
+type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+/**
+ * The plain-language answer to "when can I take this money out?" for one box, one paragraph per
+ * line, shown behind the "i" of the card.
+ */
+export function getWithdrawalHelp(
+    box: { taxKind: string, graceDays: number, maturityDate: string, liquidityDays: number, withdrawal: { rule: string } },
+    tt: Translate,
+    formatDate: (date: string) => string
+): string {
+    const rule = box.withdrawal.rule;
+    const lines: string[] = [];
+
+    switch (rule) {
+        case 'savings':
+            lines.push(tt('savingsHelpRuleSavings'));
+            break;
+        case 'daily':
+            lines.push(tt('savingsHelpRuleDaily'));
+            break;
+        case 'grace':
+            lines.push(tt('format.misc.savingsHelpRuleGrace', { days: box.graceDays }));
+            break;
+        case 'maturity':
+            lines.push(tt('format.misc.savingsHelpRuleMaturity', { date: formatDate(box.maturityDate) }));
+            break;
+        default:
+            lines.push(tt('savingsHelpRuleUnknown'));
+    }
+
+    if (box.taxKind === 'lci' || box.taxKind === 'lca') {
+        lines.push(tt('savingsHelpMinimumTerm'));
+    }
+
+    if (box.liquidityDays > 0) {
+        lines.push(tt('format.misc.savingsHelpSettlement', { days: box.liquidityDays }));
+    }
+
+    if (box.taxKind === 'ir_regressive' || box.taxKind === 'lci') {
+        lines.push(tt('savingsHelpIof'));
+    }
+
+    if (box.taxKind === 'ir_regressive') {
+        lines.push(tt('savingsHelpIr'));
+    } else if (box.taxKind !== 'exempt') {
+        lines.push(tt('savingsHelpIrLci'));
+    }
+
+    lines.push(tt('savingsHelpEstimate'));
+
+    return lines.join('\n\n');
+}

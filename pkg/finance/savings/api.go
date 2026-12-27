@@ -19,6 +19,10 @@ type BoxRequest struct {
 	AssetClass    string `json:"assetClass" binding:"omitempty,oneof=reserve fixed_income variable_income"`
 	LiquidityDays int    `json:"liquidityDays" binding:"min=0"`
 	GoalId        int64  `json:"goalId,string" binding:"min=0"`
+	// RedeemRule left out keeps the rule of an existing box.
+	RedeemRule   string `json:"redeemRule" binding:"omitempty,oneof=unknown daily grace maturity"`
+	GraceDays    int    `json:"graceDays" binding:"min=0"`
+	MaturityDate string `json:"maturityDate"`
 	// InitialBalance (centavos) and InitialUnixTime (0 = now) only apply when the box is created.
 	InitialBalance  int64 `json:"initialBalance" binding:"min=0"`
 	InitialUnixTime int64 `json:"initialUnixTime" binding:"min=0"`
@@ -118,6 +122,9 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 		AssetClass:    req.AssetClass,
 		LiquidityDays: req.LiquidityDays,
 		GoalId:        req.GoalId,
+		RedeemRule:    req.RedeemRule,
+		GraceDays:     req.GraceDays,
+		MaturityDate:  req.MaturityDate,
 
 		InitialBalance:  req.InitialBalance,
 		InitialUnixTime: req.InitialUnixTime,
