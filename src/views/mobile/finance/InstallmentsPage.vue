@@ -1,5 +1,5 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload">
+    <f7-page ptr class="installments-page" @ptr:refresh="reload">
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Bills and statements')"></f7-nav-title>
@@ -14,13 +14,23 @@
             <main-tab-bar active="plan" />
         </template>
 
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !plans.length }">
+        <f7-list strong inset dividers class="installments-list margin-vertical-half" :class="{ 'skeleton-text': loading && !plans.length, 'installments-grown': grown }">
+            <template v-if="loading && !plans.length">
+                <f7-list-item aria-hidden="true" class="installments-skeleton" title="Purchase name" :key="index" v-for="index in 3">
+                    <template #media><span class="ebk-tone-badge"></span></template>
+                    <template #footer>
+                        <div>Account · 0000,00</div>
+                        <f7-progressbar class="margin-top-half" :progress="0" />
+                        <div class="margin-top-half">Next installment: 00/00</div>
+                    </template>
+                </f7-list-item>
+            </template>
             <f7-list-item v-if="!loading && !plans.length">
                 <template #inner>
                     <EmptyState class="finance-empty-state" illustration="receipt" :title="tt('No installment purchases yet')" :hint="tt('emptyStateInstallmentsHint')" />
                 </template>
             </f7-list-item>
-            <f7-list-item class="finance-progress-item" link="#" no-chevron swipeout
+            <f7-list-item class="finance-progress-item installments-row" link="#" no-chevron swipeout
                           :key="plan.id" v-for="plan in plans" :title="plan.description" @click="openActions(plan)">
                 <template #media>
                     <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(getCategory(plan.categoryId)?.type ?? CategoryType.Expense)}`">
@@ -185,6 +195,7 @@ import { useI18n } from '@/locales/helpers.ts';
 import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
+import { useGrownOnce } from '@/lib/grown_once.ts';
 
 interface InstallmentForm {
     description: string;
@@ -218,6 +229,8 @@ const editing = ref<InstallmentPlanResponse | null>(null);
 // after the first posted installment the amounts and months cannot change (the past stays as it is)
 const locked = computed<boolean>(() => !!editing.value?.progress?.createdNumbers?.length);
 const plans = ref<InstallmentPlanResponse[]>([]);
+// the bars fill once; after that they only go from the old value to the new one
+const grown = useGrownOnce(() => plans.value.length > 0);
 const outlook = ref<InstallmentOutlookResponse | null>(null);
 const goals = ref<GoalResponse[]>([]);
 const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'));
@@ -470,3 +483,15 @@ function generateNow(): void {
 
 reload();
 </script>
+
+<style>
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .installments-page .installments-list .progressbar > span {
+        transition: transform 500ms var(--ebk-glide);
+    }
+
+    :root:not(.ebk-still) .installments-page .installments-grown .progressbar > span {
+        animation: none;
+    }
+}
+</style>
