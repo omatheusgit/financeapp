@@ -16,6 +16,7 @@
             <div class="text-h5" :class="{ 'finance-text-over': data.netWorth < 0 }">{{ formatCents(data.netWorth) }}</div>
             <div class="text-color-gray margin-top-half">{{ tt('netWorthAssets') }}: {{ formatCents(data.assets) }}</div>
             <div class="text-color-gray">{{ tt('netWorthLiabilities') }}: {{ formatCents(Math.abs(data.liabilities)) }}</div>
+            <div class="text-color-gray margin-top-half" v-if="estimatedYield > 0">{{ tt('format.misc.netWorthSavingsEstimate', { amount: formatCents(estimatedYield) }) }}</div>
         </f7-block>
 
         <f7-block-title>{{ tt('netWorthByKind') }}</f7-block-title>
@@ -46,6 +47,7 @@ import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
+import { useEstimatedSavingsYield } from '@/views/base/finance/estimatedSavingsYield.ts';
 
 import { AccountCategory } from '@/core/account.ts';
 import type { NetWorthResponse } from '@/models/finance_networth.ts';
@@ -61,6 +63,7 @@ const { tt, formatCents, handleError } = useMobileFinancePage();
 const loading = ref<boolean>(true);
 const data = ref<NetWorthResponse | null>(null);
 
+const { estimatedYield, loadEstimatedYield } = useEstimatedSavingsYield(() => data.value?.currency);
 const rows = computed(() => buildNetWorthRows(data.value?.history ?? []));
 
 function getCategoryName(category: number): string {
@@ -75,6 +78,7 @@ function monthLabel(m: { year: number, month: number }): string {
 
 function reload(done?: () => void): void {
     loading.value = true;
+    loadEstimatedYield();
 
     services.getNetWorth(12).then(response => {
         data.value = response.data?.result ?? null;
