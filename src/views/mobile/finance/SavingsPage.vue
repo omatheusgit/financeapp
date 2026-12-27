@@ -20,6 +20,7 @@
             <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
             <div class="text-color-gray">
                 {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total), average: formatCents(reserve.averageExpense), target: RESERVE_TARGET_MONTHS }) }}
+                <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
             </div>
         </f7-block>
 
@@ -38,10 +39,11 @@
                 </template>
                 <template #footer>
                     <!-- Under the name, not beside it: a balance on the side squeezes these lines into a narrow column. -->
-                    <div class="savings-box-balance">{{ formatCents(box.balance, box.currency) }}</div>
+                    <div class="savings-box-balance">{{ formatCents(box.expected, box.currency) }}</div>
+                    <div v-if="box.pendingYield">{{ box.taxKind === 'exempt' ? tt('savingsEstimate') : tt('savingsEstimateBeforeTax') }}</div>
+                    <div v-if="box.pendingYield">{{ tt('savingsConfirmed') }} {{ formatCents(box.balance, box.currency) }}</div>
                     <div>{{ yieldLabel(box) }}</div>
-                    <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.balance - box.principal, box.currency) }}</div>
-                    <div v-if="box.pendingYield">{{ tt('Expected today') }} {{ formatCents(box.expected, box.currency) }}</div>
+                    <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.expected - box.principal, box.currency) }}</div>
                     <div v-if="box.monthYield">{{ tt('Earned this month') }} {{ formatCents(box.monthYield, box.currency) }}<template v-if="box.monthYieldEstimated"> ({{ tt('estimate') }})</template></div>
                     <div v-if="box.inflation">
                         {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
@@ -57,6 +59,9 @@
                     </div>
                     <div v-if="box.lastCheck">{{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}</div>
                     <div v-else>{{ tt('Never checked') }}</div>
+                    <div class="finance-text-warning" v-if="box.rateDate && box.yieldKind !== 'none' && isRateStale(box.rateDate, new Date())">
+                        {{ tt('format.misc.savingsRateStale', { date: formatIsoDate(box.rateDate) }) }}
+                    </div>
                     <div v-if="!box.rateDate && box.openLots > 0 && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
                 </template>
                 <f7-swipeout-actions right>
@@ -258,7 +263,7 @@ import type {
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
-import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints, isRateStale } from '@/lib/finance/savings.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
 interface BoxForm {
