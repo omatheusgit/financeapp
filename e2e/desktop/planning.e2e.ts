@@ -112,6 +112,10 @@ test('a new savings box shows the money already in the account', async ({ page }
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
     await expect(page.getByRole('main')).toContainText(/Guardado\s*R\$\s1\.000,00/);
+    // The less used figures stay one click away.
+    await expect(page.getByText('CDB, RDB, Tesouro ou parecido')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Detalhes' }).click();
+    await expect(page.getByRole('main')).toContainText('CDB, RDB, Tesouro ou parecido');
 });
 
 test('a goal shows how much is saved and how much is missing', async ({ page }) => {

@@ -19,30 +19,13 @@
                 <v-col cols="12">
                     <v-card>
                         <v-card-text>
-                            <div class="text-medium-emphasis mb-4">{{ tt('savingsPageHint') }}</div>
-
                             <EmptyState illustration="piggy" :title="tt('No savings boxes yet')" :hint="tt('emptyStateSavingsHint')"
                                         v-if="!loading && boxes.length < 1" />
 
-                            <v-card variant="flat" class="ebk-inner-card mb-4" v-if="reserve">
-                                <v-card-item :title="tt('Emergency reserve')" />
-                                <v-card-text>
-                                    <div class="text-h6 mb-2">{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</div>
-                                    <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
-                                    <div class="text-medium-emphasis">
-                                        {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total, defaultCurrency), average: formatCents(reserve.averageExpense, defaultCurrency), target: RESERVE_TARGET_MONTHS }) }}
-                                        <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
-                                    </div>
-                                </v-card-text>
-                            </v-card>
-
-                            <v-card variant="flat" class="ebk-inner-card mb-4" v-if="yieldByClass.months.length">
-                                <v-card-item :title="tt('Yield by month')" :subtitle="tt('savingsYieldChartHint')" />
-                                <v-card-text>
-                                    <v-chart autoresize class="savings-yield-chart" :option="yieldChartOptions"
-                                             :update-options="{ notMerge: true }" />
-                                </v-card-text>
-                            </v-card>
+                            <div class="d-flex align-baseline ga-2 mb-4" v-if="boxes.length > 1">
+                                <span class="text-medium-emphasis">{{ tt('Total saved') }}</span>
+                                <span class="text-h5">{{ formatCents(totalSaved, defaultCurrency) }}</span>
+                            </div>
 
                             <v-row>
                                 <v-col cols="12" md="6" lg="4" :key="box.accountId" v-for="box in boxes">
@@ -54,7 +37,7 @@
                                                 </span>
                                             </template>
                                             <v-card-title class="text-wrap">{{ box.name }}</v-card-title>
-                                            <v-card-subtitle class="text-wrap">{{ yieldLabel(box) }} · {{ taxLabel(box.taxKind) }} · {{ assetClassLabel(box.assetClass) }}</v-card-subtitle>
+                                            <v-card-subtitle class="text-wrap">{{ yieldLabel(box) }}</v-card-subtitle>
                                             <template #append>
                                                 <v-btn density="compact" variant="text" :icon="true" :aria-label="tt('Edit')"
                                                        :disabled="submitting" @click="openBoxDialog(box)">
@@ -69,13 +52,14 @@
                                             </template>
                                         </v-card-item>
                                         <v-card-text class="flex-grow-1">
-                                            <div class="text-h6" :class="{ 'mb-2': !box.pendingYield }">{{ formatCents(box.expected, box.currency) }}</div>
-                                            <div class="text-caption text-medium-emphasis mb-2" v-if="box.pendingYield">
-                                                {{ box.taxKind === 'exempt' ? tt('savingsEstimate') : tt('savingsEstimateBeforeTax') }}
-                                            </div>
-                                            <div class="d-flex justify-space-between" v-if="box.pendingYield">
-                                                <span class="text-medium-emphasis">{{ tt('savingsConfirmed') }}</span>
-                                                <span>{{ formatCents(box.balance, box.currency) }}</span>
+                                            <div class="d-flex align-center justify-space-between ga-3 mb-3">
+                                                <div>
+                                                    <div class="text-h5">{{ formatCents(box.expected, box.currency) }}</div>
+                                                    <div class="text-caption text-medium-emphasis" v-if="box.pendingYield">
+                                                        {{ box.taxKind === 'exempt' ? tt('savingsEstimate') : tt('savingsEstimateBeforeTax') }}
+                                                    </div>
+                                                </div>
+                                                <FinanceAssistant character="piggy" :size="64" :mood="box.expected > 0 ? 'normal' : 'empty'" />
                                             </div>
                                             <div class="d-flex justify-space-between">
                                                 <span class="text-medium-emphasis">{{ tt('Deposited') }}</span>
@@ -85,46 +69,92 @@
                                                 <span class="text-medium-emphasis">{{ tt('Earned') }}</span>
                                                 <span>{{ formatCents(box.expected - box.principal, box.currency) }}</span>
                                             </div>
-                                            <div class="d-flex justify-space-between" v-if="box.monthYield">
-                                                <span class="text-medium-emphasis">{{ tt('Earned this month') }}</span>
-                                                <span>{{ formatCents(box.monthYield, box.currency) }}<span class="text-medium-emphasis" v-if="box.monthYieldEstimated"> · {{ tt('estimate') }}</span></span>
-                                            </div>
-                                            <div class="mt-2" v-if="box.inflation">
-                                                <div>
-                                                    {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
-                                                    <span :class="box.inflation.aboveMonth ? 'text-success' : 'text-warning'">{{ box.inflation.aboveMonth ? tt('Above inflation') : tt('Below inflation') }}</span>
-                                                </div>
-                                                <div v-if="box.inflation.has12">
-                                                    {{ tt('format.misc.savingsVsIpca12', { yield: formatRatePercent(box.inflation.yield12), ipca: formatRatePercent(box.inflation.ipca12) }) }}
-                                                    <span :class="box.inflation.above12 ? 'text-success' : 'text-warning'">{{ box.inflation.above12 ? tt('Above inflation') : tt('Below inflation') }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="mt-2" v-if="box.dailyYield">
-                                                {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
-                                            </div>
-                                            <div class="text-caption text-warning" v-if="box.rateDate && box.yieldKind !== 'none' && isRateStale(box.rateDate, new Date())">
+                                            <div class="text-caption text-warning mt-2" v-if="box.rateDate && box.yieldKind !== 'none' && isRateStale(box.rateDate, new Date())">
                                                 {{ tt('format.misc.savingsRateStale', { date: formatRateDate(box.rateDate) }) }}
                                             </div>
-                                            <div class="text-caption text-medium-emphasis" v-else-if="box.rateDate">
-                                                {{ tt('format.misc.savingsRateDate', { date: formatRateDate(box.rateDate) }) }}
-                                            </div>
-                                            <div class="text-caption text-medium-emphasis" v-else-if="box.openLots > 0 && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
+                                            <div class="text-caption text-medium-emphasis mt-2" v-else-if="!box.rateDate && box.openLots > 0 && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
                                             <div class="mt-2 text-warning" v-if="box.underIof">
                                                 {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatRateDate(box.iofFreeDate) }) }}
                                             </div>
-                                            <div class="mt-2 text-medium-emphasis" v-if="box.lastCheck">
-                                                {{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}
-                                            </div>
-                                            <div class="mt-2 text-medium-emphasis" v-else>{{ tt('Never checked') }}</div>
+                                            <v-expand-transition>
+                                                <div class="savings-box-details mt-3" v-if="expanded.has(box.accountId)">
+                                                    <div class="mb-2">{{ taxLabel(box.taxKind) }} · {{ assetClassLabel(box.assetClass) }}</div>
+                                                    <div class="d-flex justify-space-between" v-if="box.pendingYield">
+                                                        <span class="text-medium-emphasis">{{ tt('savingsConfirmed') }}</span>
+                                                        <span>{{ formatCents(box.balance, box.currency) }}</span>
+                                                    </div>
+                                                    <div class="d-flex justify-space-between" v-if="box.monthYield">
+                                                        <span class="text-medium-emphasis">{{ tt('Earned this month') }}</span>
+                                                        <span>{{ formatCents(box.monthYield, box.currency) }}<span class="text-medium-emphasis" v-if="box.monthYieldEstimated"> · {{ tt('estimate') }}</span></span>
+                                                    </div>
+                                                <div class="mt-2" v-if="box.inflation">
+                                                    <div>
+                                                        {{ tt('format.misc.savingsVsIpcaMonth', { month: formatIpcaMonth(box.inflation.month), yield: formatRatePercent(box.inflation.monthYield), ipca: formatRatePercent(box.inflation.monthIpca) }) }}
+                                                        <span :class="box.inflation.aboveMonth ? 'text-success' : 'text-warning'">{{ box.inflation.aboveMonth ? tt('Above inflation') : tt('Below inflation') }}</span>
+                                                    </div>
+                                                    <div v-if="box.inflation.has12">
+                                                        {{ tt('format.misc.savingsVsIpca12', { yield: formatRatePercent(box.inflation.yield12), ipca: formatRatePercent(box.inflation.ipca12) }) }}
+                                                        <span :class="box.inflation.above12 ? 'text-success' : 'text-warning'">{{ box.inflation.above12 ? tt('Above inflation') : tt('Below inflation') }}</span>
+                                                    </div>
+                                                </div>
+                                                <div class="mt-2" v-if="box.dailyYield">
+                                                    {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
+                                                </div>
+                                                    <div class="text-caption text-medium-emphasis" v-if="box.rateDate && !isRateStale(box.rateDate, new Date())">
+                                                        {{ tt('format.misc.savingsRateDate', { date: formatRateDate(box.rateDate) }) }}
+                                                    </div>
+                                                <div class="mt-2 text-medium-emphasis" v-if="box.lastCheck">
+                                                    {{ tt('format.misc.savingsLastCheck', { date: formatDate(box.lastCheck.checkedUnixTime) }) }}
+                                                </div>
+                                                <div class="mt-2 text-medium-emphasis" v-else>{{ tt('Never checked') }}</div>
+                                                </div>
+                                            </v-expand-transition>
                                         </v-card-text>
                                         <v-card-actions>
                                             <v-btn color="primary" variant="flat" :prepend-icon="mdiScaleBalance"
                                                    :disabled="submitting" @click="openCheckDialog(box)">{{ tt('Update value') }}</v-btn>
                                             <v-btn variant="text" :disabled="submitting" @click="openDetail(box)">{{ tt('Deposits') }}</v-btn>
+                                            <v-spacer/>
+                                            <v-btn variant="text" :aria-expanded="expanded.has(box.accountId)"
+                                                   :append-icon="expanded.has(box.accountId) ? mdiChevronUp : mdiChevronDown"
+                                                   @click="toggleDetails(box.accountId)">{{ tt('Details') }}</v-btn>
                                         </v-card-actions>
                                     </v-card>
                                 </v-col>
                             </v-row>
+
+                            <v-row class="mt-2" v-if="reserve || yieldByClass.months.length">
+                                <v-col cols="12" :md="yieldByClass.months.length ? 5 : 12" v-if="reserve">
+                                    <v-card variant="flat" class="ebk-inner-card h-100 savings-summary-card">
+                                        <v-card-item :title="tt('Emergency reserve')" />
+                                        <v-card-text>
+                                            <div class="text-h6 mb-2">{{ tt('format.misc.reserveCovers', { months: formatMonths(reserve.months) }) }}</div>
+                                            <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
+                                            <div class="text-medium-emphasis">
+                                                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total, defaultCurrency), average: formatCents(reserve.averageExpense, defaultCurrency), target: RESERVE_TARGET_MONTHS }) }}
+                                                <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
+                                            </div>
+                                        </v-card-text>
+                                    </v-card>
+                                </v-col>
+
+                                <v-col cols="12" :md="reserve ? 7 : 12" v-if="yieldByClass.months.length">
+                                    <v-card variant="flat" class="ebk-inner-card h-100 savings-summary-card">
+                                        <v-card-item :title="tt('Yield by month')" :subtitle="tt('savingsYieldChartHint')" />
+                                        <v-card-text>
+                                            <v-chart autoresize class="savings-yield-chart" :option="yieldChartOptions"
+                                                     :update-options="{ notMerge: true }" v-if="yieldByClass.months.length > 1" />
+                                            <template v-else>
+                                                <div class="text-h6">{{ formatCents(onlyMonthYield, defaultCurrency) }}</div>
+                                                <div class="text-medium-emphasis">{{ formatMonth(yieldByClass.months[0]) }}</div>
+                                                <div class="text-caption text-medium-emphasis mt-2">{{ tt('savingsYieldChartLater') }}</div>
+                                            </template>
+                                        </v-card-text>
+                                    </v-card>
+                                </v-col>
+                            </v-row>
+
+                            <div class="text-caption text-medium-emphasis mt-4">{{ tt('savingsPageHint') }}</div>
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -311,6 +341,7 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
+import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
@@ -344,7 +375,7 @@ import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
 import { basisPointsToPercent, buildYieldByClass, formatRatePercent, isRateStale, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
-import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
+import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance, mdiChevronDown, mdiChevronUp } from '@mdi/js';
 
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
 
@@ -381,6 +412,7 @@ const boxes = ref<SavingsBoxResponse[]>([]);
 const averageExpense = ref<number>(0);
 const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(boxes.value, averageExpense.value, defaultCurrency.value));
 const closedMonths = ref<SavingsMonthResponse[]>([]);
+const expanded = ref<Set<string>>(new Set());
 
 const showBoxDialog = ref<boolean>(false);
 const boxForm = ref<BoxForm>(emptyBoxForm());
@@ -395,6 +427,9 @@ const loadingDetail = ref<boolean>(false);
 const detail = ref<SavingsBoxDetailResponse | null>(null);
 
 const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
+
+const totalSaved = computed<number>(() => boxes.value.filter(box => box.currency === defaultCurrency.value)
+    .reduce((sum, box) => sum + box.expected, 0));
 
 const initialBalanceCurrency = computed<string>(() => {
     const account = accountsStore.allVisiblePlainAccounts.find(a => a.id === boxForm.value.accountId);
@@ -608,6 +643,9 @@ const yieldByClass = computed(() => {
     return buildYieldByClass(closedMonths.value, boxes.value, currentMonth);
 });
 
+const onlyMonthYield = computed<number>(() => Object.values(yieldByClass.value.series)
+    .reduce((sum, values) => sum + (values[0] ?? 0), 0));
+
 const yieldChartOptions = computed<object>(() => {
     const { months, series } = yieldByClass.value;
     const currency = defaultCurrency.value;
@@ -615,6 +653,7 @@ const yieldChartOptions = computed<object>(() => {
     return {
         textStyle: { fontFamily: getChartFontFamily() },
         color: DEFAULT_CHART_COLORS.map(color => `#${color}`),
+        animation: false,
         grid: { left: 16, right: 16, top: 32, bottom: 8, containLabel: true },
         legend: { top: 0 },
         tooltip: {
@@ -622,12 +661,14 @@ const yieldChartOptions = computed<object>(() => {
             axisPointer: { type: 'shadow' },
             valueFormatter: (value: number) => formatCents(value, currency)
         },
-        xAxis: { type: 'category', data: months.map(month => `${month.slice(5)}/${month.slice(0, 4)}`) },
-        yAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatCents(value, currency) } },
+        xAxis: { type: 'category', data: months.map(formatMonth) },
+        // Values are whole centavos: without minInterval small amounts repeat labels.
+        yAxis: { type: 'value', minInterval: 1, axisLabel: { formatter: (value: number) => formatCents(value, currency) } },
         series: assetClassOptions.value.map(option => ({
             name: option.title,
             type: 'bar',
             stack: 'yield',
+            barMaxWidth: 48,
             data: series[option.value as keyof typeof series]
         }))
     };
@@ -635,6 +676,20 @@ const yieldChartOptions = computed<object>(() => {
 
 function formatMonths(months: number): string {
     return String(months).replace('.', ',');
+}
+
+function formatMonth(month: string | undefined): string {
+    return month ? `${month.slice(5)}/${month.slice(0, 4)}` : '';
+}
+
+function toggleDetails(accountId: string): void {
+    const next = new Set(expanded.value);
+
+    if (!next.delete(accountId)) {
+        next.add(accountId);
+    }
+
+    expanded.value = next;
 }
 
 // The reserve card is extra: without the average the page works as before.
@@ -815,7 +870,14 @@ onMounted(() => {
 <style>
 .savings-yield-chart {
     width: 100%;
-    height: 260px;
+    height: 220px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The boxes rise first; the reserve and the yield come after them. */
+    html[data-ebk-nav='enter'] .v-main .savings-summary-card {
+        --ebk-step: 4;
+    }
 }
 
 .savings-lot-tax {
