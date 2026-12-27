@@ -1,7 +1,7 @@
 <template>
     <overview-block :title="title || tt('Recent Transactions')" :href="listUrl" :link-text="tt('See all')"
                     :loading="loading && !transactions.length">
-        <a class="home-row" :href="`/transaction/detail?id=${transaction.id}&type=${transaction.type}`"
+        <a class="home-row" :class="{ 'home-row-new': freshIds.has(transaction.id) }" :href="`/transaction/detail?id=${transaction.id}&type=${transaction.type}`"
            :key="transaction.id" v-for="transaction in transactions">
             <span class="ebk-tone-badge" :class="`ebk-tone--${getTransactionTone(getCategory(transaction)?.type, transaction.type)}`">
                 <ItemIcon :icon-type="getCategoryIconType(getCategory(transaction)?.iconType)"
@@ -19,10 +19,16 @@
     </overview-block>
 </template>
 
+<script lang="ts">
+// The rows already seen, by query. It outlives the widget: the bottom bar makes a new home on
+// every visit, and what was written down in another screen still has to flash.
+const knownRows = new Map<string, Set<string>>();
+</script>
+
 <script setup lang="ts">
 import OverviewBlock from './OverviewBlock.vue';
 
-import { computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useHomeAmount } from './useHomeAmount.ts';
@@ -42,6 +48,7 @@ import { parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getTransactionTone } from '@/lib/tone.ts';
 import { getOverviewRecentTransactionsQuery } from '@/lib/overview_layout.ts';
+import { getFreshRowIds } from '@/lib/fresh_rows.ts';
 
 const props = defineProps<{
     loading: boolean;
@@ -72,6 +79,26 @@ const query = computed<OverviewRecentTransactionsQuery>(() => getOverviewRecentT
     keyword: props.keyword ?? ''
 }));
 const transactions = computed<TransactionInfoResponse[]>(() => overviewStore.getRecentTransactions(query.value).slice(0, props.itemCount));
+
+// What was just written down flashes once.
+const freshIds = ref<Set<string>>(new Set());
+
+watch([() => overviewStore.getRecentTransactions(query.value), () => props.loading], ([list, loading]) => {
+    if (loading && !list.length) {
+        return;
+    }
+
+    const key = JSON.stringify(query.value);
+    const known = knownRows.get(key);
+    const ids = list.map(transaction => transaction.id);
+    const fresh = known ? getFreshRowIds(known, ids) : [];
+
+    if (fresh.length) {
+        freshIds.value = new Set(fresh);
+    }
+
+    knownRows.set(key, new Set(ids));
+}, { immediate: true });
 
 function getCategory(transaction: TransactionInfoResponse): TransactionCategory | undefined {
     return transaction.type === TransactionType.ModifyBalance ? undefined : categoriesStore.allTransactionCategoriesMap[transaction.categoryId];
@@ -120,3 +147,17 @@ function getAmount(transaction: TransactionInfoResponse): string {
     return formatCents(transaction.sourceAmount, currency);
 }
 </script>
+
+<style scoped>
+@keyframes home-row-new {
+    0%, 35% {
+        background-color: rgba(var(--f7-theme-color-rgb), 0.22);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .home-row-new {
+        animation: home-row-new 1.4s ease;
+    }
+}
+</style>

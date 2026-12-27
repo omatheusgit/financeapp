@@ -55,6 +55,17 @@ defineProps<{
     color: var(--f7-text-color);
 }
 
+/* a row that opens something gives in while pressed; Framework7 sets "active-state" on touch */
+@media (prefers-reduced-motion: no-preference) {
+    a.home-row {
+        transition: transform 120ms ease-out;
+    }
+
+    a.home-row.active-state {
+        transform: scale(0.98);
+    }
+}
+
 .home-row + .home-row {
     border-top: 1px solid var(--f7-list-item-border-color);
 }

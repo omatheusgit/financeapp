@@ -1,7 +1,8 @@
 <template>
     <overview-block class="category-limits-widget" :title="title || tt('Limits')" href="/finance/limits"
                     :link-text="tt('See all')" :loading="loading && !loaded">
-        <a href="#" class="home-row" :key="item.limitId" v-for="item in visibleItems" @click.prevent="openCategory(item)">
+        <a href="#" class="home-row" :key="item.limitId" :style="{ '--ebk-bar': Math.min(index, 4) }"
+           v-for="(item, index) in visibleItems" @click.prevent="openCategory(item)">
             <span class="ebk-tone-badge" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
                 <ItemIcon :icon-type="getCategoryIconType(getCategory(item.categoryId)?.iconType)"
                           :icon-id="getCategory(item.categoryId)?.icon" :color="getCategory(item.categoryId)?.color"
@@ -117,5 +118,10 @@ function getCategory(categoryId: string): TransactionCategory | undefined {
 
 .home-limit .home-limit-bar-exceeded {
     --f7-progressbar-progress-color: var(--f7-color-red);
+}
+
+/* one bar after the other */
+:root:not(.ebk-still) .page:not([data-ebk-left]) .home-limit .progressbar > span {
+    animation-delay: calc(var(--ebk-bar) * 50ms);
 }
 </style>
