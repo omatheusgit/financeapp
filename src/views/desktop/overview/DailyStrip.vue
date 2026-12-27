@@ -14,7 +14,7 @@
                :prepend-icon="mdiTuneVariant" :aria-label="tt('Customize')" to="/overview/edit">
             {{ tt('Customize') }}
         </v-btn>
-        <v-btn class="add-expense-fab" color="primary" variant="flat" rounded="pill"
+        <v-btn class="add-expense-fab" data-tour="add" color="primary" variant="flat" rounded="pill"
                :prepend-icon="mdiPlus" :aria-label="tt('Add Expense')" @click="emit('add-expense')">
             {{ tt('Add Expense') }}
         </v-btn>

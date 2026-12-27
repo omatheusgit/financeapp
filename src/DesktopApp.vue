@@ -3,6 +3,7 @@
         <router-view />
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" />
+        <guided-tour :get-path="getCurrentPath" :go-home="goHome" />
     </v-app>
 
     <v-snackbar class="cursor-pointer" color="notification-background" location="top"
@@ -31,6 +32,7 @@ import { useTheme } from 'vuetify';
 import { type RouteLocationNormalized, START_LOCATION, useRouter } from 'vue-router';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
+import GuidedTour from '@/components/common/GuidedTour.vue';
 import { register } from 'register-service-worker';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -199,6 +201,10 @@ router.afterEach((to, from, failure) => {
 
 function getCurrentPath(): string {
     return router.currentRoute.value.path;
+}
+
+function goHome(): void {
+    router.push('/');
 }
 
 onMounted(() => {

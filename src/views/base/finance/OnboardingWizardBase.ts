@@ -6,6 +6,7 @@ import { ref, computed } from 'vue';
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useTourStore } from '@/stores/tour.ts';
 
 import { AccountCategory } from '@/core/account.ts';
 import { CategoryType } from '@/core/category.ts';
@@ -40,6 +41,7 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
     const userStore = useUserStore();
     const accountsStore = useAccountsStore();
     const categoriesStore = useTransactionCategoriesStore();
+    const tourStore = useTourStore();
 
     const visible = ref<boolean>(false);
     const stepIndex = ref<number>(0);
@@ -135,6 +137,8 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         }
 
         visible.value = false;
+        // only a brand-new user gets this far: offer to show them around (#421)
+        tourStore.offerIfUnseen();
 
         if (createdData) {
             createdData = false;

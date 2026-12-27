@@ -3960,5 +3960,27 @@
     "explain.toPay": "Contas fixas e faturas que vencem neste mês e ainda não foram pagas, mais as atrasadas. Parcelas não entram, para não contar duas vezes.",
     "explain.cardTotal": "Se preferir, informe só o total da fatura, sem lançar cada compra. O que você não detalhar entra como \"Fatura sem detalhes\".",
     "explain.limits": "Quanto você quer gastar em cada categoria no mês, somando as subcategorias. O app avisa a partir de 80% e quando passa. Gastos de viagem não contam.",
-    "explain.goals": "Meta é um objetivo com um valor para juntar. Caixinha é o dinheiro guardado numa conta separada, que pode render."
+    "explain.goals": "Meta é um objetivo com um valor para juntar. Caixinha é o dinheiro guardado numa conta separada, que pode render.",
+    "tour": {
+        "offer": "Quer conhecer o app? Leva menos de 1 minuto.",
+        "accept": "Fazer o tour",
+        "later": "Agora não",
+        "back": "Voltar",
+        "next": "Próximo",
+        "skip": "Pular tour",
+        "done": "Concluir",
+        "counter": "{current} de {total}",
+        "restart": "Fazer o tour",
+        "step": {
+            "safeToSpend": "Aqui é quanto sobra no mês, já descontando o que você tem para pagar.",
+            "add": "Anote cada gasto ou entrada por aqui.",
+            "movements": "Tudo o que entrou e saiu fica aqui.",
+            "bills": "Veja o que vence e marque o que já pagou.",
+            "targets": "Defina quanto quer gastar e quanto quer juntar.",
+            "plan": "Contas a pagar, limites e metas ficam aqui.",
+            "more": "Contas, relatórios e ajustes ficam aqui."
+        },
+        "end": "Pronto! Clique no \"i\" para entender cada número.",
+        "endMobile": "Pronto! Toque no \"i\" para entender cada número."
+    }
 }
