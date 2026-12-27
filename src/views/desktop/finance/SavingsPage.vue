@@ -31,6 +31,7 @@
                                     <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
                                     <div class="text-medium-emphasis">
                                         {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total, defaultCurrency), average: formatCents(reserve.averageExpense, defaultCurrency), target: RESERVE_TARGET_MONTHS }) }}
+                                        <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
                                     </div>
                                 </v-card-text>
                             </v-card>
@@ -68,18 +69,21 @@
                                             </template>
                                         </v-card-item>
                                         <v-card-text class="flex-grow-1">
-                                            <div class="text-h6 mb-2">{{ formatCents(box.balance, box.currency) }}</div>
+                                            <div class="text-h6" :class="{ 'mb-2': !box.pendingYield }">{{ formatCents(box.expected, box.currency) }}</div>
+                                            <div class="text-caption text-medium-emphasis mb-2" v-if="box.pendingYield">
+                                                {{ box.taxKind === 'exempt' ? tt('savingsEstimate') : tt('savingsEstimateBeforeTax') }}
+                                            </div>
+                                            <div class="d-flex justify-space-between" v-if="box.pendingYield">
+                                                <span class="text-medium-emphasis">{{ tt('savingsConfirmed') }}</span>
+                                                <span>{{ formatCents(box.balance, box.currency) }}</span>
+                                            </div>
                                             <div class="d-flex justify-space-between">
                                                 <span class="text-medium-emphasis">{{ tt('Deposited') }}</span>
                                                 <span>{{ formatCents(box.principal, box.currency) }}</span>
                                             </div>
                                             <div class="d-flex justify-space-between">
                                                 <span class="text-medium-emphasis">{{ tt('Earned') }}</span>
-                                                <span>{{ formatCents(box.balance - box.principal, box.currency) }}</span>
-                                            </div>
-                                            <div class="d-flex justify-space-between" v-if="box.pendingYield">
-                                                <span class="text-medium-emphasis">{{ tt('Expected today') }}</span>
-                                                <span>{{ formatCents(box.expected, box.currency) }}</span>
+                                                <span>{{ formatCents(box.expected - box.principal, box.currency) }}</span>
                                             </div>
                                             <div class="d-flex justify-space-between" v-if="box.monthYield">
                                                 <span class="text-medium-emphasis">{{ tt('Earned this month') }}</span>
@@ -98,7 +102,10 @@
                                             <div class="mt-2" v-if="box.dailyYield">
                                                 {{ tt('format.misc.savingsDailyYield', { amount: formatCents(box.dailyYield, box.currency) }) }}
                                             </div>
-                                            <div class="text-caption text-medium-emphasis" v-if="box.rateDate">
+                                            <div class="text-caption text-warning" v-if="box.rateDate && box.yieldKind !== 'none' && isRateStale(box.rateDate, new Date())">
+                                                {{ tt('format.misc.savingsRateStale', { date: formatRateDate(box.rateDate) }) }}
+                                            </div>
+                                            <div class="text-caption text-medium-emphasis" v-else-if="box.rateDate">
                                                 {{ tt('format.misc.savingsRateDate', { date: formatRateDate(box.rateDate) }) }}
                                             </div>
                                             <div class="text-caption text-medium-emphasis" v-else-if="box.openLots > 0 && box.yieldKind !== 'none'">{{ tt('savingsNoRateYet') }}</div>
@@ -335,7 +342,7 @@ import services from '@/lib/services.ts';
 import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime, parseDateTimeFromString } from '@/lib/datetime.ts';
-import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, formatRatePercent, isRateStale, percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 import { mdiPlus, mdiRefresh, mdiPencilOutline, mdiDeleteOutline, mdiScaleBalance } from '@mdi/js';
 
