@@ -32,52 +32,54 @@
                         </template>
 
                         <v-card-text>
-                            <v-row>
-                                <v-col cols="12" sm="4">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Inflows') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(flow.incomeTotal) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="4">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Outflows') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(flow.expenseTotal) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="4">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('Left over') }}</span>
-                                        <span class="text-headline-small font-weight-bold" :class="{ 'text-error': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</span>
-                                    </div>
-                                </v-col>
-                            </v-row>
+                            <v-skeleton-loader class="reports-skeleton" type="heading, list-item-avatar@4" v-if="!flowShown && (loading || flowLoading)" />
+                            <div class="reports-flow" :class="{ 'reports-flow--updating': flowLoading, 'reports-grown': grown }" :aria-busy="flowLoading" v-else>
+                                <v-row>
+                                    <v-col cols="12" sm="4">
+                                        <div class="reports-tile">
+                                            <span class="text-body-small">{{ tt('Inflows') }}</span>
+                                            <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(flow.incomeTotal) }}</span>
+                                        </div>
+                                    </v-col>
+                                    <v-col cols="12" sm="4">
+                                        <div class="reports-tile">
+                                            <span class="text-body-small">{{ tt('Outflows') }}</span>
+                                            <span class="text-headline-small font-weight-bold" :style="{ color: amountColors.expenseAmountColor }">{{ formatCentavos(flow.expenseTotal) }}</span>
+                                        </div>
+                                    </v-col>
+                                    <v-col cols="12" sm="4">
+                                        <div class="reports-tile">
+                                            <span class="text-body-small">{{ tt('Left over') }}</span>
+                                            <span class="text-headline-small font-weight-bold" :class="{ 'text-error': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</span>
+                                        </div>
+                                    </v-col>
+                                </v-row>
 
-                            <div class="reports-flow-focus mt-2" tabindex="0" role="group" :aria-label="tt('Where the money went')" @keydown="onFlowKeydown">
-                                <v-progress-linear indeterminate class="mt-4" v-if="flowLoading" />
-                                <p class="text-body-medium text-error mt-4" v-else-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
-                                <p class="text-body-medium mt-4" v-else-if="!spendingRows.length">{{ tt('No spending in this month.') }}</p>
-                                <template v-else>
-                                    <p class="text-body-small text-medium-emphasis mt-2 mb-1">{{ comparisonText }}</p>
-                                    <button type="button" class="reports-spending-row" :key="row.id" v-for="row in spendingRows"
-                                            @click="openCategory(row.id)">
-                                        <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
-                                            <ItemIcon size="1.25rem" :icon-type="getCategoryIconType(getCategory(row.id)?.iconType)"
-                                                      :icon-id="getCategory(row.id)?.icon ?? ''" />
-                                        </span>
-                                        <span class="reports-spending-main">
-                                            <span class="d-flex align-baseline">
-                                                <span class="text-truncate">{{ getCategory(row.id)?.name ?? '-' }}</span>
-                                                <span class="text-body-small text-medium-emphasis ms-2">{{ formatPercent(row.percent) }}</span>
+                                <div class="reports-flow-focus mt-2" tabindex="0" role="group" :aria-label="tt('Where the money went')" @keydown="onFlowKeydown">
+                                    <p class="text-body-medium text-error mt-4" v-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
+                                    <p class="text-body-medium mt-4" v-else-if="!spendingRows.length">{{ tt('No spending in this month.') }}</p>
+                                    <template v-else>
+                                        <p class="text-body-small text-medium-emphasis mt-2 mb-1">{{ comparisonText }}</p>
+                                        <button type="button" class="reports-spending-row" :key="row.id" v-for="row in spendingRows"
+                                                @click="openCategory(row.id)">
+                                            <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
+                                                <ItemIcon size="1.25rem" :icon-type="getCategoryIconType(getCategory(row.id)?.iconType)"
+                                                          :icon-id="getCategory(row.id)?.icon ?? ''" />
                                             </span>
-                                            <v-progress-linear rounded height="6" color="primary" class="ebk-bar mt-1" :model-value="row.percent" />
-                                        </span>
-                                        <span class="reports-spending-value">{{ formatCentavos(row.cents) }}</span>
-                                        <span class="reports-spending-change text-body-small" :class="changeClass(row.changePercent)">
-                                            {{ row.changePercent === null ? tt('newSpending') : formatChange(row.changePercent) }}
-                                        </span>
-                                    </button>
-                                </template>
+                                            <span class="reports-spending-main">
+                                                <span class="d-flex align-baseline">
+                                                    <span class="text-truncate">{{ getCategory(row.id)?.name ?? '-' }}</span>
+                                                    <span class="text-body-small text-medium-emphasis ms-2">{{ formatPercent(row.percent) }}</span>
+                                                </span>
+                                                <v-progress-linear rounded height="6" color="primary" class="ebk-bar mt-1" :model-value="row.percent" />
+                                            </span>
+                                            <span class="reports-spending-value">{{ formatCentavos(row.cents) }}</span>
+                                            <span class="reports-spending-change text-body-small" :class="changeClass(row.changePercent)">
+                                                {{ row.changePercent === null ? tt('newSpending') : formatChange(row.changePercent) }}
+                                            </span>
+                                        </button>
+                                    </template>
+                                </div>
                             </div>
                         </v-card-text>
                     </v-card>
@@ -178,7 +180,7 @@
                 </v-col>
 
                 <v-col cols="12">
-                    <v-expansion-panels multiple>
+                    <v-expansion-panels class="reports-panels" multiple>
                         <v-expansion-panel>
                             <v-expansion-panel-title>
                                 <v-icon :icon="mdiCalendarWeek" class="me-2" />{{ tt('Compare days') }}
@@ -223,7 +225,7 @@
                             </v-row>
 
                             <v-chart autoresize class="reports-weekday-chart mt-4" :option="weekdayChartOptions"
-                                     :update-options="{ notMerge: true }" @click="clickWeekdayChart" />
+                                     @click="clickWeekdayChart" />
                         </v-card-text>
                             </v-expansion-panel-text>
                         </v-expansion-panel>
@@ -310,7 +312,7 @@ import MainPageLayout from '@/components/desktop/MainPageLayout.vue';
 import SnackBar from '@/components/desktop/SnackBar.vue';
 import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
 
-import { computed, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useTheme } from 'vuetify';
 import type { ECElementEvent } from 'echarts/core';
@@ -402,6 +404,21 @@ const snackbar = useTemplateRef<SnackBarType>('snackbar');
 const drillDialog = useTemplateRef<InstanceType<typeof CategoryDrillDialog>>('drillDialog');
 
 const isDarkMode = computed<boolean>(() => theme.global.name.value === ThemeType.Dark);
+// the placeholder is only for the first month shown: later ones replace it in place, so bars go from the old value to the new one
+const flowShown = ref<boolean>(false);
+// after the first fill, a row that changes place must not fill its bar from zero again
+const grown = ref<boolean>(false);
+let grownTimer: number | undefined;
+
+watch(flowLoading, (value, oldValue) => {
+    if (oldValue && !value && !flowShown.value) {
+        flowShown.value = true;
+        grownTimer = window.setTimeout(() => grown.value = true, 600);
+    }
+});
+
+onBeforeUnmount(() => window.clearTimeout(grownTimer));
+
 const reversedMonthlyTotals = computed(() => [ ...monthlyTotals.value ].reverse());
 
 const monthlyChartData = computed<TransactionMonthlyIncomeAndExpenseData[]>(() => monthlyTotals.value.map(month => ({
@@ -419,6 +436,7 @@ const weekdayChartOptions = computed<object>(() => {
     const axisColor = palette.secondaryText;
 
     return {
+        animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         textStyle: { fontFamily: getChartFontFamily() },
         grid: { left: 16, right: 16, top: 24, bottom: 8, containLabel: true },
         tooltip: {
@@ -502,6 +520,10 @@ function formatPaymentMonth(month: string): string {
 
 // a spending category opens its breakdown; the transaction list is the fallback
 function openCategory(categoryId: string): void {
+    if (flowLoading.value) {
+        return; // the rows on screen are still the ones of the month before
+    }
+
     const request = getFlowDrillRequest(categoryId);
 
     if (request && drillDialog.value) {
@@ -604,5 +626,36 @@ reload();
 
 .reports-monthly-chart .overview-monthly-chart-container {
     height: 220px;
+}
+</style>
+
+<style scoped>
+.reports-skeleton {
+    border-radius: 16px;
+}
+
+.reports-flow--updating {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.reports-grown :deep(.v-progress-linear__determinate) {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .reports-flow {
+        transition: opacity 160ms ease;
+    }
+
+    .reports-flow :deep(.v-progress-linear__determinate) {
+        transition: width 500ms var(--ebk-ease-slide);
+    }
+
+    /* The folded comparisons rise after the cards above them. */
+    html[data-ebk-nav='enter'] .reports-panels {
+        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
+        animation-delay: calc(var(--ebk-step, 0) * 30ms);
+    }
 }
 </style>

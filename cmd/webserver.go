@@ -40,6 +40,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/statementcheck"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/suggest"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/tour"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/trips"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
@@ -574,6 +575,10 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/trips/add.json", bindApi(trips.AddHandler, config))
 			apiV1Route.POST("/finance/trips/modify.json", bindApi(trips.ModifyHandler, config))
 			apiV1Route.POST("/finance/trips/delete.json", bindApi(trips.DeleteHandler, config))
+
+			// Finance: whether the guided tour was already answered (issue #418)
+			apiV1Route.GET("/finance/tour/get.json", bindApi(tour.GetHandler, config))
+			apiV1Route.POST("/finance/tour/save.json", bindApi(tour.SaveHandler, config))
 
 			// Finance: savings goals (issue #68)
 			apiV1Route.GET("/finance/goals/list.json", bindApi(goals.ListHandler, config))

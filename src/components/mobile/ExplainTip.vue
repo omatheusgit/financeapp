@@ -1,0 +1,50 @@
+<template>
+    <!-- Taps stay here: the "i" often sits inside a list item that opens something else. -->
+    <span class="explain-tip" role="button" tabindex="0" :aria-label="tt('format.misc.howItWorks', { subject: title })"
+          @click.stop.prevent="opened = true" @keydown.enter.stop.prevent="opened = true">
+        <f7-icon f7="info_circle"></f7-icon>
+    </span>
+    <f7-sheet class="explain-tip-sheet" swipe-to-close backdrop close-by-backdrop-click close-on-escape
+              :opened="opened" @sheet:closed="opened = false">
+        <f7-page-content>
+            <f7-block-title medium>{{ title }}</f7-block-title>
+            <f7-block class="explain-tip-text">{{ text }}</f7-block>
+            <f7-block><f7-button large fill sheet-close>{{ tt('Close') }}</f7-button></f7-block>
+        </f7-page-content>
+    </f7-sheet>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue';
+
+import { useI18n } from '@/locales/helpers.ts';
+
+// The "i" next to a number or block, phone version (issue #420). `title` and `text` arrive
+// translated; line breaks in `text` are kept.
+defineProps<{ title: string, text: string }>();
+
+const { tt } = useI18n();
+
+const opened = ref<boolean>(false);
+</script>
+
+<style>
+.explain-tip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-block: -12px;
+    color: var(--f7-theme-color);
+}
+
+.explain-tip-sheet {
+    height: auto;
+    max-height: 80vh;
+}
+
+.explain-tip-text {
+    white-space: pre-line;
+}
+</style>

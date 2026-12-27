@@ -3687,7 +3687,6 @@
     "Does not yield": "Does not yield",
     "Type a number with up to two decimals": "Type a number with up to two decimals",
     "Investment type": "Investment type",
-    "Days until you can withdraw": "Days until you can withdraw",
     "savingsTaxIrRegressive": "CDB, RDB, Tesouro or similar",
     "savingsTaxExempt": "Poupança",
     "savingsTaxLci": "LCI or LIG",
@@ -3956,5 +3955,10 @@
     "companion.note": "Note assistant",
     "companion.keep": "Put away",
     "companion.close": "Close balloon",
-    "companion.bringBack": "Bring the assistant back"
+    "companion.bringBack": "Bring the assistant back",
+    "explain.safeToSpend": "Money in your wallet and accounts, plus scheduled income, minus what the cards owe, what is still to pay by the end of the month and what you still want to save. Savings boxes and company are left out.",
+    "explain.toPay": "Fixed bills and card statements due this month and not paid yet, plus the late ones. Installments are left out so they are not counted twice.",
+    "explain.cardTotal": "If you prefer, enter only the statement total instead of each purchase. What you do not detail is recorded as \"Statement without details\".",
+    "explain.limits": "How much you want to spend per category each month, subcategories included. The app warns from 80% and when you go over. Trip expenses do not count.",
+    "explain.goals": "A goal is something with an amount to save up. A savings box is money kept in a separate account, which may earn yield."
 }

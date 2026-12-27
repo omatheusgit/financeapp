@@ -5,12 +5,28 @@
 
 Toda tela ou função nova traz o "i" (o que é, como funciona, a regra que confunde) e um passo do tutorial guiado, no computador e no celular. No mesmo PR ou em outro com issue própria.
 
-## Enquanto o componente do "i" (#419, #420) ou o tour (#421, #422) não estiver na `main`
+## O "i" no código
 
-Acrescente aqui uma seção para a tela, no formato abaixo. Quando as peças existirem, a issue delas usa este texto; depois disso, o "i" e o passo vão direto no código, e a seção registra onde.
+Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), com `title` e `text` já traduzidos (textos gerais em `explain.*` nos locales). Regras de uso em `docs/design/ux-vida.md`.
+
+| Tela | "i" no computador (#419) |
+|---|---|
+| Início | "Quanto sobra no mês" |
+| Contas a pagar | "Falta pagar no mês" e "Faturas dos cartões" |
+| Limites | título da tela |
+| Metas | título da tela |
+| Caixinhas | "Quando posso sacar?" em cada caixinha |
+
+## Enquanto o tour (#421, #422) não estiver na `main`
+
+Acrescente aqui uma seção para a tela, no formato abaixo. A issue do tour usa este texto; depois disso o passo vai direto no código.
 
 ```
 ## Nome da tela (rota)
-- i: uma a três frases, em português simples.
 - Tutorial: o que o passo aponta e o que diz.
 ```
+
+## Caixinhas (finance/savings)
+
+- i: já no código, ao lado de "Dá para sacar hoje" (`ExplainTip.vue` em `components/desktop` e `components/mobile`; texto em `getWithdrawalHelp`, `src/lib/finance/savings.ts`).
+- Tutorial: aponta a linha "Dá para sacar hoje" e diz: "Aqui está quanto sai hoje, já sem IOF e IR estimados. Informe em Editar quando o dinheiro pode sair."

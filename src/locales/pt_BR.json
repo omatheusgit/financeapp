@@ -3687,7 +3687,6 @@
     "Does not yield": "Não rende",
     "Type a number with up to two decimals": "Digite um número com até duas casas decimais",
     "Investment type": "Tipo de investimento",
-    "Days until you can withdraw": "Dias até poder resgatar",
     "savingsTaxIrRegressive": "CDB, RDB, Tesouro ou parecido",
     "savingsTaxExempt": "Poupança",
     "savingsTaxLci": "LCI ou LIG",
@@ -3956,5 +3955,10 @@
     "companion.note": "Assistente Nota",
     "companion.keep": "Guardar",
     "companion.close": "Fechar balão",
-    "companion.bringBack": "Trazer o assistente de volta"
+    "companion.bringBack": "Trazer o assistente de volta",
+    "explain.safeToSpend": "O dinheiro da carteira e das contas, mais o que está programado para entrar, menos o que os cartões devem, o que falta pagar até o fim do mês e o que falta guardar. Caixinhas e empresa ficam fora.",
+    "explain.toPay": "Contas fixas e faturas que vencem neste mês e ainda não foram pagas, mais as atrasadas. Parcelas não entram, para não contar duas vezes.",
+    "explain.cardTotal": "Se preferir, informe só o total da fatura, sem lançar cada compra. O que você não detalhar entra como \"Fatura sem detalhes\".",
+    "explain.limits": "Quanto você quer gastar em cada categoria no mês, somando as subcategorias. O app avisa a partir de 80% e quando passa. Gastos de viagem não contam.",
+    "explain.goals": "Meta é um objetivo com um valor para juntar. Caixinha é o dinheiro guardado numa conta separada, que pode render."
 }

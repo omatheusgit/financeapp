@@ -42,6 +42,24 @@
                         <FinanceAssistant character="piggy" :size="56" :mood="box.expected > 0 ? 'normal' : 'empty'" />
                     </div>
                     <div>{{ tt('Deposited') }} {{ formatCents(box.principal, box.currency) }} · {{ tt('Earned') }} {{ formatCents(box.expected - box.principal, box.currency) }}</div>
+                    <template v-if="box.expected > 0">
+                        <div v-if="box.withdrawal.iof">{{ tt('IOF (estimated)') }} {{ formatCents(-box.withdrawal.iof, box.currency) }}</div>
+                        <div v-if="box.withdrawal.ir">{{ tt('Income tax (estimated)') }} {{ formatCents(-box.withdrawal.ir, box.currency) }}</div>
+                        <div v-if="box.withdrawal.uncredited">{{ tt('Yield not paid before the anniversary') }} {{ formatCents(-box.withdrawal.uncredited, box.currency) }}</div>
+                        <div v-if="box.withdrawal.rule !== 'unknown' && box.withdrawal.locked">{{ tt('Still locked') }} {{ formatCents(-box.withdrawal.locked, box.currency) }}</div>
+                        <div class="savings-box-withdrawal">
+                            <strong>{{ box.withdrawal.rule === 'unknown' ? tt('Estimated after taxes') : tt('You can withdraw today') }}
+                                {{ formatCents(box.withdrawal.rule === 'unknown' ? box.withdrawal.net : box.withdrawal.available, box.currency) }}</strong>
+                            <explain-tip :title="tt('When can I withdraw?')" :text="getWithdrawalHelp(box, tt, formatIsoDate)" />
+                        </div>
+                        <div v-if="box.withdrawal.rule !== 'unknown' && box.withdrawal.nextUnlockDate">
+                            {{ tt('format.misc.savingsNextUnlock', { amount: formatCents(box.withdrawal.nextUnlockAmount, box.currency), date: formatIsoDate(box.withdrawal.nextUnlockDate) }) }}
+                        </div>
+                        <template v-if="box.withdrawal.rule === 'unknown'">
+                            <div class="finance-text-warning">{{ tt('savingsUnknownRule') }}</div>
+                            <div class="savings-box-more" role="button" @click.stop.prevent="openForm(box)">{{ tt('Set when I can withdraw') }}</div>
+                        </template>
+                    </template>
                     <div class="finance-text-warning" v-if="box.underIof">
                         {{ tt('format.misc.savingsUnderIof', { amount: formatCents(box.underIof, box.currency), date: formatIsoDate(box.iofFreeDate) }) }}
                     </div>
@@ -144,7 +162,20 @@
                                    :value="form.assetClass" @change="form.assetClass = $event.target.value">
                         <option :key="option.value" :value="option.value" v-for="option in assetClassOptions">{{ option.title }}</option>
                     </f7-list-input>
-                    <f7-list-input type="number" inputmode="numeric" :label="tt('Days until you can withdraw')"
+                    <f7-list-input type="select" :label="tt('When can the money leave?')" v-if="form.taxKind !== 'exempt'"
+                                   :value="form.redeemRule" @change="form.redeemRule = $event.target.value">
+                        <option value="unknown">{{ tt('I do not know yet') }}</option>
+                        <option value="daily">{{ tt('At any time (daily liquidity)') }}</option>
+                        <option value="grace">{{ tt('After a grace period') }}</option>
+                        <option value="maturity">{{ tt('Only at maturity') }}</option>
+                    </f7-list-input>
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Grace period in days')"
+                                   v-if="form.taxKind !== 'exempt' && form.redeemRule === 'grace'"
+                                   :value="form.graceDays" @input="form.graceDays = Number($event.target.value)" />
+                    <f7-list-input type="date" :label="tt('Maturity date')"
+                                   v-if="form.taxKind !== 'exempt' && form.redeemRule === 'maturity'"
+                                   :value="form.maturityDate" @input="form.maturityDate = $event.target.value" />
+                    <f7-list-input type="number" inputmode="numeric" :label="tt('Days for the money to arrive')"
                                    :value="form.liquidityDays" @input="form.liquidityDays = Number($event.target.value)" />
                     <f7-list-input type="text" inputmode="decimal" v-if="!form.editing"
                                    :label="tt('Initial balance (money you already had)')" placeholder="0,00"
@@ -215,6 +246,7 @@
                                 <div v-if="lot.remaining !== lot.amount">{{ tt('format.misc.savingsLotPartial', { amount: formatCents(lot.amount, detail.currency) }) }}</div>
                                 <div :class="lot.tax.iofPercent ? 'finance-text-warning' : ''">{{ iofText(lot) }}</div>
                                 <div>{{ irText(lot) }}</div>
+                                <div v-if="lot.unlockDate">{{ tt('format.misc.savingsLotUnlock', { date: formatIsoDate(lot.unlockDate) }) }}</div>
                                 <div v-if="lot.gain">{{ tt('format.misc.savingsLotGain', { amount: formatCents(lot.gain, detail.currency) }) }}</div>
                             </template>
                         </f7-list-item>
@@ -227,6 +259,8 @@
                             <f7-list-item :title="tt('Estimated yield')" :after="formatCents(detail.redemption.gain, detail.currency)" />
                             <f7-list-item title="IOF" :after="formatCents(detail.redemption.iof, detail.currency)" />
                             <f7-list-item :title="tt('Income tax')" :after="formatCents(detail.redemption.ir, detail.currency)" />
+                            <f7-list-item :title="tt('Yield not paid before the anniversary')" v-if="detail.withdrawal.uncredited"
+                                          :after="formatCents(-detail.withdrawal.uncredited, detail.currency)" />
                             <f7-list-item :title="tt('You would receive')" :after="formatCents(detail.redemption.net, detail.currency)" />
                         </f7-list>
                         <f7-block class="text-color-gray">{{ tt('savingsTaxHint') }}</f7-block>
@@ -251,6 +285,7 @@
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import ExplainTip from '@/components/mobile/ExplainTip.vue';
 import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 import { ref, computed } from 'vue';
 
@@ -270,6 +305,7 @@ import type {
     SavingsSuggestionResponse,
     SavingsTaxKind,
     SavingsAssetClass,
+    SavingsRedeemRule,
     SavingsMonthResponse,
     SavingsYieldKind
 } from '@/models/finance_savings.ts';
@@ -277,7 +313,7 @@ import type {
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
-import { basisPointsToPercent, buildYieldByClass, formatRatePercent, percentToBasisPoints, isRateStale } from '@/lib/finance/savings.ts';
+import { basisPointsToPercent, buildYieldByClass, formatRatePercent, getWithdrawalHelp, percentToBasisPoints, isRateStale } from '@/lib/finance/savings.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
 interface BoxForm {
@@ -288,6 +324,9 @@ interface BoxForm {
     taxKind: SavingsTaxKind;
     assetClass: SavingsAssetClass;
     liquidityDays: number;
+    redeemRule: SavingsRedeemRule;
+    graceDays: number;
+    maturityDate: string;
     goalId: string;
     initialText: string;
     initialDate: string;
@@ -399,6 +438,15 @@ const canSubmitForm = computed<boolean>(() => {
         return false;
     }
 
+    if (f.taxKind !== 'exempt') {
+        if (f.redeemRule === 'grace' && !(Number.isInteger(f.graceDays) && f.graceDays >= 1 && f.graceDays <= 3650)) {
+            return false;
+        }
+        if (f.redeemRule === 'maturity' && !f.maturityDate) {
+            return false;
+        }
+    }
+
     const days = f.liquidityDays;
     return !!f.accountId
         && (f.yieldKind === 'none' || (rateBp.value > 0 && rateBp.value <= 100000))
@@ -434,7 +482,7 @@ function initialUnixTime(f: BoxForm): number {
 }
 
 function emptyForm(): BoxForm {
-    return { editing: false, accountId: '', yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', assetClass: 'reserve', liquidityDays: 0, goalId: '0', initialText: '', initialDate: todayDate() };
+    return { editing: false, accountId: '', yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', assetClass: 'reserve', liquidityDays: 0, redeemRule: 'unknown', graceDays: 0, maturityDate: '', goalId: '0', initialText: '', initialDate: todayDate() };
 }
 
 function centsToText(cents: number): string {
@@ -523,6 +571,9 @@ function openForm(box?: SavingsBoxResponse | null): void {
         taxKind: box.taxKind,
         assetClass: box.assetClass || 'reserve',
         liquidityDays: box.liquidityDays,
+        redeemRule: box.redeemRule || 'unknown',
+        graceDays: box.graceDays,
+        maturityDate: box.maturityDate,
         goalId: box.goalId || '0',
         initialText: '',
         initialDate: todayDate()
@@ -550,6 +601,9 @@ function submitForm(): void {
         taxKind: f.taxKind,
         assetClass: f.assetClass,
         liquidityDays: f.liquidityDays,
+        redeemRule: f.redeemRule,
+        graceDays: f.redeemRule === 'grace' ? f.graceDays : 0,
+        maturityDate: f.redeemRule === 'maturity' ? f.maturityDate : '',
         goalId: f.goalId,
         initialBalance: f.editing ? 0 : initialCents.value,
         initialUnixTime: f.editing ? 0 : initialUnixTime(f)
@@ -710,6 +764,13 @@ reload();
     color: var(--f7-theme-color);
     font-weight: 700;
     padding: 12px 0 4px;
+}
+
+.savings-box-withdrawal {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 8px;
 }
 
 .savings-box-balance {
