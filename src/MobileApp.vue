@@ -4,6 +4,7 @@
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" mobile />
         <f7-view id="main-view" main url="/"></f7-view>
+        <app-splash v-if="showSplash" />
     </f7-app>
 </template>
 
@@ -14,6 +15,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import OfflineBanner from '@/components/mobile/OfflineBanner.vue';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
+import AppSplash from '@/components/common/AppSplash.vue';
 
 import type { Framework7Parameters, Notification, Actions, Dialog, Popover, Popup, Sheet } from 'framework7/types';
 import { f7ready } from 'framework7-vue';
@@ -171,6 +173,9 @@ function onBackdropChanged(element: { push?: boolean, opened?: boolean }): void 
 }
 
 let currentPath: () => string = () => '';
+
+// Only when the app is opened: coming back from the background does not mount it again.
+const showSplash: boolean = isEnableAnimate() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function getCurrentPath(): string {
     return currentPath();

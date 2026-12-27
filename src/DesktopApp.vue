@@ -3,6 +3,7 @@
         <router-view />
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" />
+        <app-splash @leaving="arriveAgain" v-if="showSplash" />
     </v-app>
 
     <v-snackbar class="cursor-pointer" color="notification-background" location="top"
@@ -31,6 +32,7 @@ import { useTheme } from 'vuetify';
 import { type RouteLocationNormalized, START_LOCATION, useRouter } from 'vue-router';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
+import AppSplash from '@/components/common/AppSplash.vue';
 import { register } from 'register-service-worker';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -53,6 +55,7 @@ import { updateMapCacheExpiration, updateTransactionPictureCacheExpiration } fro
 import { getSystemTheme, setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
 import { findMenuSection, isActiveTab } from '@/lib/menu_sections.ts';
+import { isEnableAnimate } from '@/lib/settings.ts';
 
 interface SnackbarMessage {
     text: string;
@@ -196,6 +199,16 @@ router.afterEach((to, from, failure) => {
         setArrival(getArrival(to, from));
     }
 });
+
+// Only when the app is opened: coming back from the background does not mount it again.
+const showSplash: boolean = isEnableAnimate() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The first screen was built behind the splash, so it arrives again for the person to see.
+function arriveAgain(): void {
+    setArrival('settled');
+    void document.body.offsetWidth; // a reflow, so that the animations start over
+    setArrival('enter');
+}
 
 function getCurrentPath(): string {
     return router.currentRoute.value.path;

@@ -56,6 +56,11 @@
         animation-delay: calc(var(--ebk-step, 0) * 30ms);
     }
 
+    // Log in, sign up, unlock and the other pages without the menu: the form card comes in once.
+    html[data-ebk-nav='enter'] .auth-card .v-card {
+        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
+    }
+
     // The place of a block in its row or in the dashboard gives its step.
     .v-main :is(.v-row > .v-col, .overview-dashboard > .overview-dashboard-item) {
         @for $step from 1 through 4 {
