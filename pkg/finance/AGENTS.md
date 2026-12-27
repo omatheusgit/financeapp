@@ -2,7 +2,7 @@
 
 > All new backend: finance modules on top of ezBookkeeping, one Go package each. Skip for screens (`src/`).
 > Per-module detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
-> Updated 2026-12-27 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018
+> Updated 2026-12-27 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023
 
 ## Modules
 
@@ -25,6 +25,7 @@
 - A module exposes a Go interface; others depend on it, never on its tables or structs.
 - Money is `int64` centavos. Splits give leftover cents to the first parts (100.00 in 3 = 33.34 + 33.33 + 33.33).
 - Every business rule has a table-driven test.
+- Goal money (ADR-0023, owner): never split a place's balance between goals, cut a noted value, move money when a side is deleted or link an existing goal to a box by itself.
 - `referencecases` holds only tests (`docs/domain/reference-cases.md`): fix the code, never the expected value.
 - A new table with a `uid` goes into `userdata/purge.go`, so "clear all data" erases it.
 - A module that changes data calls `audit.Record*` after success (no passwords, tokens, comments or pictures). A failed audit never fails the request.

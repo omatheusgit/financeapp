@@ -2,11 +2,13 @@ package goals
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/uuid"
 )
 
@@ -26,7 +28,7 @@ func userDB(uid int64) datastore.Database {
 }
 
 // goalColumns are the columns written by UpdateGoal.
-var goalColumns = []string{"name", "icon", "color", "target_amount", "initial_amount", "target_unix_time", "account_id", "status", "display_order", "updated_unix_time"}
+var goalColumns = []string{"name", "icon", "color", "target_amount", "initial_amount", "target_unix_time", "account_id", "whole_jar", "linked_amount", "linked_unix_time", "status", "display_order", "updated_unix_time"}
 
 // ListGoals implements Store.
 func (XormStore) ListGoals(ctx context.Context, uid int64) ([]*Goal, error) {
@@ -83,14 +85,69 @@ func (XormStore) DeleteGoal(ctx context.Context, uid int64, goalId int64, now in
 	})
 }
 
-// ContributionSums implements Store.
-func (XormStore) ContributionSums(ctx context.Context, uid int64) (map[int64]int64, error) {
+// ListAllContributions implements Store.
+func (XormStore) ListAllContributions(ctx context.Context, uid int64) ([]*Contribution, error) {
 	var contributions []*Contribution
-	if err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=?", uid).Find(&contributions); err != nil {
+	err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=?", uid).Find(&contributions)
+	return contributions, err
+}
+
+// ContributionSums returns the sum of the contributions per goal.
+func (x XormStore) ContributionSums(ctx context.Context, uid int64) (map[int64]int64, error) {
+	contributions, err := x.ListAllContributions(ctx, uid)
+	if err != nil {
 		return nil, err
 	}
 
 	return SumByGoal(contributions), nil
+}
+
+// AddGoalKeyed implements Store.
+func (XormStore) AddGoalKeyed(ctx context.Context, goal *Goal, key string) (int64, bool, error) {
+	id, err := newId()
+	if err != nil {
+		return 0, false, err
+	}
+
+	now := time.Now().Unix()
+	goal.GoalId, goal.Deleted, goal.CreatedUnixTime, goal.UpdatedUnixTime = id, false, now, now
+
+	return keyed(ctx, goal.Uid, idempotency.ScopeGoalWithJar, key, id, goal)
+}
+
+// AddContributionKeyed implements Store.
+func (XormStore) AddContributionKeyed(ctx context.Context, c *Contribution, scope, key string) (int64, bool, error) {
+	id, err := newId()
+	if err != nil {
+		return 0, false, err
+	}
+	c.ContributionId, c.CreatedUnixTime = id, time.Now().Unix()
+
+	return keyed(ctx, c.Uid, scope, key, id, c)
+}
+
+func keyed(ctx context.Context, uid int64, scope, key string, id int64, row any) (int64, bool, error) {
+	stored, replayed, err := idempotency.Run(coreContext(ctx), uid, scope, key, func(sess datastore.DatabaseSession) (string, error) {
+		_, err := sess.Insert(row)
+		return strconv.FormatInt(id, 10), err
+	})
+	if err != nil {
+		return 0, false, err
+	}
+
+	storedId, err := strconv.ParseInt(stored, 10, 64)
+	return storedId, replayed, err
+}
+
+// Replayed implements Store.
+func (XormStore) Replayed(ctx context.Context, uid int64, scope, key string) (int64, bool, error) {
+	stored, found, err := idempotency.Lookup(coreContext(ctx), uid, scope, key)
+	if err != nil || !found {
+		return 0, false, err
+	}
+
+	id, err := strconv.ParseInt(stored, 10, 64)
+	return id, true, err
 }
 
 // LastContributionTimes implements Store.
@@ -166,16 +223,6 @@ func (XormStore) AddContribution(ctx context.Context, c *Contribution) error {
 func (XormStore) DeleteContribution(ctx context.Context, uid int64, contributionId int64) error {
 	_, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND contribution_id=?", uid, contributionId).Delete(&Contribution{})
 	return err
-}
-
-// SumByGoal adds up contribution amounts per goal.
-func SumByGoal(contributions []*Contribution) map[int64]int64 {
-	sums := make(map[int64]int64)
-	for _, c := range contributions {
-		sums[c.GoalId] += c.Amount
-	}
-
-	return sums
 }
 
 // newId returns a primary key from the base uuid generator. Finance tables have no autoincrement

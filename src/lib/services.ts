@@ -245,6 +245,7 @@ import type {
 import type {
     GoalResponse,
     GoalSaveRequest,
+    GoalWithJarCreateRequest,
     GoalContributionResponse,
     GoalContributionCreateRequest
 } from '@/models/finance_goal.ts';
@@ -1122,6 +1123,9 @@ export default {
     addGoal: (req: GoalSaveRequest): ApiResponsePromise<GoalResponse> => {
         return axios.post<ApiResponse<GoalResponse>>('v1/finance/goals/add.json', req);
     },
+    addGoalWithJar: (req: GoalWithJarCreateRequest, idempotencyKey?: string): ApiResponsePromise<GoalResponse> => {
+        return axios.post<ApiResponse<GoalResponse>>('v1/finance/goals/add_with_jar.json', req, idempotencyHeaders(idempotencyKey));
+    },
     modifyGoal: (req: GoalSaveRequest): ApiResponsePromise<GoalResponse> => {
         return axios.post<ApiResponse<GoalResponse>>('v1/finance/goals/modify.json', req);
     },
@@ -1131,8 +1135,8 @@ export default {
     getGoalContributions: ({ goalId }: { goalId: string }): ApiResponsePromise<GoalContributionResponse[]> => {
         return axios.get<ApiResponse<GoalContributionResponse[]>>(`v1/finance/goals/contributions/list.json?id=${encodeURIComponent(goalId)}`);
     },
-    addGoalContribution: (req: GoalContributionCreateRequest): ApiResponsePromise<GoalContributionResponse> => {
-        return axios.post<ApiResponse<GoalContributionResponse>>('v1/finance/goals/contributions/add.json', req);
+    addGoalContribution: (req: GoalContributionCreateRequest, idempotencyKey?: string): ApiResponsePromise<GoalContributionResponse> => {
+        return axios.post<ApiResponse<GoalContributionResponse>>('v1/finance/goals/contributions/add.json', req, idempotencyHeaders(idempotencyKey));
     },
     deleteGoalContribution: ({ id }: { id: string }): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/finance/goals/contributions/delete.json', { id });

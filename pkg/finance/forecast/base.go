@@ -10,6 +10,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
@@ -411,6 +412,7 @@ var Default = &Service{
 	Scheduled:    ScheduledModule{Overrides: schedules.XormStore{}},
 	Transfers:    TransfersModule{},
 	Targets:      XormTargets{},
+	Reservations: goals.Default,
 }
 
 // SafeToSpendHandler returns the safe-to-spend numbers of the current month for the current user.

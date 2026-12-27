@@ -2,11 +2,14 @@ package goals
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 )
 
@@ -23,6 +26,37 @@ type GoalRequest struct {
 	AccountId      int64  `json:"accountId,string" binding:"min=0"`
 	Status         string `json:"status" binding:"omitempty,oneof=active done archived"`
 	DisplayOrder   int    `json:"displayOrder" binding:"min=0"`
+	// WholeJar left out keeps what the goal has. See GoalInput for the three fields.
+	WholeJar       *bool  `json:"wholeJar"`
+	JarOwnerAmount *int64 `json:"jarOwnerAmount"`
+	AchievedAmount *int64 `json:"achievedAmount"`
+}
+
+// JarRequest is the savings box of add_with_jar.json.
+type JarRequest struct {
+	Name          string `json:"name" binding:"max=64"`
+	Currency      string `json:"currency" binding:"omitempty,len=3,validCurrency"`
+	YieldKind     string `json:"yieldKind" binding:"omitempty,oneof=none cdi_percent fixed_rate"`
+	YieldRateBp   int    `json:"yieldRateBp" binding:"min=0"`
+	TaxKind       string `json:"taxKind" binding:"omitempty,oneof=ir_regressive exempt lci lca"`
+	AssetClass    string `json:"assetClass" binding:"omitempty,oneof=reserve fixed_income variable_income"`
+	LiquidityDays int    `json:"liquidityDays" binding:"min=0"`
+	RedeemRule    string `json:"redeemRule" binding:"omitempty,oneof=unknown daily grace maturity"`
+	GraceDays     int    `json:"graceDays" binding:"min=0"`
+	MaturityDate  string `json:"maturityDate"`
+	// InitialBalance is money already at the bank and not in the app.
+	InitialBalance  int64 `json:"initialBalance" binding:"min=0"`
+	InitialUnixTime int64 `json:"initialUnixTime" binding:"min=0"`
+	// FromAccountId and TransferAmount move money from another account of the app.
+	FromAccountId  int64 `json:"fromAccountId,string" binding:"min=0"`
+	TransferAmount int64 `json:"transferAmount" binding:"min=0"`
+	CategoryId     int64 `json:"categoryId,string" binding:"min=0"`
+}
+
+// GoalWithJarRequest is the body of add_with_jar.json.
+type GoalWithJarRequest struct {
+	GoalRequest
+	Jar JarRequest `json:"jar" binding:"required"`
 }
 
 // IdRequest is the body of the delete endpoints.
@@ -41,6 +75,11 @@ type ContributionRequest struct {
 	TransactionId int64 `json:"transactionId,string" binding:"min=0"`
 	AccountId     int64 `json:"accountId,string" binding:"min=0"`
 	Amount        int64 `json:"amount" binding:"required"`
+	// See DepositInput for the fields below.
+	FromAccountId  int64  `json:"fromAccountId,string" binding:"min=0"`
+	CategoryId     int64  `json:"categoryId,string" binding:"min=0"`
+	WholeJar       bool   `json:"wholeJar"`
+	JarOwnerAmount *int64 `json:"jarOwnerAmount"`
 }
 
 func (r GoalRequest) input() GoalInput {
@@ -54,6 +93,9 @@ func (r GoalRequest) input() GoalInput {
 		AccountId:      r.AccountId,
 		Status:         r.Status,
 		DisplayOrder:   r.DisplayOrder,
+		WholeJar:       r.WholeJar,
+		JarOwnerAmount: r.JarOwnerAmount,
+		AchievedAmount: r.AchievedAmount,
 	}
 }
 
@@ -121,6 +163,36 @@ func AddHandler(c *core.WebContext) (any, *errs.Error) {
 	return goal, nil
 }
 
+// AddWithJarHandler creates a goal together with its own savings box.
+func AddWithJarHandler(c *core.WebContext) (any, *errs.Error) {
+	var req GoalWithJarRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	uid := c.GetCurrentUid()
+	j := req.Jar
+	created, err := Default.AddGoalWithJar(c, uid, req.input(), JarInput{
+		Name: j.Name, Currency: j.Currency, FromAccountId: j.FromAccountId, TransferAmount: j.TransferAmount, CategoryId: j.CategoryId,
+		Box: savings.BoxInput{
+			YieldKind: j.YieldKind, YieldRateBp: j.YieldRateBp, TaxKind: j.TaxKind, AssetClass: j.AssetClass,
+			LiquidityDays: j.LiquidityDays, RedeemRule: j.RedeemRule, GraceDays: j.GraceDays, MaturityDate: j.MaturityDate,
+			InitialBalance: j.InitialBalance, InitialUnixTime: j.InitialUnixTime,
+		},
+	}, strings.TrimSpace(c.GetHeader(idempotency.Header)), clientNow(c))
+	if err != nil {
+		return nil, toApiError(c, "AddWithJarHandler", err)
+	}
+
+	if !created.Replayed {
+		audit.RecordId(c, uid, audit.EntityGoal, created.Goal.GoalId, audit.ActionCreate, audit.Snapshot(created.Goal))
+		audit.RecordId(c, uid, audit.EntitySavingsBox, created.AccountId, audit.ActionCreate,
+			map[string]any{"goalId": audit.IdString(created.Goal.GoalId), "initialBalance": j.InitialBalance, "transferAmount": j.TransferAmount})
+	}
+
+	return created.Goal, nil
+}
+
 // ModifyHandler replaces the editable fields of a goal.
 func ModifyHandler(c *core.WebContext) (any, *errs.Error) {
 	var req GoalRequest
@@ -186,9 +258,16 @@ func ContributionAddHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	uid := c.GetCurrentUid()
-	contribution, err := Default.AddContribution(c, uid, req.GoalId, req.TransactionId, req.Amount, req.AccountId)
+	contribution, replayed, err := Default.Deposit(c, uid, DepositInput{
+		GoalId: req.GoalId, TransactionId: req.TransactionId, Amount: req.Amount, AccountId: req.AccountId,
+		FromAccountId: req.FromAccountId, CategoryId: req.CategoryId, WholeJar: req.WholeJar,
+		JarOwnerAmount: req.JarOwnerAmount, Key: strings.TrimSpace(c.GetHeader(idempotency.Header)), Now: clientNow(c),
+	})
 	if err != nil {
 		return nil, toApiError(c, "ContributionAddHandler", err)
+	}
+	if replayed {
+		return contribution, nil
 	}
 
 	audit.RecordId(c, uid, audit.EntityGoalContribution, contribution.ContributionId, audit.ActionCreate, audit.Snapshot(contribution))

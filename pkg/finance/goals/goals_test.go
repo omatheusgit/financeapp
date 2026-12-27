@@ -11,6 +11,7 @@ import (
 	"xorm.io/xorm"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/migrations"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
@@ -210,10 +211,11 @@ type fakeStore struct {
 	goals         map[int64]*Goal
 	contributions map[int64]*Contribution
 	nextId        int64
+	keys          map[string]int64
 }
 
 func newFakeStore() *fakeStore {
-	return &fakeStore{goals: map[int64]*Goal{}, contributions: map[int64]*Contribution{}, nextId: 100}
+	return &fakeStore{goals: map[int64]*Goal{}, contributions: map[int64]*Contribution{}, nextId: 100, keys: map[string]int64{}}
 }
 
 func (s *fakeStore) id() int64 { s.nextId++; return s.nextId }
@@ -314,6 +316,8 @@ func (s *fakeStore) DeleteContribution(_ context.Context, uid int64, id int64) e
 type fakeLedger struct {
 	txs      map[int64]*models.Transaction
 	accounts map[int64]int64 // account id -> uid
+	// details overrides the account that ListAccounts returns for an id.
+	details map[int64]*models.Account
 }
 
 func (l *fakeLedger) GetTransaction(_ context.Context, uid int64, id int64) (*models.Transaction, error) {
@@ -338,6 +342,59 @@ func (l *fakeLedger) CheckAccount(_ context.Context, uid int64, id int64) error 
 		return nil
 	}
 	return errs.ErrAccountNotFound
+}
+
+func (l *fakeLedger) ListAccounts(_ context.Context, uid int64) ([]*models.Account, error) {
+	var out []*models.Account
+	for id, owner := range l.accounts {
+		if owner != uid {
+			continue
+		}
+		if a, ok := l.details[id]; ok {
+			out = append(out, a)
+			continue
+		}
+		out = append(out, &models.Account{AccountId: id, Uid: uid, Currency: "BRL", Balance: MaxAmount,
+			Category: models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT})
+	}
+	return out, nil
+}
+
+func (l *fakeLedger) DefaultCurrency(context.Context, int64) (string, error) { return "BRL", nil }
+
+func (s *fakeStore) ListAllContributions(_ context.Context, uid int64) ([]*Contribution, error) {
+	var out []*Contribution
+	for _, c := range s.contributions {
+		if c.Uid == uid {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
+func (s *fakeStore) AddGoalKeyed(ctx context.Context, g *Goal, key string) (int64, bool, error) {
+	if id, ok := s.keys[idempotency.ScopeGoalWithJar+key]; ok {
+		return id, true, nil
+	}
+	err := s.AddGoal(ctx, g)
+	s.keys[idempotency.ScopeGoalWithJar+key] = g.GoalId
+	return g.GoalId, false, err
+}
+
+func (s *fakeStore) AddContributionKeyed(ctx context.Context, c *Contribution, scope, key string) (int64, bool, error) {
+	if id, ok := s.keys[scope+key]; ok {
+		return id, true, nil
+	}
+	if err := s.AddContribution(ctx, c); err != nil {
+		return 0, false, err
+	}
+	s.keys[scope+key] = c.ContributionId
+	return c.ContributionId, false, nil
+}
+
+func (s *fakeStore) Replayed(_ context.Context, _ int64, scope, key string) (int64, bool, error) {
+	id, ok := s.keys[scope+key]
+	return id, ok, nil
 }
 
 const (

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
 )
@@ -22,7 +23,13 @@ type Store interface {
 	// can count toward another goal.
 	DeleteGoal(ctx context.Context, uid int64, goalId int64, now int64) error
 
-	ContributionSums(ctx context.Context, uid int64) (map[int64]int64, error)
+	ListAllContributions(ctx context.Context, uid int64) ([]*Contribution, error)
+	// AddGoalKeyed and AddContributionKeyed insert the row and remember the idempotency key in
+	// one database transaction. When the key is already stored they insert nothing and return
+	// the stored row id with replayed=true.
+	AddGoalKeyed(ctx context.Context, goal *Goal, key string) (id int64, replayed bool, err error)
+	AddContributionKeyed(ctx context.Context, c *Contribution, scope, key string) (id int64, replayed bool, err error)
+	Replayed(ctx context.Context, uid int64, scope, key string) (int64, bool, error)
 	// LastContributionTimes returns, per goal id, the latest created_unix_time of its contributions.
 	// Goals without contributions are absent.
 	LastContributionTimes(ctx context.Context, uid int64) (map[int64]int64, error)
@@ -39,12 +46,20 @@ type Ledger interface {
 	GetTransaction(ctx context.Context, uid int64, transactionId int64) (*models.Transaction, error)
 	GetTransactions(ctx context.Context, uid int64, transactionIds []int64) ([]*models.Transaction, error)
 	CheckAccount(ctx context.Context, uid int64, accountId int64) error
+	ListAccounts(ctx context.Context, uid int64) ([]*models.Account, error)
+	DefaultCurrency(ctx context.Context, uid int64) (string, error)
 }
 
 // Service holds the goal rules on top of a Store and a Ledger.
 type Service struct {
 	Store  Store
 	Ledger Ledger
+	// Jars is optional; nil means no savings boxes.
+	Jars Jars
+	// Writer, Boxes and Accounts are only needed to move money and to create a box with a goal.
+	Writer   savings.Writer
+	Boxes    BoxWriter
+	Accounts AccountWriter
 }
 
 // GoalInput is the editable part of a goal. Amounts are in centavos.
@@ -58,12 +73,26 @@ type GoalInput struct {
 	AccountId      int64
 	Status         string
 	DisplayOrder   int
+	// WholeJar is nil to keep what the goal has (false when the place changes).
+	WholeJar *bool
+	// JarOwnerAmount is what stays with the goal that owned the box this goal joins.
+	JarOwnerAmount *int64
+	// AchievedAmount is the value frozen when a goal that owns a box is concluded; nil means
+	// the box value after taxes.
+	AchievedAmount *int64
 }
 
 // GoalWithProgress is a goal with its computed progress.
 type GoalWithProgress struct {
 	*Goal
 	Progress Progress `json:"progress"`
+	// PlaceKind is PlacePending, PlaceAccount or PlaceJar.
+	PlaceKind string `json:"placeKind"`
+	Currency  string `json:"currency"`
+	// SharedWith lists the other active goals with money in the goal's place.
+	SharedWith []GoalRef `json:"sharedWith"`
+	// Places is what the goal noted in each account.
+	Places []PlaceAmount `json:"places"`
 }
 
 // ContributionView is a contribution with the transaction it links.
@@ -87,29 +116,12 @@ func (v ContributionView) sortTime() int64 {
 
 // ListGoals returns the user's goals with progress, sorted by display order.
 func (s *Service) ListGoals(ctx context.Context, uid int64, now time.Time) ([]GoalWithProgress, error) {
-	goals, err := s.Store.ListGoals(ctx, uid)
+	st, err := s.load(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
 
-	sums, err := s.Store.ContributionSums(ctx, uid)
-	if err != nil {
-		return nil, err
-	}
-
-	sort.SliceStable(goals, func(i, j int) bool {
-		if goals[i].DisplayOrder != goals[j].DisplayOrder {
-			return goals[i].DisplayOrder < goals[j].DisplayOrder
-		}
-		return goals[i].GoalId < goals[j].GoalId
-	})
-
-	result := make([]GoalWithProgress, 0, len(goals))
-	for _, g := range goals {
-		result = append(result, GoalWithProgress{Goal: g, Progress: ComputeProgress(g, sums[g.GoalId], now)})
-	}
-
-	return result, nil
+	return s.views(ctx, uid, st, now)
 }
 
 // LastContributionTimes returns, per goal id, when the latest contribution was recorded (unix seconds).
@@ -119,66 +131,191 @@ func (s *Service) LastContributionTimes(ctx context.Context, uid int64) (map[int
 
 // GetGoal returns one of the user's goals with progress.
 func (s *Service) GetGoal(ctx context.Context, uid int64, goalId int64, now time.Time) (*GoalWithProgress, error) {
-	goal, err := s.ownedGoal(ctx, uid, goalId)
-	if err != nil {
+	if _, err := s.ownedGoal(ctx, uid, goalId); err != nil {
 		return nil, err
 	}
 
-	sums, err := s.Store.ContributionSums(ctx, uid)
+	list, err := s.ListGoals(ctx, uid, now)
 	if err != nil {
 		return nil, err
 	}
+	for i := range list {
+		if list[i].GoalId == goalId {
+			return &list[i], nil
+		}
+	}
 
-	return &GoalWithProgress{Goal: goal, Progress: ComputeProgress(goal, sums[goal.GoalId], now)}, nil
+	return nil, ErrGoalNotFound
 }
 
 // AddGoal creates a goal. A zero display order puts it after the existing goals.
 func (s *Service) AddGoal(ctx context.Context, uid int64, in GoalInput) (*Goal, error) {
+	now := time.Now()
 	goal := &Goal{Uid: uid}
 	in.apply(goal)
 	if goal.Status == "" {
 		goal.Status = StatusActive
 	}
 
-	if err := s.validate(ctx, goal); err != nil {
+	if err := goal.Validate(); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	st, err := s.load(ctx, uid, goal.AccountId)
+	if err != nil {
 		return nil, err
 	}
 
-	if goal.DisplayOrder == 0 {
-		existing, err := s.Store.ListGoals(ctx, uid)
-		if err != nil {
+	var share *jarShare
+	if goal.AccountId > 0 {
+		if _, err := st.checkPlace(goal.AccountId); err != nil {
 			return nil, err
 		}
-		for _, g := range existing {
-			if g.DisplayOrder >= goal.DisplayOrder {
-				goal.DisplayOrder = g.DisplayOrder + 1
-			}
+		if share, err = s.planShare(ctx, uid, st, goal.AccountId, 0, goal.InitialAmount, in.JarOwnerAmount, now); err != nil {
+			return nil, err
 		}
-		if goal.DisplayOrder == 0 {
-			goal.DisplayOrder = 1
+	}
+	if in.WholeJar != nil && *in.WholeJar {
+		if err := s.link(ctx, uid, st, goal, now); err != nil {
+			return nil, err
 		}
 	}
 
+	setDisplayOrder(goal, st.goals)
+
 	if err := s.Store.AddGoal(ctx, goal); err != nil {
+		return nil, err
+	}
+
+	if err := s.applyShare(ctx, uid, share); err != nil {
 		return nil, err
 	}
 
 	return goal, nil
 }
 
+// link makes the goal own the whole box it is in.
+func (s *Service) link(ctx context.Context, uid int64, st *state, goal *Goal, now time.Time) error {
+	if !st.jars[goal.AccountId] {
+		return ErrJarRequired
+	}
+	for _, other := range st.goals {
+		if other.GoalId != goal.GoalId && st.uses(other, goal.AccountId) {
+			return ErrJarShared
+		}
+	}
+
+	v, err := s.Jars.JarValue(ctx, uid, goal.AccountId, now)
+	if err != nil {
+		return err
+	}
+	goal.WholeJar, goal.LinkedAmount, goal.LinkedUnixTime = true, v.Value, now.Unix()
+
+	return nil
+}
+
+func setDisplayOrder(goal *Goal, existing []*Goal) {
+	if goal.DisplayOrder != 0 {
+		return
+	}
+	for _, g := range existing {
+		if g.DisplayOrder >= goal.DisplayOrder {
+			goal.DisplayOrder = g.DisplayOrder + 1
+		}
+	}
+	if goal.DisplayOrder == 0 {
+		goal.DisplayOrder = 1
+	}
+}
+
 // UpdateGoal replaces the editable fields of one of the user's goals.
 func (s *Service) UpdateGoal(ctx context.Context, uid int64, goalId int64, in GoalInput) (*Goal, error) {
-	goal, err := s.ownedGoal(ctx, uid, goalId)
+	now := time.Now()
+	if _, err := s.ownedGoal(ctx, uid, goalId); err != nil {
+		return nil, err
+	}
+
+	st, err := s.load(ctx, uid, in.AccountId)
 	if err != nil {
 		return nil, err
 	}
+	var old *Goal
+	for _, g := range st.goals {
+		if g.GoalId == goalId {
+			old = g
+		}
+	}
+	if old == nil {
+		return nil, ErrGoalNotFound
+	}
 
+	copied := *old
+	goal := &copied
 	in.apply(goal)
-	if err := s.validate(ctx, goal); err != nil {
-		return nil, err
+	if err := goal.Validate(); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	moved := goal.AccountId != old.AccountId
+	if moved {
+		goal.WholeJar = false
+	}
+	if in.WholeJar != nil && !*in.WholeJar {
+		goal.WholeJar = false
+	}
+	linking := in.WholeJar != nil && *in.WholeJar && !goal.WholeJar
+
+	var share *jarShare
+	if goal.AccountId > 0 && (moved || (goal.Status == StatusActive && old.Status != StatusActive)) {
+		// A deleted account that the goal already had stays as it was.
+		account, err := st.checkPlace(goal.AccountId)
+		if err != nil && moved {
+			return nil, err
+		}
+		if moved {
+			if err := s.checkCurrency(ctx, uid, st, old, old.AccountId, account); err != nil {
+				return nil, err
+			}
+		}
+		if goal.Status == StatusActive {
+			if share, err = s.planShare(ctx, uid, st, goal.AccountId, goalId, st.buckets(goal, 0)[goal.AccountId], in.JarOwnerAmount, now); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if linking {
+		if err := s.link(ctx, uid, st, goal, now); err != nil {
+			return nil, err
+		}
+	}
+
+	// Concluding a goal freezes what was achieved and releases the box.
+	var frozen int64
+	if goal.Status == StatusDone && old.Status != StatusDone && st.owns(old) {
+		achieved := in.AchievedAmount
+		if achieved == nil {
+			v, err := s.Jars.JarValue(ctx, uid, old.AccountId, now)
+			if err != nil {
+				return nil, err
+			}
+			achieved = &v.Net
+		}
+		if *achieved < 0 || *achieved > MaxAmount {
+			return nil, ErrContributionAmountInvalid
+		}
+		frozen = *achieved - st.noted(goal)
+		goal.WholeJar = false
 	}
 
 	if err := s.Store.UpdateGoal(ctx, goal); err != nil {
+		return nil, err
+	}
+	if frozen != 0 {
+		if err := s.Store.AddContribution(ctx, &Contribution{Uid: uid, GoalId: goalId, Amount: frozen}); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.applyShare(ctx, uid, share); err != nil {
 		return nil, err
 	}
 
@@ -198,79 +335,8 @@ func (s *Service) DeleteGoal(ctx context.Context, uid int64, goalId int64, now t
 // With transactionId > 0 it links that transaction; accountId is optional then.
 // With transactionId == 0 it is an account-only contribution and accountId is required.
 func (s *Service) AddContribution(ctx context.Context, uid int64, goalId int64, transactionId int64, amount int64, accountId int64) (*Contribution, error) {
-	goal, err := s.ownedGoal(ctx, uid, goalId)
-	if err != nil {
-		return nil, err
-	}
-	if goal.Status == StatusArchived {
-		return nil, ErrGoalArchived
-	}
-
-	if transactionId < 0 || accountId < 0 {
-		return nil, errs.ErrIncompleteOrIncorrectSubmission
-	}
-
-	if accountId > 0 {
-		if err := s.Ledger.CheckAccount(ctx, uid, accountId); err != nil {
-			return nil, err
-		}
-	}
-
-	if transactionId == 0 {
-		if accountId <= 0 {
-			return nil, ErrContributionAccountRequired
-		}
-		if amount == 0 || amount > MaxAmount || amount < -MaxAmount {
-			return nil, ErrContributionAmountInvalid
-		}
-
-		c := &Contribution{Uid: uid, GoalId: goal.GoalId, AccountId: accountId, Amount: amount}
-		if err := s.Store.AddContribution(ctx, c); err != nil {
-			return nil, err
-		}
-
-		return c, nil
-	}
-
-	tx, err := s.Ledger.GetTransaction(ctx, uid, transactionId)
-	if err != nil {
-		return nil, err
-	}
-	if tx == nil || tx.Uid != uid {
-		return nil, errs.ErrTransactionNotFound
-	}
-	if tx.Type == models.TRANSACTION_DB_TYPE_MODIFY_BALANCE {
-		return nil, ErrTransactionTypeNotAllowed
-	}
-
-	// A transfer is stored as two rows (TRANSFER_OUT and TRANSFER_IN, linked by RelatedId).
-	// Always link the TRANSFER_OUT row, so one transfer can count for one goal only.
-	if tx.Type == models.TRANSACTION_DB_TYPE_TRANSFER_IN {
-		if tx.RelatedId <= 0 {
-			return nil, errs.ErrTransactionNotFound
-		}
-
-		out, err := s.Ledger.GetTransaction(ctx, uid, tx.RelatedId)
-		if err != nil {
-			return nil, err
-		}
-		if out == nil || out.Uid != uid || out.Type != models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
-			return nil, errs.ErrTransactionNotFound
-		}
-
-		tx = out
-	}
-
-	if err := ValidateContributionAmount(amount, tx.Amount); err != nil {
-		return nil, err
-	}
-
-	c := &Contribution{Uid: uid, GoalId: goal.GoalId, TransactionId: tx.TransactionId, AccountId: accountId, Amount: amount}
-	if err := s.Store.AddContribution(ctx, c); err != nil {
-		return nil, err
-	}
-
-	return c, nil
+	c, _, err := s.Deposit(ctx, uid, DepositInput{GoalId: goalId, TransactionId: transactionId, Amount: amount, AccountId: accountId})
+	return c, err
 }
 
 // ValidateContributionAmount checks that a contribution is not zero and not larger than its transaction.
@@ -374,20 +440,6 @@ func (s *Service) ownedGoal(ctx context.Context, uid int64, goalId int64) (*Goal
 	}
 
 	return goal, nil
-}
-
-func (s *Service) validate(ctx context.Context, goal *Goal) error {
-	if err := goal.Validate(); err != nil {
-		return errs.NewIncompleteOrIncorrectSubmissionError(err)
-	}
-
-	if goal.AccountId > 0 {
-		if err := s.Ledger.CheckAccount(ctx, goal.Uid, goal.AccountId); err != nil {
-			return err
-		}
-	}
-
-	return nil
 }
 
 func (in GoalInput) apply(goal *Goal) {

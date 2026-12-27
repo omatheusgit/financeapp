@@ -29,22 +29,26 @@ const (
 
 // Goal is a savings goal, such as "trip, 8000.00 by December, 1500.00 already saved".
 type Goal struct {
-	GoalId          int64  `xorm:"PK" json:"id,string"`
-	Uid             int64  `xorm:"NOT NULL" json:"-"`
-	Deleted         bool   `xorm:"NOT NULL" json:"-"`
-	Name            string `xorm:"VARCHAR(255) NOT NULL" json:"name"`
-	Icon            int64  `xorm:"NOT NULL" json:"icon,string"`
-	Color           string `xorm:"VARCHAR(6) NOT NULL" json:"color"`
-	TargetAmount    int64  `xorm:"NOT NULL" json:"targetAmount"`
-	InitialAmount   int64  `xorm:"NOT NULL" json:"initialAmount"`
-	TargetUnixTime  int64  `xorm:"NOT NULL" json:"targetUnixTime"`
-	SeparateMoney   bool   `xorm:"NOT NULL" json:"-"`
-	AccountId       int64  `xorm:"NOT NULL" json:"accountId,string"`
-	Status          string `xorm:"VARCHAR(16) NOT NULL" json:"status"`
-	DisplayOrder    int    `xorm:"NOT NULL" json:"displayOrder"`
-	CreatedUnixTime int64  `json:"createdUnixTime"`
-	UpdatedUnixTime int64  `json:"-"`
-	DeletedUnixTime int64  `json:"-"`
+	GoalId         int64  `xorm:"PK" json:"id,string"`
+	Uid            int64  `xorm:"NOT NULL" json:"-"`
+	Deleted        bool   `xorm:"NOT NULL" json:"-"`
+	Name           string `xorm:"VARCHAR(255) NOT NULL" json:"name"`
+	Icon           int64  `xorm:"NOT NULL" json:"icon,string"`
+	Color          string `xorm:"VARCHAR(6) NOT NULL" json:"color"`
+	TargetAmount   int64  `xorm:"NOT NULL" json:"targetAmount"`
+	InitialAmount  int64  `xorm:"NOT NULL" json:"initialAmount"`
+	TargetUnixTime int64  `xorm:"NOT NULL" json:"targetUnixTime"`
+	SeparateMoney  bool   `xorm:"NOT NULL" json:"-"`
+	AccountId      int64  `xorm:"NOT NULL" json:"accountId,string"`
+	Status         string `xorm:"VARCHAR(16) NOT NULL" json:"status"`
+	// WholeJar says the goal owns the savings box in AccountId: its progress is the box value.
+	WholeJar        bool  `xorm:"NOT NULL" json:"wholeJar"`
+	LinkedAmount    int64 `xorm:"NOT NULL" json:"-"`
+	LinkedUnixTime  int64 `xorm:"NOT NULL" json:"-"`
+	DisplayOrder    int   `xorm:"NOT NULL" json:"displayOrder"`
+	CreatedUnixTime int64 `json:"createdUnixTime"`
+	UpdatedUnixTime int64 `json:"-"`
+	DeletedUnixTime int64 `json:"-"`
 }
 
 // TableName returns the database table name.

@@ -18,20 +18,46 @@ type Progress struct {
 	MonthlyNeeded int64 `json:"monthlyNeeded"`
 	// Overdue is true when the target date is before today and the goal is not reached.
 	Overdue bool `json:"overdue"`
+	// Source is SourceJar (Saved is the value of the goal's own savings box) or SourceNoted
+	// (Saved is what was written down: initial amount plus contributions).
+	Source string `json:"source"`
+	// Noted is the initial amount plus the contributions, whatever the source.
+	Noted int64 `json:"noted"`
+	// NetValue is the box value after taxes, and MissingAfterTax what it still lacks to the
+	// target. Both are only set when the goal's place is a savings box.
+	NetValue        int64 `json:"netValue"`
+	MissingAfterTax int64 `json:"missingAfterTax"`
+	// Shortfall is how much the places of the goal lack to cover what every goal noted there.
+	Shortfall int64 `json:"shortfall"`
 	// OnTrack is true when saved is at least the amount expected by a straight line from the
 	// initial amount in the creation month to the target amount in the target month.
 	OnTrack bool `json:"onTrack"`
 }
 
+// Sources of the saved amount.
+const (
+	SourceNoted = "noted"
+	SourceJar   = "jar"
+)
+
 // ComputeProgress returns the progress of goal given the sum of its contributions,
 // with "now" in the user's time zone.
 func ComputeProgress(goal *Goal, contributionSum int64, now time.Time) Progress {
-	p := Progress{Saved: goal.InitialAmount + contributionSum}
+	saved := goal.InitialAmount + contributionSum
+	p := progressOf(goal, saved, saved >= goal.TargetAmount, goal.InitialAmount, goal.CreatedUnixTime, now)
+	p.Source, p.Noted = SourceNoted, saved
+
+	return p
+}
+
+// progressOf computes the progress of a goal that has saved and is, or is not, reached. The
+// "on track" line starts at startAmount in the month of startTime.
+func progressOf(goal *Goal, saved int64, reached bool, startAmount, startTime int64, now time.Time) Progress {
+	p := Progress{Saved: saved, Reached: reached}
 
 	if p.Saved < goal.TargetAmount {
 		p.Remaining = goal.TargetAmount - p.Saved
 	}
-	p.Reached = p.Remaining == 0
 
 	switch {
 	case p.Saved <= 0:
@@ -64,23 +90,23 @@ func ComputeProgress(goal *Goal, contributionSum int64, now time.Time) Progress 
 	case p.Overdue:
 		p.OnTrack = false
 	default:
-		p.OnTrack = p.Saved >= expectedSaved(goal, now, target)
+		p.OnTrack = p.Saved >= expectedSaved(goal, startAmount, startTime, now, target)
 	}
 
 	return p
 }
 
 // expectedSaved is the amount a goal should have by the current month on a straight line from
-// the initial amount in the creation month to the target amount in the target month.
-func expectedSaved(goal *Goal, now time.Time, target time.Time) int64 {
+// startAmount in the month of startTime to the target amount in the target month.
+func expectedSaved(goal *Goal, startAmount, startTime int64, now time.Time, target time.Time) int64 {
 	created := now
-	if goal.CreatedUnixTime > 0 {
-		created = time.Unix(goal.CreatedUnixTime, 0).In(now.Location())
+	if startTime > 0 {
+		created = time.Unix(startTime, 0).In(now.Location())
 	}
 
 	total := monthsBetween(created, target)
 	if total <= 0 {
-		return goal.InitialAmount
+		return startAmount
 	}
 
 	elapsed := monthsBetween(created, now)
@@ -91,7 +117,7 @@ func expectedSaved(goal *Goal, now time.Time, target time.Time) int64 {
 		elapsed = total
 	}
 
-	return goal.InitialAmount + ceilDiv((goal.TargetAmount-goal.InitialAmount)*int64(elapsed), int64(total))
+	return startAmount + ceilDiv((goal.TargetAmount-startAmount)*int64(elapsed), int64(total))
 }
 
 // monthsBetween returns the number of calendar months from a's month to b's month (negative if b is earlier).

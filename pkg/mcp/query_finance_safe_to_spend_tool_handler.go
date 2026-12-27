@@ -20,6 +20,7 @@ type MCPQueryFinanceSafeToSpendResponse struct {
 	UnpaidInstallments string   `json:"unpaidInstallments" jsonschema_description:"Installments overdue or still to be charged this month"`
 	Incoming           string   `json:"incoming" jsonschema_description:"Scheduled income (salary) still to arrive this month"`
 	ToSave             string   `json:"toSave" jsonschema_description:"Money still to be saved this month, kept aside"`
+	ReservedForGoals   string   `json:"reservedForGoals" jsonschema_description:"Money noted for savings goals in the accounts to spend, already subtracted"`
 	SafeToSpend        string   `json:"safeToSpend" jsonschema_description:"Amount that can be spent until the end of the month"`
 	DaysLeft           int      `json:"daysLeft" jsonschema_description:"Days left in the month, including today"`
 	PerDay             string   `json:"perDay" jsonschema_description:"Safe amount to spend per day"`
@@ -99,6 +100,7 @@ func (h *mcpQueryFinanceSafeToSpendToolHandler) createResponse(r *forecast.SafeT
 		UnpaidInstallments: formatMoney(r.UnpaidInstallments, r.Currency),
 		Incoming:           formatMoney(r.Incoming, r.Currency),
 		ToSave:             formatMoney(r.ToSave, r.Currency),
+		ReservedForGoals:   formatMoney(r.ReservedForGoals, r.Currency),
 		SafeToSpend:        formatMoney(r.SafeToSpend, r.Currency),
 		DaysLeft:           r.DaysLeft,
 		PerDay:             formatMoney(r.PerDay, r.Currency),
