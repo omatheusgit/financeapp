@@ -2,7 +2,7 @@
 
 > All new backend: finance modules on top of ezBookkeeping, one Go package each. Skip for screens (`src/`).
 > Per-module detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
-> Updated 2026-12-27 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011
+> Updated 2026-12-27 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018
 
 ## Modules
 
@@ -13,6 +13,7 @@
 | `forecast` | Safe to spend, upcoming payments, cash-flow projection |
 | `networth`, `cashbasis`, `recurring`, `trips`, `thirdparty`, `company` | Views and exclusions over the ledger |
 | `insights` | "Dica do dia" (has its own `AGENTS.md`) |
+| `achievements` | Paid-off purchases and reached goals (has its own `AGENTS.md`) |
 | `capture`, `suggest`, `statementcheck`, `currentbalance` | Help entering and checking data |
 | `rates`, `taxrules` | Official CDI and IPCA, IOF and income tax rules |
 | `tour` | Whether the guided tour was answered (a screen preference, not audited) |

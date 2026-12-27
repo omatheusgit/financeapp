@@ -1,4 +1,4 @@
-# ADR-0018: "i" em toda tela e em todo bloco do Início
+# ADR-0019: "i" em toda tela e em todo bloco do Início
 
 - **Status:** aceita
 - **Data:** 2026-12-27T14:31-03:00 (ISO 8601, horário de Brasília)

@@ -38,11 +38,12 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0008](adr/0008-ia-via-mcp.md) | aceita (escrita: ver 0011) | IA pelo servidor MCP, só leitura |
 | [0009](adr/0009-conferencia-de-fatura-pdf.md) | aceita | Conferência de fatura em PDF |
 | [0010](adr/0010-ci-sempre-roda.md) | aceita | CI sempre roda, Gemini consultivo, tags (era 0009, renumerada) |
-| [0011](adr/0011-escrita-via-mcp-em-dois-passos.md) | aceita | Escrita via MCP em dois passos (próxima é 0018) |
+| [0011](adr/0011-escrita-via-mcp-em-dois-passos.md) | aceita | Escrita via MCP em dois passos |
 | [0012](adr/0012-tema-claro-e-fontes.md) | aceita | Tema claro e fontes |
 | [0013](adr/0013-tema-escuro-neutro.md) | aceita | Tema escuro neutro |
 | [0014](adr/0014-assistentes.md) | aceita | Assistentes |
 | [0015](adr/0015-movimento-e-ordem-das-telas.md) | aceita | Movimento e ordem das telas |
 | [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita | Cores do dinheiro, logos e menus |
 | [0017](adr/0017-notebook-agora-oci-depois.md) | aceita | Notebook agora, OCI depois |
-| [0018](adr/0018-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |
+| [0018](adr/0018-conquistas.md) | aceita | Conquistas só por quitar, guardar e cumprir |
+| [0019](adr/0019-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |

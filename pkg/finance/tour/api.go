@@ -32,3 +32,19 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 
 	return status, nil
 }
+
+// SeenHandler records screens that the current user had explained.
+func SeenHandler(c *core.WebContext) (any, *errs.Error) {
+	var req SeenRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	status, err := Default.MarkSeen(c, c.GetCurrentUid(), &req)
+	if err != nil {
+		log.Errorf(c, "[tour.SeenHandler] %s", err.Error())
+		return nil, errs.ErrOperationFailed
+	}
+
+	return status, nil
+}

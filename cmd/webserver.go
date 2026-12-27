@@ -19,6 +19,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/cron"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/achievements"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/capture"
@@ -563,6 +564,9 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: daily tip and mood, simple rules over goals, limits and entries
 			apiV1Route.GET("/finance/insights/daily.json", bindApi(insights.DailyHandler, config))
 
+			// Finance: paid-off purchases and reached goals, computed on read
+			apiV1Route.GET("/finance/achievements/list.json", bindApi(achievements.ListHandler, config))
+
 			// Finance: new-device login notices (issue #178)
 			apiV1Route.GET("/finance/security/login_events.json", bindApi(loginevents.ListHandler, config))
 			apiV1Route.POST("/finance/security/login_events/acknowledge.json", bindApi(loginevents.AcknowledgeHandler, config))
@@ -579,6 +583,7 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: whether the guided tour was already answered (issue #418)
 			apiV1Route.GET("/finance/tour/get.json", bindApi(tour.GetHandler, config))
 			apiV1Route.POST("/finance/tour/save.json", bindApi(tour.SaveHandler, config))
+			apiV1Route.POST("/finance/tour/seen.json", bindApi(tour.SeenHandler, config))
 
 			// Finance: savings goals (issue #68)
 			apiV1Route.GET("/finance/goals/list.json", bindApi(goals.ListHandler, config))
