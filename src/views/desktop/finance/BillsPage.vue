@@ -32,12 +32,12 @@
             <v-row class="match-height">
                 <v-col cols="12">
                     <v-card>
-                        <v-card-text>
+                        <v-card-text ref="content">
                             <div class="text-medium-emphasis mb-4">{{ tt('billsPageHint') }}</div>
 
-                            <BillsSummary class="mb-6" :summary="summary" />
+                            <BillsSummary class="bills-block mb-6" :summary="shownSummary" />
 
-                            <div class="d-flex align-center flex-wrap ga-3 mb-6">
+                            <div class="bills-block bills-block--2 d-flex align-center flex-wrap ga-3 mb-6">
                                 <BillsViewToggle v-model="viewMode" />
                                 <v-spacer/>
                                 <v-btn color="default" variant="text" size="small" :disabled="loading" @click="addToCalendar">{{ tt('Add due dates to calendar') }}</v-btn>
@@ -45,7 +45,7 @@
                                        :disabled="loading || submitting" @click="openBillDialog()">{{ tt('New fixed bill') }}</v-btn>
                             </div>
 
-                            <v-row class="mb-4" v-if="viewMode === 'calendar'">
+                            <v-row class="bills-block bills-block--3 mb-4" v-if="viewMode === 'calendar'">
                                 <v-col cols="12" md="7">
                                     <BillsCalendar :year="year" :month="month" :first-day-of-week="firstDayOfWeek"
                                                    :items-by-day="itemsByDay" :selected-day="selectedDay" :today-day="todayDay"
@@ -65,7 +65,7 @@
                                 </v-col>
                             </v-row>
 
-                            <div class="d-flex align-center mb-3">
+                            <div class="bills-block bills-block--3 d-flex align-center mb-3">
                                 <span class="text-h6">{{ tt('Credit card statements') }}</span>
                                 <v-spacer/>
                                 <v-btn variant="tonal" size="small" :prepend-icon="mdiCashEdit" :disabled="loading || submitting"
@@ -75,8 +75,9 @@
                             <EmptyState illustration="wallet" :title="tt('No credit card accounts yet')" :hint="tt('emptyStateCardsHint')"
                                         v-if="!loading && cards.length < 1" />
 
-                            <div class="bills-card-grid mb-8" v-if="cards.length > 0">
-                                <BillsCardBlock :key="card.accountId" v-for="card in cards" :card="card" :account="accountsStore.allAccountsMap[card.accountId]">
+                            <div class="bills-card-grid bills-block bills-block--4 mb-8" v-if="cards.length > 0">
+                                <BillsCardBlock :class="{ 'bills-just-paid': paidCardId === card.accountId }"
+                                                :key="card.accountId" v-for="card in cards" :card="card" :account="accountsStore.allAccountsMap[card.accountId]">
                                     <template #actions>
                                         <template v-if="card.configured && card.statement">
                                             <v-checkbox-btn class="bills-paid-check" :label="tt('Paid?')"
@@ -99,7 +100,7 @@
                                 </BillsCardBlock>
                             </div>
 
-                            <template v-if="viewMode === 'list'">
+                            <div class="bills-block bills-block--5" v-if="viewMode === 'list'">
                             <div class="d-flex align-center mb-2">
                                 <span class="text-h6">{{ tt('Fixed bills') }}</span>
                                 <v-spacer/>
@@ -121,37 +122,41 @@
                                     <th class="text-end"></th>
                                 </tr>
                                 </thead>
-                                <tbody>
-                                <tr :key="occ.id" v-for="occ in occurrences" :class="{ 'text-error': occ.overdue }">
+                                <transition-group tag="tbody" name="bills-row">
+                                <tr :key="row.key" v-for="row in billRows"
+                                    :class="{ 'bills-paid-header': !row.occ, 'text-error': row.occ?.overdue, 'bills-just-paid': row.occ && paidBillId === row.occ.id }">
+                                    <th colspan="5" v-if="!row.occ">{{ tt('Paid bills') }}</th>
+                                    <template v-else>
                                     <td>
-                                        <div>{{ occ.name }}</div>
-                                        <div class="text-caption text-medium-emphasis" v-if="occ.accountId !== '0' && getAccountName(occ.accountId)">
-                                            {{ getAccountName(occ.accountId) }}
+                                        <div>{{ row.occ.name }}</div>
+                                        <div class="text-caption text-medium-emphasis" v-if="row.occ.accountId !== '0' && getAccountName(row.occ.accountId)">
+                                            {{ getAccountName(row.occ.accountId) }}
                                         </div>
                                     </td>
                                     <td class="text-end">
-                                        <span>{{ formatCents(occ.paid ? occ.paidAmount : occ.expectedAmount, currencyOf(occ.accountId)) }}</span>
+                                        <span>{{ formatCents(row.occ.paid ? row.occ.paidAmount : row.occ.expectedAmount, currencyOf(row.occ.accountId)) }}</span>
                                     </td>
                                     <td>
-                                        <span>{{ formatDate(occ.dueUnixTime) }}</span>
-                                        <span class="ms-1" v-if="occ.overdue">· {{ tt('Overdue') }}</span>
-                                        <span class="ms-1 text-medium-emphasis" v-if="occ.paid && occ.paidUnixTime">· {{ tt('format.misc.paidOn', { date: formatDate(occ.paidUnixTime) }) }}</span>
+                                        <span>{{ formatDate(row.occ.dueUnixTime) }}</span>
+                                        <span class="ms-1" v-if="row.occ.overdue">· {{ tt('Overdue') }}</span>
+                                        <span class="ms-1 text-medium-emphasis" v-if="row.occ.paid && row.occ.paidUnixTime">· {{ tt('format.misc.paidOn', { date: formatDate(row.occ.paidUnixTime) }) }}</span>
                                     </td>
                                     <td class="text-center">
                                         <v-checkbox-btn class="d-inline-flex" :aria-label="tt('Paid?')"
-                                                        :model-value="occ.paid" :disabled="submitting"
-                                                        @update:model-value="toggleBillPaid(occ, !!$event)" />
+                                                        :model-value="row.occ.paid" :disabled="submitting"
+                                                        @update:model-value="toggleBillPaid(row.occ, !!$event)" />
                                     </td>
                                     <td class="text-end">
                                         <v-btn size="small" variant="text" :icon="true" :aria-label="tt('Edit')"
-                                               :disabled="submitting || !billsById[occ.billId]"
-                                               @click="openBillDialog(billsById[occ.billId])">
+                                               :disabled="submitting || !billsById[row.occ.billId]"
+                                               @click="openBillDialog(billsById[row.occ.billId])">
                                             <v-icon :icon="mdiPencilOutline" size="20" />
                                             <v-tooltip activator="parent">{{ tt('Edit') }}</v-tooltip>
                                         </v-btn>
                                     </td>
+                                    </template>
                                 </tr>
-                                </tbody>
+                                </transition-group>
                             </v-table>
 
                             <v-expansion-panels class="mt-6" variant="accordion" v-if="bills.length > 0">
@@ -186,7 +191,7 @@
                                     </v-expansion-panel-text>
                                 </v-expansion-panel>
                             </v-expansion-panels>
-                            </template>
+                            </div>
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -403,9 +408,10 @@ import BillsCardBlock from '@/components/common/BillsCardBlock.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
 import BillsSummary from '@/components/common/BillsSummary.vue';
 import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useTemplateRef, type ComponentPublicInstance } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { useCountUp } from '@/lib/count_up.ts';
 import { sumByCurrency, withLinkedAccount } from '@/lib/finance/linked.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
@@ -500,6 +506,7 @@ const explorersStore = useExplorersStore();
 const desktopPageStore = useDesktopPageStore();
 
 const today = new Date();
+const content = useTemplateRef<ComponentPublicInstance>('content');
 
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
@@ -546,13 +553,75 @@ const firstDayOfWeek = computed<number>(() => userStore.currentUserFirstDayOfWee
 const calendarItems = computed<BillsCalendarItem[]>(() => buildCalendarItems(occurrences.value, cards.value, plans.value, accountId => currencyOf(accountId)));
 const itemsByDay = computed(() => groupItemsByDay(calendarItems.value, year.value, month.value));
 const summary = computed(() => summarizeBills(calendarItems.value, year.value, month.value, undefined, true));
+// The total counts to its new value after a payment. Another month shows its own at once.
+let lastToPay: { month: string, value: number } | null = null;
+const shownMonth = (): string => `${year.value}-${month.value}`;
+const countedToPay = useCountUp(() => loading.value ? null : summary.value.toPayByCurrency[defaultCurrency.value] ?? 0,
+    () => lastToPay?.month === shownMonth() ? lastToPay.value : null,
+    value => lastToPay = { month: shownMonth(), value });
+const shownSummary = computed(() => {
+    const toPayByCurrency = summary.value.toPayByCurrency;
+
+    if (!toPayByCurrency[defaultCurrency.value]) {
+        return summary.value;
+    }
+
+    return { ...summary.value, toPayByCurrency: { ...toPayByCurrency, [defaultCurrency.value]: countedToPay.value } };
+});
+
+// What is still to be paid stays on top; what is paid goes under its own header.
+const billRows = computed<{ key: string, occ?: RecurringBillOccurrenceResponse }[]>(() => {
+    const toRow = (occ: RecurringBillOccurrenceResponse) => ({ key: occ.id, occ });
+    const unpaid = occurrences.value.filter(occ => !occ.paid).map(toRow);
+    const paid = occurrences.value.filter(occ => occ.paid).map(toRow);
+
+    return paid.length ? [...unpaid, { key: 'paid-header' }, ...paid] : unpaid;
+});
+
+// The bill or card that was just paid lights up once, after the server confirmed it.
+const PAID_FLASH_MS = 1600;
+const paidBillId = ref<string>('');
+const paidCardId = ref<string>('');
+let paidTimer: number | undefined;
+
+function flashPaid(billId: string, cardId: string): void {
+    paidBillId.value = billId;
+    paidCardId.value = cardId;
+    window.clearTimeout(paidTimer);
+    paidTimer = window.setTimeout(() => {
+        paidBillId.value = '';
+        paidCardId.value = '';
+    }, PAID_FLASH_MS);
+}
+
+onBeforeUnmount(() => window.clearTimeout(paidTimer));
+
+// Another month or view slides in from its side, once its content is there.
+let slideFrom = 0;
+
+function slideIn(): void {
+    const offset = slideFrom;
+    slideFrom = 0;
+
+    if (!offset || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    nextTick(() => content.value?.$el.animate([{ opacity: 0, transform: `translateX(${offset}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }));
+}
+
 const selectedItems = computed<BillsCalendarItem[]>(() => (selectedDay.value ? itemsByDay.value[selectedDay.value] : undefined) ?? []);
 const todayDay = computed<number | null>(() => {
     const now = getCurrentDateTime();
     return now.getGregorianCalendarYear() === year.value && now.getGregorianCalendarMonth() === month.value ? now.getGregorianCalendarDay() : null;
 });
 
-watch(viewMode, mode => saveBillsViewMode(mode));
+watch(viewMode, mode => {
+    saveBillsViewMode(mode);
+    slideFrom = mode === 'calendar' ? 26 : -26;
+    slideIn();
+});
 
 // Today when it is in the month, otherwise the first day that has something due.
 function pickDefaultDay(): void {
@@ -691,6 +760,7 @@ function reload(): Promise<void> {
         bills.value = billsResponse.data?.result ?? [];
         plans.value = plansResponse;
         pickDefaultDay();
+        slideIn();
     }).catch(error => {
         handleError(error, 'Unable to retrieve bills and statements');
     }).finally(() => {
@@ -702,6 +772,7 @@ function shiftMonth(delta: number): void {
     const date = new Date(year.value, month.value - 1 + delta, 1);
     year.value = date.getFullYear();
     month.value = date.getMonth() + 1;
+    slideFrom = delta > 0 ? 26 : -26;
     reload();
 }
 
@@ -879,6 +950,7 @@ function payStatement(): void {
     }).then(response => {
         if (response.data?.result) {
             replaceCardStatement(f.accountId, response.data.result);
+            flashPaid('', f.accountId);
         }
         if (f.createTransfer) {
             rememberPaymentSource(f.sourceAccountId);
@@ -953,6 +1025,7 @@ function payBill(): void {
         categoryId: f.createExpense ? f.categoryId ?? undefined : undefined
     }).then(response => {
         replaceOccurrence(response.data?.result);
+        flashPaid(response.data?.result?.id ?? '', '');
 
         if (f.createExpense) {
             rememberPaymentSource(f.accountId);
@@ -1087,5 +1160,56 @@ onMounted(() => {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 16px;
+}
+</style>
+
+<style scoped>
+.bills-paid-header th {
+    height: 36px !important;
+    font-size: 0.875rem;
+    opacity: 0.7;
+}
+
+@keyframes bills-just-paid {
+    0%, 35% {
+        background-color: rgba(var(--v-theme-primary), 0.22);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The blocks rise one after the other when the screen is opened from the menu. */
+    html[data-ebk-nav='enter'] .bills-block {
+        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
+        animation-delay: 30ms;
+    }
+
+    html[data-ebk-nav='enter'] .bills-block--2 {
+        animation-delay: 60ms;
+    }
+
+    html[data-ebk-nav='enter'] .bills-block--3 {
+        animation-delay: 90ms;
+    }
+
+    html[data-ebk-nav='enter'] .bills-block--4 {
+        animation-delay: 120ms;
+    }
+
+    html[data-ebk-nav='enter'] .bills-block--5 {
+        animation-delay: 150ms;
+    }
+
+    /* The paid row goes down once the payment dialog is out of the way. */
+    .bills-row-move {
+        transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms;
+    }
+
+    .bills-just-paid {
+        animation: bills-just-paid 1.4s ease 150ms;
+    }
+
+    :deep(.bills-toggle__btn:active) {
+        transform: scale(0.94);
+    }
 }
 </style>
