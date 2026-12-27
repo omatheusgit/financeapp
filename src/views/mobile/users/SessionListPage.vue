@@ -4,6 +4,7 @@
             <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Device & Sessions')"></f7-nav-title>
             <f7-nav-right :class="{ 'disabled': loading }">
+                <screen-help path="/user/sessions" />
                 <f7-link :class="{ 'disabled': sessions.length < 2 }" :text="tt('Logout All')" @click="revokeAll"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -41,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

@@ -1,6 +1,10 @@
 <template>
     <f7-page @page:afterin="onPageAfterIn">
-        <f7-navbar :class="{ 'disabled': loading }" :title="tt('Two-Factor Authentication')" :back-link="tt('Back')"></f7-navbar>
+        <f7-navbar :class="{ 'disabled': loading }" :title="tt('Two-Factor Authentication')" :back-link="tt('Back')">
+            <f7-nav-right>
+                <screen-help path="/user/2fa" />
+            </f7-nav-right>
+        </f7-navbar>
 
         <f7-list strong inset dividers class="margin-top-half skeleton-text" v-if="loading">
             <f7-list-item title="Status" after="Unknown"></f7-list-item>
@@ -57,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref } from 'vue';
 import type { Router } from 'framework7/types';
 

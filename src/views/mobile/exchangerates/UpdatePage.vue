@@ -4,6 +4,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Update User Custom Exchange Rate')"></f7-nav-title>
             <f7-nav-right>
+                <screen-help path="/exchange_rates/update" />
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': submitting || !defaultCurrencyAmount || !currency || !targetCurrencyAmount }"
                          :aria-label="tt('Save')"
                          @click="confirm"></f7-link>
@@ -86,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

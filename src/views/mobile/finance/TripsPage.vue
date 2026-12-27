@@ -4,6 +4,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Limits')"></f7-nav-title>
             <f7-nav-right>
+                <screen-help path="/finance/trips" />
                 <f7-link icon-f7="plus" :aria-label="tt('New trip')" @click="openForm()"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -98,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';

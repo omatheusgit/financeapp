@@ -13,7 +13,9 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **"i" de um número dentro da tela:** Contas a pagar ("Falta pagar no mês" e faturas), Caixinhas ("Quando posso sacar?").
 
-**Celular:** "Quanto sobra no mês", Contas a pagar, Limites, Metas e Caixinhas; o resto entra com o menu novo. Conquistas (#471) ainda não existe no celular.
+**Celular:** o "i" fica na barra do topo, ao lado do título (`components/mobile/ScreenHelp.vue`, `<screen-help path="...">`), e o de cada bloco do Início no título do bloco (`overview/widgets/WidgetHelp.vue`). Os textos saem do mesmo `src/lib/screen_help.ts` (`MOBILE_SCREEN_HELP`, rotas do celular); o teste falha se uma tela ou bloco ficar sem. Bloco de lista com o título escondido pelo usuário fica sem "i".
+
+Falta o "i" de "Guardar" e "Menu": vem com as telas novas (#483). Conquistas (#471) ainda não existe no celular.
 
 ## O tutorial no código
 

@@ -4,6 +4,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Bills and statements')"></f7-nav-title>
             <f7-nav-right>
+                <screen-help path="/finance/bills" />
                 <f7-link icon-f7="plus" :aria-label="tt('New fixed bill')" :class="{ disabled: loading }" @click="openBill()"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -307,6 +308,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import ExplainTip from '@/components/mobile/ExplainTip.vue';
 import CardTotalsPopup from '@/components/mobile/CardTotalsPopup.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';

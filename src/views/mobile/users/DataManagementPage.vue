@@ -1,6 +1,10 @@
 <template>
     <f7-page @page:afterin="onPageAfterIn">
-        <f7-navbar :class="{ 'disabled': loading }" :back-link="tt('Back')" :title="tt('Data Management')"></f7-navbar>
+        <f7-navbar :class="{ 'disabled': loading }" :back-link="tt('Back')" :title="tt('Data Management')">
+            <f7-nav-right>
+                <screen-help path="/user/data/management" />
+            </f7-nav-right>
+        </f7-navbar>
 
         <f7-list strong inset dividers class="margin-vertical-half skeleton-text" v-if="loading">
             <f7-list-item title="Transactions" after="Count"></f7-list-item>
@@ -94,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

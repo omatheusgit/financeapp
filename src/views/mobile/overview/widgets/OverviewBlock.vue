@@ -1,7 +1,7 @@
 <template>
     <div class="home-block" :class="{ 'skeleton-text': loading }">
         <div class="home-block-head">
-            <span class="home-block-title">{{ title }}<slot name="tip" /></span>
+            <span class="home-block-title">{{ title }}<widget-help :title="title" /></span>
             <a :href="href" class="home-block-link" v-if="href && linkText">{{ linkText }}</a>
         </div>
         <slot></slot>
@@ -9,6 +9,8 @@
 </template>
 
 <script setup lang="ts">
+import WidgetHelp from './WidgetHelp.vue';
+
 defineProps<{
     title: string;
     href?: string;

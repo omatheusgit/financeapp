@@ -64,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, provide } from 'vue';
 
 import AssetSummaryWidget from './widgets/AssetSummaryWidget.vue';
 import AccountBalanceListWidget from './widgets/AccountBalanceListWidget.vue';
@@ -94,6 +94,9 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'navigate', type: MobileOverviewWidgetNavigationType, path?: string): void;
 }>();
+
+// read by WidgetHelp, the "i" of the block
+provide('overviewWidgetType', computed(() => props.widget.type));
 
 const widgetTitle = computed<string>(() => {
     const title = props.widget.settings['title'];

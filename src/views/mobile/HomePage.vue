@@ -7,6 +7,7 @@
                 <span class="home-greeting">{{ greeting }}</span>
             </f7-nav-left>
             <f7-nav-right>
+                <screen-help path="/" />
                 <f7-link :icon-f7="showAmountInHomePage ? 'eye' : 'eye_slash'"
                          :aria-label="showAmountInHomePage ? tt('Hide Values') : tt('Show Values')"
                          @click="showAmountInHomePage = !showAmountInHomePage"></f7-link>
@@ -41,6 +42,7 @@ let homeShown = false;
 </script>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import InstallPromptCard from '@/components/mobile/InstallPromptCard.vue';
@@ -298,8 +300,8 @@ init();
     font-weight: 700;
     letter-spacing: -0.01em;
     padding-inline-start: 4px;
-    /* A long display name must not push the eye button off the screen. */
-    max-width: calc(100vw - 100px);
+    /* A long display name must not push the "i" and the eye buttons off the screen. */
+    max-width: calc(100vw - 148px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

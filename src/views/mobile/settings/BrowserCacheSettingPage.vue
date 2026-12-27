@@ -4,6 +4,7 @@
             <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Browser Cache Management')"></f7-nav-title>
             <f7-nav-right :class="{ 'disabled': loading }">
+                <screen-help path="/settings/browser_caches" />
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': ((!isSupportedFileCache || !fileCacheStatistics) && !exchangeRatesCacheSize) || loading || clearingCache }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -171,6 +172,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
