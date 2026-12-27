@@ -29,7 +29,7 @@
 É um companheiro pequeno que fica **por cima da tela**, como um pet, sem cartão nem quadrado em volta. Um de cada vez; a turma inteira só aparece na abertura, no login, no carregamento e na comemoração cheia. Cada área tem o seu (tabela em `direcao-visual.md`, seção 0). Humores: normal, atenção, comemorando e vazio.
 
 **Onde fica**
-- Celular: canto inferior direito, acima da barra, a 8 px da borda, com 48 px. Computador: canto inferior direito do conteúdo, a 24 px, com 56 px. Área de toque de 44 px no mínimo.
+- Celular: canto inferior esquerdo (os valores ficam à direita e não podem ser cobertos), acima da barra, a 8 px da borda, com 48 px. Computador: canto inferior direito do conteúdo, a 24 px, com 56 px. Área de toque de 44 px no mínimo.
 - A pessoa pode arrastar para o outro canto de baixo. Ele encosta na borda mais próxima e o app lembra o lado.
 - Toda tela ganha, no fim da rolagem, um espaço do tamanho dele mais 8 px: o último item, valor ou botão nunca fica embaixo.
 - Ele nunca cobre o menu, a barra, o "+", um aviso ou um botão fixo. Aviso ou faixa no rodapé empurra ele para cima.
