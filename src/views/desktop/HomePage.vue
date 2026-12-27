@@ -241,10 +241,4 @@ if (isUserLogined() && isUserUnlocked()) {
     inset-inline-end: 1rem;
 }
 
-// The strip comes with the cards; see styles/desktop/base/_motion.scss.
-@media (prefers-reduced-motion: no-preference) {
-    html[data-ebk-nav='enter'] .home-strip {
-        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
-    }
-}
 </style>

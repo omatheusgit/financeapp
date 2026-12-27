@@ -242,7 +242,7 @@ const chartOptions = computed<object>(() => {
                         return dataItem ? dataItem.displayName : '';
                     }
                 },
-                animation: !props.skeleton && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                animation: false
             }
         ],
         media: [

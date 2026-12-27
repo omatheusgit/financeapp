@@ -36,21 +36,21 @@
 
                             <div class="projection-numbers" :class="{ 'projection-numbers--updating': loading }" :aria-busy="loading">
                             <v-row v-if="data" class="mb-2">
-                                <v-col cols="12" sm="4" class="ebk-rise-item">
+                                <v-col cols="12" sm="4">
                                     <div class="text-caption text-medium-emphasis">{{ tt('projectionStart') }}</div>
                                     <div class="text-h6">{{ formatCents(data.startBalance) }}</div>
                                 </v-col>
-                                <v-col cols="12" sm="4" class="ebk-rise-item">
+                                <v-col cols="12" sm="4">
                                     <div class="text-caption text-medium-emphasis">{{ tt('projectionAverageIncome') }}</div>
                                     <div class="text-h6">{{ formatCents(data.averageIncome) }}</div>
                                 </v-col>
-                                <v-col cols="12" sm="4" class="ebk-rise-item">
+                                <v-col cols="12" sm="4">
                                     <div class="text-caption text-medium-emphasis">{{ tt('projectionLowest') }}</div>
                                     <div class="text-h6" :class="{ 'text-error': lowest < 0 }">{{ formatCents(lowest) }}</div>
                                 </v-col>
                             </v-row>
 
-                            <v-table density="comfortable" class="ebk-rise-item projection-table" v-if="rows.length">
+                            <v-table density="comfortable" class="projection-table" v-if="rows.length">
                                 <thead>
                                     <tr>
                                         <th>{{ tt('Month') }}</th>

@@ -31,7 +31,7 @@
 
                             <v-row class="ebk-grow-once" :class="{ 'ebk-grown': grown }">
                                 <v-col cols="12" md="6" lg="4" :key="trip.id" v-for="trip in trips">
-                                    <v-card variant="flat" class="ebk-inner-card ebk-rise-item h-100 d-flex flex-column trip-card">
+                                    <v-card variant="flat" class="ebk-inner-card h-100 d-flex flex-column trip-card">
                                         <v-card-item>
                                             <v-card-title class="text-wrap">{{ trip.name }}</v-card-title>
                                             <v-card-subtitle class="text-wrap">{{ getPeriod(trip) }} · {{ getPhaseName(trip) }}</v-card-subtitle>

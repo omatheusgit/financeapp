@@ -104,7 +104,7 @@
                 <v-window ref="entryWindow" class="d-flex flex-grow-1 disable-tab-transition w-100-window-container"
                           v-model="activeTab">
                     <v-window-item value="basicInfo">
-                        <v-form ref="entryForm" class="my-4 transaction-edit-form" :class="{ 'transaction-edit-arriving': arriving }">
+                        <v-form ref="entryForm" class="my-4 transaction-edit-form">
                             <v-row>
                                 <v-col cols="12" v-if="type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate">
                                     <v-text-field
@@ -543,7 +543,6 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
-import { useEntryMotion } from './edit_dialog_motion.ts';
 import { announceTransactionSaved } from '@/lib/announce_saved.ts';
 import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
@@ -780,15 +779,6 @@ const { frequentEntries, applyFrequentEntry } = useFrequentEntries(() => transac
 
 const initOptions = ref<TransactionEditOptions | undefined>(undefined);
 
-const { arriving, arrive } = useEntryMotion({
-    form: useTemplateRef('entryForm'),
-    window: useTemplateRef('entryWindow'),
-    tabs: ['basicInfo', 'map', 'pictures'],
-    activeTab,
-    type: () => transaction.value.type,
-    ready: () => showState.value && !loading.value
-});
-
 const sourceAmountColor = computed<string | undefined>(() => {
     if (transaction.value.type === TransactionType.Expense) {
         return 'expense';
@@ -829,7 +819,6 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
     addByTemplateId.value = null;
     duplicateFromId.value = null;
     showState.value = true;
-    arrive();
     activeTab.value = 'basicInfo';
     loading.value = true;
     submitting.value = false;
@@ -1449,11 +1438,10 @@ defineExpose({
     min-width: 0;
 }
 
-/* The dialog comes up in the middle of the screen and its blocks rise one after the other. The
-   amount stays still, so it can be typed from the first frame. */
+/* The dialog only fades in, short, so that it is ready at once. */
 @media (prefers-reduced-motion: no-preference) {
     .transaction-edit-enter-enter-active {
-        transition: opacity 420ms var(--ebk-ease-slide), transform 420ms var(--ebk-ease-in);
+        transition: opacity 160ms ease, transform 160ms ease;
     }
 
     .transaction-edit-enter-leave-active {
@@ -1463,27 +1451,7 @@ defineExpose({
     .transaction-edit-enter-enter-from,
     .transaction-edit-enter-leave-to {
         opacity: 0;
-        transform: translateY(28px);
-    }
-
-    .transaction-edit-arriving > .v-row > .v-col:not(.transaction-edit-still) {
-        --ebk-step: 4;
-        animation: ebk-rise var(--ebk-rise-time) var(--ebk-ease-in) backwards;
-        animation-delay: calc(var(--ebk-step) * var(--ebk-step-gap));
-
-        @for $step from 1 through 4 {
-            &:nth-child(#{$step}) {
-                --ebk-step: #{$step - 1};
-            }
-        }
-    }
-
-    .transaction-edit-frequent.v-chip {
-        transition: transform 120ms ease;
-    }
-
-    .transaction-edit-frequent.v-chip:active {
-        transform: scale(0.94);
+        transform: translateY(8px);
     }
 }
 
