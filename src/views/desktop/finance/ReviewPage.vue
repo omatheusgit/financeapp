@@ -18,14 +18,16 @@
                         <v-card-text>
                             <div class="text-medium-emphasis mb-4">{{ tt('reviewPageHint') }}</div>
 
-                            <v-progress-linear indeterminate v-if="loading" />
+                            <v-skeleton-loader class="ebk-skeleton mx-auto" max-width="440" type="article, actions" v-if="loading" />
                             <p class="text-body-medium text-error" v-else-if="failed">{{ tt('Could not load the entries to review.') }}</p>
 
-                            <ReviewCardStack v-else-if="current" :item="current" :category="getCategory(current)" :account="getAccount(current)" :upcoming-count="upcoming.length"
+                            <div ref="stack" class="ebk-rise-item" v-else-if="current">
+                            <ReviewCardStack :item="current" :category="getCategory(current)" :account="getAccount(current)" :upcoming-count="upcoming.length"
                                              :amount="formatAmount(current)" :amount-color="getAmountColor(current)"
                                              :description="getDescription(current)" :date="formatDate(current)"
                                              :progress-text="progressText" :can-undo="canUndo"
-                                             @confirm="confirm" @edit="edit" @undo="undo" />
+                                             @confirm="confirmCard" @edit="edit" @undo="undo" />
+                            </div>
 
                             <template v-else>
                                 <EmptyState illustration="receipt" :title="totalCount ? tt('All reviewed') : tt('Nothing to review')"
@@ -51,7 +53,7 @@ import ReviewCardStack from '@/components/common/ReviewCardStack.vue';
 import SnackBar from '@/components/desktop/SnackBar.vue';
 import EditDialog from '@/views/desktop/transactions/list/dialogs/EditDialog.vue';
 
-import { computed, useTemplateRef } from 'vue';
+import { computed, nextTick, useTemplateRef } from 'vue';
 import { useTheme } from 'vuetify';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -59,6 +61,7 @@ import { useReviewPageBase } from '@/views/base/finance/ReviewPageBase.ts';
 import { TransactionEditPageType } from '@/views/base/transactions/TransactionEditPageBase.ts';
 
 import { ThemeType } from '@/core/theme.ts';
+import { announceReviewDone } from '@/lib/announce_saved.ts';
 
 import { mdiRefresh, mdiUndo } from '@mdi/js';
 
@@ -91,6 +94,40 @@ const snackbar = useTemplateRef<SnackBarType>('snackbar');
 const editDialog = useTemplateRef<EditDialogType>('editDialog');
 
 const progressText = computed<string>(() => tt('format.misc.reviewProgress', { done: reviewedCount.value, total: totalCount.value }));
+
+const stack = useTemplateRef<HTMLElement>('stack');
+
+// A copy of the confirmed card leaves to the side while the next one is already there to be used.
+function sendCardAway(): void {
+    const card = stack.value?.querySelector<HTMLElement>('.ebk-review__card');
+    const stage = card?.parentElement;
+
+    if (!card || !stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    const copy = card.cloneNode(true) as HTMLElement;
+    copy.classList.add('review-leaving');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    Object.assign(copy.style, { position: 'absolute', inset: '0 0 20px', zIndex: '1', pointerEvents: 'none', animation: 'none', transition: 'none' });
+    stage.appendChild(copy);
+    copy.animate([
+        { transform: card.style.transform || 'none', opacity: 1 },
+        { transform: 'translateX(110%) rotate(12deg)', opacity: 0 }
+    ], { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished.finally(() => copy.remove());
+}
+
+function confirmCard(): void {
+    const last = !upcoming.value.length;
+    sendCardAway();
+    confirm();
+
+    // the celebration waits for the card to leave
+    if (last) {
+        nextTick(() => window.setTimeout(announceReviewDone, 240));
+    }
+}
 
 function edit(): void {
     const item = current.value;

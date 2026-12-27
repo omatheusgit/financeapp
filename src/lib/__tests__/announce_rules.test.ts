@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getSavedAnnouncement } from '../announce_rules.ts';
+import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getReviewDoneAnnouncement, getSavedAnnouncement } from '../announce_rules.ts';
 import type { DailyInsightsResponse, MoodReason } from '@/models/finance_insights.ts';
 
 function day(kind?: MoodReason['kind'], count = 1): DailyInsightsResponse {
@@ -39,5 +39,12 @@ describe('getGoalSavedAnnouncement', () => {
         expect(getGoalSavedAnnouncement(true, day()).full).toBe('always');
         expect(getGoalSavedAnnouncement(false, day()).full).toBeUndefined();
         expect(getGoalSavedAnnouncement(true, day('limits_over'))).toEqual({ key: 'celebration.saved', party: false });
+    });
+});
+
+describe('getReviewDoneAnnouncement', () => {
+    it('covers the screen only when nothing is wrong', () => {
+        expect(getReviewDoneAnnouncement({ mood: 'great', insights: [] })).toMatchObject({ party: true, full: 'always' });
+        expect(getReviewDoneAnnouncement({ mood: 'worried', reason: { kind: 'overdue_bills', count: 1 }, insights: [] }).full).toBeUndefined();
     });
 });
