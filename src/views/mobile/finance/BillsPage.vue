@@ -1,5 +1,5 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload">
+    <f7-page ptr class="bills-page" ref="page" @ptr:refresh="reload">
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Bills and statements')"></f7-nav-title>
@@ -28,7 +28,7 @@
         <div class="bills-totals">
             <div class="bills-total">
                 <div class="bills-total-label">{{ tt('Left to pay') }}</div>
-                <div class="bills-total-value text-expense" :key="total.currency" v-for="total in toPayTotals">{{ formatCents(total.cents, total.currency) }}</div>
+                <div class="bills-total-value text-expense" :key="total.currency" v-for="total in shownToPayTotals">{{ formatCents(total.cents, total.currency) }}</div>
             </div>
             <div class="bills-total">
                 <div class="bills-total-label">{{ tt('Paid so far') }}</div>
@@ -65,7 +65,7 @@
             <template :key="section.name" v-for="section in sections">
                 <f7-block-title>{{ tt(section.name) }}</f7-block-title>
                 <f7-list strong inset dividers class="bills-rows margin-vertical-half">
-                    <f7-list-item link="#" no-chevron :key="row.key" :class="{ 'bills-row--overdue': section.name === 'Overdue bills' }" v-for="row in section.rows" @click="openRowActions(row)">
+                    <f7-list-item link="#" no-chevron :key="row.key" :class="{ 'bills-row--overdue': section.name === 'Overdue bills', 'bills-just-paid': isJustPaid(row) }" v-for="row in section.rows" @click="openRowActions(row)">
                         <template #media>
                             <span class="ebk-tone-badge ebk-tone--primary">
                                 <ItemIcon :icon-type="getAccountIconType(getAccount(row.accountId)?.iconType)"
@@ -83,7 +83,7 @@
                         <template #after>
                             <div class="bills-row-after">
                                 <span :class="{ 'text-expense': !row.paid && row.amount > 0 }">{{ formatCents(row.amount, row.currency) }}</span>
-                                <span class="bills-row-pay" role="button" tabindex="0" :aria-label="`${tt('Pay')} ${row.name}`" v-if="row.payable"
+                                <span class="bills-row-pay ebk-press" role="button" tabindex="0" :aria-label="`${tt('Pay')} ${row.name}`" v-if="row.payable"
                                       @click.stop.prevent="payRow(row)" @keydown.enter.stop.prevent="payRow(row)">{{ tt('Pay') }}</span>
                             </div>
                         </template>
@@ -313,10 +313,11 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import StatementCheckPanel from '@/components/common/StatementCheckPanel.vue';
 import BillsCalendar from '@/components/common/BillsCalendar.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick, onBeforeUnmount, useTemplateRef, type ComponentPublicInstance } from 'vue';
 
 import { announceBillPaid } from '@/lib/announce_saved.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
+import { useCountUp } from '@/lib/count_up.ts';
 import { useMobileFinancePage } from './financePageHelpers.ts';
 import { withLinkedAccount } from '@/lib/finance/linked.ts';
 
@@ -397,6 +398,8 @@ const overviewStore = useOverviewStore();
 const statisticsStore = useStatisticsStore();
 const userStore = useUserStore();
 
+const page = useTemplateRef<ComponentPublicInstance>('page');
+
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const cards = ref<CardResponse[]>([]);
@@ -471,7 +474,54 @@ const todayDay = computed<number | null>(() => {
     return now.getGregorianCalendarYear() === year.value && now.getGregorianCalendarMonth() === month.value ? now.getGregorianCalendarDay() : null;
 });
 
-watch(viewMode, mode => saveBillsViewMode(mode));
+watch(viewMode, mode => {
+    saveBillsViewMode(mode);
+    slideFrom = mode === 'calendar' ? 26 : -26;
+    slideIn();
+});
+
+// Another month or view slides in from its side, once its content is there. The tabs stay.
+let slideFrom = 0;
+
+function slideIn(): void {
+    const offset = slideFrom;
+    slideFrom = 0;
+
+    if (!offset || document.documentElement.classList.contains('ebk-still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    nextTick(() => page.value?.$el.querySelectorAll('.page-content > :not(.section-tabs, .ptr-preloader)').forEach((block: Element) => {
+        block.animate([{ opacity: 0, transform: `translateX(${offset}px)` }, { opacity: 1, transform: 'none' }],
+            { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    }));
+}
+
+// The bill or card that was just paid lights up once, after the server confirmed it.
+const PAID_FLASH_MS = 1600;
+const paidBillId = ref<string>('');
+const paidCardId = ref<string>('');
+let paidTimer: number | undefined;
+
+function flashPaid(billId: string, cardId: string): void {
+    paidBillId.value = billId;
+    paidCardId.value = cardId;
+    window.clearTimeout(paidTimer);
+    paidTimer = window.setTimeout(() => {
+        paidBillId.value = '';
+        paidCardId.value = '';
+    }, PAID_FLASH_MS);
+}
+
+function isJustPaid(row: BillRow): boolean {
+    if (!row.paid) {
+        return false;
+    }
+
+    return row.occurrence ? row.occurrence.id === paidBillId.value : row.card?.accountId === paidCardId.value;
+}
+
+onBeforeUnmount(() => window.clearTimeout(paidTimer));
 
 // Today when it is in the month, otherwise the first day that has something due.
 function pickDefaultDay(): void {
@@ -625,6 +675,15 @@ function toTotals(byCurrency: Record<string, number>): { currency: string, cents
 }
 
 const toPayTotals = computed(() => toTotals(summary.value.toPayByCurrency));
+// The total counts to its new value after a payment. Another month shows its own at once.
+let lastToPay: { month: string, value: number } | null = null;
+const shownMonth = (): string => `${year.value}-${month.value}`;
+const countedToPay = useCountUp(() => loading.value ? null : summary.value.toPayByCurrency[defaultCurrency.value] ?? 0,
+    () => lastToPay?.month === shownMonth() ? lastToPay.value : null,
+    value => lastToPay = { month: shownMonth(), value });
+// The last payment leaves nothing to pay: the total counts down to the zero shown then.
+const shownToPayTotals = computed(() => toPayTotals.value.map(total =>
+    !loading.value && total.currency === defaultCurrency.value ? { ...total, cents: countedToPay.value } : total));
 const paidTotals = computed(() => {
     const byCurrency: Record<string, number> = {};
 
@@ -705,6 +764,7 @@ function reload(done?: () => void): void {
         plans.value = plansResponse;
         bills.value = billsResponse.data?.result ?? [];
         pickDefaultDay();
+        slideIn();
     }).catch(error => {
         handleError(error, 'Unable to retrieve bills and statements');
     }).finally(() => {
@@ -715,6 +775,7 @@ function reload(done?: () => void): void {
 
 function changeMonth(delta: number): void {
     shiftMonth(delta);
+    slideFrom = delta > 0 ? 26 : -26;
     reload();
 }
 
@@ -870,6 +931,7 @@ function payStatement(): void {
     }).then(response => {
         if (response.data?.result) {
             replaceCardStatement(p.accountId, response.data.result);
+            flashPaid('', p.accountId);
         }
 
         const announced = announceBillPaid({ kind: 'statement', wasOverdue: !!p.wasOverdue });
@@ -982,6 +1044,7 @@ function payBill(): void {
         categoryId: p.createExpense ? p.categoryId : undefined
     }).then(response => {
         replaceOccurrence(response.data?.result);
+        flashPaid(response.data?.result?.id ?? '', '');
 
         const announced = announceBillPaid({ kind: 'bill', wasOverdue: !!p.occurrence?.overdue });
 
@@ -1217,5 +1280,37 @@ reload();
 
 .bills-fixed-item .item-after {
     color: rgb(var(--ebk-amount-color-expense));
+}
+
+@keyframes bills-just-paid {
+    0%, 35% {
+        background-color: rgba(var(--f7-theme-color-rgb), 0.22);
+    }
+}
+
+@keyframes bills-drop-in {
+    from {
+        opacity: 0;
+        transform: translate3d(0, -14px, 0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The month row and the totals rise with the cards of the screen (base/_motion.scss). */
+    :root:not(.ebk-still) .bills-page:not([data-ebk-entered], [data-ebk-slide]) .page-content {
+        > .bills-month-row,
+        > .bills-totals {
+            animation: ebk-rise 240ms var(--ebk-enter) var(--ebk-step-delay, 0ms) backwards;
+        }
+    }
+
+    /* The paid row comes down once the payment form is out of the way. */
+    :root:not(.ebk-still) .bills-rows .bills-just-paid {
+        animation: bills-drop-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms backwards;
+    }
+
+    :root:not(.ebk-still) .bills-rows .bills-just-paid .item-content {
+        animation: bills-just-paid 1200ms ease-out 300ms backwards;
+    }
 }
 </style>
