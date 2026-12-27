@@ -6,8 +6,8 @@ export const DEFAULT_ICON_COLOR: ColorValue = defaultColor;
 export const DEFAULT_ACCOUNT_COLOR: ColorValue = defaultColor;
 export const DEFAULT_CATEGORY_COLOR: ColorValue = defaultColor;
 
-// Accounts without a chosen color use the 3-tone harmonic palette (petrol, slate, amber)
-export const AUTO_ACCOUNT_COLORS: ColorValue[] = ['0b7a8f', '3d5a6c', 'f2b134'];
+// Accounts without a chosen color use the two-tone palette (petrol and slate; amber is below 3:1 on white)
+export const AUTO_ACCOUNT_COLORS: ColorValue[] = ['0b7a8f', '3d5a6c'];
 
 export const DEFAULT_COLOR_STYLE_VARIABLE: ColorStyleValue = 'var(--ebk-icon-default-color)';
 
