@@ -46,6 +46,7 @@ description: Per-feature detail of pkg/finance modules; read only the module you
 - **Savings tips in the daily insights (2026-12-21).** `insights.Input.Savings` (from the optional `Savings` reader = `savings.ListBoxes`) feeds two info tips, at most one box each: `savings_check_stale` (box with yield and money, last value check or setup older than 30 days; the longest idle box) and `savings_iof_soon` (money still inside the IOF days whose whole amount is free in 1 to 7 days; the soonest). Params: `accountId`, `boxName`, `days`, and `amount` (centavos, formatted by `getInsightText`). Info severity: they never change the mood.
 
 - **Estimated value of a savings box.** A box that yields shows the recorded balance plus the estimated yield as its value, marked as an estimate; nothing is written to the ledger. Net worth keeps recorded balances and says how much estimate is left out (ADR-0006).
+- **Achievements (#469, ADR-0018).** `achievements` (`GET /finance/achievements/list.json`): paid-off purchases and reached goals, no table. Rules: `achievements.md`.
 
 ## Offline entries (frontend)
 

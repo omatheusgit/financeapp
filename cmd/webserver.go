@@ -19,6 +19,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/cron"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/achievements"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/bills"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/capture"
@@ -562,6 +563,9 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: daily tip and mood, simple rules over goals, limits and entries
 			apiV1Route.GET("/finance/insights/daily.json", bindApi(insights.DailyHandler, config))
+
+			// Finance: paid-off purchases and reached goals, computed on read
+			apiV1Route.GET("/finance/achievements/list.json", bindApi(achievements.ListHandler, config))
 
 			// Finance: new-device login notices (issue #178)
 			apiV1Route.GET("/finance/security/login_events.json", bindApi(loginevents.ListHandler, config))
