@@ -47,3 +47,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-26 | #382 | Dependabot | merged | 0 | 0 | upload-artifact 7.0.2. |
 | 2026-12-26 | #35 | Dependabot | merged | 0 | 0 | aws-sdk-go-v2 s3 1.119.0. |
 | 2026-12-26 | #383 | Claude | merged | 1 | 1 | Open Gemini findings fixed; CI caught a change that contradicted an existing bills test. No Gemini review. |
+| 2026-12-26 | #385 | Claude | merged | 0 | 0 | Approved prototype motion on the dashboard. No Gemini review. |
