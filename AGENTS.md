@@ -8,7 +8,7 @@
 ## Map
 
 - `src/` frontend (screens in `src/views/`; **visual decisions that must not change are in `src/AGENTS.md`**).
-- `pkg/` backend (`pkg/finance/` is ours). `e2e/`, `scripts/`, `deploy/`, `docs/`, `.github/`.
+- `pkg/` backend (`pkg/finance/` is ours). `e2e/`, `scripts/`, `deploy/`, `docs/` (how it runs: `docs/architecture/`), `.github/`.
 
 ## Context and decisions
 
@@ -37,8 +37,9 @@
 - Labels on issues and PRs: one type (`feature`, `bug`, `documentation`, `type:change`), one `area:*` (`front`, `savings`, `cards`, `limits`, `goals`, `business`, `infra`, `process`); PRs also `risk:low|high`.
 - User-visible change: add a file in `changelog.d/`. Never edit `CHANGELOG.md` directly.
 - `release.yml` cuts tags and releases; never tag by hand.
+- CI fails a PR with stale docs (rules and waiver in `docs/AGENTS.md`).
 - Metrics go in the PR's "Metrics" line, not in `docs/metrics/log.md`.
-- Credit agents as co-authors (`Co-Authored-By`); a commit fixing a Gemini finding also carries Gemini's.
+- Credit agents as co-authors (`Co-Authored-By`), Gemini too when fixing its finding.
 - Three failed attempts at one problem: stop, comment the cause, set `blocked`.
 - Never weaken, skip or delete a test or a check to make a PR pass.
 
