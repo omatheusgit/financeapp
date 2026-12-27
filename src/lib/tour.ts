@@ -1,6 +1,7 @@
-// The guided tour of the first login (issues #421 and #422). A new function joins it with one
-// entry below, the same `data-tour` value on the element and its text in the locales
-// (docs/domain/screen-help.md). The tour only points at the home and the navigation.
+// The guided tour (issues #421, #422 and #475). Every screen has its own steps: they run one
+// screen after the other ("see everything") or on the first visit of each one. A new function
+// joins with one step below, the same `data-tour` value on the element and its text in the
+// locales (docs/domain/screen-help.md).
 
 // Raise it only when the tour changes enough to be worth recording again.
 export const TOUR_VERSION = 1;
@@ -15,22 +16,157 @@ export interface TourStep {
     text: string;
 }
 
-export const TOUR_STEPS: Record<TourPlatform, readonly TourStep[]> = {
+export interface TourPage {
+    // stored on the server once the screen was explained
+    key: string;
+    // locale key of the screen's name
+    title: string;
+    path: string;
+    // where to go, when it is not the path alone
+    link?: string;
+    steps: readonly TourStep[];
+}
+
+export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
     desktop: [
-        { targets: ['safe-to-spend'], text: 'tour.step.safeToSpend' },
-        { targets: ['add'], text: 'tour.step.add' },
-        { targets: ['menu-transactions'], text: 'tour.step.movements' },
-        { targets: ['menu-bills'], text: 'tour.step.bills' },
-        { targets: ['menu-limits', 'menu-goals'], text: 'tour.step.targets' }
+        {
+            key: 'home', title: 'Home', path: '/',
+            steps: [
+                { targets: ['safe-to-spend'], text: 'tour.step.safeToSpend' },
+                { targets: ['add'], text: 'tour.step.add' },
+                { targets: ['customize'], text: 'tour.step.customize' },
+                { targets: ['menu-transactions'], text: 'tour.step.movements' },
+                { targets: ['menu-bills'], text: 'tour.step.bills' },
+                { targets: ['menu-limits', 'menu-goals'], text: 'tour.step.targets' }
+            ]
+        },
+        {
+            key: 'transactions', title: 'Transactions', path: '/transaction/list', link: '/transaction/list?pageType=0&dateType=7',
+            steps: [
+                { targets: ['section-tabs'], text: 'tour.step.transactionViews' },
+                { targets: ['filters'], text: 'tour.step.filters' },
+                { targets: ['import'], text: 'tour.step.importFile' }
+            ]
+        },
+        {
+            key: 'review', title: 'Review', path: '/finance/review',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.review' }
+            ]
+        },
+        {
+            key: 'accounts', title: 'Banks and cards', path: '/account/list',
+            steps: [
+                { targets: ['new-account'], text: 'tour.step.newAccount' },
+                { targets: ['current-balance'], text: 'tour.step.currentBalance' }
+            ]
+        },
+        {
+            key: 'net-worth', title: 'Net worth', path: '/finance/net-worth',
+            steps: [
+                { targets: ['summaries'], text: 'tour.step.netWorth' }
+            ]
+        },
+        {
+            key: 'bills', title: 'Bills and statements', path: '/finance/bills',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.monthBills' },
+                { targets: ['new'], text: 'tour.step.newBill' }
+            ]
+        },
+        {
+            key: 'installments', title: 'Installments', path: '/finance/installments',
+            steps: [
+                { targets: ['new'], text: 'tour.step.installments' }
+            ]
+        },
+        {
+            key: 'subscriptions', title: 'Subscriptions', path: '/finance/subscriptions',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.subscriptions' }
+            ]
+        },
+        {
+            key: 'third-party', title: 'To receive back', path: '/finance/third-party',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.thirdParty' }
+            ]
+        },
+        {
+            key: 'limits', title: 'Limits', path: '/finance/limits',
+            steps: [
+                { targets: ['new'], text: 'tour.step.limits' }
+            ]
+        },
+        {
+            key: 'trips', title: 'Trips', path: '/finance/trips',
+            steps: [
+                { targets: ['new'], text: 'tour.step.trips' }
+            ]
+        },
+        {
+            key: 'goals', title: 'Goals', path: '/finance/goals',
+            steps: [
+                { targets: ['new'], text: 'tour.step.goals' }
+            ]
+        },
+        {
+            key: 'savings', title: 'Savings boxes', path: '/finance/savings',
+            steps: [
+                { targets: ['new'], text: 'tour.step.savings' }
+            ]
+        },
+        {
+            key: 'achievements', title: 'Achievements', path: '/finance/achievements',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.achievements' }
+            ]
+        },
+        {
+            key: 'reports', title: 'Reports', path: '/finance/reports',
+            steps: [
+                { targets: ['page-title'], text: 'tour.step.reports' },
+                { targets: ['compare'], text: 'tour.step.compare' }
+            ]
+        },
+        {
+            key: 'projection', title: 'Projection', path: '/finance/projection',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.projection' }
+            ]
+        },
+        {
+            key: 'statistics', title: 'Statistics & Analysis', path: '/statistics/transaction',
+            steps: [
+                { targets: ['analysis'], text: 'tour.step.charts' }
+            ]
+        },
+        {
+            key: 'settings', title: 'Settings', path: '/settings/preferences',
+            steps: [
+                { targets: ['settings-menu'], text: 'tour.step.settings' }
+            ]
+        }
     ],
+    // the other phone screens come with #476
     mobile: [
-        { targets: ['safe-to-spend'], text: 'tour.step.safeToSpend' },
-        { targets: ['add'], text: 'tour.step.add' },
-        { targets: ['tab-movements'], text: 'tour.step.movements' },
-        { targets: ['tab-plan'], text: 'tour.step.plan' },
-        { targets: ['tab-more'], text: 'tour.step.more' }
+        {
+            key: 'home', title: 'Home', path: '/',
+            steps: [
+                { targets: ['safe-to-spend'], text: 'tour.step.safeToSpend' },
+                { targets: ['add'], text: 'tour.step.add' },
+                { targets: ['tab-movements'], text: 'tour.step.movements' },
+                { targets: ['tab-plan'], text: 'tour.step.plan' },
+                { targets: ['tab-more'], text: 'tour.step.more' }
+            ]
+        }
     ]
 };
+
+export function findTourPage(platform: TourPlatform, path: string): TourPage | undefined {
+    const clean = path.split('?')[0]!.replace(/(.)\/$/, '$1');
+    return TOUR_PAGES[platform].find(page => page.path === clean);
+}
 
 export const TOUR_END_TEXT: Record<TourPlatform, string> = {
     desktop: 'tour.end',

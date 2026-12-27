@@ -17,7 +17,7 @@
                 <v-col cols="12">
                     <v-card>
                         <v-card-text>
-                            <div class="text-medium-emphasis mb-4">{{ tt('thirdPartyPageHint', { tag: data?.tagName ?? '' }) }}</div>
+                            <div class="text-medium-emphasis mb-4" data-tour="page-hint">{{ tt('thirdPartyPageHint', { tag: data?.tagName ?? '' }) }}</div>
 
                             <v-skeleton-loader class="ebk-skeleton" type="heading, table-row@3" v-if="loading && !data" />
 

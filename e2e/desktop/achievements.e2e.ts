@@ -51,6 +51,7 @@ test('a reached goal becomes an achievement, next to what is still in progress',
     await expect(detail).not.toContainText(money('300,00'));
     await page.keyboard.press('Escape');
 
-    await main.getByRole('button', { name: 'Como funciona: Conquistas' }).click();
+    // the "i" of the screen is in the top bar (ADR-0019)
+    await page.getByRole('button', { name: 'Como funciona: Conquistas' }).click();
     await expect(page.getByRole('note')).toContainText('Gastar não gera conquista.');
 });

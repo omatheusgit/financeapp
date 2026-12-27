@@ -93,14 +93,16 @@ Só quando o app abre do zero: fundo azul, turma e nome, **no máximo 800 ms**. 
 
 - Ao lado do título do bloco, área de toque de 44 px. Abre por clique, toque e teclado, nunca só ao passar o mouse; fecha com Esc ou tocando fora.
 - Texto curto, sem jargão, conferido com a regra no código. Nome acessível "Como funciona: <assunto>".
-- Um por bloco e no máximo três por tela, sem cobrir valor nem botão. O assistente sai da frente enquanto está aberto.
+- Toda tela de menu e todo bloco do Início têm o seu (ADR-0019), sem cobrir valor nem botão. No computador o da tela fica na barra do topo. O assistente sai da frente enquanto está aberto.
 - Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), textos em `explain.*` nos locales.
 
-### Tutorial guiado (#421, #422)
+### Tutorial guiado (#421, #422, #475)
 
-- Usuário novo, ao fechar os três passos iniciais: "Quer conhecer o app? Leva menos de 1 minuto.", com "Fazer o tour" e "Agora não". A resposta fica no servidor e a oferta não volta em nenhum aparelho.
-- Refazer: menu do avatar (computador) ou aba Mais (celular), e "Fazer o tour" no fim de todo "i".
-- Cada passo destaca um elemento, com a Moeda, contador, Voltar, Próximo e Pular tour (Esc também). Não grava nada nem pede ação; o toque fora do cartão não faz nada.
+- Usuário novo, ao fechar os três passos iniciais: oferta com "Ver tudo agora" (percorre as telas na ordem do menu), "Aos poucos" (cada tela se explica na primeira visita) e "Agora não". No celular, por enquanto, "Fazer o tour" e "Agora não". A resposta fica no servidor.
+- Quem já usava o app não recebe cartões sozinhos.
+- Rever: menu do avatar, "Ver o tour completo" e "Explicar esta tela"; "Explicar esta tela" no fim de todo "i"; no celular, aba Mais e o "i".
+- Cada passo destaca um elemento, com a Moeda, a tela e o contador, Voltar e Próximo. "Sair do tour" (ou Esc) para; nos cartões de primeira visita, "Não mostrar mais" desliga. Não grava dados nem pede ação.
+- Nenhum cartão abre por cima de um diálogo, menu ou folha.
 - O cartão não cobre o destaque; tela baixa ou sem espaço vira folha em cima ou embaixo. Assistente guardado: cartão sem o personagem. Reduzir movimento: sem transição.
 - Passos e como acrescentar um: `docs/domain/screen-help.md`.
 

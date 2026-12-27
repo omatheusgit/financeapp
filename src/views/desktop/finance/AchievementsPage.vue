@@ -1,7 +1,6 @@
 <template>
     <main-page-layout no-navbar>
         <template #page-actions>
-            <ExplainTip class="ms-2" :title="tt('Achievements')" :text="tt('explain.achievements')" />
             <v-btn density="compact" color="default" variant="text" class="ms-2"
                    :aria-label="tt('Refresh')" :icon="true" :disabled="loading" :loading="loading" @click="reload">
                 <template #loader>
@@ -16,7 +15,7 @@
             <v-skeleton-loader class="ebk-skeleton" type="article, list-item-avatar@3" v-if="!data && loading" />
 
             <v-row class="achievements" :class="{ 'achievements--empty': empty }" v-else-if="data">
-                <v-col cols="12" :md="empty ? 12 : 7">
+                <v-col cols="12" :md="empty ? 12 : 7" data-tour="page-hint">
                     <!-- the loose assistant steps aside: one is enough on the screen -->
                     <div class="achievements__empty" data-own-assistant v-if="empty">
                         <FinanceAssistant character="piggy" mood="empty" :size="120" />
@@ -114,7 +113,6 @@
 </template>
 
 <script setup lang="ts">
-import ExplainTip from '@/components/desktop/ExplainTip.vue';
 import SnackBar from '@/components/desktop/SnackBar.vue';
 import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 

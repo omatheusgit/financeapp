@@ -41,7 +41,7 @@
                 </v-menu>
             </v-btn>
             <v-btn color="primary" variant="tonal" rounded="pill"
-                   :disabled="loading" @click="importTransaction"
+                   :disabled="loading" @click="importTransaction" data-tour="import"
                    v-if="isDataImportingEnabled()">
                 {{ tt('Import') }}
                 <v-menu activator="parent" :open-on-hover="true" v-if="isDataExportingEnabled()">
@@ -108,7 +108,7 @@
                           { displayName: tt('Transfer'), type: 4 }
                       ]"
                       v-model="queryType" />
-            <v-btn variant="outlined" color="default" :prepend-icon="mdiFilterOutline" :disabled="loading">
+            <v-btn variant="outlined" color="default" :prepend-icon="mdiFilterOutline" :disabled="loading" data-tour="filters">
                 {{ tt('Filters') }}
                 <v-menu activator="parent">
                     <v-list>

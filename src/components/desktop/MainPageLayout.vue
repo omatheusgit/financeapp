@@ -21,6 +21,7 @@
                     <v-icon :icon="mdiTune" size="22" />
                     <v-tooltip activator="parent">{{ tt('Page menu') }}</v-tooltip>
                 </v-btn>
+                <ScreenHelp class="ms-4" />
                 <div class="app-top-toolbar d-inline-flex ms-2">
                     <slot name="top-toolbar" />
                 </div>
@@ -79,8 +80,11 @@
                                          :title="tt('Settings')"
                                          to="/settings/preferences"></v-list-item>
                             <v-list-item :prepend-icon="mdiMapMarkerPath"
-                                         :title="tt('tour.restart')"
-                                         @click="tourStore.start()"></v-list-item>
+                                         :title="tt('tour.restartAll')"
+                                         @click="tourStore.start('all')"></v-list-item>
+                            <v-list-item :prepend-icon="mdiHelpCircleOutline"
+                                         :title="tt('tour.restartPage')"
+                                         @click="tourStore.start('page')"></v-list-item>
                             <v-list-item :prepend-icon="mdiInformationOutline"
                                          :title="tt('About')"
                                          @click="showAboutDialog = true"></v-list-item>
@@ -178,6 +182,7 @@
 
 <script setup lang="ts">
 import SectionTabs from '@/components/desktop/SectionTabs.vue';
+import ScreenHelp from '@/components/desktop/ScreenHelp.vue';
 import AboutDialog from '@/views/desktop/common/dialogs/AboutDialog.vue';
 
 import { ref, computed, watch } from 'vue';
@@ -239,6 +244,7 @@ import {
     mdiCogOutline,
     mdiInformationOutline,
     mdiMapMarkerPath,
+    mdiHelpCircleOutline,
     mdiLockOutline,
     mdiLogout
 } from '@mdi/js';

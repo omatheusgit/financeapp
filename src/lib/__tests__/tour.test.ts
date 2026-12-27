@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TOUR_END_TEXT, TOUR_STEPS, placeTourCard, unionRect, type TourRect } from '../tour.ts';
+import { TOUR_END_TEXT, TOUR_PAGES, findTourPage, placeTourCard, unionRect, type TourRect } from '../tour.ts';
 import en from '../../locales/en.json';
 import ptBR from '../../locales/pt_BR.json';
 
@@ -52,12 +52,35 @@ describe('unionRect', () => {
 describe('tour texts', () => {
     it('exist in both languages', () => {
         for (const platform of ['desktop', 'mobile'] as const) {
-            for (const key of [...TOUR_STEPS[platform].map(step => step.text), TOUR_END_TEXT[platform]]) {
+            for (const key of [...TOUR_PAGES[platform].flatMap(page => page.steps.map(step => step.text)), TOUR_END_TEXT[platform]]) {
                 for (const locale of [en, ptBR]) {
                     const value = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], locale);
                     expect(value, key).toBeTypeOf('string');
                 }
             }
         }
+    });
+});
+
+describe('tour pages', () => {
+    it('are unique, start at the home and fit what the server stores', () => {
+        for (const pages of Object.values(TOUR_PAGES)) {
+            const keys = pages.map(page => page.key);
+
+            expect(keys[0]).toBe('home');
+            expect(new Set(keys).size).toBe(keys.length);
+            expect(keys.length).toBeLessThanOrEqual(40);
+
+            for (const key of keys) {
+                expect(key).toMatch(/^[a-z][a-z-]{0,23}$/);
+            }
+        }
+    });
+
+    it('are found by the current address', () => {
+        expect(findTourPage('desktop', '/finance/bills')?.key).toBe('bills');
+        expect(findTourPage('desktop', '/finance/bills/')?.key).toBe('bills');
+        expect(findTourPage('desktop', '/')?.key).toBe('home');
+        expect(findTourPage('desktop', '/login')).toBeUndefined();
     });
 });

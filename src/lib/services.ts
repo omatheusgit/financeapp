@@ -1004,11 +1004,14 @@ export default {
     getDailyInsights: (): ApiResponsePromise<DailyInsightsResponse> => {
         return axios.get<ApiResponse<DailyInsightsResponse>>('v1/finance/insights/daily.json');
     },
-    getTourStatus: (): ApiResponsePromise<{ seen: boolean }> => {
-        return axios.get<ApiResponse<{ seen: boolean }>>('v1/finance/tour/get.json');
+    getTourStatus: (): ApiResponsePromise<{ seen: boolean, mode: string, pages: string[] }> => {
+        return axios.get<ApiResponse<{ seen: boolean, mode: string, pages: string[] }>>('v1/finance/tour/get.json');
     },
-    saveTourStatus: (req: { outcome: string, version: number }): ApiResponsePromise<{ seen: boolean }> => {
+    saveTourStatus: (req: { outcome: string, version: number, mode?: string }): ApiResponsePromise<{ seen: boolean }> => {
         return axios.post<ApiResponse<{ seen: boolean }>>('v1/finance/tour/save.json', req);
+    },
+    saveTourSeen: (req: { pages: string[] }): ApiResponsePromise<{ seen: boolean }> => {
+        return axios.post<ApiResponse<{ seen: boolean }>>('v1/finance/tour/seen.json', req);
     },
     getCompanyAccounts: (): ApiResponsePromise<{ accountIds: string[] }> => {
         return axios.get<ApiResponse<{ accountIds: string[] }>>('v1/finance/company/accounts.json');

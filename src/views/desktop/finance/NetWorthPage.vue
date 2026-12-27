@@ -13,7 +13,7 @@
         </template>
 
         <template #content>
-            <v-row class="mb-0">
+            <v-row class="mb-0" data-tour="summaries">
                 <v-col cols="12" sm="4" :key="summary.title" v-for="summary in summaries">
                     <v-card class="h-100">
                         <v-card-text>

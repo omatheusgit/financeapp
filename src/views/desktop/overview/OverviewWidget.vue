@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, provide } from 'vue';
 
 import IncomeExpenseTrendWidget from './widgets/IncomeExpenseTrendWidget.vue';
 import NetAssetsTrendWidget from './widgets/NetAssetsTrendWidget.vue';
@@ -87,6 +87,7 @@ import {
     type DesktopOverviewWidgetLayout,
     OverviewWidgetType
 } from '@/core/overview_layout.ts';
+import { WIDGET_HELP } from '@/lib/screen_help.ts';
 
 const props = defineProps<{
     widget: DesktopOverviewWidgetLayout;
@@ -96,6 +97,9 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'refresh', force: boolean): void
 }>();
+
+// the header of the widget shows it as an "i"
+provide('overviewWidgetHelp', WIDGET_HELP[props.widget.type]);
 
 const widgetTitle = computed<string>(() => {
     const title = props.widget.settings['title'];

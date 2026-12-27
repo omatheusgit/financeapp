@@ -1,7 +1,6 @@
 <template>
     <main-page-layout no-navbar>
         <template #page-actions>
-            <ExplainTip class="ms-2" :title="tt('Category Limits')" :text="tt('explain.limits')" />
             <v-btn density="compact" color="default" variant="text" class="ms-2"
                    :aria-label="tt('Refresh')" :icon="true" :disabled="loading || submitting"
                    :loading="loading" @click="reload">
@@ -12,7 +11,7 @@
                 <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
             </v-btn>
             <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
-                   :disabled="loading || submitting" @click="openAddDialog">{{ tt('New limit') }}</v-btn>
+                   :disabled="loading || submitting" data-tour="new" @click="openAddDialog">{{ tt('New limit') }}</v-btn>
         </template>
 
         <template #page-filters>
@@ -147,7 +146,6 @@
 </template>
 
 <script setup lang="ts">
-import ExplainTip from '@/components/desktop/ExplainTip.vue';
 import { getReferenceText } from '@/lib/finance_reference.ts';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, computed, watch, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
