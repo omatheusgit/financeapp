@@ -8,3 +8,4 @@ Business rules and studies of the base code. Portuguese or English; rules quoted
 - `finance-modules.md`: detail of each `pkg/finance` module; read only the bullet you need.
 - `prototype-installments.md`: installment prototype study.
 - `screen-help.md`: "i" text and tour step of new screens.
+- `lively-visual.md`: assistants and celebration, and how a screen uses them.

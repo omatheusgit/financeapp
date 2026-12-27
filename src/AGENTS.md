@@ -20,4 +20,5 @@ A small change must keep all of the above. If a request seems to need one of the
 - Every screen works on the computer and on an iPhone-sized viewport.
 - Code imported from `views/base/` lives in `core`, `consts`, `models`, `stores` or `lib/*.ts` (not a `lib` subfolder), or the built app fails at start with "X is not a function".
 - Motion follows `docs/design/ux-vida.md` and reuses `styles/{mobile,desktop}/base/_motion.scss`; a screen adds no durations, curves or characters of its own.
+- Assistants and celebrations only through the shared pieces in `docs/domain/lively-visual.md`: a screen never draws a character or decides what to celebrate.
 - Run `npm run lint` and `npm test`.
