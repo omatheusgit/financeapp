@@ -178,8 +178,8 @@ const currentTheme = computed<string>({
     get: () => settingsStore.appSettings.theme,
     set: value => {
         if (value !== settingsStore.appSettings.theme) {
+            // MobileApp applies it right away
             settingsStore.setTheme(value);
-            location.reload();
         }
     }
 });

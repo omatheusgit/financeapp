@@ -36,6 +36,7 @@ import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { updateMapCacheExpiration, updateTransactionPictureCacheExpiration } from '@/lib/cache.ts';
 import { setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import { isiOSHomeScreenMode, isModalShowing, setAppFontSize, useI18nUIComponents } from '@/lib/ui/mobile.ts';
+import { setupMobileMotion, setMotionEnabled, fadeThemeChange } from '@/lib/ui/mobile_motion.ts';
 import logger from '@/lib/logger.ts';
 
 const { tt, getCurrentLanguageInfo, setLanguage, initLocale } = useI18n();
@@ -142,6 +143,20 @@ function setThemeColorMeta(darkMode: boolean | undefined): void {
     }
 }
 
+function changeTheme(theme: string): void {
+    f7ready((f7) => {
+        const darkMode = theme === ThemeType.Light ? false : (theme === ThemeType.Dark ? true : 'auto');
+
+        fadeThemeChange();
+        // the type says boolean, but Framework7 also takes "auto"
+        f7.setDarkMode(darkMode as boolean);
+
+        // setDarkMode only emits "darkModeChange" when following the system
+        environmentsStore.framework7DarkMode = f7.darkMode;
+        setThemeColorMeta(f7.darkMode);
+    });
+}
+
 function onBackdropChanged(element: { push?: boolean, opened?: boolean }): void {
     if (element.push) {
         hasPushPopupBackdrop.value = element.opened;
@@ -156,6 +171,8 @@ onMounted(() => {
     setAppFontSize(settingsStore.appSettings.fontSize);
 
     f7ready((f7) => {
+        setupMobileMotion(f7);
+
         environmentsStore.framework7DarkMode = f7.darkMode;
         setThemeColorMeta(f7.darkMode);
 
@@ -181,6 +198,7 @@ onMounted(() => {
         });
 
         f7.on('darkModeChange', (darkMode) => {
+            fadeThemeChange();
             environmentsStore.framework7DarkMode = darkMode;
             setThemeColorMeta(darkMode);
         });
@@ -197,6 +215,10 @@ onMounted(() => {
         }
     }, true);
 });
+
+watch(() => settingsStore.appSettings.theme, changeTheme);
+
+watch(() => settingsStore.appSettings.animate, setMotionEnabled, { immediate: true });
 
 watch(currentNotificationContent, (newValue) => {
     if (notification.value) {

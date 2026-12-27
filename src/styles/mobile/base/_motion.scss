@@ -1,8 +1,16 @@
-// Short spring-like motion. Everything here is switched off for users who ask for reduced motion.
+// Motion of the phone app (docs/design/direcao-visual.md, section 0). lib/ui/mobile_motion.ts sets the
+// attributes and classes used here. Everything is switched off for users who ask for reduced motion,
+// and by the "animate" setting (html.ebk-still).
+//
+// How a screen uses each piece:
+// - entrance: nothing to do. Cards, inset lists and blocks, and the home and planning blocks rise in, 30ms apart.
+// - page switch: nothing to do. Bar items and section tabs slide towards where they are.
+// - touch: nothing to do for buttons, links and list rows. Add "ebk-press" to any other tappable block.
+// - theme: change the setting; the colours cross-fade.
 @keyframes ebk-rise {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(14px) scale(0.98);
     }
 
     to {
@@ -29,74 +37,134 @@
     }
 }
 
+@keyframes ebk-slide {
+    from {
+        transform: translate3d(var(--ebk-slide-from, 26px), 0, 0);
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     :root {
         --ebk-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --ebk-enter: cubic-bezier(0.2, 0.8, 0.3, 1.2);
+        --ebk-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .page-content .list.inset,
-    .page-content .card,
-    .page-content .block-strong.inset {
-        animation: ebk-rise 360ms var(--ebk-spring) backwards;
+    // Blocks come in one after the other, in at most five steps: all in place within 360ms.
+    // "data-ebk-entered" stops a screen from coming in again, on return or when late data shows up.
+    :root:not(.ebk-still) .page:not([data-ebk-entered]) .page-content {
+        .list.inset,
+        .card,
+        .block-strong.inset,
+        .home-block,
+        .planning-card {
+            animation: ebk-rise 240ms var(--ebk-enter) var(--ebk-step-delay, 0ms) backwards;
+        }
     }
 
+    .page-content > :nth-child(2),
+    .mobile-overview-dashboard-item:nth-child(2) {
+        --ebk-step-delay: 30ms;
+    }
+
+    .page-content > :nth-child(3),
+    .mobile-overview-dashboard-item:nth-child(3) {
+        --ebk-step-delay: 60ms;
+    }
+
+    .page-content > :nth-child(4),
+    .mobile-overview-dashboard-item:nth-child(4) {
+        --ebk-step-delay: 90ms;
+    }
+
+    .page-content > :nth-child(n + 5),
+    .mobile-overview-dashboard-item:nth-child(n + 5) {
+        --ebk-step-delay: 120ms;
+    }
+
+    .mobile-overview-dashboard-item:nth-child(1) {
+        --ebk-step-delay: 0ms;
+    }
+
+    // Another bar item or section tab: the content slides in, the bars and the tabs stay.
+    // The blocks do not also rise while it slides.
+    :root:not(.ebk-still) .page[data-ebk-slide] .page-content {
+        > *:not(.section-tabs, .ptr-preloader) {
+            animation: ebk-slide 220ms var(--ebk-glide) backwards;
+        }
+
+        .list.inset,
+        .card,
+        .block-strong.inset,
+        .home-block,
+        .planning-card {
+            animation: none;
+        }
+
+        > .list.inset,
+        > .card,
+        > .block-strong.inset,
+        > .planning-card {
+            animation: ebk-slide 220ms var(--ebk-glide) backwards;
+        }
+    }
+
+    .page[data-ebk-slide='back'] {
+        --ebk-slide-from: -26px;
+    }
+
+    // Pressed: Framework7 sets "active-state" on touch.
     .button,
     .fab > a,
     .toolbar-bottom .link,
-    .toolbar-bottom .tab-link {
-        transition: transform 180ms var(--ebk-spring);
+    .toolbar-bottom .tab-link,
+    .section-tabs .section-tab,
+    .ebk-press {
+        transition: transform 120ms ease-out;
 
-        &:active {
+        &:active,
+        &.active-state {
             transform: scale(0.94);
         }
     }
 
     .list .item-link,
     .list li > a.item-content {
-        transition: transform 150ms var(--ebk-spring);
+        transition: transform 120ms ease-out;
 
-        &:active {
-            transform: scale(0.99);
+        &:active,
+        &.active-state {
+            transform: scale(0.98);
         }
     }
 
-    // Bars fill up from the start when they appear.
-    .safe-to-spend-widget .safe-to-spend-widget__segment,
-    .networth-bar {
-        transform-origin: left center;
-        animation: ebk-grow-x 700ms ease-out backwards;
+    // Bars grow when they first appear, not again when the screen is shown a second time.
+    :root:not(.ebk-still) .page:not([data-ebk-left]) {
+        .safe-to-spend-widget .safe-to-spend-widget__segment,
+        .networth-bar {
+            transform-origin: left center;
+            animation: ebk-grow-x 500ms var(--ebk-glide) backwards;
+        }
+
+        .month-widget__bar,
+        .home-month-bar {
+            transform-origin: center bottom;
+            animation: ebk-grow-y 450ms var(--ebk-glide) backwards;
+        }
+
+        // Framework7 draws the progress with a transform, so grow from fully hidden.
+        .progressbar > span {
+            animation: ebk-fill 500ms var(--ebk-glide) backwards;
+        }
     }
 
-    .month-widget__bar,
-    .home-month-bar {
-        transform-origin: center bottom;
-        animation: ebk-grow-y 600ms var(--ebk-spring) backwards;
-    }
-
-    // Framework7 draws the progress with a transform, so grow from fully hidden.
-    .progressbar > span {
-        animation: ebk-fill 700ms ease-out backwards;
-    }
-
-    // Blocks come in one after the other.
-    .mobile-overview-dashboard-item:nth-child(2) .card {
-        animation-delay: 60ms;
-    }
-
-    .mobile-overview-dashboard-item:nth-child(3) .card {
-        animation-delay: 120ms;
-    }
-
-    .mobile-overview-dashboard-item:nth-child(4) .card {
-        animation-delay: 180ms;
-    }
-
-    .mobile-overview-dashboard-item:nth-child(5) .card {
-        animation-delay: 240ms;
-    }
-
-    .mobile-overview-dashboard-item:nth-child(6) .card {
-        animation-delay: 300ms;
+    // Light and dark cross-fade.
+    :root.ebk-theme-fade:not(.ebk-still) {
+        *,
+        *::before,
+        *::after {
+            transition: background-color 200ms, color 200ms, border-color 200ms, fill 200ms !important;
+        }
     }
 }
 
