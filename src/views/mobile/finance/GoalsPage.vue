@@ -14,6 +14,10 @@
             <main-tab-bar active="plan" />
         </template>
 
+        <f7-block class="margin-vertical-half" v-if="visibleGoals.length > 1">
+            <span class="text-color-gray">{{ tt('Total saved') }}</span> <strong>{{ formatCents(totalSaved) }}</strong>
+        </f7-block>
+
         <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !visibleGoals.length }">
             <f7-list-item v-if="!loading && !visibleGoals.length">
                 <template #inner>
@@ -31,7 +35,10 @@
                     <span>{{ formatPercentToLocalizedNumerals(goal.progress?.percent ?? 0, 0, '<1') }}</span>
                 </template>
                 <template #footer>
-                    <div>{{ tt('Saved') }} {{ formatCents(goal.progress?.saved ?? 0, currencyOf(goal.accountId)) }} / {{ formatCents(goal.targetAmount, currencyOf(goal.accountId)) }}</div>
+                    <div class="goal-top">
+                        <div>{{ tt('Saved') }} {{ formatCents(goal.progress?.saved ?? 0, currencyOf(goal.accountId)) }} / {{ formatCents(goal.targetAmount, currencyOf(goal.accountId)) }}</div>
+                        <FinanceAssistant character="piggy" :size="56" :mood="goalMood(goal)" />
+                    </div>
                     <f7-progressbar class="margin-top-half ebk-tone-bar--primary" :progress="Math.min(goal.progress?.percent ?? 0, 100)" />
                     <div class="margin-top-half finance-text-ok" v-if="goal.progress?.reached">{{ tt('Goal reached') }}</div>
                     <div class="margin-top-half finance-text-over" v-else-if="goal.progress?.overdue">
@@ -169,6 +176,7 @@
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -564,4 +572,25 @@ function reload(done?: () => void): void {
 }
 
 reload();
+
+const totalSaved = computed<number>(() => visibleGoals.value
+    .reduce((sum, goal) => sum + (goal.progress?.saved ?? 0), 0));
+
+// The little pig of each goal: asleep with nothing saved, worried when the date passed.
+function goalMood(goal: GoalResponse): 'normal' | 'attention' | 'empty' {
+    if (!goal.progress?.saved) {
+        return 'empty';
+    }
+
+    return goal.progress.overdue && !goal.progress.reached ? 'attention' : 'normal';
+}
 </script>
+
+<style>
+.goal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+</style>
