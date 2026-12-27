@@ -5,7 +5,7 @@
                 <v-col cols="12">
                     <v-card>
                         <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
+                            <div data-tour="page-title" class="title-and-toolbar d-flex align-center">
                                 <v-icon :icon="mdiChartBar" class="me-2" />
                                 <span>{{ tt('Where the money went') }}</span>
                                 <v-btn density="compact" color="default" variant="text" class="ms-2"
@@ -88,7 +88,7 @@
                 <v-col cols="12">
                     <v-card>
                         <template #title>
-                            <div class="title-and-toolbar d-flex align-center">
+                            <div data-tour="compare" class="title-and-toolbar d-flex align-center">
                                 <v-icon :icon="mdiCalendarMonth" class="me-2" />
                                 <span>{{ tt('Month by month') }}</span>
                                 <v-spacer/>

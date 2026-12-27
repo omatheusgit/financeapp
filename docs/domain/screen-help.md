@@ -17,17 +17,12 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 ## O tutorial no código
 
-Passos em `TOUR_STEPS` (`src/lib/tour.ts`), tela em `components/common/GuidedTour.vue`, resposta guardada no servidor (`pkg/finance/tour`). Vale no computador e no celular.
+Passos por tela em `TOUR_PAGES` (`src/lib/tour.ts`), desenho em `components/common/GuidedTour.vue`, resposta, modo e telas já explicadas no servidor (`pkg/finance/tour`).
 
-Passo de uma função nova: uma entrada em `TOUR_STEPS`, o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se o teste conta os passos, o `e2e`. O tutorial só aponta para o Início e a navegação; função que mora dentro de outra tela entra no texto do passo do menu. Passo cujo alvo não está na tela é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
+Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: uma entrada com `key`, `title`, `path`), o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se mudar o número de telas, o `e2e`. Aponte para algo que exista com a conta vazia (botão do topo ou texto fixo da tela); passo sem alvo é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
 
-| Passo | Computador | Celular |
-|---|---|---|
-| 1 | bloco "Quanto sobra no mês" | o mesmo bloco |
-| 2 | botão "Adicionar gasto" do Início | "+" da barra |
-| 3 | menu Movimentações | aba Movimentações |
-| 4 | menu Contas a pagar | aba Planejar |
-| 5 | menu Limites e Metas e caixinhas | aba Mais |
+- Computador (#475): todas as telas do menu, com as abas, e Configurações.
+- Celular: só o Início e a barra (#422). As outras telas vêm com o #476, depois do menu novo; até lá, função nova no celular entra no texto do passo da aba ou numa seção aqui, com "Tutorial: o que o passo aponta e o que diz".
 
 ## Caixinhas (finance/savings)
 

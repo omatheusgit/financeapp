@@ -269,6 +269,12 @@ func (s *Service) ListMonth(ctx context.Context, uid int64, year, month int, now
 		return nil, errs.ErrOperationFailed
 	}
 
+	return s.ListGenerated(ctx, uid, year, month, now, loc)
+}
+
+// ListGenerated returns the occurrences already generated for year/month, sorted by due date. It
+// never creates one, so reading a past month cannot bring up bills the screens never showed.
+func (s *Service) ListGenerated(ctx context.Context, uid int64, year, month int, now time.Time, loc *time.Location) ([]*OccurrenceView, *errs.Error) {
 	bills, err := s.Store.ListBills(ctx, uid)
 	if err != nil {
 		return nil, errs.ErrOperationFailed

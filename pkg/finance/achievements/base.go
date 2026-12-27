@@ -7,9 +7,11 @@ import (
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -47,7 +49,8 @@ func (BaseLedger) DefaultCurrency(ctx context.Context, uid int64) (string, error
 }
 
 // Default wires the service to the finance modules and the base.
-var Default = &Service{Plans: installments.XormStore{}, Goals: goals.Default, Cards: cards.Default, Ledger: BaseLedger{}}
+var Default = &Service{Plans: installments.XormStore{}, Goals: goals.Default, Cards: cards.Default, Ledger: BaseLedger{},
+	History: &History{Results: XormStore{}, Money: BaseMoney{}, Limits: limits.Default, Dues: BaseDues{}, Reserve: BaseReserve{}}}
 
 // ListHandler returns the achievements of the current user.
 func ListHandler(c *core.WebContext) (any, *errs.Error) {
@@ -65,6 +68,12 @@ func ListHandler(c *core.WebContext) (any, *errs.Error) {
 
 		log.Errorf(c, "[achievements.ListHandler] %s", err.Error())
 		return nil, errs.ErrOperationFailed
+	}
+
+	if result.stored > 0 {
+		now := time.Now().In(loc)
+		audit.Record(c, c.GetCurrentUid(), audit.EntityAchievement, monthOf(now).add(-1).String(), audit.ActionCreate,
+			map[string]any{"results": result.stored})
 	}
 
 	return result, nil

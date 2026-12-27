@@ -45,7 +45,7 @@
 
         <template #page-filters>
             <v-btn-toggle color="primary" variant="outlined" density="comfortable" mandatory="force" divided
-                          :aria-label="tt('Analysis type')" :disabled="loading" v-model="queryAnalysisType">
+                          :aria-label="tt('Analysis type')" data-tour="analysis" :disabled="loading" v-model="queryAnalysisType">
                 <v-btn :value="StatisticsAnalysisType.CategoricalAnalysis">{{ tt('Categorical Analysis') }}</v-btn>
                 <v-btn :value="StatisticsAnalysisType.TrendAnalysis">{{ tt('Trend Analysis') }}</v-btn>
                 <!-- balances over time live in "Patrimônio"; only an old link opens this view -->

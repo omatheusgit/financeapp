@@ -17,7 +17,7 @@
                 <v-col cols="12">
                     <v-card>
                         <v-card-text>
-                            <div class="text-medium-emphasis mb-4">{{ tt('subscriptionsPageHint') }}</div>
+                            <div class="text-medium-emphasis mb-4" data-tour="page-hint">{{ tt('subscriptionsPageHint') }}</div>
 
                             <v-skeleton-loader class="ebk-skeleton" type="heading, list-item-three-line@3" v-if="loading && !data" />
 

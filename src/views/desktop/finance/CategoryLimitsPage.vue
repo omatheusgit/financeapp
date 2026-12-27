@@ -11,7 +11,7 @@
                 <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
             </v-btn>
             <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
-                   :disabled="loading || submitting" @click="openAddDialog">{{ tt('New limit') }}</v-btn>
+                   :disabled="loading || submitting" data-tour="new" @click="openAddDialog">{{ tt('New limit') }}</v-btn>
         </template>
 
         <template #page-filters>
