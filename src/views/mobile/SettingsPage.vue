@@ -15,6 +15,9 @@
             <f7-list-item :title="tt('Reports')" link="/finance/reports">
                 <template #media><f7-icon f7="chart_bar_alt_fill"></f7-icon></template>
             </f7-list-item>
+            <f7-list-item link="#" no-chevron :title="tt('tour.restart')" @click="tourStore.start()">
+                <template #media><f7-icon f7="map"></f7-icon></template>
+            </f7-list-item>
         </f7-list>
 
         <f7-block-title>{{ tt('Organize') }}</f7-block-title>
@@ -146,6 +149,7 @@ import { useRootStore } from '@/stores/index.ts';
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
+import { useTourStore } from '@/stores/tour.ts';
 
 import { findNameByValue } from '@/lib/common.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
@@ -164,6 +168,7 @@ const { allThemes, allTimezones, timeZone } = useAppSettingPageBase();
 const rootStore = useRootStore();
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();
+const tourStore = useTourStore();
 const exchangeRatesStore = useExchangeRatesStore();
 
 const version = `${getClientDisplayVersion()}`;

@@ -1,5 +1,5 @@
 <template>
-    <overview-block class="safe-to-spend-widget" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
+    <overview-block class="safe-to-spend-widget" data-tour="safe-to-spend" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
             <template #tip>
                 <explain-tip :title="tt('Safe to spend')" :text="tt('explain.safeToSpend')" />
             </template>

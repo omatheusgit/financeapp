@@ -9,7 +9,10 @@
         <f7-page-content>
             <f7-block-title medium>{{ title }}</f7-block-title>
             <f7-block class="explain-tip-text">{{ text }}</f7-block>
-            <f7-block><f7-button large fill sheet-close>{{ tt('Close') }}</f7-button></f7-block>
+            <f7-block>
+                <f7-button large fill sheet-close>{{ tt('Close') }}</f7-button>
+                <f7-button large class="margin-top" @click="takeTour">{{ tt('tour.restart') }}</f7-button>
+            </f7-block>
         </f7-page-content>
     </f7-sheet>
 </template>
@@ -19,6 +22,8 @@ import { ref } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import { useTourStore } from '@/stores/tour.ts';
+
 // The "i" next to a number or block, phone version (issue #420). `title` and `text` arrive
 // translated; line breaks in `text` are kept.
 defineProps<{ title: string, text: string }>();
@@ -26,6 +31,13 @@ defineProps<{ title: string, text: string }>();
 const { tt } = useI18n();
 
 const opened = ref<boolean>(false);
+
+const tourStore = useTourStore();
+
+function takeTour(): void {
+    opened.value = false;
+    tourStore.start();
+}
 </script>
 
 <style>

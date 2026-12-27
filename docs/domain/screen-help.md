@@ -19,21 +19,17 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 ## O tutorial no código
 
-Passos em `TOUR_STEPS` (`src/lib/tour.ts`), tela em `components/common/GuidedTour.vue`, resposta guardada no servidor (`pkg/finance/tour`). No computador desde o #421; o celular é o #422.
+Passos em `TOUR_STEPS` (`src/lib/tour.ts`), tela em `components/common/GuidedTour.vue`, resposta guardada no servidor (`pkg/finance/tour`). Vale no computador e no celular.
 
 Passo de uma função nova: uma entrada em `TOUR_STEPS`, o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se o teste conta os passos, o `e2e`. O tutorial só aponta para o Início e a navegação; função que mora dentro de outra tela entra no texto do passo do menu. Passo cujo alvo não está na tela é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
 
-| Passo no computador | Alvo |
-|---|---|
-| 1 | bloco "Quanto sobra no mês" |
-| 2 | botão "Adicionar gasto" do Início |
-| 3 | menu Movimentações |
-| 4 | menu Contas a pagar |
-| 5 | menu Limites e Metas e caixinhas |
-
-## Enquanto o tour do celular (#422) não estiver na `main`
-
-Função nova no celular: acrescente uma seção para a tela, com "Tutorial: o que o passo aponta e o que diz".
+| Passo | Computador | Celular |
+|---|---|---|
+| 1 | bloco "Quanto sobra no mês" | o mesmo bloco |
+| 2 | botão "Adicionar gasto" do Início | "+" da barra |
+| 3 | menu Movimentações | aba Movimentações |
+| 4 | menu Contas a pagar | aba Planejar |
+| 5 | menu Limites e Metas e caixinhas | aba Mais |
 
 ## Caixinhas (finance/savings)
 
