@@ -49,7 +49,7 @@ func (BaseLedger) DefaultCurrency(ctx context.Context, uid int64) (string, error
 }
 
 // Default wires the service to the finance modules and the base.
-var Default = &Service{Plans: installments.XormStore{}, Goals: goals.Default, Cards: cards.Default, Ledger: BaseLedger{},
+var Default = &Service{Plans: installments.XormStore{}, Goals: goals.Default, Cards: cards.Default, Ledger: BaseLedger{}, Seen: XormStore{},
 	History: &History{Results: XormStore{}, Money: BaseMoney{}, Limits: limits.Default, Dues: BaseDues{}, Reserve: BaseReserve{}}}
 
 // ListHandler returns the achievements of the current user.
@@ -76,5 +76,42 @@ func ListHandler(c *core.WebContext) (any, *errs.Error) {
 			map[string]any{"results": result.stored})
 	}
 
+	if result.seeded > 0 {
+		audit.Record(c, c.GetCurrentUid(), audit.EntityAchievement, startKey, audit.ActionCreate,
+			map[string]any{"seen": result.seeded})
+	}
+
 	return result, nil
+}
+
+// SeenRequest is the body of mark_seen.json.
+type SeenRequest struct {
+	Keys []string `json:"keys" binding:"required"`
+}
+
+// SeenResponse holds the keys this request was the first to record.
+type SeenResponse struct {
+	Marked []string `json:"marked"`
+}
+
+// SeenHandler records achievements as announced.
+func SeenHandler(c *core.WebContext) (any, *errs.Error) {
+	var req SeenRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Warnf(c, "[achievements.SeenHandler] parse request failed, because %s", err.Error())
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	marked, err := Default.MarkSeen(c, c.GetCurrentUid(), req.Keys, time.Now())
+	if err != nil {
+		log.Errorf(c, "[achievements.SeenHandler] %s", err.Error())
+		return nil, errs.ErrOperationFailed
+	}
+
+	if len(marked) > 0 {
+		audit.Record(c, c.GetCurrentUid(), audit.EntityAchievement, marked[0], audit.ActionCreate,
+			map[string]any{"seen": len(marked)})
+	}
+
+	return &SeenResponse{Marked: marked}, nil
 }

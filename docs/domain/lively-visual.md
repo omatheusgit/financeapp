@@ -21,7 +21,7 @@
 Call one of these after the server confirmed something new. They return at once; `true` means the screen must not show its own "saved" message.
 
 - `announceTransactionSaved({ transaction, queued, goalId, onAddAnother })`
-- `announceBillPaid({ kind, wasOverdue })`
+- `announceBillPaid({ kind, wasOverdue, statementPaidUnixTime })`; the last one lets a purchase just paid off replace the celebration (`achievements.md`)
 - `announceReviewDone()`, when the review queue is emptied
 - `announceGoalSaved({ completed })`, for money put in a goal or savings box without an entry
 

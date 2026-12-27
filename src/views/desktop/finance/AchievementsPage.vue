@@ -24,6 +24,15 @@
                     </div>
 
                     <template v-else>
+                        <v-card class="achievements__fresh mb-3" :key="purchase.planId" v-for="purchase in fresh">
+                            <v-card-text class="d-flex flex-column align-start">
+                                <span class="achievements__pill">{{ tt('achievements.new') }}</span>
+                                <span class="achievements__name">{{ tt('achievements.paidOffName', { name: purchase.name }) }}</span>
+                                <span class="text-body-small text-medium-emphasis" v-if="!purchase.otherCurrency">
+                                    {{ tt('achievements.freed', { amount: formatCents(purchase.lastAmount) }) }}
+                                </span>
+                            </v-card-text>
+                        </v-card>
                         <h2 class="achievements__heading">{{ tt('achievements.earned', { count: done.length }) }}</h2>
                         <div class="achievements__empty" v-if="!done.length">
                             <div class="text-medium-emphasis">{{ tt('achievements.emptyTitle') }}</div>
@@ -122,11 +131,11 @@ import { useI18n } from '@/locales/helpers.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
+import { useFinanceAchievementsStore } from '@/stores/financeAchievements.ts';
 
 import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
-import type { AchievementsResponse } from '@/models/finance_achievement.ts';
+import type { AchievementPurchaseResponse, AchievementsResponse } from '@/models/finance_achievement.ts';
 
-import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import {
@@ -169,11 +178,14 @@ const userStore = useUserStore();
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
 
 const loading = ref<boolean>(true);
+const achievementsStore = useFinanceAchievementsStore();
+
 const data = ref<AchievementsResponse | null>(null);
 const detail = ref<DoneAchievement | null>(null);
 const showDetail = ref<boolean>(false);
 
 const done = computed<DoneAchievement[]>(() => data.value ? getDoneAchievements(data.value, monthOf) : []);
+const fresh = computed<AchievementPurchaseResponse[]>(() => data.value?.purchases.filter(item => achievementsStore.freshPurchaseIds.includes(item.planId)) ?? []);
 const open = computed<OpenAchievement[]>(() => data.value ? getOpenAchievements(data.value) : []);
 const empty = computed<boolean>(() => !!data.value && hasNoAchievements(data.value));
 
@@ -267,8 +279,8 @@ function openDetail(item: DoneAchievement): void {
 function reload(): void {
     loading.value = true;
 
-    services.getAchievements().then(response => {
-        data.value = response.data?.result ?? null;
+    achievementsStore.loadAchievements().then(result => {
+        data.value = result;
     }).catch(error => {
         if (!error.processed) {
             snackbar.value?.showError(error.response?.data?.errorMessage ? { error: error.response.data } : 'achievements.loadFailed');
@@ -285,6 +297,27 @@ onMounted(reload);
 .achievements__heading {
     margin-block-end: 8px;
     font-size: 1.0625rem;
+}
+
+.v-card.achievements__fresh {
+    border: 2px solid rgb(var(--v-theme-primary));
+}
+
+.achievements__pill {
+    padding: 1px 10px;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+
+.v-theme--light .achievements__pill {
+    background: var(--ebk-lime);
+    color: var(--ebk-on-lime);
+}
+
+.v-theme--dark .achievements__pill {
+    background: var(--ebk-dark-action);
+    color: var(--ebk-dark-on-action);
 }
 
 .achievements__grid {

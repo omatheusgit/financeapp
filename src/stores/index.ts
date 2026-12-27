@@ -21,6 +21,7 @@ import { useFinanceUpcomingStore } from './financeUpcoming.ts';
 import { useFinanceMonthStore } from './financeMonth.ts';
 import { useFinanceCompanyStore } from './financeCompany.ts';
 import { useFinanceInsightsStore } from './financeInsights.ts';
+import { useFinanceAchievementsStore } from './financeAchievements.ts';
 import { useLoginEventsStore } from './loginEvents.ts';
 
 import type { AuthResponse, RegisterResponse } from '@/models/auth_response.ts';
@@ -71,6 +72,7 @@ export const useRootStore = defineStore('root', () => {
     const financeMonthStore = useFinanceMonthStore();
     const financeCompanyStore = useFinanceCompanyStore();
     const financeInsightsStore = useFinanceInsightsStore();
+    const financeAchievementsStore = useFinanceAchievementsStore();
     const loginEventsStore = useLoginEventsStore();
 
     const currentNotification = ref<string | null>(null);
@@ -93,6 +95,7 @@ export const useRootStore = defineStore('root', () => {
         financeMonthStore.resetMonth();
         financeCompanyStore.resetCompanyAccounts();
         financeInsightsStore.resetDailyInsights();
+        financeAchievementsStore.resetAchievements();
         loginEventsStore.resetLoginEvents();
         transactionsStore.resetTransactions();
         transactionTagsStore.resetTransactionTags();

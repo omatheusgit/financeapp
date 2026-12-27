@@ -80,6 +80,7 @@ var expectedTables = []string{
 	"finance_audit_event",
 	"finance_tour_state",
 	"finance_achievement_result",
+	"finance_achievement_seen",
 	"finance_company_account",
 	"finance_data_repair",
 	"finance_idempotency_key",

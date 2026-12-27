@@ -248,7 +248,7 @@ import type {
     GoalContributionResponse,
     GoalContributionCreateRequest
 } from '@/models/finance_goal.ts';
-import type { AchievementsResponse } from '@/models/finance_achievement.ts';
+import type { AchievementsResponse, AchievementsSeenResponse } from '@/models/finance_achievement.ts';
 import type {
     SavingsBoxResponse,
     SavingsMonthResponse,
@@ -1112,6 +1112,9 @@ export default {
     },
     getAchievements: (): ApiResponsePromise<AchievementsResponse> => {
         return axios.get<ApiResponse<AchievementsResponse>>('v1/finance/achievements/list.json');
+    },
+    markAchievementsSeen: (keys: string[]): ApiResponsePromise<AchievementsSeenResponse> => {
+        return axios.post<ApiResponse<AchievementsSeenResponse>>('v1/finance/achievements/mark_seen.json', { keys });
     },
     getAllGoals: (): ApiResponsePromise<GoalResponse[]> => {
         return axios.get<ApiResponse<GoalResponse[]>>('v1/finance/goals/list.json');

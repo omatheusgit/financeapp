@@ -10,7 +10,7 @@ function streak(kind: StreakKind, values: Partial<AchievementStreakResponse> = {
 function data(values: Partial<AchievementsResponse> = {}): AchievementsResponse {
     return {
         count: 0, goals: [], purchases: [], freedPerMonth: 0, paidOffTotal: 0, inProgress: [], streaks: [],
-        reserve: { available: false, months: 0, earnedMark: 0, earnedMonth: '', nextMark: 1 },
+        unseen: [], reserve: { available: false, months: 0, earnedMark: 0, earnedMonth: '', nextMark: 1 },
         ...values
     };
 }
@@ -67,6 +67,6 @@ describe('getRunStartMonth', () => {
 describe('hasNoAchievements', () => {
     test('a paid-off purchase is already something to show', () => {
         expect(hasNoAchievements(data())).toBe(true);
-        expect(hasNoAchievements(data({ purchases: [{ planId: '1', name: 'Sofá', count: 10, lastAmount: 1, totalAmount: 10, finishedUnixTime: 1 }] }))).toBe(false);
+        expect(hasNoAchievements(data({ purchases: [{ planId: '1', name: 'Sofá', count: 10, lastAmount: 1, totalAmount: 10, otherCurrency: false, finishedUnixTime: 1 }] }))).toBe(false);
     });
 });

@@ -4,6 +4,7 @@ import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
 
 import { TransactionType } from '@/core/transaction.ts';
 
+import { useFinanceAchievementsStore } from '@/stores/financeAchievements.ts';
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getReviewDoneAnnouncement, getSavedAnnouncement, type Announcement } from '@/lib/announce_rules.ts';
@@ -14,10 +15,33 @@ import { takeFirstCelebrationOfDay } from '@/lib/celebration_day.ts';
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 
 let translate: Translate | null = null;
+// null while the values are hidden
+let formatMoney: (cents: number) => string | null = () => null;
 
 // Given by a component of the running app (FinanceCompanion), where translation works.
-export function setAnnounceTranslator(value: Translate): void {
+export function setAnnounceTranslator(value: Translate, money: (cents: number) => string | null): void {
     translate = value;
+    formatMoney = money;
+}
+
+function getText(announcement: Announcement): string | undefined {
+    if (!translate) {
+        return undefined;
+    }
+
+    const purchase = announcement.purchase;
+
+    if (!purchase) {
+        return announcement.textKey ? translate(announcement.textKey) : undefined;
+    }
+
+    const amount = purchase.amount === null ? null : formatMoney(purchase.amount);
+
+    if (purchase.name) {
+        return translate(amount ? 'celebration.purchaseText' : 'celebration.purchaseTextNoAmount', { name: purchase.name, amount: amount });
+    }
+
+    return amount ? translate('celebration.purchasesText', { amount: amount }) : undefined;
 }
 
 function show(announcement: Announcement, character: AssistantCharacter, onAddAnother?: () => void): void {
@@ -30,7 +54,7 @@ function show(announcement: Announcement, character: AssistantCharacter, onAddAn
     celebrate({
         full: full,
         title: translate(announcement.key, { count: announcement.count }),
-        text: announcement.textKey ? translate(announcement.textKey) : undefined,
+        text: getText(announcement),
         hint: translate('celebration.tapToClose'),
         confetti: announcement.party,
         actionText: onAddAnother ? translate('Add another') : undefined,
@@ -70,12 +94,17 @@ export function announceTransactionSaved({ transaction, queued, goalId, onAddAno
     return true;
 }
 
-export function announceBillPaid({ wasOverdue }: { kind: 'bill' | 'statement', wasOverdue: boolean }): boolean {
+// "statementPaidUnixTime" is the payment time of the statement just marked paid.
+export function announceBillPaid({ wasOverdue, statementPaidUnixTime }: { kind: 'bill' | 'statement', wasOverdue: boolean, statementPaidUnixTime?: number }): boolean {
     if (!translate) {
         return false;
     }
 
-    useFinanceInsightsStore().loadDailyInsights().then(daily => show(getBillPaidAnnouncement(wasOverdue, daily), 'box'));
+    const finished = statementPaidUnixTime ? useFinanceAchievementsStore().claimFinishedPurchases(statementPaidUnixTime) : Promise.resolve([]);
+
+    Promise.all([useFinanceInsightsStore().loadDailyInsights(), finished]).then(([daily, purchases]) => {
+        show(getBillPaidAnnouncement(wasOverdue, daily, purchases), purchases.length ? 'piggy' : 'box');
+    });
 
     return true;
 }

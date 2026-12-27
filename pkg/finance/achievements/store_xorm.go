@@ -38,3 +38,39 @@ func (XormStore) AddRecord(ctx context.Context, record *Record) (bool, error) {
 
 	return true, nil
 }
+
+// ListSeen implements SeenStore.
+func (XormStore) ListSeen(ctx context.Context, uid int64) ([]string, error) {
+	var rows []*Seen
+	if err := datastore.Container.UserDataStore.Choose(uid).NewSession(coreContext(ctx)).Where("uid=?", uid).Find(&rows); err != nil {
+		return nil, err
+	}
+
+	keys := make([]string, len(rows))
+	for i, row := range rows {
+		keys[i] = row.AchievementKey
+	}
+
+	return keys, nil
+}
+
+// AddSeen implements SeenStore. The primary key is the real guard against a concurrent request.
+func (XormStore) AddSeen(ctx context.Context, seen *Seen) (bool, error) {
+	exists := func() (bool, error) {
+		return datastore.Container.UserDataStore.Choose(seen.Uid).NewSession(coreContext(ctx)).
+			Where("uid=? AND achievement_key=?", seen.Uid, seen.AchievementKey).Exist(&Seen{})
+	}
+
+	if found, err := exists(); err != nil || found {
+		return false, err
+	}
+
+	if _, err := datastore.Container.UserDataStore.Choose(seen.Uid).NewSession(coreContext(ctx)).Insert(seen); err != nil {
+		if found, checkErr := exists(); checkErr == nil && found {
+			return false, nil
+		}
+		return false, err
+	}
+
+	return true, nil
+}

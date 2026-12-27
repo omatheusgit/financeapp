@@ -936,7 +936,7 @@ function payStatement(): void {
             flashPaid('', p.accountId);
         }
 
-        const announced = announceBillPaid({ kind: 'statement', wasOverdue: !!p.wasOverdue });
+        const announced = announceBillPaid({ kind: 'statement', wasOverdue: !!p.wasOverdue, statementPaidUnixTime: response.data?.result?.paidUnixTime });
 
         if (p.createTransfer) {
             rememberPaymentSource(p.sourceAccountId);

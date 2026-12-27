@@ -16,6 +16,7 @@ export interface AchievementPurchaseResponse {
     lastAmount: number;
     totalAmount: number;
     finishedUnixTime: number;
+    otherCurrency: boolean; // amounts not in the default currency
 }
 
 export interface AchievementInProgressResponse {
@@ -51,4 +52,9 @@ export interface AchievementsResponse {
     inProgress: AchievementInProgressResponse[];
     streaks: AchievementStreakResponse[];
     reserve: AchievementReserveResponse;
+    unseen: string[]; // keys not announced yet, such as "purchase:12" or "saving:6"
+}
+
+export interface AchievementsSeenResponse {
+    marked: string[];
 }
