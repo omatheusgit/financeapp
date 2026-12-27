@@ -9,6 +9,7 @@
 | Bills | amount still to pay and late ones | box | animate every row, move a row before the save confirms |
 | Limits | over, then near the limit | box | pulse bars or blink red |
 | Goals and savings boxes | **savings boxes on top**, total saved, progress | little pig | party each time a done goal is opened |
+| Achievements | new paid-off purchase, then what was earned | little pig, one on screen | reward spending, add points or locks |
 | Net worth | the total, then by account kind and by month | the card one, shared layer | count up balances; rules in `../accounts/AGENTS.md` |
 | Reports, projection | month summary | note | count up compared numbers, compare the open month with a whole one |
 

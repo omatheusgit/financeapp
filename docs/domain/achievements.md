@@ -75,13 +75,13 @@ A closed month is before the current month in the client's time zone. The reques
 - The first list of a user records everything earned as seen (`finance_achievement_seen`, key `start`), so nothing old is announced. The app loads the list when it opens.
 - `POST /api/v1/finance/achievements/mark_seen.json` `{keys}` returns `marked`, the keys nobody had recorded. A device announces only those, so each one is told once.
 - Marking a statement paid that finishes a purchase (its `finishedUnixTime` is the payment time): "Compra quitada!" instead of the bill celebration, short and without confetti with a problem; computer and phone.
-- The rest: one balloon of the loose assistant, computer only. On the screen, touching the piggy says the `count`; a purchase new in this session is highlighted as "Nova".
+- The rest: one balloon of the loose assistant, computer only. On the screen, touching the piggy says the `count`; a purchase new in this session is highlighted as "Nova". The phone screen marks the highlighted purchases as seen.
 
 ## Screen (#471)
 
-Desktop only, `/finance/achievements`, third tab of "Goals and savings boxes" (`desktopOnly` keeps it off the phone). Ordering and limits in `src/lib/finance/achievements.ts`.
+`/finance/achievements`. Computer: third tab of "Goals and savings boxes". Phone (#473): row of the Menu under Planning, no tab (`desktopOnly`); one column (new, earned, in progress, paid off), details in a sheet. Ordering, limits and texts in `src/lib/finance/achievements.ts`.
 
 - Earned: cards newest month first; "best" is `earnedMark`, not the longest run, and its months are the `earnedMark` months ending in `earnedMonth`.
 - In progress: the 3 closest to done (current divided by target); streaks and reserve that have not started are left out.
-- The "i" is in `lib/screen_help.ts` and the tour screen in `lib/tour.ts`.
-- Money follows the eye of the top bar. Without achievements or paid-off purchases the screen shows its own piggy and the loose one steps aside (`data-own-assistant`).
+- The "i" is in `lib/screen_help.ts`; the tour is in `docs/domain/screen-help.md`.
+- Money follows the eye (top bar; phone: home screen). Without achievements or paid-off purchases the screen shows its own piggy and the loose one steps aside (`data-own-assistant`).

@@ -26,7 +26,7 @@ describe('isActiveTab', () => {
 });
 
 describe('getMobileTabs', () => {
-    test('leaves out the screens the phone does not have', () => {
+    test('leaves out the screens the phone opens from the Menu only', () => {
         expect(getMobileTabs(GOALS_SECTION).map(tab => tab.title)).toEqual(['Goals', 'Savings boxes']);
         expect(findMenuSection('/finance/achievements')).toBe(GOALS_SECTION);
     });
