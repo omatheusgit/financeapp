@@ -16,6 +16,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 | Limites | título da tela |
 | Metas | título da tela |
 | Caixinhas | "Quando posso sacar?" em cada caixinha |
+| Conquistas (#471) | ao lado de Atualizar; a tela ainda não existe no celular |
 
 ## O tutorial no código
 
@@ -29,7 +30,7 @@ Passo de uma função nova: uma entrada em `TOUR_STEPS`, o mesmo valor em `data-
 | 2 | botão "Adicionar gasto" do Início | "+" da barra |
 | 3 | menu Movimentações | aba Movimentações |
 | 4 | menu Contas a pagar | aba Planejar |
-| 5 | menu Limites e Metas e caixinhas | aba Mais |
+| 5 | menu Limites e Metas e caixinhas (o texto cita as conquistas) | aba Mais |
 
 ## Caixinhas (finance/savings)
 

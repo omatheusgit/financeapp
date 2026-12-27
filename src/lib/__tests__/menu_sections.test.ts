@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { BILLS_SECTION, MENU_SECTIONS, TRANSACTIONS_SECTION, findMenuSection, isActiveTab } from '@/lib/menu_sections.ts';
+import { BILLS_SECTION, GOALS_SECTION, MENU_SECTIONS, TRANSACTIONS_SECTION, findMenuSection, getMobileTabs, isActiveTab } from '@/lib/menu_sections.ts';
 
 describe('findMenuSection', () => {
     test('finds the section of any of its screens', () => {
@@ -22,5 +22,12 @@ describe('isActiveTab', () => {
         expect(active()).toEqual(['List']);
         expect(active('1')).toEqual(['Calendar']);
         expect(active('2')).toEqual(['Receipts']);
+    });
+});
+
+describe('getMobileTabs', () => {
+    test('leaves out the screens the phone does not have', () => {
+        expect(getMobileTabs(GOALS_SECTION).map(tab => tab.title)).toEqual(['Goals', 'Savings boxes']);
+        expect(findMenuSection('/finance/achievements')).toBe(GOALS_SECTION);
     });
 });

@@ -248,6 +248,7 @@ import type {
     GoalContributionResponse,
     GoalContributionCreateRequest
 } from '@/models/finance_goal.ts';
+import type { AchievementsResponse } from '@/models/finance_achievement.ts';
 import type {
     SavingsBoxResponse,
     SavingsMonthResponse,
@@ -1105,6 +1106,9 @@ export default {
     },
     unmarkRecurringBillPaid: (req: RecurringBillUnmarkPaidRequest): ApiResponsePromise<RecurringBillOccurrenceResponse> => {
         return axios.post<ApiResponse<RecurringBillOccurrenceResponse>>('v1/finance/bills/occurrences/unmark_paid.json', req);
+    },
+    getAchievements: (): ApiResponsePromise<AchievementsResponse> => {
+        return axios.get<ApiResponse<AchievementsResponse>>('v1/finance/achievements/list.json');
     },
     getAllGoals: (): ApiResponsePromise<GoalResponse[]> => {
         return axios.get<ApiResponse<GoalResponse[]>>('v1/finance/goals/list.json');

@@ -30,6 +30,10 @@ test('a new user takes the tour once and can take it again', async ({ page }) =>
 
     for (let step = 0; step < 5; step++) {
         await card.getByRole('button', { name: 'Próximo' }).click();
+
+        if (step === 3) {
+            await expect(card).toContainText('Em Metas ficam também suas conquistas.');
+        }
     }
 
     await expect(card).toContainText('Pronto!');

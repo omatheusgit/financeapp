@@ -2,7 +2,7 @@
 import type Framework7 from 'framework7';
 import type { Router } from 'framework7/types';
 
-import { MENU_SECTIONS } from '@/lib/menu_sections.ts';
+import { MENU_SECTIONS, getMobileTabs } from '@/lib/menu_sections.ts';
 
 export type SlideDirection = 'forward' | 'back';
 
@@ -19,7 +19,7 @@ export function getSlideDirection(fromPath: string | undefined, toPath: string |
         return null;
     }
 
-    const orders = [...MENU_SECTIONS.map(section => section.tabs.map(tab => tab.mobilePath || tab.path)), BAR_PATHS];
+    const orders = [...MENU_SECTIONS.map(section => getMobileTabs(section).map(tab => tab.mobilePath || tab.path)), BAR_PATHS];
 
     for (const paths of orders) {
         const from = paths.indexOf(fromPath);
