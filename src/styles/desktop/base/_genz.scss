@@ -86,3 +86,18 @@
         padding-inline-end: 72px;
     }
 }
+
+// The dark theme has its own colors, see src/consts/dark_palette.ts.
+.v-theme--dark {
+    --ebk-hero: var(--ebk-dark-hero);
+    --ebk-lime: var(--ebk-dark-highlight);
+    --ebk-on-lime: var(--ebk-dark-on-highlight);
+
+    .safe-to-spend-widget {
+        .safe-to-spend-widget__bg-statements,
+        .safe-to-spend-widget__bar .bg-secondary,
+        .safe-to-spend-widget__dot.bg-secondary {
+            background: var(--ebk-dark-hero-soft) !important;
+        }
+    }
+}

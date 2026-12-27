@@ -7,6 +7,7 @@
 </template>
 
 <script setup lang="ts">
+import { DARK_PALETTE } from '@/consts/dark_palette.ts';
 import { ref, computed, watch, onMounted } from 'vue';
 
 import OfflineBanner from '@/components/mobile/OfflineBanner.vue';
@@ -131,7 +132,7 @@ function setThemeColorMeta(darkMode: boolean | undefined): void {
         if (hasBackdrop.value) {
             document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#000000');
         } else {
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#111111');
+            document.querySelector('meta[name=theme-color]')?.setAttribute('content', DARK_PALETTE.background);
         }
     } else {
         if (hasBackdrop.value) {

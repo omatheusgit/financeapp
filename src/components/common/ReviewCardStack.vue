@@ -128,15 +128,15 @@ function hintOpacity(side: 'confirm' | 'edit'): number {
 
 .v-theme--dark .ebk-review,
 :root.dark .ebk-review {
-    --rv-card: #242424;
+    --rv-card: var(--ebk-dark-card-inner);
     --rv-card-edge: rgba(238, 235, 247, 0.08);
-    --rv-ghost: #1b1b1b;
-    --rv-text: #f2f2f3;
+    --rv-ghost: var(--ebk-dark-card);
+    --rv-text: var(--ebk-dark-text);
     --rv-muted: #b4afc9;
-    --rv-chip: rgba(157, 176, 255, 0.16);
-    --rv-primary: #9db0ff;
-    --rv-on-primary: #111111;
-    --rv-confirm: #2fc18f;
+    --rv-chip: rgba(var(--ebk-dark-brand-rgb), 0.16);
+    --rv-primary: var(--ebk-dark-brand);
+    --rv-on-primary: var(--ebk-dark-background);
+    --rv-confirm: var(--ebk-dark-income);
     --rv-edit: #fbbf24;
     --rv-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }

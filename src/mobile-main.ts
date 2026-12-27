@@ -1,4 +1,5 @@
 import { createApp } from 'vue';
+import { applyDarkPaletteVariables } from '@/consts/dark_palette.ts';
 import { createPinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
 
@@ -146,6 +147,8 @@ Framework7.use([
 
 initOfflineTracking();
 initInstallPromptCapture();
+
+applyDarkPaletteVariables();
 
 const app = createApp(App);
 const pinia = createPinia();

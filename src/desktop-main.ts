@@ -1,4 +1,5 @@
 import { createApp, ref } from 'vue';
+import { applyDarkPaletteVariables, DARK_PALETTE } from '@/consts/dark_palette.ts';
 import { createPinia } from 'pinia';
 import { type I18n, type Composer, createI18n } from 'vue-i18n';
 
@@ -157,6 +158,8 @@ import App from './DesktopApp.vue';
 const app = createApp(App);
 const pinia = createPinia();
 const i18n = createI18n(getI18nOptions()) as I18n<Record<string, unknown>, Record<string, unknown>, Record<string, unknown>, string, false>;
+applyDarkPaletteVariables();
+
 const vuetify = createVuetify({
     components: {
         VAlert,
@@ -423,30 +426,30 @@ const vuetify = createVuetify({
             dark: {
                 dark: true,
                 colors: {
-                    'primary': '#9db0ff',
+                    'primary': DARK_PALETTE.brand,
                     'primary-darken-1': '#38aec4',
-                    'on-primary': '#101536',
-                    'secondary': '#414a8c',
+                    'on-primary': DARK_PALETTE.onBrand,
+                    'secondary': DARK_PALETTE.slate,
                     'secondary-darken-1': '#3a5160',
                     'on-secondary': '#ffffff',
-                    'success': '#2fc18f',
+                    'success': DARK_PALETTE.income,
                     'success-darken-1': '#24a579',
                     'on-success': '#111111',
-                    'info': '#9db0ff',
+                    'info': DARK_PALETTE.brand,
                     'info-darken-1': '#38aec4',
-                    'on-info': '#101536',
-                    'warning': '#f2b134',
+                    'on-info': DARK_PALETTE.onBrand,
+                    'warning': DARK_PALETTE.amber,
                     'warning-darken-1': '#d99a1e',
                     'on-warning': '#2c1f00',
-                    'error': '#ff6369',
+                    'error': DARK_PALETTE.expense,
                     'error-darken-1': '#e55056',
                     'on-error': '#111111',
-                    'teal': '#9db0ff',
-                    'background': '#111111',
-                    'on-background': '#f2f2f3',
-                    'surface': '#1b1b1b',
-                    'on-surface': '#f2f2f3',
-                    'notification-background': '#242424',
+                    'teal': DARK_PALETTE.brand,
+                    'background': DARK_PALETTE.background,
+                    'on-background': DARK_PALETTE.text,
+                    'surface': DARK_PALETTE.card,
+                    'on-surface': DARK_PALETTE.text,
+                    'notification-background': DARK_PALETTE.cardInner,
                     'on-notification-background': '#fff',
                     'grey': '#4d4c4b',
                     'grey-50': '#212121',
@@ -459,12 +462,12 @@ const vuetify = createVuetify({
                     'grey-700': '#c6c6c6',
                     'grey-800': '#d8d8d8',
                     'grey-900': '#eaeaea',
-                    'skin-bordered-background': '#242424',
-                    'skin-bordered-surface': '#242424',
-                    'expansion-panel-text-custom-bg': '#242424'
+                    'skin-bordered-background': DARK_PALETTE.cardInner,
+                    'skin-bordered-surface': DARK_PALETTE.cardInner,
+                    'expansion-panel-text-custom-bg': DARK_PALETTE.cardInner
                 },
                 variables: {
-                    'code-color': '#9db0ff',
+                    'code-color': DARK_PALETTE.brand,
                     'overlay-scrim-background': '#000000',
                     'tooltip-background': '#333333',
                     'tooltip-color': '#eeeeee',
@@ -478,7 +481,7 @@ const vuetify = createVuetify({
                     'dragged-opacity': 0.1,
                     'border-color': '#ffffff',
                     'border-opacity': 0.12,
-                    'table-header-background': '#242424',
+                    'table-header-background': DARK_PALETTE.cardInner,
                     'high-emphasis-opacity': 0.9,
                     'medium-emphasis-opacity': 0.7,
 

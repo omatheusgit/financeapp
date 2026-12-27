@@ -102,11 +102,11 @@ defineProps<{
 
 .v-theme--dark .ebk-empty-state__art,
 :root.dark .ebk-empty-state__art {
-    --es-main: rgb(157, 176, 255);
-    --es-mid: rgba(157, 176, 255, 0.5);
-    --es-soft: rgba(157, 176, 255, 0.18);
-    --es-light: #242424;
-    --es-dark: #111111;
+    --es-main: rgb(var(--ebk-dark-brand-rgb));
+    --es-mid: rgba(var(--ebk-dark-brand-rgb), 0.5);
+    --es-soft: rgba(var(--ebk-dark-brand-rgb), 0.18);
+    --es-light: var(--ebk-dark-card-inner);
+    --es-dark: var(--ebk-dark-background);
 }
 
 .ebk-es-main { fill: var(--es-main); }

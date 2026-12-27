@@ -7,7 +7,7 @@
 }
 
 .v-theme--dark .v-card.ebk-inner-card {
-    background: #242424;
+    background: var(--ebk-dark-card-inner);
 }
 
 .v-progress-linear.ebk-bar .v-progress-linear__background {
@@ -16,7 +16,7 @@
 }
 
 .v-theme--dark .v-progress-linear.ebk-bar .v-progress-linear__background {
-    background: #2c2e35;
+    background: var(--ebk-dark-track);
 }
 
 // Amber has no contrast as text on a light surface.
