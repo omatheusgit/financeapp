@@ -28,6 +28,7 @@ var tables = []string{
 	"finance_savings_month",
 	"finance_schedule_occurrence",
 	"finance_schedule_override",
+	"finance_tour_state",
 	"finance_trip",
 }
 
