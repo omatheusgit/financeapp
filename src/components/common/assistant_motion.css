@@ -707,7 +707,43 @@
   animation: none !important;
 }
 
-/*
- * Cores por tema, sem duplicar os desenhos: uma regra CSS vence o atributo fill/stroke do SVG.
- * Exemplo: .dark .fa-pet.moeda [fill="#e5a92c"] { fill: #c9ced6; }
- */
+/* Escuro: mesmos desenhos, outras cores. Uma regra CSS vence o atributo fill/stroke do SVG. */
+.dark .fa-pet [fill="#e5a92c"],
+.v-theme--dark .fa-pet [fill="#e5a92c"] { fill: #b4bdc8; }
+.dark .fa-pet [stroke="#e5a92c"],
+.v-theme--dark .fa-pet [stroke="#e5a92c"] { stroke: #b4bdc8; }
+.dark .fa-pet [fill="#df7890"],
+.v-theme--dark .fa-pet [fill="#df7890"] { fill: #cc7d92; }
+.dark .fa-pet [stroke="#df7890"],
+.v-theme--dark .fa-pet [stroke="#df7890"] { stroke: #cc7d92; }
+.dark .fa-pet [fill="#2d93a8"],
+.v-theme--dark .fa-pet [fill="#2d93a8"] { fill: #6390a8; }
+.dark .fa-pet [stroke="#2d93a8"],
+.v-theme--dark .fa-pet [stroke="#2d93a8"] { stroke: #6390a8; }
+.dark .fa-pet [fill="#c67c4e"],
+.v-theme--dark .fa-pet [fill="#c67c4e"] { fill: #8795aa; }
+.dark .fa-pet [stroke="#c67c4e"],
+.v-theme--dark .fa-pet [stroke="#c67c4e"] { stroke: #8795aa; }
+.dark .fa-pet [fill="#3c946b"],
+.v-theme--dark .fa-pet [fill="#3c946b"] { fill: #62a08a; }
+.dark .fa-pet [stroke="#3c946b"],
+.v-theme--dark .fa-pet [stroke="#3c946b"] { stroke: #62a08a; }
+.dark .fa-pet [fill="#f6f4ee"],
+.v-theme--dark .fa-pet [fill="#f6f4ee"] { fill: #d8dee6; }
+.dark .fa-pet [stroke="#f6f4ee"],
+.v-theme--dark .fa-pet [stroke="#f6f4ee"] { stroke: #d8dee6; }
+.dark .fa-pet [fill="#2f4cc0"],
+.v-theme--dark .fa-pet [fill="#2f4cc0"] { fill: #6a84cc; }
+.dark .fa-pet [stroke="#2f4cc0"],
+.v-theme--dark .fa-pet [stroke="#2f4cc0"] { stroke: #6a84cc; }
+.dark .fa-pet [fill="#d6f34c"],
+.v-theme--dark .fa-pet [fill="#d6f34c"] { fill: #b5c27a; }
+.dark .fa-pet [stroke="#d6f34c"],
+.v-theme--dark .fa-pet [stroke="#d6f34c"] { stroke: #b5c27a; }
+.dark .fa-pet [fill="#f2b134"],
+.v-theme--dark .fa-pet [fill="#f2b134"] { fill: #c99a55; }
+.dark .fa-pet [stroke="#f2b134"],
+.v-theme--dark .fa-pet [stroke="#f2b134"] { stroke: #c99a55; }
+
+.dark .fa-pet .zz path,
+.v-theme--dark .fa-pet .zz path { stroke: #d8dee6; }
