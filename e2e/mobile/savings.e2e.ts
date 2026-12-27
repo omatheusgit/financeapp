@@ -1,0 +1,31 @@
+import { expect, money, test } from '../fixtures.ts';
+import { onboard, openPlanned, signUp } from './app.ts';
+
+test('a savings box says what can be withdrawn only when it knows the rule', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, 'Conta do banco', '1000');
+    await openPlanned(page, 'Caixinhas');
+
+    const current = page.locator('.page-current');
+    await current.locator('.navbar a[aria-label="Nova caixinha"]').click();
+    const form = page.locator('.popup.modal-in');
+    await form.locator('select').first().selectOption({ label: 'Conta do banco' });
+    await form.getByText('Salvar', { exact: true }).click();
+    await expect(form).toBeHidden();
+
+    await expect(current).toContainText(money('1.000,00'));
+    await expect(current).toContainText('Líquido estimado');
+    await expect(current).not.toContainText('Dá para sacar hoje');
+
+    await current.getByText('Informar quando posso sacar').click();
+    await form.locator('select').filter({ hasText: 'Ainda não sei' }).selectOption('daily');
+    await form.getByText('Salvar', { exact: true }).click();
+    await expect(form).toBeHidden();
+    await expect(current).toContainText('Dá para sacar hoje');
+
+    await current.getByRole('button', { name: 'Como funciona: Quando posso sacar' }).click();
+    const sheet = page.locator('.explain-tip-sheet.modal-in');
+    await expect(sheet).toContainText('Liquidez diária');
+    await sheet.getByText('Fechar').click();
+    await expect(sheet).toBeHidden();
+});
