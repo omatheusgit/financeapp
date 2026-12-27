@@ -7,7 +7,7 @@
             <f7-icon :f7="active === 'home' ? 'house_fill' : 'house'" aria-hidden="true"></f7-icon>
             <span class="tabbar-label">{{ tt('Home') }}</span>
         </f7-link>
-        <f7-link class="link main-tabbar-item main-tabbar-movements" :class="{ 'tab-link-active': active === 'movements' }"
+        <f7-link class="link main-tabbar-item main-tabbar-movements" data-tour="tab-movements" :class="{ 'tab-link-active': active === 'movements' }"
                  href="#" :aria-label="tt('Movements')" :aria-current="active === 'movements' ? 'page' : undefined"
                  @click="open(`/transaction/list?root=1&dateType=${DateRange.ThisMonth.type}`)">
             <f7-icon :f7="active === 'movements' ? 'square_list_fill' : 'square_list'" aria-hidden="true"></f7-icon>
@@ -18,17 +18,17 @@
                  href="/transaction/add"
                  :aria-label="tt('Add Transaction')"
                  @taphold="openTemplatePopover">
-            <span class="main-tabbar-add-circle">
+            <span class="main-tabbar-add-circle" data-tour="add">
                 <f7-icon f7="plus" aria-hidden="true"></f7-icon>
             </span>
         </f7-link>
-        <f7-link class="link main-tabbar-item main-tabbar-plan" :class="{ 'tab-link-active': active === 'plan' }"
+        <f7-link class="link main-tabbar-item main-tabbar-plan" data-tour="tab-plan" :class="{ 'tab-link-active': active === 'plan' }"
                  href="#" :aria-label="tt('Plan')" :aria-current="active === 'plan' ? 'page' : undefined"
                  @click="open('/finance')">
             <f7-icon :f7="active === 'plan' ? 'square_grid_2x2_fill' : 'square_grid_2x2'" aria-hidden="true"></f7-icon>
             <span class="tabbar-label">{{ tt('Plan') }}</span>
         </f7-link>
-        <f7-link class="link main-tabbar-item main-tabbar-more" :class="{ 'tab-link-active': active === 'more' }"
+        <f7-link class="link main-tabbar-item main-tabbar-more" data-tour="tab-more" :class="{ 'tab-link-active': active === 'more' }"
                  href="#" :aria-label="tt('More')" :aria-current="active === 'more' ? 'page' : undefined"
                  @click="open('/settings')">
             <f7-icon :f7="active === 'more' ? 'ellipsis_circle_fill' : 'ellipsis_circle'" aria-hidden="true"></f7-icon>

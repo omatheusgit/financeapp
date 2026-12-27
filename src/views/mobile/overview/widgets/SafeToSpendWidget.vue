@@ -1,5 +1,5 @@
 <template>
-    <overview-block class="safe-to-spend-widget" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
+    <overview-block class="safe-to-spend-widget" data-tour="safe-to-spend" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
             <template v-if="forecast">
                 <div class="safe-to-spend-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
                     {{ formatCents(shownAmount) }}

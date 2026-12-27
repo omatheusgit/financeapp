@@ -34,6 +34,8 @@ export async function onboard(page: Page, accountName: string, openingBalance: s
 
     await page.getByRole('link', { name: 'Pular' }).click();
     await expect(limitAndGoal).toBeHidden();
+    // A new user is then offered the guided tour (tour.e2e.ts takes it).
+    await page.getByRole('button', { name: 'Agora não' }).click();
     // The opening balance is dated "now" and the server refuses an entry dated before it, so an
     // entry typed within the same second fails.
     await page.waitForTimeout(1100);
