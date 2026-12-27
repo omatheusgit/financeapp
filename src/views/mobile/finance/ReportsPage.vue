@@ -1,5 +1,5 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload">
+    <f7-page ptr class="reports-page" @ptr:refresh="reload">
         <f7-navbar>
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Reports')"></f7-nav-title>
@@ -23,9 +23,11 @@
                                    title-field="title" :title="tt('Month')"
                                    :items="flowMonthOptions"
                                    v-model:show="showFlowMonthPopup"
-                                   v-model="flowMonth">
+                                   :model-value="flowMonth"
+                                   @update:model-value="chooseFlowMonth($event as string)">
         </list-item-selection-popup>
-        <f7-block strong inset class="margin-vertical-half reports-totals">
+        <f7-block strong inset ref="totals" class="margin-vertical-half reports-totals"
+                  :class="{ 'skeleton-text': !arrived, 'reports-stale': stale }">
             <div>
                 <small>{{ tt('Inflows') }}</small>
                 <b :style="{ color: amountColors.incomeAmountColor }">{{ formatCentavos(flow.incomeTotal) }}</b>
@@ -39,27 +41,34 @@
                 <b :class="{ 'text-color-red': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</b>
             </div>
         </f7-block>
-        <f7-block strong inset class="margin-vertical-half reports-flow-list reports-swipe-area"
-                  :class="{ 'skeleton-text': flowLoading, 'reports-swipe-dragging': flowSwipe.dragging.value }"
+        <f7-block strong inset ref="flowList" class="margin-vertical-half reports-flow-list reports-swipe-area"
+                  :class="{ 'skeleton-text': !arrived, 'reports-grown': grown, 'reports-stale': stale, 'reports-swipe-dragging': flowSwipe.dragging.value }"
                   :style="swipeStyle" v-bind="flowSwipe.handlers">
-            <transition :name="`reports-slide-${slideDirection}`" mode="out-in" appear>
-                <div :key="flowMonth">
-                    <div v-if="flowFailed && !flowLoading">{{ tt('Could not load the flow of this month.') }}</div>
-                    <div v-else-if="!spendingRows.length && !flowLoading">{{ tt('No spending in this month.') }}</div>
-                    <small class="reports-comparison" v-else>{{ comparisonText }}</small>
-                    <div class="reports-flow-row" role="button" tabindex="0" :key="row.id" v-for="row in spendingRows"
-                         @click="openCategory(row.id)" @keydown.enter.prevent="openCategory(row.id)">
-                        <div class="reports-flow-row-head">
-                            <span class="reports-flow-row-name">{{ getCategory(row.id)?.name ?? '-' }}</span>
-                            <span class="reports-flow-row-value">{{ formatCentavos(row.cents) }}</span>
-                            <small class="reports-flow-row-percent" :class="changeClass(row.changePercent)">{{ row.changePercent === null ? tt('newSpending') : formatChange(row.changePercent) }}</small>
-                        </div>
-                        <div class="reports-bar-track">
-                            <div class="reports-bar" :style="{ width: Math.max(2, row.percent) + '%', backgroundColor: 'var(--f7-theme-color)' }"></div>
-                        </div>
+            <div aria-hidden="true" class="reports-skeleton" v-if="!arrived">
+                <div class="reports-flow-row" :key="index" v-for="index in 3">
+                    <div class="reports-flow-row-head">
+                        <span class="reports-flow-row-name">Category name</span>
+                        <span class="reports-flow-row-value">0000,00</span>
+                    </div>
+                    <div class="reports-bar-track"></div>
+                </div>
+            </div>
+            <template v-else>
+                <div v-if="flowFailed && !flowLoading">{{ tt('Could not load the flow of this month.') }}</div>
+                <div v-else-if="!spendingRows.length && !flowLoading">{{ tt('No spending in this month.') }}</div>
+                <small class="reports-comparison" v-else>{{ comparisonText }}</small>
+                <div class="reports-flow-row ebk-press" role="button" tabindex="0" :key="row.id" v-for="row in spendingRows"
+                     @click="openCategory(row.id)" @keydown.enter.prevent="openCategory(row.id)">
+                    <div class="reports-flow-row-head">
+                        <span class="reports-flow-row-name">{{ getCategory(row.id)?.name ?? '-' }}</span>
+                        <span class="reports-flow-row-value">{{ formatCentavos(row.cents) }}</span>
+                        <small class="reports-flow-row-percent" :class="changeClass(row.changePercent)">{{ row.changePercent === null ? tt('newSpending') : formatChange(row.changePercent) }}</small>
+                    </div>
+                    <div class="reports-bar-track">
+                        <div class="reports-bar" :style="{ transform: barShift(Math.max(2, row.percent)), backgroundColor: 'var(--f7-theme-color)' }"></div>
                     </div>
                 </div>
-            </transition>
+            </template>
         </f7-block>
         <category-drill-sheet-mobile ref="drillSheet" />
 
@@ -78,7 +87,11 @@
             <small>{{ tt('paymentMonthHint') }}</small>
             <f7-link href="/finance/bills" v-if="unconfiguredCardPurchases">{{ tt('cashBasisUnconfigured', { count: unconfiguredCardPurchases }) }}</f7-link>
         </f7-block>
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
+        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !monthlyTotals.length }">
+            <template v-if="loading && !monthlyTotals.length">
+                <f7-list-item aria-hidden="true" class="list-item-with-header-and-title" header="Month name" title="Left over: 0000,00"
+                              footer="Inflows 0000,00 · Outflows 0000,00" :key="index" v-for="index in 3" />
+            </template>
             <f7-list-item class="list-item-with-header-and-title" :key="month.month" v-for="month in reversedMonthlyTotals"
                           :header="formatMonth(month.month)">
                 <template #title>
@@ -118,8 +131,8 @@
             <f7-block class="margin-vertical-half"><small>{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</small></f7-block>
         </template>
 
-        <f7-list strong inset dividers accordion-list class="margin-vertical">
-            <f7-list-item accordion-item :title="tt('Compare days')">
+        <f7-list strong inset dividers accordion-list class="margin-vertical reports-compare" :class="{ 'reports-grown': compareGrown }">
+            <f7-list-item accordion-item :title="tt('Compare days')" @accordion:opened="markCompareGrown">
                 <f7-accordion-content>
         <f7-block class="margin-vertical-half">
             <div class="reports-weekday-picker">
@@ -153,10 +166,10 @@
         </f7-list>
 
         <f7-block strong inset class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
-            <div class="reports-bar-row" :key="day.date" v-for="day in reversedWeekdayDays">
+            <div class="reports-bar-row" :key="index" v-for="(day, index) in reversedWeekdayDays">
                 <span class="reports-bar-label">{{ formatDate(day.date) }}</span>
                 <div class="reports-bar-track">
-                    <div class="reports-bar" :style="{ width: barWidth(day.expense) + '%', backgroundColor: amountColors.expenseAmountColor }"></div>
+                    <div class="reports-bar" :style="{ transform: barShift(barWidth(day.expense)), backgroundColor: amountColors.expenseAmountColor }"></div>
                 </div>
                 <span class="reports-bar-value" :class="{ 'text-bold': day.date === weekdayComparison.highestExpenseDate }">{{ formatAmount(day.expense) }}</span>
             </div>
@@ -210,7 +223,7 @@ import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
 
-import { ref, computed, useTemplateRef } from 'vue';
+import { ref, computed, watch, nextTick, onBeforeUnmount, useTemplateRef, type ComponentPublicInstance } from 'vue';
 import { f7 } from 'framework7-vue';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -286,6 +299,25 @@ const showFlowMonthPopup = ref<boolean>(false);
 const flowMonthName = computed<string>(() => flowMonthOptions.value.find(item => item.value === flowMonth.value)?.title ?? '');
 const drillSheet = useTemplateRef<InstanceType<typeof CategoryDrillSheetMobile>>('drillSheet');
 const slideDirection = ref<'next' | 'previous'>('next');
+const totals = useTemplateRef<ComponentPublicInstance>('totals');
+const flowList = useTemplateRef<ComponentPublicInstance>('flowList');
+
+// The bars fill once, when the first month arrives. After that they only go from the old value to
+// the new one.
+const GROW_DURATION: number = 600;
+const arrived = ref<boolean>(false);
+const grown = ref<boolean>(false);
+const compareGrown = ref<boolean>(false);
+const shownMonth = ref<string>(flowMonth.value);
+// the numbers on screen are still the ones of the month left behind
+const stale = computed<boolean>(() => arrived.value && shownMonth.value !== flowMonth.value);
+let grownTimer: number = 0;
+let compareTimer: number = 0;
+
+function chooseFlowMonth(month: string): void {
+    slideDirection.value = month > flowMonth.value ? 'next' : 'previous';
+    flowMonth.value = month;
+}
 
 function moveFlowMonth(delta: -1 | 1): void {
     slideDirection.value = delta > 0 ? 'next' : 'previous';
@@ -311,6 +343,56 @@ function openCategory(categoryId: string): void {
         f7.views.main?.router.navigate(route);
     }
 }
+
+// the bar is as wide as its track and slides in from the left, which keeps its round end
+function barShift(percent: number): string {
+    return `translate3d(${percent - 100}%, 0, 0)`;
+}
+
+function showArrived(): void {
+    if (!arrived.value) {
+        arrived.value = true;
+        grownTimer = window.setTimeout(() => grown.value = true, GROW_DURATION);
+    }
+}
+
+function markCompareGrown(): void {
+    window.clearTimeout(compareTimer);
+    compareTimer = window.setTimeout(() => compareGrown.value = true, GROW_DURATION);
+}
+
+// Another month comes in from the side it was asked from, as a whole and without rebuilding.
+function fadeInOtherMonth(): void {
+    if (document.documentElement.classList.contains('ebk-still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    const from = slideDirection.value === 'next' ? 24 : -24;
+
+    for (const block of [ totals.value, flowList.value ]) {
+        block?.$el.animate([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }],
+            { duration: 160, easing: 'ease-out' });
+    }
+}
+
+watch(flowLoading, isLoading => {
+    if (isLoading) {
+        return;
+    }
+
+    const changedMonth = arrived.value && shownMonth.value !== flowMonth.value;
+    shownMonth.value = flowMonth.value;
+    showArrived();
+
+    if (changedMonth) {
+        nextTick(fadeInOtherMonth);
+    }
+});
+
+onBeforeUnmount(() => {
+    window.clearTimeout(grownTimer);
+    window.clearTimeout(compareTimer);
+});
 
 function formatPaymentMonth(month: string): string {
     const cents = getPaymentMonthAmount(month);
@@ -353,6 +435,8 @@ function reload(done?: () => void): void {
         done?.();
     }).catch(error => {
         done?.();
+        // without the history the month is never asked for: do not leave the placeholder forever
+        showArrived();
 
         if (!error.processed) {
             showToast(error.message || error);
@@ -423,31 +507,31 @@ reload();
     user-select: none;
 }
 
-.reports-slide-next-enter-active,
-.reports-slide-next-leave-active,
-.reports-slide-previous-enter-active,
-.reports-slide-previous-leave-active {
-    transition: opacity 180ms ease, transform 180ms ease;
+.reports-stale {
+    opacity: 0.55;
+    pointer-events: none;
 }
 
-.reports-slide-next-enter-from,
-.reports-slide-previous-leave-to {
-    opacity: 0;
-    transform: translateX(24px);
+.reports-skeleton .reports-flow-row + .reports-flow-row {
+    border-top: 0;
 }
 
-.reports-slide-next-leave-to,
-.reports-slide-previous-enter-from {
-    opacity: 0;
-    transform: translateX(-24px);
-}
+@media (prefers-reduced-motion: no-preference) {
+    /* Titles and the month arrows rise with the blocks the base already brings in. */
+    :root:not(.ebk-still) .reports-page:not([data-ebk-entered], [data-ebk-slide]) .page-content {
+        > .block-title,
+        > .reports-flow-nav {
+            animation: ebk-rise 240ms var(--ebk-enter) var(--ebk-step-delay, 0ms) backwards;
+        }
+    }
 
-@media (prefers-reduced-motion: reduce) {
-    .reports-slide-next-enter-active,
-    .reports-slide-next-leave-active,
-    .reports-slide-previous-enter-active,
-    .reports-slide-previous-leave-active {
-        transition: none;
+    :root:not(.ebk-still) .reports-page .reports-bar {
+        transition: transform 500ms var(--ebk-glide);
+    }
+
+    :root:not(.ebk-still) .reports-page .reports-flow-list:not(.reports-grown) .reports-bar,
+    :root:not(.ebk-still) .reports-page .reports-compare:not(.reports-grown) .accordion-item-opened .reports-bar {
+        animation: ebk-fill 500ms var(--ebk-glide) backwards;
     }
 }
 
@@ -514,6 +598,7 @@ reload();
 }
 
 .reports-bar {
+    width: 100%;
     height: 100%;
     border-radius: 4px;
 }
