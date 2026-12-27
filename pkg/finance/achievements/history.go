@@ -131,8 +131,10 @@ func (h *History) apply(ctx context.Context, uid int64, now time.Time, result *R
 			}
 
 			met[KindWithinLimits][m] = withinLimits(spent, limit)
-			if err := h.store(ctx, uid, KindWithinLimits, m, 0, met[KindWithinLimits][m], now, result); err != nil {
-				return err
+			if final(m, now) {
+				if err := h.store(ctx, uid, KindWithinLimits, m, 0, met[KindWithinLimits][m], now, result); err != nil {
+					return err
+				}
 			}
 		}
 
@@ -149,8 +151,10 @@ func (h *History) apply(ctx context.Context, uid int64, now time.Time, result *R
 
 		for _, m := range noBills {
 			met[KindBillsOnTime][m] = onTime(dues, m, loc)
-			if err := h.store(ctx, uid, KindBillsOnTime, m, 0, met[KindBillsOnTime][m], now, result); err != nil {
-				return err
+			if final(m, now) {
+				if err := h.store(ctx, uid, KindBillsOnTime, m, 0, met[KindBillsOnTime][m], now, result); err != nil {
+					return err
+				}
 			}
 		}
 	}

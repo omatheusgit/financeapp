@@ -7,6 +7,6 @@
 - Achievements exist only for finishing to pay, saving and keeping commitments. Nothing rewards spending, buying or logging volume.
 - Paid-off purchases are a record and never enter `count`. No points, levels or locks.
 - Rules in `rules.go` and `streaks.go` are pure (clock passed in), tested in table form; `Service.List` and `History` only gather through their interfaces.
-- Stored month results are never rewritten; `saving` and `inBlack` are recomputed on read. Never create bill occurrences here.
+- Month results are stored from the 11th of the following month and never rewritten; `saving` and `inBlack` are recomputed on read. Never create bill occurrences here.
 - Other finance modules are read through their Go interfaces, never their tables.
 - A new or changed rule updates `docs/domain/achievements.md` in the same PR.

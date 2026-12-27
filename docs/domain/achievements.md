@@ -51,7 +51,7 @@ A closed month is before the current month in the client's time zone. The reques
 ### Stored or recomputed
 
 - `saving` and `inBlack` come only from transactions: recomputed on every request, so a correction changes them. Their best run only sees the 24 months, so an older one drops out.
-- `withinLimits` and `billsOnTime` are stored per month (`finance_achievement_result`) at the first request after the month closes and never rewritten: later edits of limits, bills, payments or expenses do not change them, including a payment recorded after that first request. Their best run sees every stored month.
+- `withinLimits` and `billsOnTime` of a closed month are provisional until the end of the 10th of the following month (client time zone): they are evaluated on every request and count in streaks, so payments and expenses recorded in those days are seen. From the 11th on, the first request stores them (`finance_achievement_result`) and they are never rewritten: later edits of limits, bills, payments or expenses do not change them. Their best run sees every stored month.
 - Storing writes an `achievement` audit event.
 
 ### Bills on time

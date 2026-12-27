@@ -222,6 +222,38 @@ func TestHistory(t *testing.T) {
 	}
 }
 
+func TestProvisionalMonth(t *testing.T) {
+	brt := time.FixedZone("BRT", -3*60*60)
+	at := func(day, hour int) time.Time { return time.Date(2026, 6, day, hour, 59, 0, 0, brt) }
+	fake := &fakeHistory{first: lastClosed, spent: 500}
+	store := &memoryResults{}
+	history := &History{Results: store, Money: fake, Limits: fake, Dues: fake, Reserve: fake}
+
+	// May is read live until the end of June 10th, then stored and frozen.
+	steps := []struct {
+		name            string
+		now             time.Time
+		spent           int64
+		current, stored int
+	}{
+		{name: "over the limit on the 1st", now: at(1, 0), spent: 500},
+		{name: "corrected on the 10th", now: at(10, 23), spent: 50, current: 1},
+		{name: "stored on the 11th", now: at(11, 0), spent: 50, current: 1, stored: 2},
+		{name: "a later edit changes nothing", now: at(12, 0), spent: 500, current: 1},
+	}
+
+	for _, step := range steps {
+		fake.spent = step.spent
+		result := Compute(Input{Now: step.now})
+		if err := history.apply(context.Background(), 1, step.now, &result); err != nil {
+			t.Fatal(err)
+		}
+		if got := result.Streaks[2].CurrentStreak; got != step.current || result.stored != step.stored {
+			t.Errorf("%s: streak %d, stored %d", step.name, got, result.stored)
+		}
+	}
+}
+
 func TestHistoryBounds(t *testing.T) {
 	tests := []struct {
 		name      string

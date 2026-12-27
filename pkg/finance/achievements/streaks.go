@@ -18,6 +18,16 @@ const (
 // historyMonths bounds how many closed months are evaluated.
 const historyMonths = 24
 
+// provisionalDays is the day of the following month up to whose end a closed month stays
+// provisional: payments and expenses of its last days are often recorded after it closed.
+const provisionalDays = 10
+
+// final reports whether the results of month can be stored. now is in the user's time zone.
+func final(month Month, now time.Time) bool {
+	next := month.add(1)
+	return !now.Before(time.Date(next.Year(), time.Month(next.Number()), provisionalDays+1, 0, 0, 0, 0, now.Location()))
+}
+
 // reserveAverageMonths is how many closed months make the average expense of the reserve.
 const reserveAverageMonths = 3
 
