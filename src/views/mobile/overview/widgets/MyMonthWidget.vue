@@ -9,10 +9,10 @@
 
             <!-- Each day is narrower than a finger, so the whole chart opens the calendar. -->
             <a :href="calendarUrl" class="home-month-chart" :aria-label="tt('Calendar')">
-                <span class="home-month-column" :key="bar.day" v-for="bar in bars">
+                <span class="home-month-column" :key="bar.day" v-for="(bar, index) in bars">
                     <span class="home-month-peak" v-if="bar.cut">{{ formatShort(bar.amount) }}</span>
                     <span class="home-month-bar" :class="{ 'home-month-bar-today': bar.day === today, 'home-month-bar-empty': !bar.amount }"
-                          :style="bar.amount ? { height: `${bar.height}%` } : undefined"></span>
+                          :style="{ '--ebk-bar': index, height: bar.amount ? `${bar.height}%` : undefined }"></span>
                 </span>
             </a>
             <div class="home-month-axis">
@@ -183,5 +183,10 @@ function formatShort(cents: number): string {
     padding: 6px 0;
     font-size: 14px;
     border-top: 1px solid var(--f7-list-item-border-color);
+}
+
+/* the days grow from the first to the last */
+:root:not(.ebk-still) .page:not([data-ebk-left]) .home-month-chart .home-month-bar {
+    animation-delay: calc(var(--ebk-bar) * 6ms);
 }
 </style>

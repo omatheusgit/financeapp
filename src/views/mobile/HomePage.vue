@@ -1,5 +1,7 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
+    <!-- the two marks of lib/ui/mobile_motion.ts: nothing rises and no bar grows again -->
+    <f7-page ptr :data-ebk-entered="seen ? '' : undefined" :data-ebk-left="seen ? '' : undefined"
+             @ptr:refresh="reload" @page:afterin="onPageAfterIn">
         <f7-navbar class="home-navbar">
             <f7-nav-left class="home-navbar-brand">
                 <span class="home-greeting">{{ greeting }}</span>
@@ -31,6 +33,12 @@
         </template>
     </f7-page>
 </template>
+
+<script lang="ts">
+// The home is the screen opened most, and the bottom bar makes a new one on every visit:
+// it builds itself once per app load, then it is simply there.
+let homeShown = false;
+</script>
 
 <script setup lang="ts">
 import NewLoginBanner from '@/components/common/NewLoginBanner.vue';
@@ -118,6 +126,8 @@ const greeting = computed<string>(() => {
 });
 
 const loading = ref<boolean>(true);
+const seen = homeShown;
+homeShown = true;
 
 const layout = computed<MobileOverviewLayout>(() => {
     try {
@@ -293,5 +303,14 @@ init();
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+</style>
+
+<style>
+/* The day strip comes with the blocks; see styles/mobile/base/_motion.scss. */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .page:not([data-ebk-entered]):not([data-ebk-slide]) .page-content .home-strip {
+        animation: ebk-rise 240ms var(--ebk-enter) var(--ebk-step-delay, 0ms) backwards;
+    }
 }
 </style>

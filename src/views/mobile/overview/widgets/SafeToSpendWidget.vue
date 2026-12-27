@@ -223,4 +223,17 @@ function formatCents(cents: number): string {
     font-size: 11px;
     opacity: 0.6;
 }
+
+/* The parts of the bar fill one after the other. */
+:root:not(.ebk-still) .page:not([data-ebk-left]) .safe-to-spend-widget .safe-to-spend-widget__segment:nth-child(2) {
+    animation-delay: 60ms;
+}
+
+:root:not(.ebk-still) .page:not([data-ebk-left]) .safe-to-spend-widget .safe-to-spend-widget__segment:nth-child(3) {
+    animation-delay: 120ms;
+}
+
+:root:not(.ebk-still) .page:not([data-ebk-left]) .safe-to-spend-widget .safe-to-spend-widget__segment:nth-child(4) {
+    animation-delay: 180ms;
+}
 </style>

@@ -1,5 +1,6 @@
 <template>
-    <f7-page>
+    <!-- arranging blocks is not a place for the entrance of lib/ui/mobile_motion.ts -->
+    <f7-page data-ebk-entered>
         <f7-navbar class="layout-editor-navbar">
             <f7-nav-left>
                 <f7-link :text="tt('Cancel')" @click="cancel"></f7-link>

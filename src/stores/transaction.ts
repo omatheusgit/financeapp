@@ -798,7 +798,9 @@ export const useTransactionsStore = defineStore('transactions', () => {
             accountsStore.updateAccountListInvalidState(true);
         }
 
-        if (options.overview && !overviewStore.transactionOverviewStateInvalid) {
+        // Not guarded by transactionOverviewStateInvalid: a home without a block that loads the
+        // overview never clears it, and then the recent transactions were never read again.
+        if (options.overview) {
             overviewStore.updateTransactionOverviewInvalidState(true);
         }
 
