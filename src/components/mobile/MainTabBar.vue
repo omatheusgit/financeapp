@@ -317,11 +317,11 @@ defineExpose({
     border-radius: 50%;
     background-color: var(--f7-theme-color);
     color: #fff;
-    box-shadow: 0 6px 16px rgba(11, 122, 143, 0.35);
+    box-shadow: 0 6px 16px rgba(47, 76, 192, 0.35);
 }
 
 .dark .main-tabbar-add-circle {
-    color: #06323b;
+    color: #101536;
 }
 
 .toolbar.main-tabbar .link .main-tabbar-add-circle i {

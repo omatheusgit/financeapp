@@ -93,20 +93,20 @@ defineProps<{
 
 .ebk-empty-state__art {
     margin-bottom: 8px;
-    --es-main: rgb(11, 122, 143);
-    --es-mid: rgba(11, 122, 143, 0.45);
-    --es-soft: rgba(11, 122, 143, 0.16);
+    --es-main: rgb(47, 76, 192);
+    --es-mid: rgba(47, 76, 192, 0.45);
+    --es-soft: rgba(47, 76, 192, 0.16);
     --es-light: #fff;
     --es-dark: #0a4d5c;
 }
 
 .v-theme--dark .ebk-empty-state__art,
 :root.dark .ebk-empty-state__art {
-    --es-main: rgb(76, 195, 217);
-    --es-mid: rgba(76, 195, 217, 0.5);
-    --es-soft: rgba(76, 195, 217, 0.18);
-    --es-light: #202024;
-    --es-dark: #0b0b0d;
+    --es-main: rgb(157, 176, 255);
+    --es-mid: rgba(157, 176, 255, 0.5);
+    --es-soft: rgba(157, 176, 255, 0.18);
+    --es-light: #242424;
+    --es-dark: #111111;
 }
 
 .ebk-es-main { fill: var(--es-main); }

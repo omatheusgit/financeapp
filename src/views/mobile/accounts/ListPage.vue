@@ -757,7 +757,7 @@ init();
 }
 
 .account-list .swipe-edit {
-    background-color: #3d5a6c;
+    background-color: #27306b;
 }
 
 .account-overview-card {

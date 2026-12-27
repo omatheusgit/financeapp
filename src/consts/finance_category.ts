@@ -4,7 +4,7 @@ import type { PresetCategory } from '@/core/category.ts';
 // categories. Names are already in pt-BR and are not translated. Every primary
 // category has at least one subcategory because transactions must use one.
 // Icon ids come from ALL_CATEGORY_ICONS and colors from the 3-tone 50/30/20
-// harmonic palette in ALL_CATEGORY_COLORS (petrol 0b7a8f, slate 3d5a6c, amber f2b134).
+// harmonic palette in ALL_CATEGORY_COLORS (petrol 2f4cc0, slate 27306b, amber f2b134).
 
 export const FINANCEAPP_PRESET_CATEGORIES_LANGUAGE_TAG: string = 'pt-BR';
 
@@ -12,22 +12,22 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
     {
         name: 'Alimentação',
         categoryIconId: '1',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Mercado', categoryIconId: '5102', color: '0b7a8f' },
-            { name: 'Restaurante', categoryIconId: '2', color: '0b7a8f' },
-            { name: 'Delivery', categoryIconId: '10', color: '0b7a8f' },
-            { name: 'Padaria e café', categoryIconId: '31', color: '0b7a8f' }
+            { name: 'Mercado', categoryIconId: '5102', color: '2f4cc0' },
+            { name: 'Restaurante', categoryIconId: '2', color: '2f4cc0' },
+            { name: 'Delivery', categoryIconId: '10', color: '2f4cc0' },
+            { name: 'Padaria e café', categoryIconId: '31', color: '2f4cc0' }
         ]
     },
     {
         name: 'Moradia',
         categoryIconId: '200',
-        color: '3d5a6c',
+        color: '27306b',
         subCategories: [
-            { name: 'Aluguel', categoryIconId: '950', color: '3d5a6c' },
-            { name: 'Condomínio', categoryIconId: '290', color: '3d5a6c' },
-            { name: 'Manutenção', categoryIconId: '250', color: '3d5a6c' }
+            { name: 'Aluguel', categoryIconId: '950', color: '27306b' },
+            { name: 'Condomínio', categoryIconId: '290', color: '27306b' },
+            { name: 'Manutenção', categoryIconId: '250', color: '27306b' }
         ]
     },
     {
@@ -45,33 +45,33 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
     {
         name: 'Transporte',
         categoryIconId: '330',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Combustível', categoryIconId: '341', color: '0b7a8f' },
-            { name: 'App de transporte', categoryIconId: '320', color: '0b7a8f' },
-            { name: 'Transporte público', categoryIconId: '310', color: '0b7a8f' },
-            { name: 'Estacionamento', categoryIconId: '300', color: '0b7a8f' },
-            { name: 'Manutenção do veículo', categoryIconId: '251', color: '0b7a8f' }
+            { name: 'Combustível', categoryIconId: '341', color: '2f4cc0' },
+            { name: 'App de transporte', categoryIconId: '320', color: '2f4cc0' },
+            { name: 'Transporte público', categoryIconId: '310', color: '2f4cc0' },
+            { name: 'Estacionamento', categoryIconId: '300', color: '2f4cc0' },
+            { name: 'Manutenção do veículo', categoryIconId: '251', color: '2f4cc0' }
         ]
     },
     {
         name: 'Saúde e beleza',
         categoryIconId: '500',
-        color: '3d5a6c',
+        color: '27306b',
         subCategories: [
-            { name: 'Farmácia', categoryIconId: '862', color: '3d5a6c' },
-            { name: 'Consultas', categoryIconId: '840', color: '3d5a6c' },
-            { name: 'Academia', categoryIconId: '510', color: '3d5a6c' },
-            { name: 'Salão e cosméticos', categoryIconId: '190', color: '3d5a6c' }
+            { name: 'Farmácia', categoryIconId: '862', color: '27306b' },
+            { name: 'Consultas', categoryIconId: '840', color: '27306b' },
+            { name: 'Academia', categoryIconId: '510', color: '27306b' },
+            { name: 'Salão e cosméticos', categoryIconId: '190', color: '27306b' }
         ]
     },
     {
         name: 'Assinaturas',
         categoryIconId: '450',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Streaming', categoryIconId: '550', color: '0b7a8f' },
-            { name: 'Apps e serviços', categoryIconId: '1022', color: '0b7a8f' }
+            { name: 'Streaming', categoryIconId: '550', color: '2f4cc0' },
+            { name: 'Apps e serviços', categoryIconId: '1022', color: '2f4cc0' }
         ]
     },
     {
@@ -89,31 +89,31 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
     {
         name: 'Lazer',
         categoryIconId: '560',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Cinema e shows', categoryIconId: '552', color: '0b7a8f' },
-            { name: 'Jogos', categoryIconId: '560', color: '0b7a8f' },
-            { name: 'Bares e festas', categoryIconId: '32', color: '0b7a8f' }
+            { name: 'Cinema e shows', categoryIconId: '552', color: '2f4cc0' },
+            { name: 'Jogos', categoryIconId: '560', color: '2f4cc0' },
+            { name: 'Bares e festas', categoryIconId: '32', color: '2f4cc0' }
         ]
     },
     {
         name: 'Viagens',
         categoryIconId: '390',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Passagens', categoryIconId: '390', color: '0b7a8f' },
-            { name: 'Hospedagem', categoryIconId: '597', color: '0b7a8f' },
-            { name: 'Passeios', categoryIconId: '590', color: '0b7a8f' }
+            { name: 'Passagens', categoryIconId: '390', color: '2f4cc0' },
+            { name: 'Hospedagem', categoryIconId: '597', color: '2f4cc0' },
+            { name: 'Passeios', categoryIconId: '590', color: '2f4cc0' }
         ]
     },
     {
         name: 'Educação',
         categoryIconId: '640',
-        color: '3d5a6c',
+        color: '27306b',
         subCategories: [
-            { name: 'Cursos', categoryIconId: '660', color: '3d5a6c' },
-            { name: 'Livros', categoryIconId: '611', color: '3d5a6c' },
-            { name: 'Mensalidade', categoryIconId: '640', color: '3d5a6c' }
+            { name: 'Cursos', categoryIconId: '660', color: '27306b' },
+            { name: 'Livros', categoryIconId: '611', color: '27306b' },
+            { name: 'Mensalidade', categoryIconId: '640', color: '27306b' }
         ]
     },
     {
@@ -129,30 +129,30 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
     {
         name: 'Impostos e taxas',
         categoryIconId: '970',
-        color: '3d5a6c',
+        color: '27306b',
         subCategories: [
-            { name: 'IPTU/IPVA', categoryIconId: '950', color: '3d5a6c' },
-            { name: 'Taxas bancárias', categoryIconId: '900', color: '3d5a6c' },
-            { name: 'Imposto de renda', categoryIconId: '970', color: '3d5a6c' }
+            { name: 'IPTU/IPVA', categoryIconId: '950', color: '27306b' },
+            { name: 'Taxas bancárias', categoryIconId: '900', color: '27306b' },
+            { name: 'Imposto de renda', categoryIconId: '970', color: '27306b' }
         ]
     },
     {
         name: 'Empresa',
         categoryIconId: '2000',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'DAS (MEI/Simples)', categoryIconId: '290', color: '0b7a8f' },
-            { name: 'Fornecedores', categoryIconId: '471', color: '0b7a8f' },
-            { name: 'Ferramentas e sistemas', categoryIconId: '1021', color: '0b7a8f' }
+            { name: 'DAS (MEI/Simples)', categoryIconId: '290', color: '2f4cc0' },
+            { name: 'Fornecedores', categoryIconId: '471', color: '2f4cc0' },
+            { name: 'Ferramentas e sistemas', categoryIconId: '1021', color: '2f4cc0' }
         ]
     },
     {
         name: 'Imprevistos',
         categoryIconId: '211',
-        color: '3d5a6c',
+        color: '27306b',
         subCategories: [
-            { name: 'Emergências', categoryIconId: '811', color: '3d5a6c' },
-            { name: 'Outros', categoryIconId: '211', color: '3d5a6c' }
+            { name: 'Emergências', categoryIconId: '811', color: '27306b' },
+            { name: 'Outros', categoryIconId: '211', color: '27306b' }
         ]
     }
 ];
@@ -161,41 +161,41 @@ export const FINANCEAPP_INCOME_CATEGORIES: PresetCategory[] = [
     {
         name: 'Salário',
         categoryIconId: '2010',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Salário', categoryIconId: '2010', color: '0b7a8f' }
+            { name: 'Salário', categoryIconId: '2010', color: '2f4cc0' }
         ]
     },
     {
         name: 'Pró-labore',
         categoryIconId: '2000',
-        color: '3d5a6c',
+        color: '27306b',
         subCategories: [
-            { name: 'Pró-labore', categoryIconId: '2000', color: '3d5a6c' }
+            { name: 'Pró-labore', categoryIconId: '2000', color: '27306b' }
         ]
     },
     {
         name: 'Empresa',
         categoryIconId: '2000',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Faturamento', categoryIconId: '2000', color: '0b7a8f' }
+            { name: 'Faturamento', categoryIconId: '2000', color: '2f4cc0' }
         ]
     },
     {
         name: 'Rendimentos',
         categoryIconId: '2101',
-        color: '0b7a8f',
+        color: '2f4cc0',
         subCategories: [
-            { name: 'Rendimentos', categoryIconId: '2101', color: '0b7a8f' }
+            { name: 'Rendimentos', categoryIconId: '2101', color: '2f4cc0' }
         ]
     },
     {
         name: 'Reembolsos',
         categoryIconId: '920',
-        color: '3d5a6c',
+        color: '27306b',
         subCategories: [
-            { name: 'Reembolsos', categoryIconId: '920', color: '3d5a6c' }
+            { name: 'Reembolsos', categoryIconId: '920', color: '27306b' }
         ]
     },
     {

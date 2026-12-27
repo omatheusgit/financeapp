@@ -196,7 +196,7 @@ const chartOptions = computed<object>(() => {
                 max: heatMapData.value.maxValue.toDoubleNumber(),
                 calculable: true,
                 inRange: {
-                    color: isDarkMode.value ? [ '#161618', '#4cc3d9' ] : [ '#f3f7f8', '#0b7a8f' ]
+                    color: isDarkMode.value ? [ '#1b1b1b', '#9db0ff' ] : [ '#f6f4ee', '#2f4cc0' ]
                 },
                 textStyle: {
                     color: isDarkMode.value ? '#888' : '#666'

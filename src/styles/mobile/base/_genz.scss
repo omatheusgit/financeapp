@@ -1,0 +1,88 @@
+// Lively look: rounded heading font, softer cards, lime for the main action and a blue hero.
+:root {
+    --ebk-heading-font: 'Fredoka Variable', var(--ebk-font-family);
+    --ebk-lime: #d6f34c;
+    --ebk-on-lime: #1b1a2e;
+    --ebk-hero: #2f4cc0;
+}
+
+.navbar .title, .destination-title, .home-greeting, .block-title, .card-header, .safe-to-spend-widget__amount {
+    font-family: var(--ebk-heading-font);
+}
+
+.page-content .card, .page-content .list.inset, .page-content .block-strong.inset {
+    border-radius: 24px;
+}
+
+.main-tabbar-add-circle {
+    background-color: var(--ebk-lime) !important;
+    color: var(--ebk-on-lime) !important;
+}
+
+// "Safe to spend" is the hero of the home screen, the same in both themes.
+.safe-to-spend-widget,
+.safe-to-spend-widget .card {
+    background: var(--ebk-hero) !important;
+    color: #fff;
+
+    .v-card-title,
+    .v-icon,
+    .icon,
+    .link,
+    .safe-to-spend-widget__action,
+    .safe-to-spend-widget__per-day,
+    .text-medium-emphasis,
+    .overview-widget__amount {
+        color: #fff !important;
+        opacity: 1;
+    }
+
+    // Red is not readable on the blue, so spending keeps a light red.
+    .safe-to-spend-widget__line .text-expense.text-expense {
+        color: #ffd1d8 !important;
+    }
+
+    .v-card-item,
+    .v-card-item * {
+        color: #fff !important;
+    }
+
+    .safe-to-spend-widget__amount {
+        align-self: flex-start;
+        width: fit-content;
+        padding-inline: 12px;
+        border-radius: 14px;
+        background: var(--ebk-lime);
+        color: var(--ebk-on-lime) !important;
+    }
+
+    .safe-to-spend-widget__bg-safe,
+    .safe-to-spend-widget__bar .bg-primary,
+    .safe-to-spend-widget__dot.bg-primary {
+        background: var(--ebk-lime) !important;
+    }
+
+    .safe-to-spend-widget__bg-statements,
+    .safe-to-spend-widget__bar .bg-secondary,
+    .safe-to-spend-widget__dot.bg-secondary {
+        background: #b9c6ff !important;
+    }
+
+    .safe-to-spend-widget__bg-save {
+        background: #fff !important;
+    }
+}
+
+.safe-to-spend-widget {
+    position: relative;
+
+    .safe-to-spend-widget__mascot {
+        position: absolute;
+        inset-block-start: 8px;
+        inset-inline-end: 12px;
+    }
+
+    .safe-to-spend-widget__per-day {
+        padding-inline-end: 72px;
+    }
+}

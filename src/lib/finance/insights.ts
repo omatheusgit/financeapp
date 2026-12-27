@@ -1,6 +1,7 @@
 // Pure helpers for the "Dica do dia" widget. The rules live in pkg/finance/insights; these only
 // choose the greeting, the icons, the theme colors and the locale key of each tip.
 
+import { MASCOT_IMAGE_PATH } from '@/consts/asset.ts';
 import type { DailyInsight, InsightKind, InsightMood, InsightSeverity, MoodReason } from '@/models/finance_insights.ts';
 
 // Morning from 05:00, afternoon from 12:00, evening from 18:00 until 04:59.
@@ -106,4 +107,16 @@ export function getInsightText(insight: DailyInsight, formatCents: (cents: numbe
     }
 
     return { key, values };
+}
+
+// The character follows the mood of the day; before it is known, it stays calm.
+export function getMascotImage(mood: InsightMood | undefined): string {
+    switch (mood) {
+        case 'worried':
+            return `${MASCOT_IMAGE_PATH}/worried.svg`;
+        case 'great':
+            return `${MASCOT_IMAGE_PATH}/celebrating.svg`;
+        default:
+            return `${MASCOT_IMAGE_PATH}/happy.svg`;
+    }
 }

@@ -241,6 +241,13 @@
         "licenseUrl": "https://github.com/intlify/vue-i18n-next/blob/v11.5.2/LICENSE"
     },
     {
+        "name": "Fredoka (@fontsource-variable/fredoka)",
+        "copyright": "Copyright 2016 The Fredoka Project Authors",
+        "url": "https://github.com/hafontia/Fredoka-One",
+        "license": "SIL Open Font License 1.1",
+        "licenseUrl": "https://github.com/fontsource/font-files/blob/main/fonts/variable/fredoka/LICENSE"
+    },
+    {
         "name": "Plus Jakarta Sans (@fontsource-variable/plus-jakarta-sans)",
         "copyright": "Copyright 2020 The Plus Jakarta Sans Project Authors",
         "url": "https://github.com/tokotype/PlusJakartaSans",

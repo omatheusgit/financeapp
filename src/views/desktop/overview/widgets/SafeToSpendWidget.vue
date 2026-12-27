@@ -6,6 +6,7 @@
 
         <v-card-text class="overview-widget__body safe-to-spend-widget__body">
             <template v-if="forecast">
+                <finance-mascot class="safe-to-spend-widget__mascot" />
                 <div class="safe-to-spend-widget__amount overview-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
                     {{ formatCents(shownAmount) }}
                 </div>
@@ -88,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import FinanceMascot from '@/components/common/FinanceMascot.vue';
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 
 import { computed, ref } from 'vue';

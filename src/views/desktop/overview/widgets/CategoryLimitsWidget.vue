@@ -210,11 +210,11 @@ function formatPercent(percent: number): string {
 }
 
 .category-limits-widget__bar :deep(.v-progress-linear__background) {
-    background: #e1eef1 !important;
+    background: #ebe8df !important;
 }
 
 .v-theme--dark .category-limits-widget__bar :deep(.v-progress-linear__background) {
-    background: #26343a !important;
+    background: #2c2e35 !important;
 }
 
 .category-limits-widget__detail {

@@ -21,8 +21,8 @@ export class PresetAmountColor implements TypeAndName {
     public static readonly Green = new PresetAmountColor(1, 'Green', '#047857', '#2fc18f', 'expense-amount-color-green', 'income-amount-color-green');
     public static readonly Red = new PresetAmountColor(2, 'Red', '#c62a2f', '#ff6369', 'expense-amount-color-red', 'income-amount-color-red');
     public static readonly Yellow = new PresetAmountColor(3, 'Yellow', '#a16207', '#f2b134', 'expense-amount-color-yellow', 'income-amount-color-yellow');
-    public static readonly Blue = new PresetAmountColor(5, 'Blue', '#0b7a8f', '#4cc3d9', 'expense-amount-color-blue', 'income-amount-color-blue');
-    public static readonly BlackOrWhite = new PresetAmountColor(4, 'Black or White', '#16222a', '#f2f2f3', 'expense-amount-color-blackorwhite', 'income-amount-color-blackorwhite');
+    public static readonly Blue = new PresetAmountColor(5, 'Blue', '#2f4cc0', '#9db0ff', 'expense-amount-color-blue', 'income-amount-color-blue');
+    public static readonly BlackOrWhite = new PresetAmountColor(4, 'Black or White', '#1b1a2e', '#f2f2f3', 'expense-amount-color-blackorwhite', 'income-amount-color-blackorwhite');
 
     public static readonly DefaultExpenseColor = PresetAmountColor.Red;
     public static readonly DefaultIncomeColor = PresetAmountColor.Green;
