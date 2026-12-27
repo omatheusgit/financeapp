@@ -95,7 +95,7 @@ Cada item vale para celular e computador, salvo indicação.
 
 ### 1. Início
 - **Objetivo:** saber em 3 segundos quanto sobra e o que precisa de ação.
-- **Primeiro:** cartão azul com "Ainda dá pra gastar", o número, a turma e o balão. Depois, contas a vencer.
+- **Primeiro:** cartão azul com "Quanto sobra no mês", o número, a turma e o balão. Depois, contas a vencer.
 - **Assistente:** Moeda, solta. O cartão azul fica só com o número. A faixa do dia continua, com suas ações, sem o rosto; o balão diz só o humor e o motivo.
 - **Ajuda:** entrada em sequência, contagem, barras, assistente entrando depois de tudo montado.
 - **Atrapalha:** repetir contagem e entrada a cada volta (é a tela mais aberta). Personalizar não tem animação de entrada nem assistente; arrastar blocos segue como hoje.

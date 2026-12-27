@@ -1,7 +1,7 @@
 # pkg/finance/insights
 
-> **Updated:** 2026-12-23 · **Decisions in force:** ADR-0001, ADR-0002
-> **Summary:** "Dica do dia": mood and up to 3 tips about what the dashboard does not show. Simple rules, no AI, no text.
+> Rules of "Dica do dia": mood and up to 3 tips from simple rules, no AI. Skip unless you change a tip or the mood.
+> The frontend writes the text. Updated 2026-12-27 · ADR-0001, 0002
 
 - `Compute(Input)` in `rules.go` is pure (clock in `Input.Now`); `Service.Daily` only gathers inputs through the `Goals`, `Limits`, `Transactions`, `Savings`, `Money`, `Repeated` and `Ledger` interfaces. Test rules in table form.
 - Output is `kind` + `severity` + `params`; the frontend translates (`insights.*` locale keys, `src/lib/finance/insights.ts`). Never add user-facing text here.

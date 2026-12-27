@@ -7,7 +7,7 @@ Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" 
 
 ## 0. Visual com vida
 
-`ux-vida.md` diz **quando** algo se mexe e **onde** o assistente aparece. `regras-financeiras.md` (arquivos do projeto, `genz/`) diz o que ele fala e quando comemora. Aqui está **como** ele é e se move. Uma tela não inventa cor, duração, curva nem personagem.
+`ux-vida.md` diz **quando** algo se mexe e **onde** o assistente aparece. `assistente-regras.md` diz o que ele fala e quando comemora. Aqui está **como** ele é e se move. Uma tela não inventa cor, duração, curva nem personagem.
 
 ### Cores e fonte
 
@@ -23,7 +23,7 @@ O claro está aprovado. O escuro tem **paleta própria**, não é o claro escure
 | Ação principal (20), fundo / texto | `#d6f34c` / `#1b1a2e` | `#3f6fa8` / `#f0f4f8` |
 | Valor que sobra | selo `#d6f34c` | sem selo, `#e3e9f0` |
 | Fundo suave / trilho da barra | `#e6eafa` / `#ebe8df` | `#212a35` / `#242d38` |
-| Saída / entrada, só em números | `#c41d3f` / `#047857` | `#e0847f` / `#6dbb8d` |
+| Saída / entrada, só em números | `#c62a2f` / `#047857` | `#e0847f` / `#6dbb8d` |
 | Âmbar, só atenção | `#f2b134` | `#cf9f52` |
 | Linha de conta atrasada | sem fundo | `#e0847f` a 11% |
 | Comemoração: fundo / confete | `#2f4cc0` | `#14263d` / `#5aa2f0`, `#f0f4f8`, `#f48fb1`, `#f5c451` |

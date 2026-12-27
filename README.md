@@ -8,6 +8,17 @@ A ideia é entender, aprender e melhorar como um FDE (Forward Deployed Engineer)
 
 Ainda tem pouca coisa por aqui, é um projeto em construção. Pra saber mais sobre arquitetura e funcionalidades, roda o seu Claudinho aí kkkkk. Ou um dia eu explico no LinkedIn, se eu terminar o projeto e não gastar os tokens com outras coisas certamente irrelevantes do meu dia a dia.
 
+## O que já faz
+
+- Entradas, saídas e transferências no computador e no celular, também sem internet.
+- Cartões e faturas, parcelas, contas a pagar e assinaturas.
+- Limites por categoria, metas, caixinhas com rendimento estimado e viagens.
+- "Quanto sobra" no mês, projeção, patrimônio e relatórios.
+- Visual com tema claro e escuro, animações e uma turma de assistentes.
+- Consulta por IA (MCP), desligada por padrão.
+
+O que mudou está no [CHANGELOG.md](CHANGELOG.md) e em `changelog.d/`; a documentação está em [docs/README.md](docs/README.md).
+
 ## Stack
 
 - Backend em Go, herdado do ezBookkeeping.
