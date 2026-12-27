@@ -3,7 +3,7 @@
         <router-view />
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" />
-        <guided-tour :get-path="getCurrentPath" :go-home="goHome" />
+        <guided-tour :get-path="getCurrentPath" :go-to="goTo" />
         <app-splash @leaving="arriveAgain" v-if="showSplash" />
     </v-app>
 
@@ -215,8 +215,8 @@ function getCurrentPath(): string {
     return router.currentRoute.value.path;
 }
 
-function goHome(): void {
-    router.push('/');
+function goTo(link: string): void {
+    router.push(link);
 }
 
 onMounted(() => {

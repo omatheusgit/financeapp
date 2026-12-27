@@ -16,7 +16,7 @@
                 <v-col cols="12">
                     <v-card>
                         <v-card-text>
-                            <div class="text-medium-emphasis mb-4">{{ tt('reviewPageHint') }}</div>
+                            <div class="text-medium-emphasis mb-4" data-tour="page-hint">{{ tt('reviewPageHint') }}</div>
 
                             <v-skeleton-loader class="ebk-skeleton mx-auto" max-width="440" type="article, actions" v-if="loading" />
                             <p class="text-body-medium text-error" v-else-if="failed">{{ tt('Could not load the entries to review.') }}</p>

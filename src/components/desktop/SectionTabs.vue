@@ -1,6 +1,6 @@
 <template>
     <div class="section-bar d-flex align-center flex-wrap ga-2" v-if="section">
-        <nav class="section-tabs d-flex flex-wrap" :aria-label="tt(section.title)">
+        <nav class="section-tabs d-flex flex-wrap" data-tour="section-tabs" :aria-label="tt(section.title)">
             <router-link custom :key="tab.title" :to="tab.desktopLink || tab.path" v-slot="{ href, navigate }"
                          v-for="tab in section.tabs">
                 <a class="section-tab" :href="href"

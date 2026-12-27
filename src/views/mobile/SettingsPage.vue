@@ -15,7 +15,7 @@
             <f7-list-item :title="tt('Reports')" link="/finance/reports">
                 <template #media><f7-icon f7="chart_bar_alt_fill"></f7-icon></template>
             </f7-list-item>
-            <f7-list-item link="#" no-chevron :title="tt('tour.restart')" @click="tourStore.start()">
+            <f7-list-item link="#" no-chevron :title="tt('tour.restart')" @click="tourStore.start('all')">
                 <template #media><f7-icon f7="map"></f7-icon></template>
             </f7-list-item>
         </f7-list>

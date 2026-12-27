@@ -3,7 +3,7 @@
         <offline-banner />
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" mobile />
-        <guided-tour :get-path="getCurrentPath" :go-home="goHome" mobile />
+        <guided-tour :get-path="getCurrentPath" :go-to="goTo" mobile />
         <f7-view id="main-view" main url="/"></f7-view>
         <app-splash v-if="showSplash" />
     </f7-app>
@@ -183,8 +183,8 @@ function getCurrentPath(): string {
     return currentPath();
 }
 
-function goHome(): void {
-    f7.views.main?.router?.navigate('/', { reloadAll: true, clearPreviousHistory: true });
+function goTo(link: string): void {
+    f7.views.main?.router?.navigate(link, { reloadAll: true, clearPreviousHistory: true });
 }
 
 onMounted(() => {
