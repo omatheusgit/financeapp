@@ -7,6 +7,7 @@ describe('getCompanionArea', () => {
         expect(getCompanionArea('/')?.character).toBe('coin');
         expect(getCompanionArea('/finance/bills?tab=paid')?.character).toBe('box');
         expect(getCompanionArea('/finance/goals/')?.character).toBe('piggy');
+        expect(getCompanionArea('/finance/installments')?.character).toBe('card');
     });
 
     it('stays out of login, forms, security and data', () => {

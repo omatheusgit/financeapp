@@ -48,6 +48,11 @@
     --ebk-ease-slide: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+// Holds the place of a block while it loads for the first time.
+.ebk-skeleton {
+    border-radius: 24px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     // Cards rise when a screen arrives: 240ms each, 30ms apart, five steps at most (360ms in all).
     // Dialogs and menus keep their own transitions.
@@ -118,6 +123,21 @@
     .home-month-bar {
         transform-origin: center bottom;
         animation: ebk-grow-y 450ms var(--ebk-ease-slide) backwards;
+    }
+
+    // Blocks inside the card of a screen, marked by the screen itself: they rise like the cards do.
+    html[data-ebk-nav='enter'] .v-main .ebk-rise-item {
+        animation: ebk-rise 240ms var(--ebk-ease-in) backwards;
+        animation-delay: calc((var(--ebk-step, 0) + 1) * 30ms);
+    }
+
+    // After the first fill (lib/grown_once.ts) a bar only goes from the old value to the new one.
+    .v-main .ebk-grow-once .v-progress-linear__determinate {
+        transition: width 500ms var(--ebk-ease-slide), background-color 200ms ease;
+    }
+
+    .v-main .ebk-grown .v-progress-linear__determinate {
+        animation: none;
     }
 
     // Set only for the moment the theme changes, so that the colors fade instead of jumping.
