@@ -1,5 +1,5 @@
 <template>
-    <f7-page ptr
+    <f7-page ref="page" class="movements-page" ptr
              infinite
              :infinite-preloader="loadingMore"
              :infinite-distance="600"
@@ -89,7 +89,7 @@
         </f7-list>
 
         <f7-block class="combination-list-wrapper"
-                  :class="{ 'margin-vertical': index > 0 || pageType === TransactionListPageType.Calendar.type || showSearchbar, 'margin-vertical-half': index === 0 && pageType !== TransactionListPageType.Calendar.type && !showSearchbar, 'no-accordion-toggle': pageType !== TransactionListPageType.List.type && pageType !== TransactionListPageType.Gallery.type }"
+                  :class="{ 'margin-vertical': index > 0 || pageType === TransactionListPageType.Calendar.type || showSearchbar, 'margin-vertical-half': index === 0 && pageType !== TransactionListPageType.Calendar.type && !showSearchbar, 'no-accordion-toggle': pageType !== TransactionListPageType.List.type && pageType !== TransactionListPageType.Gallery.type, 'movements-first-month': index === 0 }"
                   :key="transactionMonthList.yearDashMonth" v-for="(transactionMonthList, index) in transactions">
             <f7-accordion-item :opened="transactionMonthList.opened"
                                @accordion:open="collapseTransactionMonthList(transactionMonthList, false)"
@@ -134,6 +134,7 @@
                             <f7-list strong inset dividers media-list accordion-list class="transaction-info-list transaction-day-card">
                                 <f7-list-item swipeout accordion-item no-chevron
                                               class="transaction-info"
+                                              :class="{ 'transaction-saved': savedRowIds.has(transaction.id) }"
                                               :id="getTransactionDomId(transaction)"
                                               :link="`/transaction/detail?id=${transaction.id}&type=${transaction.type}`"
                                               :key="transaction.id"
@@ -553,7 +554,8 @@
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { takeSavedRows } from '@/lib/fresh_rows.ts';
+import { ref, computed, useTemplateRef, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import type { Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -1023,6 +1025,44 @@ function getCategoryListItemCheckedClass(category: TransactionCategory, queryCat
     return {};
 }
 
+// What was just written down flashes once when the list shows it. Rows never move on their own.
+const savedRowIds = ref<Set<string>>(new Set());
+let savedRowsTimer: number | undefined;
+
+watch(transactions, months => {
+    if (pageType.value === TransactionListPageType.Gallery.type) {
+        return;
+    }
+
+    const saved = takeSavedRows(months.flatMap(month => month.items.map(transaction => transaction.id)));
+
+    if (saved.length) {
+        savedRowIds.value = new Set(saved);
+        window.clearTimeout(savedRowsTimer);
+        // Cleared afterwards, so that a list drawn again does not flash again.
+        savedRowsTimer = window.setTimeout(() => savedRowIds.value = new Set(), 1500);
+    }
+}, { deep: 1 });
+
+// Another month or filter fades the new content in, as a whole. Another tab already slides.
+const page = useTemplateRef<{ $el: HTMLElement }>('page');
+let shownView: { pageType: number, params: string } | undefined;
+
+function fadeInNewContent(): void {
+    const view = { pageType: pageType.value, params: transactionsStore.getTransactionListPageParams(pageType.value) };
+    const changed = shownView && shownView.pageType === view.pageType && shownView.params !== view.params;
+    shownView = view;
+
+    if (!changed || document.documentElement.classList.contains('ebk-still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    nextTick(() => {
+        page.value?.$el.querySelectorAll('.month-summary, .transaction-calendar-container, .combination-list-wrapper')
+            .forEach(block => block.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }));
+    });
+}
+
 function init(): void {
     const initQuery = props.f7route.query;
 
@@ -1111,6 +1151,7 @@ function reload(done?: () => void): void {
 
         loading.value = false;
         setTransactionMonthListHeights(true);
+        fadeInNewContent();
     }).catch(error => {
         if (error.processed || done) {
             loading.value = false;
@@ -1567,6 +1608,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    window.clearTimeout(savedRowsTimer);
     window.removeEventListener('resize', onResize);
 });
 
@@ -1867,5 +1909,56 @@ init();
     width: 100%;
     height: 100%;
     display: block;
+}
+</style>
+
+<style>
+/* The entry that was just saved flashes once. */
+@keyframes movements-saved {
+    0%, 35% {
+        background-color: rgba(var(--f7-theme-color-rgb), 0.22);
+    }
+}
+
+@keyframes movements-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .list.transaction-info-list li.transaction-saved .item-content {
+        animation: movements-saved 1.4s ease;
+    }
+
+    /* The list can be long: only the top of the screen and the first card come in, not every card
+       as styles/mobile/base/_motion.scss does elsewhere. */
+    :root:not(.ebk-still) .page.movements-page.movements-page .page-content .list.inset {
+        animation: none;
+    }
+
+    :root:not(.ebk-still) .page.movements-page.movements-page:not([data-ebk-entered], [data-ebk-slide]) .page-content {
+        .filter-row,
+        .month-summary,
+        .movements-first-month .block-title,
+        .movements-first-month .transaction-day-header:first-of-type,
+        .movements-first-month .transaction-day-header:first-of-type + .list.inset {
+            animation: movements-rise 240ms var(--ebk-enter) 30ms backwards;
+        }
+
+        .month-summary {
+            animation-delay: 60ms;
+        }
+
+        .movements-first-month .block-title {
+            animation-delay: 90ms;
+        }
+
+        .movements-first-month .transaction-day-header:first-of-type,
+        .movements-first-month .transaction-day-header:first-of-type + .list.inset {
+            animation-delay: 120ms;
+        }
+    }
 }
 </style>
