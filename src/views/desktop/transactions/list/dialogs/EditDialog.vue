@@ -544,6 +544,7 @@ import {
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
 import { useEntryMotion } from './edit_dialog_motion.ts';
+import { announceTransactionSaved } from '@/lib/announce_saved.ts';
 import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
 
@@ -760,6 +761,7 @@ async function onQuickCreateCategory(type: CategoryType.Expense | CategoryType.I
 const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
 
 let resolveFunc: ((response?: TransactionEditResponse) => void) | null = null;
+let lastAddAnnounced: boolean = false;
 let rejectFunc: ((reason?: unknown) => void) | null = null;
 
 const showState = ref<boolean>(false);
@@ -992,6 +994,7 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
 
     return new Promise((resolve, reject) => {
         resolveFunc = resolve;
+        lastAddAnnounced = false;
         rejectFunc = reject;
     });
 }
@@ -1018,7 +1021,17 @@ function save(afterAction: AfterSaveAction): void {
                 submitted.value = true;
                 const addedMessage = offlineQueueStore.isQueued(savedTransaction) ? 'Saved on this device. It will be sent when the connection is back' : 'You have added a new transaction';
 
+                // true: the celebration tells it was saved, so the dialog does not say it again
+                let announced = false;
+
                 if (mode.value === TransactionEditPageMode.Add) {
+                    announced = announceTransactionSaved({
+                        transaction: savedTransaction,
+                        queued: offlineQueueStore.isQueued(savedTransaction),
+                        goalId: goalId.value
+                    });
+                    lastAddAnnounced = announced;
+
                     if (offlineQueueStore.isQueued(savedTransaction)) {
                         offlineQueueStore.linkGoalLater(savedTransaction, goalId.value);
                     } else {
@@ -1033,13 +1046,16 @@ function save(afterAction: AfterSaveAction): void {
                 }
 
                 if (mode.value === TransactionEditPageMode.Add && (afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction)) {
-                    desktopPageStore.addToast(addedMessage);
+                    if (!announced) {
+                        desktopPageStore.addToast(addedMessage);
+                    }
+
                     updateTransactionModelByAfterSaveAction(afterAction, initOptions.value);
                     clientSessionId.value = generateRandomUUID();
                 } else {
                     if (resolveFunc) {
                         if (mode.value === TransactionEditPageMode.Add) {
-                            resolveFunc({
+                            resolveFunc(announced ? undefined : {
                                 message: addedMessage
                             });
                         } else if (mode.value === TransactionEditPageMode.Edit) {
@@ -1229,7 +1245,7 @@ function remove(): void {
 function cancel(): void {
     const doClose = function () {
         if (props.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add && submitted.value && resolveFunc) {
-            resolveFunc({
+            resolveFunc(lastAddAnnounced ? undefined : {
                 message: 'You have added a new transaction'
             });
         } else if (rejectFunc) {

@@ -28,6 +28,7 @@ import { useI18n } from '@/locales/helpers.ts';
 
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
+import { setAnnounceTranslator } from '@/lib/announce_saved.ts';
 import { getCompanionAlert, getCompanionArea, type CompanionArea } from '@/lib/companion.ts';
 import { getMoodTextKey, getReasonTextKey } from '@/lib/finance/insights.ts';
 import { isEnableAnimate } from '@/lib/settings.ts';
@@ -47,6 +48,8 @@ const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip), .swipeout-opened, .
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 
 const { tt } = useI18n();
+
+setAnnounceTranslator((key, values) => tt(key, values ?? {}));
 
 const insightsStore = useFinanceInsightsStore();
 const pet = useTemplateRef<InstanceType<typeof FinanceAssistant>>('pet');
