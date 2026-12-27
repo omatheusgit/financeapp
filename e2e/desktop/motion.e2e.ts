@@ -31,6 +31,14 @@ test('a screen rises from the menu, slides between tabs and stays still afterwar
     await expect(arrival).toHaveAttribute('data-ebk-nav', 'prev');
 });
 
+test('the home screen also arrives when the app is opened or reloaded', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await page.reload();
+
+    await expect(page.locator('html')).toHaveAttribute('data-ebk-nav', 'enter');
+});
+
 test('nothing moves with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signUp(page);

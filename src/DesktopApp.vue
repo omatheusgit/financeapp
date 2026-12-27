@@ -27,7 +27,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 
 import { useTheme } from 'vuetify';
-import { type RouteLocationNormalized, useRouter } from 'vue-router';
+import { type RouteLocationNormalized, START_LOCATION, useRouter } from 'vue-router';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import { register } from 'register-service-worker';
 
@@ -157,6 +157,11 @@ function getTabIndex(route: RouteLocationNormalized): number {
 }
 
 function getArrival(to: RouteLocationNormalized, from: RouteLocationNormalized): string {
+    // opening the app: the start location has the path "/", the same as the home screen
+    if (from === START_LOCATION) {
+        return 'enter';
+    }
+
     const section = findMenuSection(to.path);
 
     if (section && section === findMenuSection(from.path)) {
