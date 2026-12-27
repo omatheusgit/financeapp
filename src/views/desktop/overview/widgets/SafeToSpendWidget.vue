@@ -198,6 +198,19 @@ function formatCents(cents: number): string {
     font-size: 0.85rem;
 }
 
+/* The parts of the bar fill one after the other. */
+.safe-to-spend-widget__segment:nth-child(2) {
+    animation-delay: 60ms;
+}
+
+.safe-to-spend-widget__segment:nth-child(3) {
+    animation-delay: 120ms;
+}
+
+.safe-to-spend-widget__segment:nth-child(4) {
+    animation-delay: 180ms;
+}
+
 .safe-to-spend-widget__bg-save {
     background: #7c5cd6;
 }
