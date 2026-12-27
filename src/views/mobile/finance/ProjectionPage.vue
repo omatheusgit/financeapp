@@ -27,7 +27,7 @@
             <div class="text-h5">0000,00</div>
             <div class="margin-top-half">Lowest balance: 0000,00</div>
         </f7-block>
-        <f7-block strong inset class="margin-vertical-half" v-if="data">
+        <f7-block strong inset class="margin-vertical-half" data-tour="summaries" v-if="data">
             <div class="text-color-gray">{{ tt('projectionStart') }}</div>
             <div class="text-h5">{{ formatCents(data.startBalance) }}</div>
             <div class="text-color-gray margin-top-half">{{ tt('projectionLowest') }}: <span :class="{ 'finance-text-over': lowest < 0 }">{{ formatCents(lowest) }}</span></div>

@@ -64,7 +64,7 @@ test('phone: every destination and setting is reachable from the Menu at 360px',
         await current(page).locator('.navbar a.back').click();
     }
 
-    await expect(current(page).getByRole('link', { name: 'Fazer o tour' })).toBeVisible();
+    await expect(current(page).getByRole('link', { name: 'Ver o tour completo' })).toBeVisible();
     await expect(current(page).getByRole('link', { name: 'Sair' })).toBeVisible();
     await current(page).getByRole('button', { name: 'Como funciona: Menu' }).click();
     await expect(page.locator('.explain-tip-sheet.modal-in')).toContainText('Tudo do app');

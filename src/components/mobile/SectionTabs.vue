@@ -1,5 +1,5 @@
 <template>
-    <div class="section-tabs">
+    <div class="section-tabs" data-tour="section-tabs">
         <nav ref="nav" :aria-label="tt(section.title)">
             <f7-link class="section-tab" :class="{ 'section-tab-active': isActive(tab) }"
                      :href="getHref(tab)" :reload-current="!isActive(tab)"

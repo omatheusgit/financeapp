@@ -14,7 +14,7 @@
             <main-tab-bar active="menu" />
         </template>
 
-        <f7-block strong inset class="networth-summary margin-vertical-half" :class="{ 'skeleton-text': loading && !data }" v-if="loading || data">
+        <f7-block strong inset class="networth-summary margin-vertical-half" data-tour="summaries" :class="{ 'skeleton-text': loading && !data }" v-if="loading || data">
             <div class="networth-label">{{ tt('Net worth') }}</div>
             <div class="networth-value" :class="{ 'finance-text-over': data && data.netWorth < 0 }">{{ data ? formatCents(data.netWorth) : '0000,00' }}</div>
             <div class="networth-parts">

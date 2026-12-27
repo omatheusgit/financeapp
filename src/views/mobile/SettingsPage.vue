@@ -41,7 +41,7 @@
         </f7-list>
 
         <f7-block-title>{{ tt('Settings') }}</f7-block-title>
-        <f7-list strong inset dividers class="menu-list">
+        <f7-list strong inset dividers class="menu-list" data-tour="settings-menu">
             <f7-list-item :title="tt('Organize')" :footer="tt('Categories, tags, templates and scheduled')" link="/settings/organize">
                 <template #media><menu-badge icon="shapeOutline" /></template>
             </f7-list-item>
@@ -56,7 +56,7 @@
         <div class="menu-squares">
             <f7-link class="menu-square ebk-press" href="#" @click="tourStore.start('all')">
                 <menu-icon name="mapMarkerPath" />
-                <span>{{ tt('tour.restart') }}</span>
+                <span>{{ tt('tour.restartAll') }}</span>
             </f7-link>
             <f7-link class="menu-square ebk-press" href="#" :class="{ 'disabled': logouting }" @click="logout">
                 <menu-icon name="logout" />
