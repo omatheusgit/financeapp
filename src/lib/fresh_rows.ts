@@ -15,3 +15,22 @@ export function getFreshRowIds(known: ReadonlySet<string>, ids: string[]): strin
 
     return ids.filter((id, index) => index < lastKnown && !known.has(id));
 }
+
+// The newest entry saved since the app was opened, until a list shows it.
+let savedId = '';
+
+export function markSavedRow(id: string): void {
+    savedId = id;
+}
+
+// Returns that entry when it is among the shown rows, only once.
+export function takeSavedRows(ids: string[]): string[] {
+    if (!savedId || !ids.includes(savedId)) {
+        return [];
+    }
+
+    const shown = [savedId];
+    savedId = '';
+
+    return shown;
+}

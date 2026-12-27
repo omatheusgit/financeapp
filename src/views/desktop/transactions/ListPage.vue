@@ -153,8 +153,8 @@
         <template #content>
             <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab">
                 <v-window-item value="transactionPage">
-                    <v-card min-height="920">
-                        <v-card-text v-if="showTotalAmountInTransactionListPage && currentMonthTotalAmount">
+                    <v-card min-height="920" ref="listCard">
+                        <v-card-text class="transaction-list-totals" v-if="showTotalAmountInTransactionListPage && currentMonthTotalAmount">
                             <div class="transaction-list-datetime-range d-flex align-center">
                                 <div class="skeleton-no-margin d-flex align-center" v-if="showTotalAmountInTransactionListPage && currentMonthTotalAmount">
                                     <span class="ms-2 text-body-large">{{ totalAmountTypeInTransactionListPage === TransactionAmountType.IncomeAndExpense ? tt('Total Income') : tt('Total Inflows') }}</span>
@@ -181,7 +181,7 @@
                             </div>
                         </v-card-text>
 
-                        <v-card-text class="transaction-calendar-container pt-0" v-if="pageType === TransactionListPageType.Calendar.type">
+                        <v-card-text class="transaction-calendar-container transaction-list-block pt-0" v-if="pageType === TransactionListPageType.Calendar.type">
                             <transaction-calendar show-amount show-income-amount show-expense-amount show-alternate-date
                                                   dates-have-any-transaction-clickable
                                                   day-has-transaction-class="font-weight-bold"
@@ -193,7 +193,7 @@
                                                   v-model="currentCalendarDate"></transaction-calendar>
                         </v-card-text>
 
-                        <v-table class="transaction-table" :hover="!loading" v-if="pageType !== TransactionListPageType.Gallery.type">
+                        <v-table class="transaction-table transaction-list-block" :hover="!loading" v-if="pageType !== TransactionListPageType.Gallery.type">
                             <thead>
                             <tr>
                                 <th class="transaction-table-column-time text-no-wrap">
@@ -558,6 +558,7 @@
                                     </td>
                                 </tr>
                                 <tr class="transaction-table-row-data cursor-pointer"
+                                    :class="{ 'transaction-table-row-saved': savedRowIds.has(transaction.id) }"
                                     @click="show(transaction)">
                                     <td class="transaction-table-column-time">
                                         <div class="d-flex flex-column">
@@ -621,7 +622,7 @@
                             </tbody>
                         </v-table>
 
-                        <v-card-text class="transaction-gallery-container pt-0" v-if="pageType === TransactionListPageType.Gallery.type">
+                        <v-card-text class="transaction-gallery-container transaction-list-block pt-0" v-if="pageType === TransactionListPageType.Gallery.type">
                             <div v-if="loading && (!transactions || !transactions.length || transactions.length < 1)">
                                 <v-skeleton-loader class="skeleton-no-margin" type="text" :loading="true"></v-skeleton-loader>
                             </div>
@@ -718,6 +719,7 @@
 import { getAccountTone, getCategoryTone, getTransactionTone } from '@/lib/tone.ts';
 import { VMenu } from 'vuetify/components/VMenu';
 import PaginationButtons from '@/components/desktop/PaginationButtons.vue';
+import { VCard } from 'vuetify/components/VCard';
 import EditDialog from './list/dialogs/EditDialog.vue';
 import BatchAddDialog from './list/dialogs/BatchAddDialog.vue';
 import AIImageRecognitionDialog from './list/dialogs/AIImageRecognitionDialog.vue';
@@ -727,7 +729,7 @@ import CategoryFilterSettingsDialog from '@/views/desktop/common/dialogs/Categor
 import TransactionTagFilterSettingsDialog from '@/views/desktop/common/dialogs/TransactionTagFilterSettingsDialog.vue';
 import { TransactionEditPageType } from '@/views/base/transactions/TransactionEditPageBase.ts';
 
-import { ref, computed, useTemplateRef, watch, nextTick } from 'vue';
+import { ref, computed, useTemplateRef, watch, nextTick, onScopeDispose } from 'vue';
 import { useRouter, onBeforeRouteUpdate } from 'vue-router';
 import { useTheme } from 'vuetify';
 
@@ -774,6 +776,7 @@ import {
     isNumber,
     objectFieldWithValueToArrayItem
 } from '@/lib/common.ts';
+import { takeSavedRows } from '@/lib/fresh_rows.ts';
 import {
     getCurrentUnixTime,
     parseDateTimeFromUnixTime,
@@ -943,6 +946,7 @@ const editDialog = useTemplateRef<EditDialogType>('editDialog');
 const batchAddDialog = useTemplateRef<BatchAddDialogType>('batchAddDialog');
 const aiImageRecognitionDialog = useTemplateRef<AIImageRecognitionDialogType>('aiImageRecognitionDialog');
 const importDialog = useTemplateRef<ImportDialogType>('importDialog');
+const listCard = useTemplateRef<VCard>('listCard');
 
 const activeTab = ref<string>('transactionPage');
 const currentPage = ref<number>(1);
@@ -1149,6 +1153,45 @@ const currentMonthTotalAmount = computed<TransactionListDisplayTotalAmount | nul
     }
 });
 
+// What was just written down flashes once when the list shows it. Rows never move on their own.
+const savedRowIds = ref<Set<string>>(new Set());
+let savedRowsTimer: number | undefined;
+
+watch([transactions, loading], () => {
+    if (loading.value || pageType.value === TransactionListPageType.Gallery.type) {
+        return;
+    }
+
+    const saved = takeSavedRows(transactions.value.map(transaction => transaction.id));
+
+    if (saved.length) {
+        savedRowIds.value = new Set(saved);
+        window.clearTimeout(savedRowsTimer);
+        // Cleared afterwards, so that going to another page and back does not flash again.
+        savedRowsTimer = window.setTimeout(() => savedRowIds.value = new Set(), 1500);
+    }
+});
+
+onScopeDispose(() => window.clearTimeout(savedRowsTimer));
+
+// Another month or filter fades the new content in, as a whole. Another tab already slides.
+let shownView: { pageType: number, params: string } | undefined;
+
+function fadeInNewContent(): void {
+    const view = { pageType: pageType.value, params: transactionsStore.getTransactionListPageParams(pageType.value) };
+    const changed = shownView && shownView.pageType === view.pageType && shownView.params !== view.params;
+    shownView = view;
+
+    if (!changed || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    nextTick(() => {
+        listCard.value?.$el.querySelectorAll('.transaction-list-totals, .transaction-list-block')
+            .forEach((block: Element) => block.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }));
+    });
+}
+
 function getCategoryListItemCheckedClass(category: TransactionCategory, queryCategoryIds: Record<string, boolean>): Record<string, boolean> {
     if (queryCategoryIds && queryCategoryIds[category.id]) {
         return {
@@ -1311,6 +1354,8 @@ function reload(force: boolean, init: boolean): void {
         if (page <= 1) {
             totalCount.value = data && data.result && data.result.totalCount ? data.result.totalCount : 1;
         }
+
+        fadeInNewContent();
 
         if (force) {
             desktopPageStore.addToast(data.isUpToDate ? 'Data is up to date' : 'Data has been updated');
@@ -2055,6 +2100,36 @@ init(props);
 
     .transaction-date {
         font-size: 0.8rem;
+    }
+}
+</style>
+
+<style scoped>
+@keyframes transaction-row-saved {
+    0%, 35% {
+        background-color: rgba(var(--v-theme-primary), 0.22);
+    }
+}
+
+@keyframes transaction-list-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+/* The totals come first and the list right after; see styles/desktop/base/_motion.scss. */
+@media (prefers-reduced-motion: no-preference) {
+    :global(html[data-ebk-nav='enter'] .transaction-list-totals) {
+        animation: transaction-list-rise 240ms var(--ebk-ease-in) 30ms backwards;
+    }
+
+    :global(html[data-ebk-nav='enter'] .transaction-list-block) {
+        animation: transaction-list-rise 240ms var(--ebk-ease-in) 60ms backwards;
+    }
+
+    .transaction-table-row-saved {
+        animation: transaction-row-saved 1.4s ease;
     }
 }
 </style>

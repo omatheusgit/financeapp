@@ -62,6 +62,7 @@ import {
     splitItemsToMap,
     countSplitItems
 } from '@/lib/common.ts';
+import { markSavedRow } from '@/lib/fresh_rows.ts';
 import { parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { BIG_DECIMAL_ZERO, parseBigDecimal, getAmountWithDecimalNumberCount } from '@/lib/numeral.ts';
 import { getCurrencyFraction } from '@/lib/currency.ts';
@@ -1309,6 +1310,8 @@ export const useTransactionsStore = defineStore('transactions', () => {
                 const transaction = Transaction.of(data.result);
 
                 if (!isEdit) {
+                    markSavedRow(transaction.id);
+
                     if (transaction.type === TransactionType.Expense || transaction.type === TransactionType.Income) {
                         rememberLastAccount(transaction.sourceAccountId);
                     }
