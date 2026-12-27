@@ -42,6 +42,8 @@ type Service struct {
 	Goals  Goals
 	Cards  Cards
 	Ledger Ledger
+	// History is optional; nil means no streaks and no reserve.
+	History *History
 }
 
 // List returns the achievements of the user at now (in the client's time zone).
@@ -92,6 +94,13 @@ func (s *Service) List(ctx context.Context, uid int64, now time.Time) (*Result, 
 	}
 
 	result := Compute(in)
+
+	if s.History != nil {
+		if err := s.History.apply(ctx, uid, now, &result); err != nil {
+			return nil, err
+		}
+	}
+
 	return &result, nil
 }
 

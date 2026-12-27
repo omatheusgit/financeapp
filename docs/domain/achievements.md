@@ -4,9 +4,9 @@
 
 Achievements exist only for finishing to pay, saving and keeping commitments. Nothing rewards spending, buying or logging volume. No points, levels or locks.
 
-`GET /api/v1/finance/achievements/list.json` (current user). `count` is the achievement total; paid-off purchases are a record and are **not** counted. Money is in centavos.
+`GET /api/v1/finance/achievements/list.json` (current user). `count` is reached goals plus streak and reserve kinds with `earnedMark > 0`; paid-off purchases are a record and are **not** counted. Money is in centavos.
 
-## Implemented (#469)
+## Records (#469)
 
 ### Paid-off purchase
 
@@ -35,14 +35,36 @@ Plans with installments left, and card plans waiting for the last statement to b
 
 Goal not deleted, initial amount below the target and saved amount at or above it now. Achieved: the contribution, in creation order, that reached the target after the last time the sum was below it. A withdrawal below the target removes the achievement.
 
-## Planned (#470)
+## Closed months (#470)
 
-Streaks of closed months. A month's result is stored when the month closes; only a transaction correction recalculates it.
+A closed month is before the current month in the client's time zone. The request evaluates the last 24 closed months (no job), none before the month of the user's first transaction.
 
-| Achievement | A month counts when | Months |
+| Kind | A month counts when | Marks |
 |---|---|---|
-| Saving every month | net transfers into savings boxes, savings and investment accounts are above zero | 3, 6, 12 |
-| Reserve | reserve-class boxes not linked to a goal cover N months of the average expense of the last 3 closed months | N = 1, 3, 6 |
-| In the black | income is above expense, both recorded, company and third-party left out | 1, 3, 6, 12 |
-| Within limits | the month stayed within the limits | 1, 3, 6 |
-| Bills on time | bills were paid on time | 1, 3, 6 |
+| `saving` | net transfers from money to spend into savings boxes, savings, investment and deposit accounts are above zero (forecast's "saved") | 3, 6, 12 |
+| `inBlack` | income and expense are above zero and income is higher; company and third-party left out (forecast history) | 1, 3, 6, 12 |
+| `withinLimits` | a limit was in force, a limited category had expense and no limit had spent above it (limits status) | 1, 3, 6 |
+| `billsOnTime` | a bill occurrence or card statement was due and every one was paid with a date on or before the due day | 1, 3, 6 |
+
+`streaks`: `earnedMark` is the highest mark of the best run (0: none), `earnedMonth` ("YYYY-MM") the first month that reached it, `currentStreak` the run ending in the last closed month, `nextMark` the first mark not earned (0: all earned).
+
+### Stored or recomputed
+
+- `saving` and `inBlack` come only from transactions: recomputed on every request, so a correction changes them. Their best run only sees the 24 months, so an older one drops out.
+- `withinLimits` and `billsOnTime` are stored per month (`finance_achievement_result`) at the first request after the month closes and never rewritten: later edits of limits, bills, payments or expenses do not change them, including a payment recorded after that first request. Their best run sees every stored month.
+- Storing writes an `achievement` audit event.
+
+### Bills on time
+
+- Only bill occurrences already generated count; none is created, since a past one would appear as a late bill. A month never generated has no bill to prove.
+- A bill or card does not count in months before it was created in the app.
+- A statement is due when its purchases or informed total are above zero. It must be marked paid with a paid amount above zero covering both.
+- Company bills and cards, deleted bills, and hidden or unconfigured cards are left out.
+
+## Reserve
+
+`reserve`: `available`, `months` (tenths: 25 is 2.5), `earnedMark`, `earnedMonth`, `nextMark`; marks 1, 3, 6.
+
+- Balance: recorded balance of boxes of asset class reserve with no goal (linked by the box or by the goal's account), default currency, company left out.
+- Divided by the average expense of the last 3 closed months; available only when all 3 have expenses.
+- A mark reached is stored with the current month and stays.

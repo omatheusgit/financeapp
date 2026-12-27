@@ -13,7 +13,7 @@
 | `forecast` | Safe to spend, upcoming payments, cash-flow projection |
 | `networth`, `cashbasis`, `recurring`, `trips`, `thirdparty`, `company` | Views and exclusions over the ledger |
 | `insights` | "Dica do dia" (has its own `AGENTS.md`) |
-| `achievements` | Paid-off purchases and reached goals (has its own `AGENTS.md`) |
+| `achievements` | Paid-off purchases, reached goals, streaks and reserve (has its own `AGENTS.md`) |
 | `capture`, `suggest`, `statementcheck`, `currentbalance` | Help entering and checking data |
 | `rates`, `taxrules` | Official CDI and IPCA, IOF and income tax rules |
 | `tour` | Whether the guided tour was answered (a screen preference, not audited) |

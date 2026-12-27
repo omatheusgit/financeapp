@@ -1,0 +1,251 @@
+package achievements
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
+	"github.com/mayswind/ezbookkeeping/pkg/models"
+)
+
+// now is June 2026, so the last closed month is May.
+var lastClosed = monthOf(now) - 1
+
+// run marks the months that count, given as distances before the last closed month.
+func run(ago ...int) map[Month]bool {
+	met := map[Month]bool{}
+	for _, n := range ago {
+		met[lastClosed.add(-n)] = true
+	}
+	return met
+}
+
+func TestStreak(t *testing.T) {
+	tests := []struct {
+		name                  string
+		met                   map[Month]bool
+		earned, current, next int
+		month                 string
+	}{
+		{name: "nothing", met: run(), next: 3},
+		{name: "short", met: run(0, 1), current: 2, next: 3},
+		{name: "first mark", met: run(0, 1, 2), earned: 3, month: "2026-05", current: 3, next: 6},
+		{name: "best is kept after a break", met: run(2, 3, 4, 5, 6, 7), earned: 6, month: "2026-03", next: 12},
+		{name: "current differs from best", met: run(0, 2, 3, 4), earned: 3, month: "2026-03", current: 1, next: 6},
+		{name: "first time the mark was reached", met: run(0, 1, 2, 4, 5, 6), earned: 3, month: "2026-01", current: 3, next: 6},
+		{name: "all marks", met: run(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), earned: 12, month: "2026-05", current: 12},
+		{name: "the open month does not count", met: run(-1, 0, 1), current: 2, next: 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := streak(KindSaving, tt.met, lastClosed)
+			if got.EarnedMark != tt.earned || got.EarnedMonth != tt.month || got.CurrentStreak != tt.current || got.NextMark != tt.next {
+				t.Errorf("got %+v", got)
+			}
+		})
+	}
+}
+
+func TestWithinLimits(t *testing.T) {
+	tests := []struct {
+		name         string
+		spent, limit []int64
+		want         bool
+	}{
+		{name: "no limit"},
+		{name: "nothing spent in limited categories", spent: []int64{0}, limit: []int64{100}},
+		{name: "exactly at the limit", spent: []int64{100, 0}, limit: []int64{100, 50}, want: true},
+		{name: "one over", spent: []int64{10, 51}, limit: []int64{100, 50}},
+	}
+
+	for _, tt := range tests {
+		if got := withinLimits(tt.spent, tt.limit); got != tt.want {
+			t.Errorf("%s: got %v", tt.name, got)
+		}
+	}
+}
+
+func TestBillsOnTime(t *testing.T) {
+	may := lastClosed
+	due := time.Date(2026, 5, 10, 0, 0, 0, 0, time.UTC).Unix()
+	bill := func(change func(d *Due)) Due {
+		d := Due{Month: may, DueUnixTime: due, RegisteredUnixTime: unix(2026, 1, 1), Paid: true, PaidAmount: 100, PaidUnixTime: unix(2026, 5, 10)}
+		if change != nil {
+			change(&d)
+		}
+		return d
+	}
+	card := func(owed, paid int64) Due {
+		return bill(func(d *Due) { d.Card, d.Owed, d.PaidAmount = true, owed, paid })
+	}
+
+	tests := []struct {
+		name string
+		dues []Due
+		want bool
+	}{
+		{name: "nothing due"},
+		{name: "paid on the due day", dues: []Due{bill(nil)}, want: true},
+		{name: "paid a day late", dues: []Due{bill(func(d *Due) { d.PaidUnixTime = unix(2026, 5, 11) })}},
+		{name: "one unpaid", dues: []Due{bill(nil), bill(func(d *Due) { d.Paid = false })}},
+		{name: "bill registered later", dues: []Due{bill(func(d *Due) { d.RegisteredUnixTime = unix(2026, 6, 1) })}},
+		{name: "statement covered", dues: []Due{card(500, 500)}, want: true},
+		{name: "statement paid in part", dues: []Due{card(500, 499)}},
+		{name: "statement with nothing owed is not due", dues: []Due{card(0, 0)}},
+		{name: "other month", dues: []Due{bill(func(d *Due) { d.Month = may - 1 })}},
+	}
+
+	for _, tt := range tests {
+		if got := onTime(tt.dues, may, time.UTC); got != tt.want {
+			t.Errorf("%s: got %v", tt.name, got)
+		}
+	}
+}
+
+func TestReserveBalance(t *testing.T) {
+	account := func(id int64, currency string) *models.Account {
+		return &models.Account{AccountId: id, Currency: currency, Balance: id * 100}
+	}
+	box := func(id int64, class string, goalId int64) *savings.Box {
+		return &savings.Box{AccountId: id, AssetClass: class, GoalId: goalId}
+	}
+	boxes := []*savings.Box{box(1, savings.ClassReserve, 0), box(2, savings.ClassFixedIncome, 0), box(3, savings.ClassReserve, 9),
+		box(4, savings.ClassReserve, 0), box(5, savings.ClassReserve, 0), box(6, savings.ClassReserve, 0), box(7, savings.ClassReserve, 8)}
+	accounts := []*models.Account{account(1, "BRL"), account(2, "BRL"), account(3, "BRL"), account(4, "BRL"), account(5, "USD"), account(6, "BRL"), account(7, "BRL")}
+	list := []goals.GoalWithProgress{{Goal: &goals.Goal{GoalId: 9, AccountId: 4}}}
+
+	// Box 1, and box 7 whose goal no longer exists.
+	if got := reserveBalance(boxes, list, accounts, []int64{6}, "BRL"); got != 800 {
+		t.Errorf("got %d", got)
+	}
+}
+
+type memoryResults struct{ records []*Record }
+
+func (m *memoryResults) ListRecords(context.Context, int64) ([]*Record, error) { return m.records, nil }
+
+func (m *memoryResults) AddRecord(_ context.Context, r *Record) (bool, error) {
+	for _, old := range m.records {
+		if old.Kind == r.Kind && old.month() == r.month() && old.Mark == r.Mark {
+			return false, nil
+		}
+	}
+	m.records = append(m.records, r)
+	return true, nil
+}
+
+// fakeHistory has transactions from first on; every month earns 100 and spends 60.
+type fakeHistory struct {
+	first   Month
+	saved   int64
+	spent   int64
+	balance int64
+	asked   []Month
+}
+
+func (f *fakeHistory) FirstMonth(_ context.Context, _ int64, from, to Month, _ *time.Location) (Month, bool, error) {
+	return max(f.first, from), f.first <= to, nil
+}
+
+func (f *fakeHistory) Totals(_ context.Context, _ int64, m Month, _ *time.Location) (int64, int64, error) {
+	f.asked = append(f.asked, m)
+	return 100, 60, nil
+}
+
+func (f *fakeHistory) Saved(context.Context, int64, Month, *time.Location) (int64, error) {
+	return f.saved, nil
+}
+
+func (f *fakeHistory) Status(context.Context, int64, int, int, *time.Location) (*limits.MonthStatus, error) {
+	return &limits.MonthStatus{Items: []limits.LimitStatus{{Spent: f.spent, Limit: 100}}}, nil
+}
+
+func (f *fakeHistory) Dues(context.Context, int64, []Month, time.Time) ([]Due, error) {
+	return nil, nil
+}
+
+func (f *fakeHistory) ReserveBalance(context.Context, int64, time.Time) (int64, error) {
+	return f.balance, nil
+}
+
+func TestHistory(t *testing.T) {
+	fake := &fakeHistory{first: lastClosed - 3, saved: 1, spent: 50, balance: 190}
+	store := &memoryResults{}
+	history := &History{Results: store, Money: fake, Limits: fake, Dues: fake, Reserve: fake}
+
+	evaluate := func(at time.Time) *Result {
+		result := Compute(Input{Now: at})
+		if err := history.apply(context.Background(), 1, at, &result); err != nil {
+			t.Fatal(err)
+		}
+		return &result
+	}
+
+	result := evaluate(now)
+	data, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, part := range []string{
+		`"count":4`, // saving, inBlack, withinLimits and reserve
+		`{"kind":"saving","marks":[3,6,12],"earnedMark":3,"earnedMonth":"2026-04","currentStreak":4,"nextMark":6}`,
+		`{"kind":"billsOnTime","marks":[1,3,6],"earnedMark":0,"earnedMonth":"","currentStreak":0,"nextMark":1}`,
+		`"reserve":{"available":true,"months":31,"earnedMark":3,"earnedMonth":"2026-06","nextMark":6}`,
+	} {
+		if !strings.Contains(string(data), part) {
+			t.Errorf("%s not in %s", part, data)
+		}
+	}
+	if result.stored != 9 { // 4 months of limits and bills, 1 reserve mark
+		t.Errorf("stored %d", result.stored)
+	}
+
+	// Later edits: the stored limit results stay, saving follows the transactions, the mark stays.
+	fake.spent, fake.saved, fake.balance = 500, 0, 0
+	result = evaluate(now)
+	if result.stored != 0 || result.Streaks[2].CurrentStreak != 4 || result.Streaks[0].EarnedMark != 0 ||
+		result.Reserve.Months != 0 || result.Reserve.EarnedMark != 3 || result.Count != 3 {
+		t.Errorf("got %+v", result)
+	}
+
+	// The next month breaks the current streak but not the best one.
+	result = evaluate(now.AddDate(0, 1, 0))
+	if result.stored != 2 || result.Streaks[2].CurrentStreak != 0 || result.Streaks[2].EarnedMark != 3 {
+		t.Errorf("got %+v", result.Streaks[2])
+	}
+}
+
+func TestHistoryBounds(t *testing.T) {
+	tests := []struct {
+		name      string
+		first     Month
+		months    int
+		available bool
+	}{
+		{name: "no transaction before the current month", first: lastClosed + 1},
+		{name: "two closed months are too few for the reserve", first: lastClosed - 1, months: 2},
+		{name: "bounded", first: lastClosed - 100, months: historyMonths, available: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &fakeHistory{first: tt.first}
+			history := &History{Results: &memoryResults{}, Money: fake, Limits: fake, Dues: fake, Reserve: fake}
+			result := Compute(Input{Now: now})
+
+			if err := history.apply(context.Background(), 1, now, &result); err != nil {
+				t.Fatal(err)
+			}
+			if len(fake.asked) != tt.months || result.Reserve.Available != tt.available {
+				t.Errorf("asked %d months, available %v", len(fake.asked), result.Reserve.Available)
+			}
+		})
+	}
+}
