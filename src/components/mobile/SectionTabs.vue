@@ -5,7 +5,7 @@
                      :href="getHref(tab)" :reload-current="!isActive(tab)"
                      :aria-current="isActive(tab) ? 'page' : undefined"
                      @click="onClick(tab)"
-                     :key="tab.title" v-for="tab in section.tabs">{{ tt(tab.title) }}</f7-link>
+                     :key="tab.title" v-for="tab in getMobileTabs(section)">{{ tt(tab.title) }}</f7-link>
         </nav>
     </div>
 </template>
@@ -16,7 +16,7 @@ import { computed, onMounted, useTemplateRef } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 
 import { DateRange } from '@/core/datetime.ts';
-import { type MenuSection, type MenuSectionTab, findMenuSection, isActiveTab } from '@/lib/menu_sections.ts';
+import { type MenuSection, type MenuSectionTab, findMenuSection, getMobileTabs, isActiveTab } from '@/lib/menu_sections.ts';
 
 const props = defineProps<{
     current: string;

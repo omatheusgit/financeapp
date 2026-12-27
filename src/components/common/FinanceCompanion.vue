@@ -43,8 +43,9 @@ const STASH_KEY = 'ebk_companion_stashed';
 const SIDE_KEY = 'ebk_companion_side';
 const SAID_KEY = 'ebk_companion_said';
 
-// Forms, sheets, dialogs, menus, a swiped row and sorting: it gets out of the way.
-const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip), .swipeout-opened, .sortable-enabled, .guided-tour, .guided-tour-offer';
+// Forms, sheets, dialogs, menus, a swiped row, sorting and a screen that already shows an
+// assistant of its own: it gets out of the way.
+const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip), .swipeout-opened, .sortable-enabled, .guided-tour, .guided-tour-offer, [data-own-assistant]';
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 
 const { tt } = useI18n();

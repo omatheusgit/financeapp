@@ -7,6 +7,8 @@ export interface MenuSectionTab {
     // only when the address differs from `path` on that app
     desktopLink?: string;
     mobilePath?: string;
+    // a screen the phone does not have yet: its tabs leave it out
+    desktopOnly?: boolean;
     // tells apart tabs that are views of the same screen
     pageType?: string;
 }
@@ -62,7 +64,8 @@ export const GOALS_SECTION: MenuSection = {
     title: 'Goals and savings boxes',
     tabs: [
         { title: 'Goals', path: '/finance/goals' },
-        { title: 'Savings boxes', path: '/finance/savings' }
+        { title: 'Savings boxes', path: '/finance/savings' },
+        { title: 'Achievements', path: '/finance/achievements', desktopOnly: true }
     ]
 };
 
@@ -84,6 +87,10 @@ export const MENU_SECTIONS: MenuSection[] = [
     GOALS_SECTION,
     REPORTS_SECTION
 ];
+
+export function getMobileTabs(section: MenuSection): MenuSectionTab[] {
+    return section.tabs.filter(tab => !tab.desktopOnly);
+}
 
 export function findMenuSection(path: string): MenuSection | undefined {
     return MENU_SECTIONS.find(section => section.tabs.some(tab => tab.path === path));

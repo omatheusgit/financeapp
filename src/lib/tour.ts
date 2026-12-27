@@ -117,6 +117,12 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             ]
         },
         {
+            key: 'achievements', title: 'Achievements', path: '/finance/achievements',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.achievements' }
+            ]
+        },
+        {
             key: 'reports', title: 'Reports', path: '/finance/reports',
             steps: [
                 { targets: ['page-title'], text: 'tour.step.reports' },

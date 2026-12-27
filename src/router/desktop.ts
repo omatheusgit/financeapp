@@ -25,6 +25,7 @@ import InstallmentsPage from '@/views/desktop/finance/InstallmentsPage.vue';
 import TripsPage from '@/views/desktop/finance/TripsPage.vue';
 import GoalsPage from '@/views/desktop/finance/GoalsPage.vue';
 import SavingsPage from '@/views/desktop/finance/SavingsPage.vue';
+import AchievementsPage from '@/views/desktop/finance/AchievementsPage.vue';
 import BillsPage from '@/views/desktop/finance/BillsPage.vue';
 import SubscriptionsPage from '@/views/desktop/finance/SubscriptionsPage.vue';
 import ProjectionPage from '@/views/desktop/finance/ProjectionPage.vue';
@@ -235,6 +236,11 @@ const router = createRouter({
         {
             path: '/finance/savings',
             component: SavingsPage,
+            beforeEnter: checkLogin
+        },
+        {
+            path: '/finance/achievements',
+            component: AchievementsPage,
             beforeEnter: checkLogin
         },
         {

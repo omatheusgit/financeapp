@@ -68,3 +68,12 @@ A closed month is before the current month in the client's time zone. The reques
 - Balance: recorded balance of boxes of asset class reserve with no goal (linked by the box or by the goal's account), default currency, company left out.
 - Divided by the average expense of the last 3 closed months; available only when all 3 have expenses.
 - A mark reached is stored with the current month and stays.
+
+## Screen (#471)
+
+Desktop only, `/finance/achievements`, third tab of "Goals and savings boxes" (`desktopOnly` keeps it off the phone). Ordering and limits in `src/lib/finance/achievements.ts`.
+
+- Earned: cards newest month first; "best" is `earnedMark`, not the longest run, and its months are the `earnedMark` months ending in `earnedMonth`.
+- In progress: the 3 closest to done (current divided by target); streaks and reserve that have not started are left out.
+- The "i" is in `lib/screen_help.ts` and the tour screen in `lib/tour.ts`.
+- Money follows the eye of the top bar. Without achievements or paid-off purchases the screen shows its own piggy and the loose one steps aside (`data-own-assistant`).

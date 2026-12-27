@@ -13,7 +13,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **"i" de um número dentro da tela:** Contas a pagar ("Falta pagar no mês" e faturas), Caixinhas ("Quando posso sacar?").
 
-**Celular:** "Quanto sobra no mês", Contas a pagar, Limites, Metas e Caixinhas; o resto entra com o menu novo.
+**Celular:** "Quanto sobra no mês", Contas a pagar, Limites, Metas e Caixinhas; o resto entra com o menu novo. Conquistas (#471) ainda não existe no celular.
 
 ## O tutorial no código
 

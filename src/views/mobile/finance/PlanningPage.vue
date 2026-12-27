@@ -43,7 +43,7 @@ import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import services from '@/lib/services.ts';
-import { BILLS_SECTION, GOALS_SECTION, LIMITS_SECTION, type MenuSectionTab } from '@/lib/menu_sections.ts';
+import { BILLS_SECTION, GOALS_SECTION, LIMITS_SECTION, getMobileTabs, type MenuSectionTab } from '@/lib/menu_sections.ts';
 import { buildCalendarItems, summarizeBills, type BillsSummary } from '@/lib/bills_calendar.ts';
 
 interface PlanningCard {
@@ -145,7 +145,7 @@ const cards = computed<PlanningCard[]>(() => {
         status: !totals ? '' : (totals.target ? tt('format.misc.planningGoalsSaved', { saved: formatCents(totals.saved), target: formatCents(totals.target) }) : tt('No goals yet')),
         statusClass: '',
         progress: totals?.target ? Math.min(100, Math.floor(totals.saved * 100 / totals.target)) : undefined,
-        shortcuts: GOALS_SECTION.tabs.slice(1)
+        shortcuts: getMobileTabs(GOALS_SECTION).slice(1)
     }];
 });
 

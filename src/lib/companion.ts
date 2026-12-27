@@ -27,6 +27,7 @@ const AREAS: Record<string, CompanionArea> = {
     '/finance/trips': { character: 'piggy', reasons: [] },
     '/finance/goals': { character: 'piggy', reasons: GOALS },
     '/finance/savings': { character: 'piggy', reasons: [] },
+    '/finance/achievements': { character: 'piggy', reasons: [] },
     '/account/list': { character: 'card', reasons: [] },
     '/finance/net-worth': { character: 'card', reasons: [] },
     '/settings': { character: 'card', reasons: [] },

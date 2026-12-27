@@ -15,7 +15,7 @@ async function skipWizard(page: Page): Promise<void> {
     }
 }
 
-const screens = 17;
+const screens = 18;
 
 test('a new user sees every screen once and can leave and replay it', async ({ page }) => {
     await signUp(page);
