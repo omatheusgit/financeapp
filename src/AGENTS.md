@@ -11,3 +11,4 @@ Vue 3 + TypeScript frontend from ezBookkeeping. Read the root `AGENTS.md` first.
 - Motion follows `docs/design/ux-vida.md` and reuses `src/styles/{mobile,desktop}/base/_motion.scss`; a screen never adds its own durations, curves or characters.
 - Run `npm run lint` and `npm test` before opening a PR.
 - Code imported from `src/views/base/` must live in `src/core`, `src/consts`, `src/models`, `src/stores` or directly in `src/lib/*.ts` (not a `src/lib` subfolder). `vite.config.ts` puts only those in the shared `common` chunk; anything else lands in a page chunk and the built app fails at start with "X is not a function".
+- Assistants and celebrations only through the shared pieces in `docs/domain/lively-visual.md`: a screen never draws a character or decides what to celebrate.

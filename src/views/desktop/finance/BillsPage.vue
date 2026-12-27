@@ -411,6 +411,7 @@ import BillsViewToggle from '@/components/common/BillsViewToggle.vue';
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useTemplateRef, type ComponentPublicInstance } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { announceBillPaid } from '@/lib/announce_saved.ts';
 import { useCountUp } from '@/lib/count_up.ts';
 import { sumByCurrency, withLinkedAccount } from '@/lib/finance/linked.ts';
 
@@ -492,6 +493,7 @@ interface PaymentForm {
     date: string;
     sourceAccountId: string;
     createTransfer: boolean;
+    wasOverdue?: boolean;
 }
 
 const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatDateTimeToGregorianLikeLongYearMonth, formatDateTimeToShortDate } = useI18n();
@@ -918,7 +920,8 @@ function openPaymentDialog(card: CardResponse, statement: CardStatementResponse)
         amount: Math.max(statement.amount, 0),
         date: toDateInputValue(new Date()),
         sourceAccountId: pickCardPaymentSourceAccount(sources, readLastPaymentSource()),
-        createTransfer: true
+        createTransfer: true,
+        wasOverdue: statement.overdue
     };
     showPaymentDialog.value = true;
 }
@@ -952,10 +955,15 @@ function payStatement(): void {
             replaceCardStatement(f.accountId, response.data.result);
             flashPaid('', f.accountId);
         }
+        const announced = announceBillPaid({ kind: 'statement', wasOverdue: !!f.wasOverdue });
+
         if (f.createTransfer) {
             rememberPaymentSource(f.sourceAccountId);
             invalidateLedgerStores();
-            desktopPageStore.addToast('Statement paid and transfer created');
+
+            if (!announced) {
+                desktopPageStore.addToast('Statement paid and transfer created');
+            }
         }
         showPaymentDialog.value = false;
     }).catch(error => {
@@ -1027,10 +1035,15 @@ function payBill(): void {
         replaceOccurrence(response.data?.result);
         flashPaid(response.data?.result?.id ?? '', '');
 
+        const announced = announceBillPaid({ kind: 'bill', wasOverdue: !!f.occurrence?.overdue });
+
         if (f.createExpense) {
             rememberPaymentSource(f.accountId);
             invalidateLedgerStores();
-            desktopPageStore.addToast('Bill paid and entry added');
+
+            if (!announced) {
+                desktopPageStore.addToast('Bill paid and entry added');
+            }
         }
 
         showBillPayment.value = false;

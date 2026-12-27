@@ -28,6 +28,7 @@ import { useI18n } from '@/locales/helpers.ts';
 
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
+import { setAnnounceTranslator } from '@/lib/announce_saved.ts';
 import { getCompanionAlert, getCompanionArea, type CompanionArea } from '@/lib/companion.ts';
 import { getMoodTextKey, getReasonTextKey } from '@/lib/finance/insights.ts';
 import { isEnableAnimate } from '@/lib/settings.ts';
@@ -47,6 +48,8 @@ const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip), .swipeout-opened, .
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 
 const { tt } = useI18n();
+
+setAnnounceTranslator((key, values) => tt(key, values ?? {}));
 
 const insightsStore = useFinanceInsightsStore();
 const pet = useTemplateRef<InstanceType<typeof FinanceAssistant>>('pet');
@@ -378,6 +381,24 @@ body:has(.v-theme--dark) .finance-companion__balloon {
 .dark .finance-companion .finance-companion__keep,
 body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
     color: #8fc7ff;
+}
+
+/* The "+" of the bottom bar sticks out into the strip: the strip is cut around its circle
+   (28 px of radius, centre 7 px under the top of the bar), so it shows whole and takes the tap. */
+.finance-companion-corridor {
+    clip-path: polygon(0 0, 100% 0, 100% 100%,
+        calc(50% + 27.1px) calc(100% - 0.0px),
+        calc(50% + 24.4px) calc(100% - 6.8px),
+        calc(50% + 19.9px) calc(100% - 12.7px),
+        calc(50% + 14.1px) calc(100% - 17.2px),
+        calc(50% + 7.3px) calc(100% - 20.0px),
+        calc(50% + 0.0px) calc(100% - 21.0px),
+        calc(50% - 7.3px) calc(100% - 20.0px),
+        calc(50% - 14.1px) calc(100% - 17.2px),
+        calc(50% - 19.9px) calc(100% - 12.7px),
+        calc(50% - 24.4px) calc(100% - 6.8px),
+        calc(50% - 27.1px) calc(100% - 0.0px),
+        0 100%);
 }
 
 /* The corridor: a plain strip the content scrolls behind, and room after the last row so that

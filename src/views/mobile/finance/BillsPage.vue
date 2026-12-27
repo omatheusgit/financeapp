@@ -315,6 +315,7 @@ import BillsCalendar from '@/components/common/BillsCalendar.vue';
 import BillsDayItems from '@/components/common/BillsDayItems.vue';
 import { ref, computed, watch, nextTick, onBeforeUnmount, useTemplateRef, type ComponentPublicInstance } from 'vue';
 
+import { announceBillPaid } from '@/lib/announce_saved.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useCountUp } from '@/lib/count_up.ts';
 import { useMobileFinancePage } from './financePageHelpers.ts';
@@ -383,6 +384,7 @@ interface PaymentForm {
     date: string;
     sourceAccountId: string;
     createTransfer: boolean;
+    wasOverdue?: boolean;
 }
 
 const { showConfirm } = useI18nUIComponents();
@@ -902,7 +904,8 @@ function openPayment(card: CardResponse): void {
         amountText: (amount / 100).toFixed(2).replace('.', ','),
         date: toDateInputValue(new Date()),
         sourceAccountId: pickCardPaymentSourceAccount(sources, readLastPaymentSource()),
-        createTransfer: true
+        createTransfer: true,
+        wasOverdue: statement.overdue
     };
     showPayment.value = true;
 }
@@ -931,10 +934,15 @@ function payStatement(): void {
             flashPaid('', p.accountId);
         }
 
+        const announced = announceBillPaid({ kind: 'statement', wasOverdue: !!p.wasOverdue });
+
         if (p.createTransfer) {
             rememberPaymentSource(p.sourceAccountId);
             invalidateLedgerStores();
-            showToast('Statement paid and transfer created');
+
+            if (!announced) {
+                showToast('Statement paid and transfer created');
+            }
         }
 
         showPayment.value = false;
@@ -1038,10 +1046,15 @@ function payBill(): void {
         replaceOccurrence(response.data?.result);
         flashPaid(response.data?.result?.id ?? '', '');
 
+        const announced = announceBillPaid({ kind: 'bill', wasOverdue: !!p.occurrence?.overdue });
+
         if (p.createExpense) {
             rememberPaymentSource(p.accountId);
             invalidateLedgerStores();
-            showToast('Bill paid and entry added');
+
+            if (!announced) {
+                showToast('Bill paid and entry added');
+            }
         }
 
         showBillPayment.value = false;
