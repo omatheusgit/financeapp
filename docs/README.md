@@ -1,6 +1,6 @@
 # Documentação
 
-> **Atualizado:** 2026-12-23 · **Decisões em vigor:** ADR-0001, ADR-0002
+> **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0001, ADR-0002
 
 Mapa da documentação e de como as decisões ficam registradas, para pessoas e agentes.
 
@@ -9,7 +9,7 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | Pasta | O que tem |
 |---|---|
 | `docs/adr/` | Decisões de arquitetura (ADR), numeradas e com data e hora em ISO 8601 com fuso (ex.: `2026-12-17T16:58-03:00`). Nunca são apagadas nem reescritas: uma decisão nova substitui a antiga. |
-| `docs/design/` | Direção visual do computador (cores, grade do painel, submenus, nomes, medidas) e paleta. |
+| `docs/design/` | Direção visual (cores, grade do painel, submenus, nomes, medidas), paleta e experiência do visual com vida (`ux-vida.md`: movimento, assistentes e comemoração por tela). |
 | `docs/domain/` | Regras de negócio e estudos da base (saldos, cartões, parcelas). |
 | `docs/runbooks/` | Passo a passo de operação (rodar no WSL, backup e restauração, configurar o GitHub, sincronizar com o upstream, privacidade e LGPD em `runbooks/privacy-lgpd.md`). |
 | `docs/metrics/` | Registro de PRs entregues, recusados e retrabalho. |
