@@ -1,5 +1,5 @@
 <template>
-    <v-card class="overview-widget safe-to-spend-widget h-100" :class="{ disabled: loading }">
+    <v-card class="overview-widget safe-to-spend-widget h-100" data-tour="safe-to-spend" :class="{ disabled: loading }">
         <template #title>
             <overview-widget-header :title="title || tt('Safe to spend')" :icon="mdiWalletOutline">
                 <explain-tip :title="tt('Safe to spend')" :text="tt('explain.safeToSpend')" v-if="!editing" />

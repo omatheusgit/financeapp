@@ -96,6 +96,14 @@ Só quando o app abre do zero: fundo azul, turma e nome, **no máximo 800 ms**. 
 - Um por bloco e no máximo três por tela, sem cobrir valor nem botão. O assistente sai da frente enquanto está aberto.
 - Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobile`), textos em `explain.*` nos locales.
 
+### Tutorial guiado (#421)
+
+- Usuário novo, ao fechar os três passos iniciais: "Quer conhecer o app? Leva menos de 1 minuto.", com "Fazer o tour" e "Agora não". A resposta fica no servidor e a oferta não volta em nenhum aparelho.
+- Refazer: menu do avatar e "Fazer o tour" no fim de todo "i".
+- Cada passo destaca um elemento, com a Moeda, contador, Voltar, Próximo e Pular tour (Esc também). Não grava nada nem pede ação; o toque fora do cartão não faz nada.
+- O cartão não cobre o destaque; tela baixa ou sem espaço vira folha em cima ou embaixo. Assistente guardado: cartão sem o personagem. Reduzir movimento: sem transição.
+- Passos e como acrescentar um: `docs/domain/screen-help.md`.
+
 ## 2. Tela por tela
 
 Cada item vale para celular e computador, salvo indicação.

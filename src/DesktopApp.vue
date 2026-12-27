@@ -3,6 +3,7 @@
         <router-view />
         <offline-queue />
         <finance-companion :get-path="getCurrentPath" />
+        <guided-tour :get-path="getCurrentPath" :go-home="goHome" />
         <app-splash @leaving="arriveAgain" v-if="showSplash" />
     </v-app>
 
@@ -32,6 +33,7 @@ import { useTheme } from 'vuetify';
 import { type RouteLocationNormalized, START_LOCATION, useRouter } from 'vue-router';
 import OfflineQueue from '@/components/common/OfflineQueue.vue';
 import FinanceCompanion from '@/components/common/FinanceCompanion.vue';
+import GuidedTour from '@/components/common/GuidedTour.vue';
 import AppSplash from '@/components/common/AppSplash.vue';
 import { register } from 'register-service-worker';
 
@@ -212,6 +214,10 @@ function arriveAgain(): void {
 
 function getCurrentPath(): string {
     return router.currentRoute.value.path;
+}
+
+function goHome(): void {
+    router.push('/');
 }
 
 onMounted(() => {
