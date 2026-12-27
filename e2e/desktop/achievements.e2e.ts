@@ -49,7 +49,9 @@ test('a reached goal becomes an achievement, next to what is still in progress',
     await main.getByRole('button', { name: /Viagem de teste/ }).click();
     await expect(detail).toContainText('alvo de');
     await expect(detail).not.toContainText(money('300,00'));
-    await page.keyboard.press('Escape');
+    // not Escape: the dialog ignores it while it is still opening, and stayed over the top bar in CI
+    await detail.getByRole('button', { name: 'Fechar' }).click();
+    await expect(detail).toBeHidden();
 
     // the "i" of the screen is in the top bar (ADR-0019)
     await page.getByRole('button', { name: 'Como funciona: Conquistas' }).click();
