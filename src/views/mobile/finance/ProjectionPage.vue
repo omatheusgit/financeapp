@@ -19,13 +19,22 @@
             {{ tt('projectionNegative', { month: monthLabel(rows[firstNegative]!) }) }}
         </f7-block>
 
+        <f7-block strong inset aria-hidden="true" class="projection-skeleton margin-vertical-half skeleton-text" v-if="loading && !data">
+            <div>Money today</div>
+            <div class="text-h5">0000,00</div>
+            <div class="margin-top-half">Lowest balance: 0000,00</div>
+        </f7-block>
         <f7-block strong inset class="margin-vertical-half" v-if="data">
             <div class="text-color-gray">{{ tt('projectionStart') }}</div>
             <div class="text-h5">{{ formatCents(data.startBalance) }}</div>
             <div class="text-color-gray margin-top-half">{{ tt('projectionLowest') }}: <span :class="{ 'finance-text-over': lowest < 0 }">{{ formatCents(lowest) }}</span></div>
         </f7-block>
 
-        <f7-list strong inset dividers class="margin-vertical-half" :class="{ 'skeleton-text': loading && !rows.length }">
+        <f7-list strong inset dividers class="projection-list margin-vertical-half" :class="{ 'skeleton-text': loading && !rows.length }">
+            <template v-if="loading && !rows.length">
+                <f7-list-item aria-hidden="true" class="projection-skeleton" title="Month name" after="0000,00"
+                              footer="Inflows: 0000,00 · Outflows: 0000,00" :key="index" v-for="index in 3" />
+            </template>
             <f7-list-item :key="row.year * 100 + row.month" :title="monthLabel(row)" v-for="row in rows">
                 <template #after>
                     <span :class="{ 'finance-text-over': row.adjustedEndBalance < 0 }">{{ formatCents(row.adjustedEndBalance) }}</span>
