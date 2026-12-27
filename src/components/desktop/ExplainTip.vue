@@ -9,7 +9,7 @@
         <v-card role="note" :title="title">
             <v-card-text class="explain-tip-text">{{ text }}</v-card-text>
             <v-card-actions>
-                <v-btn variant="text" color="primary" @click="takeTour">{{ tt('tour.restart') }}</v-btn>
+                <v-btn variant="text" color="primary" @click="takeTour">{{ tt('tour.restartPage') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-menu>
@@ -35,7 +35,7 @@ const opened = ref<boolean>(false);
 
 function takeTour(): void {
     opened.value = false;
-    tourStore.start();
+    tourStore.start('page');
 }
 </script>
 

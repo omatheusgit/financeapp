@@ -33,7 +33,7 @@
                 <v-col cols="12">
                     <v-card>
                         <v-card-text ref="content">
-                            <div class="text-medium-emphasis mb-4">{{ tt('billsPageHint') }}</div>
+                            <div class="text-medium-emphasis mb-4" data-tour="page-hint">{{ tt('billsPageHint') }}</div>
 
                             <BillsSummary class="bills-block mb-6" :summary="shownSummary">
                                 <template #to-pay-tip>
@@ -46,7 +46,7 @@
                                 <v-spacer/>
                                 <v-btn color="default" variant="text" size="small" :disabled="loading" @click="addToCalendar">{{ tt('Add due dates to calendar') }}</v-btn>
                                 <v-btn color="primary" variant="flat" size="small" :prepend-icon="mdiPlus"
-                                       :disabled="loading || submitting" @click="openBillDialog()">{{ tt('New fixed bill') }}</v-btn>
+                                       :disabled="loading || submitting" data-tour="new" @click="openBillDialog()">{{ tt('New fixed bill') }}</v-btn>
                             </div>
 
                             <v-row class="bills-block bills-block--3 mb-4" v-if="viewMode === 'calendar'">

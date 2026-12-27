@@ -10,7 +10,7 @@
             </template>
         </template>
         <v-spacer />
-        <v-btn class="customize-home-button" color="primary" variant="tonal" rounded="pill"
+        <v-btn class="customize-home-button" data-tour="customize" color="primary" variant="tonal" rounded="pill"
                :prepend-icon="mdiTuneVariant" :aria-label="tt('Customize')" to="/overview/edit">
             {{ tt('Customize') }}
         </v-btn>

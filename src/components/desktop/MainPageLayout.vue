@@ -79,8 +79,11 @@
                                          :title="tt('Settings')"
                                          to="/settings/preferences"></v-list-item>
                             <v-list-item :prepend-icon="mdiMapMarkerPath"
-                                         :title="tt('tour.restart')"
-                                         @click="tourStore.start()"></v-list-item>
+                                         :title="tt('tour.restartAll')"
+                                         @click="tourStore.start('all')"></v-list-item>
+                            <v-list-item :prepend-icon="mdiHelpCircleOutline"
+                                         :title="tt('tour.restartPage')"
+                                         @click="tourStore.start('page')"></v-list-item>
                             <v-list-item :prepend-icon="mdiInformationOutline"
                                          :title="tt('About')"
                                          @click="showAboutDialog = true"></v-list-item>
@@ -239,6 +242,7 @@ import {
     mdiCogOutline,
     mdiInformationOutline,
     mdiMapMarkerPath,
+    mdiHelpCircleOutline,
     mdiLockOutline,
     mdiLogout
 } from '@mdi/js';

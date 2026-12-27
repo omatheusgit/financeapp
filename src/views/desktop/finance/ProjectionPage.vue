@@ -23,7 +23,7 @@
                 <v-col cols="12">
                     <v-card>
                         <v-card-text>
-                            <div class="text-medium-emphasis mb-4">{{ tt('projectionPageHint') }}</div>
+                            <div class="text-medium-emphasis mb-4" data-tour="page-hint">{{ tt('projectionPageHint') }}</div>
                             <v-alert class="mb-4" type="warning" variant="tonal" v-if="data && !data.hasHistory">{{ tt('projectionNoHistory') }}</v-alert>
                             <v-alert class="mb-4" type="info" variant="tonal" v-if="data?.unscheduledCardDebt">
                                 <router-link to="/finance/bills">{{ tt('projectionCardDebt', { amount: formatCents(data.unscheduledCardDebt) }) }}</router-link>

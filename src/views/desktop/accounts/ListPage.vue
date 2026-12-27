@@ -38,9 +38,9 @@
                 </v-menu>
             </v-btn>
             <v-btn color="primary" variant="text" rounded="pill" :prepend-icon="mdiCashEdit"
-                   :disabled="loading || !hasAnyVisibleAccount" @click="currentBalanceDialog?.open()">{{ tt('currentBalance.action') }}</v-btn>
+                   :disabled="loading || !hasAnyVisibleAccount" data-tour="current-balance" @click="currentBalanceDialog?.open()">{{ tt('currentBalance.action') }}</v-btn>
             <v-btn color="primary" variant="tonal" rounded="pill" :prepend-icon="mdiPlus"
-                   :disabled="loading" @click="add">{{ tt('New account') }}</v-btn>
+                   :disabled="loading" data-tour="new-account" @click="add">{{ tt('New account') }}</v-btn>
         </template>
 
         <template #content>

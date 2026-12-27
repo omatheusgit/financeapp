@@ -36,7 +36,7 @@ const tourStore = useTourStore();
 
 function takeTour(): void {
     opened.value = false;
-    tourStore.start();
+    tourStore.start('all');
 }
 </script>
 
