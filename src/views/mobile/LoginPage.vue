@@ -1,7 +1,7 @@
 <template>
     <f7-page no-navbar no-swipeback login-screen hide-toolbar-on-scroll class="login-page">
         <f7-login-screen-title>
-            <img alt="logo" class="login-page-logo" :src="APPLICATION_LOGO_PATH" />
+            <finance-crew class="auth-crew" :size="52" />
             <f7-block class="login-page-tile margin-vertical-half">{{ tt('global.app.title') }}</f7-block>
             <f7-block class="login-page-subtitle no-margin-top" v-if="isInternalAuthEnabled()">{{ tt('Log in to see how your money is doing') }}</f7-block>
         </f7-login-screen-title>
@@ -189,6 +189,7 @@
 </template>
 
 <script setup lang="ts">
+import FinanceCrew from '@/components/common/FinanceCrew.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 
@@ -197,7 +198,6 @@ import { useLoginPageBase } from '@/views/base/LoginPageBase.ts';
 
 import { useRootStore } from '@/stores/index.ts';
 
-import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 import { KnownErrorCode } from '@/consts/api.ts';
 
 import { generateRandomUUID } from '@/lib/misc.ts';

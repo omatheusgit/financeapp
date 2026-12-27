@@ -1,7 +1,7 @@
 <template>
     <f7-page no-navbar no-swipeback login-screen hide-toolbar-on-scroll class="login-page unlock-page">
         <f7-login-screen-title>
-            <img alt="logo" class="login-page-logo" :src="APPLICATION_LOGO_PATH" />
+            <finance-crew class="auth-crew" :size="52" />
             <f7-block class="login-page-tile margin-vertical-half">{{ tt('global.app.title') }}</f7-block>
         </f7-login-screen-title>
 
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import FinanceCrew from '@/components/common/FinanceCrew.vue';
 import type { Router } from 'framework7/types';
 import { ref } from 'vue';
 
@@ -54,7 +55,6 @@ import { useUnlockPageBase } from '@/views/base/UnlockPageBase.ts';
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
 
-import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 import {
     isWebAuthnSupported,
     verifyWebAuthnCredential
