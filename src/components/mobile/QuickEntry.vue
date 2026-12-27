@@ -14,7 +14,7 @@
 
             <div class="quick-entry-line" v-if="transaction.type !== TransactionType.Transfer">
                 <div class="quick-entry-frequent" v-if="!transaction.sourceAmount && frequentEntries.length">
-                    <f7-chip :key="entry.comment" :text="entry.label"
+                    <f7-chip class="ebk-press" :key="entry.comment" :text="entry.label"
                              v-for="entry in frequentEntries" @click="useFrequentEntry(entry)"></f7-chip>
                 </div>
                 <div class="quick-entry-effect quick-entry-effect-warning" role="status" v-else-if="categoryMissing">
@@ -26,9 +26,10 @@
                 </div>
             </div>
 
-            <div class="quick-entry-categories" :class="{ 'quick-entry-categories-missing': categoryMissing }"
+            <div class="quick-entry-categories" :key="transaction.type"
+                 :class="{ 'quick-entry-categories-missing': categoryMissing, 'quick-entry-swapped': typeChanged }"
                  v-if="transaction.type !== TransactionType.Transfer">
-                <a href="#" class="quick-entry-category" :class="{ 'quick-entry-category-selected': tile.id === selectedCategoryId }"
+                <a href="#" class="quick-entry-category ebk-press" :class="{ 'quick-entry-category-selected': tile.id === selectedCategoryId }"
                    :aria-pressed="tile.id === selectedCategoryId" :key="tile.id"
                    v-for="tile in tiles" @click.prevent="selectCategory(tile.id)">
                     <span class="quick-entry-badge ebk-tone-badge ebk-tone--primary">
@@ -36,19 +37,19 @@
                     </span>
                     <span class="quick-entry-category-name">{{ tile.name }}</span>
                 </a>
-                <a href="#" class="quick-entry-category quick-entry-all" @click.prevent="emit('categories')">
+                <a href="#" class="quick-entry-category quick-entry-all ebk-press" @click.prevent="emit('categories')">
                     <span class="quick-entry-badge"><f7-icon f7="square_grid_2x2" aria-hidden="true"></f7-icon></span>
                     <span class="quick-entry-category-name">{{ tt('All categories short') }}</span>
                 </a>
             </div>
 
-            <div class="quick-entry-transfer" v-else>
-                <a href="#" class="quick-entry-field" @click.prevent="emit('source-account')">
+            <div class="quick-entry-transfer" :class="{ 'quick-entry-swapped': typeChanged }" v-else>
+                <a href="#" class="quick-entry-field ebk-press" @click.prevent="emit('source-account')">
                     <span class="quick-entry-field-label">{{ tt('Leaves') }}</span>
                     <span class="quick-entry-field-value">{{ sourceAccountName }}</span>
                     <span class="quick-entry-field-note">{{ sourceBalance }}</span>
                 </a>
-                <a href="#" class="quick-entry-field" @click.prevent="emit('destination-account')">
+                <a href="#" class="quick-entry-field ebk-press" @click.prevent="emit('destination-account')">
                     <span class="quick-entry-field-label">{{ tt('Goes to') }}</span>
                     <span class="quick-entry-field-value">{{ destinationAccountName }}</span>
                     <span class="quick-entry-field-note">{{ destinationBalance }}</span>
@@ -151,6 +152,8 @@ const padOpen = ref<boolean>(props.isAdd);
 // the sum being typed, such as "10 + 5"
 const padDisplay = ref<string>('');
 const descriptionFocused = ref<boolean>(false);
+// The fields only fade in after a change of type, not when the screen opens.
+const typeChanged = ref<boolean>(false);
 const triedWithoutCategory = ref<boolean>(false);
 const pickedCategoryId = ref<string>('');
 
@@ -280,6 +283,10 @@ function trySave(): void {
 
     nextTick(() => emit('save'));
 }
+
+watch(() => transaction.value.type, () => {
+    typeChanged.value = true;
+});
 
 // A category picked in the full list takes the first tile.
 watch(selectedCategoryId, id => {
@@ -576,5 +583,18 @@ limitStatusStore.loadCurrentMonthStatus();
 .quick-entry-frequent .chip-label {
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Another type: only what changed fades in. The amount and the pad stay still. */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .quick-entry-swapped {
+        animation: quick-entry-swap 160ms ease-out;
+    }
+}
+
+@keyframes quick-entry-swap {
+    from {
+        opacity: 0.2;
+    }
 }
 </style>

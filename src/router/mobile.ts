@@ -186,12 +186,16 @@ const routes: Router.RouteParameters[] = [
     {
         path: '/transaction/add',
         async: asyncResolve(TransactionEditPage),
-        beforeEnter: [checkLogin]
+        beforeEnter: [checkLogin],
+        // rises from the bottom as a sheet, styled in the page itself
+        options: { transition: 'ebk-sheet' }
     },
     {
         path: '/transaction/edit',
         async: asyncResolve(TransactionEditPage),
-        beforeEnter: [checkLogin]
+        beforeEnter: [checkLogin],
+        // rises from the bottom as a sheet, styled in the page itself
+        options: { transition: 'ebk-sheet' }
     },
     {
         path: '/transaction/detail',

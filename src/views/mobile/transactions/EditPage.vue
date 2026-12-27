@@ -1824,4 +1824,43 @@ init();
 .quick-entry-toast .toast-text {
     white-space: nowrap;
 }
+
+/* The entry screen rises over the one below it, which stays still, and drops when it closes. Nothing
+   here blocks touch, so the keys answer from the first frame. These animations are declared for
+   everyone: the router waits for their end, and reduced motion only shortens them. */
+.router-transition-ebk-sheet-forward .page-next {
+    animation: ebk-sheet-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.router-transition-ebk-sheet-backward .page-current {
+    animation: ebk-sheet-drop 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes ebk-sheet-rise {
+    from {
+        transform: translate3d(0, 100%, 0);
+    }
+}
+
+@keyframes ebk-sheet-drop {
+    to {
+        transform: translate3d(0, 100%, 0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .quick-entry-page .list.quick-details.quick-details-open {
+        animation: ebk-sheet-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+
+    :root:not(.ebk-still) .quick-details-backdrop {
+        animation: ebk-backdrop-in 240ms ease-out backwards;
+    }
+}
+
+@keyframes ebk-backdrop-in {
+    from {
+        opacity: 0;
+    }
+}
 </style>
