@@ -44,7 +44,7 @@ const SIDE_KEY = 'ebk_companion_side';
 const SAID_KEY = 'ebk_companion_said';
 
 // Forms, sheets, dialogs, menus, a swiped row and sorting: it gets out of the way.
-const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip), .swipeout-opened, .sortable-enabled';
+const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip), .swipeout-opened, .sortable-enabled, .guided-tour, .guided-tour-offer';
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 
 const { tt } = useI18n();

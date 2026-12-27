@@ -1,5 +1,5 @@
 <template>
-    <v-menu location="bottom" :close-on-content-click="false" max-width="380">
+    <v-menu location="bottom" :close-on-content-click="false" max-width="380" v-model="opened">
         <template #activator="{ props: activator }">
             <v-btn v-bind="activator" class="explain-tip" variant="text" color="primary" :icon="true" size="44"
                    :aria-label="tt('format.misc.howItWorks', { subject: title })">
@@ -8,12 +8,19 @@
         </template>
         <v-card role="note" :title="title">
             <v-card-text class="explain-tip-text">{{ text }}</v-card-text>
+            <v-card-actions>
+                <v-btn variant="text" color="primary" @click="takeTour">{{ tt('tour.restart') }}</v-btn>
+            </v-card-actions>
         </v-card>
     </v-menu>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
+
 import { useI18n } from '@/locales/helpers.ts';
+
+import { useTourStore } from '@/stores/tour.ts';
 
 import { mdiInformationOutline } from '@mdi/js';
 
@@ -22,6 +29,14 @@ import { mdiInformationOutline } from '@mdi/js';
 defineProps<{ title: string, text: string }>();
 
 const { tt } = useI18n();
+const tourStore = useTourStore();
+
+const opened = ref<boolean>(false);
+
+function takeTour(): void {
+    opened.value = false;
+    tourStore.start();
+}
 </script>
 
 <style scoped>

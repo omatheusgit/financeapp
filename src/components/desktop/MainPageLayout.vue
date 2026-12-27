@@ -78,6 +78,9 @@
                             <v-list-item :prepend-icon="mdiCogOutline"
                                          :title="tt('Settings')"
                                          to="/settings/preferences"></v-list-item>
+                            <v-list-item :prepend-icon="mdiMapMarkerPath"
+                                         :title="tt('tour.restart')"
+                                         @click="tourStore.start()"></v-list-item>
                             <v-list-item :prepend-icon="mdiInformationOutline"
                                          :title="tt('About')"
                                          @click="showAboutDialog = true"></v-list-item>
@@ -109,6 +112,7 @@
                     </v-list-subheader>
                     <v-list-item class="app-main-menu-item" rounded="lg"
                                  :key="item.key" :to="item.to" :active="item.active"
+                                 :data-tour="`menu-${item.key}`"
                                  :aria-current="item.active ? 'page' : undefined"
                                  :title="tt(item.title)"
                                  @click="closeTemporaryMainMenu"
@@ -184,6 +188,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useRootStore } from '@/stores/index.ts';
+import { useTourStore } from '@/stores/tour.ts';
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
@@ -233,6 +238,7 @@ import {
     mdiCog,
     mdiCogOutline,
     mdiInformationOutline,
+    mdiMapMarkerPath,
     mdiLockOutline,
     mdiLogout
 } from '@mdi/js';
@@ -298,6 +304,7 @@ const router = useRouter();
 const { tt, initLocale } = useI18n();
 
 const rootStore = useRootStore();
+const tourStore = useTourStore();
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();
 const desktopPageStore = useDesktopPageStore();
