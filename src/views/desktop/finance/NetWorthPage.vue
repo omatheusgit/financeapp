@@ -34,6 +34,10 @@
                                 </v-col>
                             </v-row>
 
+                            <div class="text-caption text-medium-emphasis mb-2" v-if="estimatedYield > 0">
+                                {{ tt('format.misc.netWorthSavingsEstimate', { amount: formatCents(estimatedYield) }) }}
+                            </div>
+
                             <div class="text-caption text-medium-emphasis mb-2" v-if="data?.skippedCurrencies?.length">{{ tt('limitsOtherCurrencyExcluded') }}</div>
 
                             <v-row>
@@ -77,6 +81,8 @@ import { ref, computed, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import { useEstimatedSavingsYield } from '@/views/base/finance/estimatedSavingsYield.ts';
+
 import { useUserStore } from '@/stores/user.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
@@ -98,6 +104,7 @@ const desktopPageStore = useDesktopPageStore();
 const loading = ref<boolean>(true);
 const data = ref<NetWorthResponse | null>(null);
 
+const { estimatedYield, loadEstimatedYield } = useEstimatedSavingsYield(() => data.value?.currency);
 const rows = computed(() => buildNetWorthRows(data.value?.history ?? []));
 
 function getCategoryName(category: number): string {
@@ -116,6 +123,7 @@ function formatCents(cents: number): string {
 
 function reload(): void {
     loading.value = true;
+    loadEstimatedYield();
 
     services.getNetWorth(12).then(response => {
         data.value = response.data?.result ?? null;
