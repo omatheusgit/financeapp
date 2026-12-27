@@ -146,6 +146,16 @@ defineExpose({
     background: rgba(var(--f7-theme-color-rgb), 0.2);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .amount-pad .amount-pad-key {
+        transition: transform 120ms ease-out;
+    }
+
+    .amount-pad .amount-pad-key:active {
+        transform: scale(0.94);
+    }
+}
+
 @media (min-width: 400px) and (min-height: 720px) {
     .amount-pad .amount-pad-key {
         height: 54px;
