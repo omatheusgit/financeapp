@@ -1,8 +1,5 @@
 <template>
     <overview-block class="safe-to-spend-widget" data-tour="safe-to-spend" :title="title || tt('Safe to spend')" :loading="loading && !forecast">
-            <template #tip>
-                <explain-tip :title="tt('Safe to spend')" :text="tt('explain.safeToSpend')" />
-            </template>
             <template v-if="forecast">
                 <div class="safe-to-spend-widget__amount" :class="{ 'text-expense': forecast.safeToSpend < 0 }">
                     {{ formatCents(shownAmount) }}
@@ -68,7 +65,6 @@
 
 <script setup lang="ts">
 import OverviewBlock from './OverviewBlock.vue';
-import ExplainTip from '@/components/mobile/ExplainTip.vue';
 
 import { computed } from 'vue';
 

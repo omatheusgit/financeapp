@@ -4,6 +4,7 @@
             <f7-nav-left :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('Account Category Order')"></f7-nav-title>
             <f7-nav-right class="navbar-compact-icons">
+                <screen-help path="/settings/account_category_display_order" />
                 <f7-link icon-f7="ellipsis" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': !isDisplayOrderModified() }" :aria-label="tt('Save')" @click="saveDisplayOrder"></f7-link>
             </f7-nav-right>
@@ -30,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref } from 'vue';
 import type { Router } from 'framework7/types';
 

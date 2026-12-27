@@ -1,5 +1,8 @@
 <template>
     <f7-card class="no-margin-top margin-bottom" :class="{ disabled: loading }">
+        <f7-card-header>
+            <span>{{ tt('Transaction Calendar') }}<widget-help :title="tt('Transaction Calendar')" /></span>
+        </f7-card-header>
         <f7-card-content class="transaction-calendar-container no-padding">
             <transaction-calendar calendar-class="justify-content-center" week-day-name-type="short"
                                   :readonly="loading || editing" :is-dark-mode="isDarkMode"
@@ -17,8 +20,10 @@
 </template>
 
 <script setup lang="ts">
+import WidgetHelp from './WidgetHelp.vue';
 import { computed } from 'vue';
 
+import { useI18n } from '@/locales/helpers.ts';
 import { useTransactionCalendarWidgetBase } from '@/views/base/overview/TransactionCalendarWidgetBase.ts';
 
 import { useEnvironmentsStore } from '@/stores/environment.ts';
@@ -39,6 +44,8 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'navigate', type: MobileOverviewWidgetNavigationType, path?: string): void;
 }>();
+
+const { tt } = useI18n();
 
 const environmentsStore = useEnvironmentsStore();
 

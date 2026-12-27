@@ -4,6 +4,7 @@
             <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-if="!isCustomSelection"></f7-nav-left>
             <f7-nav-title :title="tt(title)"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
+                <screen-help path="/settings/filter/tag" />
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': !hasAnyAvailableTag }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': !hasAnyAvailableTag }" :aria-label="tt('Apply')" @click="save"></f7-link>
             </f7-nav-right>
@@ -172,6 +173,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed, watch } from 'vue';
 import type { Router } from 'framework7/types';
 

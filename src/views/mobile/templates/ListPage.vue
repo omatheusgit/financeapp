@@ -7,6 +7,7 @@
             </f7-nav-left>
             <f7-nav-title :title="tt('Transaction Templates')"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
+                <screen-help path="/template/list" />
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': !templates.length || sortable }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="plus" :aria-label="tt('Add')" :href="'/template/add?templateType=' + TemplateType.Normal.type" v-if="!sortable"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': displayOrderSaving || !displayOrderModified }" :aria-label="tt('Save')" @click="saveSortResult" v-else-if="sortable"></f7-link>
@@ -91,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

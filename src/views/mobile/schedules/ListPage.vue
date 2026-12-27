@@ -12,6 +12,7 @@
                 </f7-link>
             </f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
+                <screen-help path="/schedule/list" />
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': !templates.length || sortable }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="plus" :aria-label="tt('Add')" :href="'/template/add?templateType=' + TemplateType.Schedule.type" v-if="!sortable"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': displayOrderSaving || !displayOrderModified }" :aria-label="tt('Save')" @click="saveSortResult" v-else-if="sortable"></f7-link>
@@ -187,6 +188,7 @@
 </template>
 
 <script setup lang="ts">
+import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import ScheduledTransactionCalendar from '@/components/common/ScheduledTransactionCalendar.vue';
 import MonthOverridePopup from './MonthOverridePopup.vue';
 import { useScheduledTransactionListPageBase } from '@/views/base/schedules/ScheduledTransactionListPageBase.ts';
