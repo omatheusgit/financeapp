@@ -9,7 +9,7 @@
         </template>
 
         <div class="planning-card" :key="card.key" v-for="card in cards">
-            <f7-link class="planning-card-main" :href="card.link">
+            <f7-link class="planning-card-main ebk-press" :href="card.link">
                 <span class="planning-card-badge ebk-tone-badge ebk-tone--primary">
                     <f7-icon :f7="card.icon" aria-hidden="true"></f7-icon>
                 </span>
@@ -23,7 +23,7 @@
                 <f7-progressbar :progress="card.progress"></f7-progressbar>
             </div>
             <div class="planning-card-shortcuts">
-                <f7-link class="planning-card-shortcut" :key="shortcut.path" :href="shortcut.path" v-for="shortcut in card.shortcuts">
+                <f7-link class="planning-card-shortcut ebk-press" :key="shortcut.path" :href="shortcut.path" v-for="shortcut in card.shortcuts">
                     {{ tt(shortcut.title) }}
                 </f7-link>
             </div>
@@ -262,5 +262,15 @@ reload();
     color: var(--f7-text-color);
     font-size: 14px;
     font-weight: 600;
+}
+
+/*
+ * The three cards are what this screen has to show: they rise one after the other even when the bottom bar
+ * brings it, in place of the slide (styles/mobile/base/_motion.scss). Coming back from a card shows it as it was.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.ebk-still) .planning-page[data-ebk-slide]:not([data-ebk-entered]) .page-content > .planning-card {
+        animation: ebk-rise 240ms var(--ebk-enter) var(--ebk-step-delay, 0ms) backwards;
+    }
 }
 </style>

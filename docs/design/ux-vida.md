@@ -126,7 +126,7 @@ Cada item vale para celular e computador, salvo indicação.
 - **Objetivo:** ver a situação de contas, limites e metas e entrar na certa.
 - **Primeiro:** os três cartões, com o que está em atraso ou estourado.
 - **Assistente:** Caixinha, com o balão do assunto mais urgente dos três.
-- **Ajuda:** cartões grandes subindo em sequência e encolhendo ao toque.
+- **Ajuda:** cartões grandes subindo em sequência e encolhendo ao toque. Vale também quando a barra traz a tela: aqui os cartões sobem em vez de deslizar; ao voltar de um cartão, nada se repete.
 - **Atrapalha:** um personagem em cada cartão.
 
 ### 6. Limites
