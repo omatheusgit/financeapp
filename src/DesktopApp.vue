@@ -176,9 +176,8 @@ function getArrival(to: RouteLocationNormalized, from: RouteLocationNormalized):
         return step > 0 ? 'next' : (step < 0 ? 'prev' : 'settled');
     }
 
-    // a filter, the layout editor or another page inside the same frame: the screen is already there
-    if (to.path === from.path || to.path === LAYOUT_EDITOR_PATH || from.path === LAYOUT_EDITOR_PATH
-        || (to.matched.length > 1 && to.matched[0] === from.matched[0])) {
+    // a filter or the layout editor: the screen is already there
+    if (to.path === from.path || to.path === LAYOUT_EDITOR_PATH || from.path === LAYOUT_EDITOR_PATH) {
         return 'settled';
     }
 
