@@ -37,7 +37,7 @@ func (XormStore) Get(ctx context.Context, uid int64) (*State, error) {
 func (s XormStore) Save(ctx context.Context, state *State) error {
 	update := func() (int64, error) {
 		return userDB(state.Uid).NewSession(coreContext(ctx)).
-			Where("uid=?", state.Uid).Cols("outcome", "tour_version", "updated_unix_time").Update(state)
+			Where("uid=?", state.Uid).Cols("outcome", "tour_version", "mode", "seen_pages", "updated_unix_time").Update(state)
 	}
 
 	if affected, err := update(); err != nil || affected > 0 {
