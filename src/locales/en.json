@@ -3915,5 +3915,13 @@
     "assistant.goalsEmpty": "Shall we create the first goal?",
     "assistant.limitsEmpty": "Set a limit and I will keep an eye on it.",
     "assistant.savingsEmpty": "How about a first savings box?",
-    "assistant.monthEmpty": "No entries this month."
+    "assistant.monthEmpty": "No entries this month.",
+    "companion.coin": "Coin assistant",
+    "companion.piggy": "Piggy assistant",
+    "companion.card": "Card assistant",
+    "companion.box": "Box assistant",
+    "companion.note": "Note assistant",
+    "companion.keep": "Put away",
+    "companion.close": "Close balloon",
+    "companion.bringBack": "Bring the assistant back"
 }

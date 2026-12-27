@@ -3915,5 +3915,13 @@
     "assistant.goalsEmpty": "Vamos criar a primeira meta?",
     "assistant.limitsEmpty": "Defina um limite e eu acompanho com você.",
     "assistant.savingsEmpty": "Que tal a primeira caixinha?",
-    "assistant.monthEmpty": "Nenhum lançamento neste mês."
+    "assistant.monthEmpty": "Nenhum lançamento neste mês.",
+    "companion.coin": "Assistente Moeda",
+    "companion.piggy": "Assistente Porquinho",
+    "companion.card": "Assistente Cartão",
+    "companion.box": "Assistente Caixinha",
+    "companion.note": "Assistente Nota",
+    "companion.keep": "Guardar",
+    "companion.close": "Fechar balão",
+    "companion.bringBack": "Trazer o assistente de volta"
 }
