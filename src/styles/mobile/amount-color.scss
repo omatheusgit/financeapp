@@ -10,10 +10,10 @@
 }
 
 :root.dark {
-    --ebk-amount-color-green: 47, 193, 143;
-    --ebk-amount-color-red: 255, 99, 105;
-    --ebk-amount-color-yellow: 242, 177, 52;
-    --ebk-amount-color-blue: 157, 176, 255;
+    --ebk-amount-color-green: var(--ebk-dark-income-rgb);
+    --ebk-amount-color-red: var(--ebk-dark-expense-rgb);
+    --ebk-amount-color-yellow: var(--ebk-dark-amber-rgb);
+    --ebk-amount-color-blue: var(--ebk-dark-brand-rgb);
 }
 
 .text-expense {

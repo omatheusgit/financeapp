@@ -7,6 +7,7 @@
         <v-card-text class="overview-widget__body overview-widget__list-body">
             <v-list class="py-0" density="compact" v-if="transactions.length">
                 <v-list-item class="overview-widget__list-item" :key="transaction.id"
+                             :class="{ 'recent-transactions-widget__new': freshIds.has(transaction.id) }"
                              :title="getTransactionCategoryName(transaction)"
                              v-for="transaction in transactions"
                              @click="showTransaction(transaction)">
@@ -45,7 +46,7 @@ import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 
 import EditDialog from '@/views/desktop/transactions/list/dialogs/EditDialog.vue';
 
-import { computed, useTemplateRef } from 'vue';
+import { ref, computed, watch, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { TransactionEditPageType } from '@/views/base/transactions/TransactionEditPageBase.ts';
@@ -69,6 +70,7 @@ import { getCategoryIconType } from '@/lib/icon.ts';
 import { getTransactionTone } from '@/lib/tone.ts';
 import { getOverviewRecentTransactionsQuery } from '@/lib/overview_layout.ts';
 import { useOverviewItemLimit } from '@/lib/overview_fit.ts';
+import { getFreshRowIds } from '@/lib/fresh_rows.ts';
 
 import {
     mdiHistory,
@@ -114,6 +116,26 @@ const recentTransactionsQuery = computed<OverviewRecentTransactionsQuery>(() => 
     keyword: props.keyword ?? ''
 }));
 const transactions = computed<TransactionInfoResponse[]>(() => overviewStore.getRecentTransactions(recentTransactionsQuery.value).slice(0, limit.value));
+
+// What was just written down flashes once. The list is compared before it is cut to the height
+// of the window, so making the window taller flashes nothing.
+const freshIds = ref<Set<string>>(new Set());
+let knownIds: Set<string> | null = null;
+
+watch([() => overviewStore.getRecentTransactions(recentTransactionsQuery.value), () => props.loading], ([list, loading]) => {
+    if (loading && !list.length) {
+        return;
+    }
+
+    const ids = list.map(transaction => transaction.id);
+    const fresh = knownIds ? getFreshRowIds(knownIds, ids) : [];
+
+    if (fresh.length) {
+        freshIds.value = new Set(fresh);
+    }
+
+    knownIds = new Set(ids);
+}, { immediate: true });
 
 function getDisplayDescription(transaction: TransactionInfoResponse): string {
     const accountName = accountsStore.allAccountsMap[transaction.sourceAccountId]?.name ?? '';
@@ -184,3 +206,17 @@ function showTransaction(transaction: TransactionInfoResponse): void {
     });
 }
 </script>
+
+<style scoped>
+@keyframes recent-transactions-new {
+    0%, 35% {
+        background-color: rgba(var(--v-theme-primary), 0.22);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .recent-transactions-widget__new {
+        animation: recent-transactions-new 1.4s ease;
+    }
+}
+</style>

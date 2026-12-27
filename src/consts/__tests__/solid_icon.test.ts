@@ -61,8 +61,8 @@ describe('50/30/20 harmonic palette and semantic colors', () => {
         expect(PresetAmountColor.DefaultExpenseColor).toBe(PresetAmountColor.Red);
         expect(PresetAmountColor.DefaultIncomeColor).toBe(PresetAmountColor.Green);
         expect(PresetAmountColor.Red.lightThemeColor).toBe('#c62a2f');
-        expect(PresetAmountColor.Red.darkThemeColor).toBe('#ff6369');
+        expect(PresetAmountColor.Red.darkThemeColor).toBe('#e0847f');
         expect(PresetAmountColor.Green.lightThemeColor).toBe('#047857');
-        expect(PresetAmountColor.Green.darkThemeColor).toBe('#2fc18f');
+        expect(PresetAmountColor.Green.darkThemeColor).toBe('#6dbb8d');
     });
 });

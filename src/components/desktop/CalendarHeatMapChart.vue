@@ -5,6 +5,7 @@
 </template>
 
 <script setup lang="ts">
+import { DARK_PALETTE } from '@/consts/dark_palette.ts';
 import { computed } from 'vue';
 import { useTheme } from 'vuetify';
 import type { ECElementEvent } from 'echarts/core';
@@ -195,7 +196,7 @@ const chartOptions = computed<object>(() => {
                 max: heatMapData.value.maxValue.toDoubleNumber(),
                 calculable: true,
                 inRange: {
-                    color: isDarkMode.value ? [ '#1b1b1b', '#9db0ff' ] : [ '#f6f4ee', '#2f4cc0' ]
+                    color: isDarkMode.value ? [ DARK_PALETTE.card, DARK_PALETTE.brand ] : [ '#f6f4ee', '#2f4cc0' ]
                 },
                 textStyle: {
                     color: isDarkMode.value ? '#888' : '#666'

@@ -54,7 +54,7 @@ function formatCents(cents: number, currency: string): string {
 
 .dark .bills-text-expense,
 .v-theme--dark .bills-text-expense {
-    color: #ff6369;
+    color: var(--ebk-dark-expense);
 }
 
 .bills-summary {

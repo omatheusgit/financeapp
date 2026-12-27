@@ -16,13 +16,13 @@
 
                 <div class="month-widget__chart">
                     <component :is="bar.amount && !editing ? 'router-link' : 'span'" class="month-widget__column"
-                               :key="bar.day" v-for="bar in bars"
+                               :key="bar.day" v-for="(bar, index) in bars"
                                :to="bar.amount && !editing ? getDayUrl(bar.day) : undefined"
                                :title="`${bar.day}: ${formatCents(bar.amount)}`"
                                :aria-label="bar.amount ? `${bar.day}: ${formatCents(bar.amount)}` : undefined">
                         <span class="month-widget__peak text-caption text-medium-emphasis" v-if="bar.cut">{{ formatShort(bar.amount) }}</span>
                         <span class="month-widget__bar" :class="{ 'month-widget__bar-today': bar.day === today, 'month-widget__bar-empty': !bar.amount }"
-                              :style="bar.amount ? { height: `${bar.height}%` } : undefined"></span>
+                              :style="{ '--ebk-bar': index, height: bar.amount ? `${bar.height}%` : undefined }"></span>
                     </component>
                 </div>
                 <div class="month-widget__axis text-caption text-medium-emphasis">
@@ -176,6 +176,8 @@ function getDayUrl(day: number): string {
     display: block;
     border-radius: 2px 2px 0 0;
     background: rgba(var(--v-theme-primary), 0.55);
+    /* the days grow from the first to the last */
+    animation-delay: calc(var(--ebk-bar) * 6ms);
 }
 
 .month-widget__bar-today {

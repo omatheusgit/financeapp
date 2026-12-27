@@ -1,3 +1,4 @@
+import { DARK_PALETTE } from '@/consts/dark_palette.ts';
 // Chart colors and font of the desktop visual direction (docs/design/direcao-visual.md, item 2).
 
 export interface ChartPalette {
@@ -29,17 +30,17 @@ const lightPalette: ChartPalette = {
 };
 
 const darkPalette: ChartPalette = {
-    income: '#9db0ff',
-    expense: '#6d77a8',
-    overspent: '#f2b134',
-    single: '#9db0ff',
-    account: '#414a8c',
-    leftOver: '#c7d2ff',
-    grid: '#2a2a2f',
-    text: '#f2f2f3',
-    secondaryText: '#a3adb3',
-    slices: ['#9db0ff', '#7f92e6', '#5c6fc0', '#434f8f'],
-    otherSlice: '#414a8c'
+    income: DARK_PALETTE.bar,
+    expense: DARK_PALETTE.chartOut,
+    overspent: DARK_PALETTE.amber,
+    single: DARK_PALETTE.bar,
+    account: DARK_PALETTE.heroBorder,
+    leftOver: DARK_PALETTE.barHighlight,
+    grid: DARK_PALETTE.grid,
+    text: DARK_PALETTE.text,
+    secondaryText: DARK_PALETTE.muted,
+    slices: [DARK_PALETTE.barHighlight, DARK_PALETTE.brand, DARK_PALETTE.bar, DARK_PALETTE.chartShade],
+    otherSlice: DARK_PALETTE.heroBorder
 };
 
 export function getChartPalette(isDarkMode: boolean | undefined): ChartPalette {

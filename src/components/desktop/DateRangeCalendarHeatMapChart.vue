@@ -5,6 +5,7 @@
 </template>
 
 <script setup lang="ts">
+import { DARK_PALETTE } from '@/consts/dark_palette.ts';
 import { computed } from 'vue';
 import { useTheme } from 'vuetify';
 
@@ -220,7 +221,7 @@ const chartOptions = computed<object>(() => {
             max: outlierThreshold ?? heatMapData.value.maxValue.toDoubleNumber(),
             unboundedRange: !isNumber(outlierThreshold),
             inRange: {
-                color: isDarkMode.value ? [ '#1b1b1b', '#9db0ff' ] : [ '#f6f4ee', '#2f4cc0' ]
+                color: isDarkMode.value ? [ DARK_PALETTE.card, DARK_PALETTE.brand ] : [ '#f6f4ee', '#2f4cc0' ]
             },
             outOfRange: {
                 color: isDarkMode.value ? '#a0a0a0' : '#8f8f8f'

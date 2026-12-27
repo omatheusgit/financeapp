@@ -51,3 +51,4 @@ One line per PR, for the article on agent-driven development.
 | 2026-12-26 | #388 | Claude | merged | 0 | 0 | UX definition of the lively visual, screen by screen (docs only). |
 | 2026-12-27 | #391 | Claude | merged | 0 | 0 | UX of the loose assistant companion (docs only). |
 | 2026-12-27 | #393 | Claude | merged | 0 | 0 | Assistant rests on the left on the phone (docs only). |
+| 2026-12-27 | #400 | Claude | merged | 0 | 0 | Estimated value as the savings box value, desktop. No Gemini review. |

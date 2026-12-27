@@ -145,7 +145,7 @@ function formatCents(cents: number): string {
 }
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__negative {
-    color: #ff6369;
+    color: var(--ebk-dark-expense);
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__per-day {
@@ -172,7 +172,7 @@ function formatCents(cents: number): string {
 }
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__bg-safe {
-    background: #9db0ff;
+    background: var(--ebk-dark-brand);
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__bg-bills {
@@ -197,7 +197,7 @@ function formatCents(cents: number): string {
 }
 
 .dark .safe-to-spend-widget .safe-to-spend-widget__bg-statements {
-    background: #414a8c;
+    background: var(--ebk-dark-slate);
 }
 
 .safe-to-spend-widget .safe-to-spend-widget__line {

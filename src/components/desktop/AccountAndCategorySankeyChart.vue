@@ -5,6 +5,7 @@
 </template>
 
 <script setup lang="ts">
+import { DARK_PALETTE } from '@/consts/dark_palette.ts';
 import { computed } from 'vue';
 import { useTheme } from 'vuetify';
 
@@ -317,7 +318,7 @@ const chartOptions = computed<object>(() => {
                 roam: true,
                 layoutIterations: 0,
                 label: {
-                    color: isDarkMode.value ? '#f2f2f3' : '#333',
+                    color: isDarkMode.value ? DARK_PALETTE.text : '#333',
                     textBorderWidth: 0,
                     formatter: (params: CallbackDataParams) => {
                         const dataItem = params.data as SankeyChartNodeItem;

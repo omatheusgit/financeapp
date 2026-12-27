@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from '../fixtures.ts';
-import { onboard, open, signUp } from './app.ts';
+import { onboard, open, signUp, typeAmount } from './app.ts';
 
 // Names of the animations of the first card and of the block under the tabs.
 function animations(page: Page): Promise<{ card: string, content: string }> {
@@ -39,4 +39,21 @@ test('nothing moves with reduced motion', async ({ page }) => {
 
     await expect(page.getByRole('main').getByRole('link', { name: 'Parcelas', exact: true })).toBeVisible();
     await expect.poll(() => animations(page)).toEqual({ card: 'none', content: 'none' });
+});
+
+test('the entry dialog builds itself, takes the value right away and stays still', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, '');
+
+    await page.getByRole('button', { name: 'Adicionar gasto' }).click();
+    const form = page.getByRole('dialog');
+    const blocks = form.locator('.transaction-edit-form > .v-row > .v-col:not(.transaction-edit-still)');
+    await expect(form.locator('.transaction-edit-form')).toHaveClass(/transaction-edit-arriving/);
+    await typeAmount(form.getByRole('textbox', { name: 'Valor da Saída' }), '12,50');
+    await expect(form.locator('.transaction-edit-form')).not.toHaveClass(/transaction-edit-arriving/);
+    expect(await blocks.first().evaluate(block => getComputedStyle(block).animationName)).toBe('none');
+
+    await form.getByRole('tab', { name: 'Entrada' }).click();
+    await expect(form.getByRole('textbox', { name: 'Valor da Entrada' })).toHaveValue(/12,50/);
 });

@@ -86,8 +86,8 @@ const shareText = computed<string>(() => {
 .dark .drill-sheet,
 .theme-dark .drill-sheet,
 .v-theme--dark .drill-sheet {
-    --drill-expense: #ff6369;
-    --drill-expense-bar: #ff6369;
+    --drill-expense: var(--ebk-dark-expense);
+    --drill-expense-bar: var(--ebk-dark-expense);
 }
 
 .drill-sheet__head {
@@ -206,8 +206,8 @@ const shareText = computed<string>(() => {
 .dark .drill-sheet__all,
 .theme-dark .drill-sheet__all,
 .v-theme--dark .drill-sheet__all {
-    background: #9db0ff;
-    color: #1b1b1b;
+    background: var(--ebk-dark-brand);
+    color: var(--ebk-dark-on-brand);
 }
 
 .drill-sheet__all:focus-visible {
