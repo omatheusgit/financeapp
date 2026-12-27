@@ -579,6 +579,7 @@ func startWebServer(c *core.CliContext) error {
 			// Finance: whether the guided tour was already answered (issue #418)
 			apiV1Route.GET("/finance/tour/get.json", bindApi(tour.GetHandler, config))
 			apiV1Route.POST("/finance/tour/save.json", bindApi(tour.SaveHandler, config))
+			apiV1Route.POST("/finance/tour/seen.json", bindApi(tour.SeenHandler, config))
 
 			// Finance: savings goals (issue #68)
 			apiV1Route.GET("/finance/goals/list.json", bindApi(goals.ListHandler, config))
