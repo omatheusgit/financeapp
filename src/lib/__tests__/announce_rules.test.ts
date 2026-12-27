@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getBillPaidAnnouncement, getSavedAnnouncement } from '../announce_rules.ts';
+import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getSavedAnnouncement } from '../announce_rules.ts';
 import type { DailyInsightsResponse, MoodReason } from '@/models/finance_insights.ts';
 
 function day(kind?: MoodReason['kind'], count = 1): DailyInsightsResponse {
@@ -31,5 +31,13 @@ describe('getBillPaidAnnouncement', () => {
         expect(getBillPaidAnnouncement(true, day()).full).toBe('always');
         expect(getBillPaidAnnouncement(false, day()).full).toBe('bill');
         expect(getBillPaidAnnouncement(true, day('limits_over')).party).toBe(false);
+    });
+});
+
+describe('getGoalSavedAnnouncement', () => {
+    it('covers the screen only for the save that completes the goal, and never with a problem', () => {
+        expect(getGoalSavedAnnouncement(true, day()).full).toBe('always');
+        expect(getGoalSavedAnnouncement(false, day()).full).toBeUndefined();
+        expect(getGoalSavedAnnouncement(true, day('limits_over'))).toEqual({ key: 'celebration.saved', party: false });
     });
 });

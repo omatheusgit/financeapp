@@ -5,6 +5,7 @@ import type { DailyInsightsResponse } from '@/models/finance_insights.ts';
 export interface Announcement {
     readonly key: string; // locale key of the title
     readonly count?: number;
+    readonly textKey?: string;
     readonly party: boolean; // confetti and a happy face
     readonly full?: 'expense' | 'bill' | 'always'; // may cover the screen: the first of the day of that kind, or always
 }
@@ -29,6 +30,17 @@ export function getSavedAnnouncement(kind: SavedKind, future: boolean, daily: Da
         default:
             return { key: party ? 'celebration.noted' : 'celebration.expenseSaved', party: party, full: party ? 'expense' : undefined };
     }
+}
+
+// Money put aside for a goal or a savings box; "completed" is the save that reached the goal.
+export function getGoalSavedAnnouncement(completed: boolean, daily: DailyInsightsResponse | null): Announcement {
+    if (hasProblem(daily)) {
+        return { key: 'celebration.saved', party: false };
+    }
+
+    return completed
+        ? { key: 'celebration.goalReached', textKey: 'celebration.goalReachedText', party: true, full: 'always' }
+        : { key: 'celebration.saved', party: true };
 }
 
 export function getBillPaidAnnouncement(wasOverdue: boolean, daily: DailyInsightsResponse | null): Announcement {

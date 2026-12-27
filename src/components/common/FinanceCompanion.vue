@@ -383,6 +383,12 @@ body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
     color: #8fc7ff;
 }
 
+/* the "+" of the bottom bar sticks out into the strip */
+.finance-companion-corridor {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(50% + 31px) 100%, calc(50% + 31px) calc(100% - 24px),
+        calc(50% - 31px) calc(100% - 24px), calc(50% - 31px) 100%, 0 100%);
+}
+
 /* The corridor: a plain strip the content scrolls behind, and room after the last row so that
    everything can be scrolled above it. */
 .finance-companion-corridor {

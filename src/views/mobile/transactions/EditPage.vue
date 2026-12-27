@@ -578,6 +578,7 @@ import { f7 } from 'framework7-vue';
 import type { PhotoBrowser, Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
+import { announceTransactionSaved } from '@/lib/announce_saved.ts';
 import { useI18nUIComponents, isiOS, showLoading, hideLoading, closeAllDialog } from '@/lib/ui/mobile.ts';
 import {
     TransactionEditPageMode,
@@ -1266,7 +1267,19 @@ function save(afterAction: AfterSaveAction): void {
                 const addedMessage = offlineQueueStore.isQueued(savedTransaction) ? 'Saved on this device. It will be sent when the connection is back' : 'You have added a new transaction';
                 hideLoading();
 
+                // true: the celebration tells it was saved, so the page does not say it again
+                let announced = false;
+
                 if (mode.value === TransactionEditPageMode.Add) {
+                    const isStaying = afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction;
+
+                    announced = announceTransactionSaved({
+                        transaction: savedTransaction,
+                        queued: offlineQueueStore.isQueued(savedTransaction),
+                        goalId: goalId.value,
+                        onAddAnother: !isStaying && isQuickEntry.value ? () => f7.views.main.router.navigate('/transaction/add') : undefined
+                    });
+
                     if (offlineQueueStore.isQueued(savedTransaction)) {
                         offlineQueueStore.linkGoalLater(savedTransaction, goalId.value);
                     } else {
@@ -1281,13 +1294,16 @@ function save(afterAction: AfterSaveAction): void {
                 }
 
                 if (mode.value === TransactionEditPageMode.Add && (afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction)) {
-                    showToast(addedMessage);
+                    if (!announced) {
+                        showToast(addedMessage);
+                    }
+
                     updateTransactionModelByAfterSaveAction(afterAction, getQueryTransactionOptions());
                     clientSessionId.value = generateRandomUUID();
                 } else {
-                    if (mode.value === TransactionEditPageMode.Add && isQuickEntry.value) {
+                    if (mode.value === TransactionEditPageMode.Add && isQuickEntry.value && !announced) {
                         showSavedToast(offlineQueueStore.isQueued(savedTransaction) ? addedMessage : savedMessage(savedTransaction.type));
-                    } else if (mode.value === TransactionEditPageMode.Add) {
+                    } else if (mode.value === TransactionEditPageMode.Add && !announced) {
                         showToast(addedMessage);
                     } else if (mode.value === TransactionEditPageMode.Edit) {
                         showToast('You have saved this transaction');

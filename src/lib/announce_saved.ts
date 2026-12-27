@@ -6,7 +6,7 @@ import { TransactionType } from '@/core/transaction.ts';
 
 import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
-import { getBillPaidAnnouncement, getSavedAnnouncement, type Announcement } from '@/lib/announce_rules.ts';
+import { getBillPaidAnnouncement, getGoalSavedAnnouncement, getSavedAnnouncement, type Announcement } from '@/lib/announce_rules.ts';
 import type { AssistantCharacter } from '@/lib/assistant_art.ts';
 import { celebrate } from '@/lib/celebration.ts';
 import { takeFirstCelebrationOfDay } from '@/lib/celebration_day.ts';
@@ -30,6 +30,7 @@ function show(announcement: Announcement, character: AssistantCharacter, onAddAn
     celebrate({
         full: full,
         title: translate(announcement.key, { count: announcement.count }),
+        text: announcement.textKey ? translate(announcement.textKey) : undefined,
         hint: translate('celebration.tapToClose'),
         confetti: announcement.party,
         actionText: onAddAnother ? translate('Add another') : undefined,
@@ -75,6 +76,16 @@ export function announceBillPaid({ wasOverdue }: { kind: 'bill' | 'statement', w
     }
 
     useFinanceInsightsStore().loadDailyInsights().then(daily => show(getBillPaidAnnouncement(wasOverdue, daily), 'box'));
+
+    return true;
+}
+
+export function announceGoalSaved({ completed }: { completed: boolean }): boolean {
+    if (!translate) {
+        return false;
+    }
+
+    useFinanceInsightsStore().loadDailyInsights().then(daily => show(getGoalSavedAnnouncement(completed, daily), 'piggy'));
 
     return true;
 }
