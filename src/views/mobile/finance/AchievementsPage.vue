@@ -20,7 +20,7 @@
 
         <template v-else-if="data">
             <!-- the loose assistant steps aside: one is enough on the screen -->
-            <f7-block strong inset class="achievements__empty" data-own-assistant v-if="empty">
+            <f7-block strong inset class="achievements__empty" data-tour="page-hint" data-own-assistant v-if="empty">
                 <FinanceAssistant character="piggy" mood="empty" :size="120" />
                 <div class="achievements__empty-title">{{ tt('achievements.emptyTitle') }}</div>
                 <div class="text-color-gray" v-if="closest">{{ tt('achievements.closest', closest) }}</div>
@@ -35,7 +35,7 @@
                     </span>
                 </f7-block>
 
-                <f7-block-title class="achievements__heading">{{ tt('achievements.earned', { count: done.length }) }}</f7-block-title>
+                <f7-block-title class="achievements__heading" data-tour="page-hint">{{ tt('achievements.earned', { count: done.length }) }}</f7-block-title>
                 <f7-block class="margin-vertical-half text-color-gray" v-if="!done.length">{{ tt('achievements.emptyTitle') }}</f7-block>
                 <f7-list strong inset dividers class="achievements__list achievements__earned" v-else>
                     <f7-list-item link="#" :title="getDoneName(item, translate)" :key="item.key" v-for="item in done" @click="openDetail(item)">

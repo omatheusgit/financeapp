@@ -16,7 +16,7 @@ async function skipWizard(page: Page): Promise<void> {
     await expect(last).toBeHidden();
 }
 
-const screens = 15;
+const screens = 16;
 
 // The card and the highlighted element never overlap.
 async function expectUncovered(page: Page): Promise<void> {
