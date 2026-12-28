@@ -63,8 +63,7 @@ const planning: [string, string, string, string][] = [
     ['Assinaturas', 'finance/subscriptions', 'Menu', 'Contas a pagar'],
     ['Limites', 'finance/limits', 'Menu', 'Limites de gastos'],
     ['Viagens', 'finance/trips', 'Menu', 'Limites de gastos'],
-    ['Metas', 'finance/goals', 'Guardar', 'Guardar'],
-    ['Caixinhas', 'finance/savings', 'Guardar', 'Guardar'],
+    ['Metas e caixinhas', 'finance/goals', 'Guardar', 'Guardar'],
     ['Patrimônio', 'finance/net-worth', 'Menu', 'Bancos e cartões'],
     ['Relatórios', 'finance/reports', 'Menu', 'Relatórios'],
     ['Projeção', 'finance/projection', 'Menu', 'Relatórios']
@@ -141,7 +140,7 @@ test('the filter sheet narrows the list and clears', async ({ page }) => {
 });
 
 test('the browser back button leaves a screen without leaving the app', async ({ page }) => {
-    await openPlanned(page, 'Metas');
+    await openPlanned(page, 'Metas e caixinhas');
     await arrive(page, 'Guardar');
     await page.goBack();
     await arrive(page, 'Menu');

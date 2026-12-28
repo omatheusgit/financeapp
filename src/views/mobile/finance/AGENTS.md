@@ -2,16 +2,19 @@
 
 > Planning screens (mobile): bills, limits, goals, savings boxes, installments, reports and others. Skip for Início and entries.
 > Find your screen below.
-> Updated 2026-12-27 · ADR-0012 to 0016
+> Updated 2026-12-28 · ADR-0012 to 0016, 0022, 0023
 
 | Screen | First on screen | Assistant | Do not |
 |---|---|---|---|
 | Bills | amount still to pay and late ones | box | animate every row, move a row before the save confirms |
 | Limits | over, then near the limit | box | pulse bars or blink red |
-| Goals and savings boxes | **savings boxes on top**, total saved, progress | little pig | party each time a done goal is opened |
+| Guardar (`SavePage.vue`, parts in `Save*.vue`) | total in savings boxes, then goals, then boxes | little pig | party each time a done goal is opened |
 | Achievements | new paid-off purchase, then what was earned | little pig, one on screen | reward spending, add points or locks |
 | Net worth | the total, then by account kind and by month | the card one, shared layer | count up balances; rules in `../accounts/AGENTS.md` |
 | Reports, projection | month summary | note | count up compared numbers, compare the open month with a whole one |
 
+- "Guardar" is one list for goals and boxes, no tabs (ADR-0022). One total, of the boxes; goals are never added to it.
+- Every action on a card is a visible button, never only a swipe.
+- A goal without a place takes no value without one (ADR-0023). Say "caixinha" in user text.
 - A savings box shows the estimated value, marked as estimate, and writes nothing to the ledger (ADR-0006).
 - Celebrations follow `docs/design/assistente-regras.md`.

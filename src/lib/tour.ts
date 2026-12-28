@@ -225,6 +225,12 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             ]
         },
         {
+            key: 'goals', title: 'navSave', path: '/finance/goals',
+            steps: [
+                { targets: ['new'], text: 'tour.step.savePhone' }
+            ]
+        },
+        {
             key: 'achievements', title: 'Achievements', path: '/finance/achievements',
             steps: [
                 { targets: ['page-hint'], text: 'tour.step.achievements' }

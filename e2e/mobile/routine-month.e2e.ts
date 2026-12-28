@@ -2,7 +2,7 @@
 // purchase, a purchase on a credit card, then the reports and the net worth. Each stage is checked on the screens it affects.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, openPlanned, saveMovement, signUp, swipeLeft, typeOnPad } from './app.ts';
+import { addMovement, onboard, openPlanned, saveMovement, signUp, typeOnPad } from './app.ts';
 
 const BANK = 'Conta do banco';
 const CARD = 'Cartão de teste';
@@ -19,7 +19,7 @@ async function arrive(page: Page, title: string): Promise<void> {
 // Screens of a tab show the title of their section.
 const TITLES: Record<string, string> = {
     'Parcelas': 'Contas a pagar',
-    'Metas': 'Guardar',
+    'Metas e caixinhas': 'Guardar',
     'Patrimônio': 'Bancos e cartões'
 };
 
@@ -68,19 +68,19 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
     });
 
     await test.step('creates a goal and puts money in it', async () => {
-        await plan(page, 'Metas');
-        await page.getByRole('link', { name: 'Nova meta' }).click();
+        await plan(page, 'Metas e caixinhas');
+        await current(page).getByRole('button', { name: 'Novo' }).click();
+        await page.locator('.actions-modal.modal-in').getByText('Nova meta').click();
         await field(page, 'Nome da meta').fill('Viagem de teste');
         await field(page, 'Valor da meta').fill('2000');
+        await page.locator('.popup.modal-in').getByText('Ainda não sei').click();
         await save(page);
 
-        await swipeLeft(page, current(page).locator('li.swipeout').filter({ hasText: 'Viagem de teste' }));
-        await page.waitForTimeout(600);
-        await current(page).locator('.swipeout-actions-right').getByText('Guardar dinheiro', { exact: true }).tap();
+        await current(page).getByRole('button', { name: 'Primeiro depósito' }).click();
         await field(page, 'Valor').fill('400');
-        await field(page, 'Onde está o dinheiro?').selectOption({ label: BANK });
+        await field(page, 'Onde o dinheiro fica?').selectOption({ label: BANK });
         await save(page);
-        await expect(current(page)).toContainText(/Guardado\s*R\$\s400,00/);
+        await expect(current(page).locator('.save-card').filter({ hasText: 'Viagem de teste' })).toContainText(money('400,00'));
     });
 
     await test.step('buys a fridge in installments', async () => {
