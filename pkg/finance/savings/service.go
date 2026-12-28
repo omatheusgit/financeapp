@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/taxrules"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
@@ -320,6 +321,11 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialUnixTime is invalid"))
 	}
 
+	// Only money put aside becomes a box (ADR-0029); a box that already sits elsewhere stays editable.
+	if existing == nil && !isKeepingCategory(account.Category) && account.Category != models.ACCOUNT_CATEGORY_SAVINGS_BOX {
+		return nil, ErrAccountNotAllowed
+	}
+
 	if existing != nil {
 		if in.InitialBalance > 0 {
 			return nil, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("initialBalance only applies when the box is created"))
@@ -433,6 +439,13 @@ func buildBox(uid int64, in BoxInput, existing *Box) (*Box, error) {
 // account, or an initial balance for money that was not in the app. Everything is undone when a
 // step fails. A request repeated with the same key returns the first box with replayed=true.
 func (s *Service) CreateBox(ctx context.Context, uid int64, in NewBoxInput, key string, now time.Time) (*BoxView, bool, error) {
+	// Checked before anything is written.
+	if key != "" {
+		if err := idempotency.ValidateKey(key); err != nil {
+			return nil, false, idempotency.ApiError(err)
+		}
+	}
+
 	if accountId, found, err := s.Store.ReplayedBox(ctx, uid, key); err != nil {
 		return nil, false, err
 	} else if found {

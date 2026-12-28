@@ -932,3 +932,16 @@ func TestCreateBoxRefusalsLeaveNothingBehind(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyMoneyPutAsideBecomesABox(t *testing.T) {
+	s, store, bank := newService()
+	ctx := context.Background()
+	now := at(2027, 3, 10)
+
+	if _, err := s.SaveBox(ctx, alice, BoxInput{AccountId: checking}, now); !errors.Is(err, ErrAccountNotAllowed) || store.boxes[checking] != nil {
+		t.Fatalf("checking account became a box: %v", err)
+	}
+	if _, _, err := s.CreateBox(ctx, alice, NewBoxInput{Name: "R", Currency: "BRL"}, "short", now); err == nil || bank.accounts[opened] != nil {
+		t.Fatalf("invalid key: %v", err)
+	}
+}
