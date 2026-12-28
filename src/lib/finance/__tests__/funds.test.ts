@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { missingAmount, isNegativeAsset } from '@/lib/finance/funds.ts';
+import { AccountCategory } from '@/core/account.ts';
+import { missingAmount, isNegativeAsset, transferSource } from '@/lib/finance/funds.ts';
 
 describe('missingAmount', () => {
     it('is what the account lacks', () => {
@@ -15,5 +16,21 @@ describe('isNegativeAsset', () => {
         expect(isNegativeAsset({ isAsset: true, balance: '-1' })).toBe(true);
         expect(isNegativeAsset({ isAsset: false, balance: '-1' })).toBe(false);
         expect(isNegativeAsset({ isAsset: true, balance: '0' })).toBe(false);
+    });
+});
+
+describe('transferSource', () => {
+    const account = (id: string, balance: string, category = 2, isAsset = true) => ({ id, balance, category, isAsset, currency: 'BRL' });
+    const short = account('short', '100');
+
+    it('takes the account with most money', () => {
+        expect(transferSource([short, account('a', '10'), account('b', '500')], short)).toBe('b');
+    });
+
+    it('offers nothing when only empty accounts, boxes or cards are left', () => {
+        const box = account('box', '900', AccountCategory.SavingsBox.type);
+        const card = account('card', '900', AccountCategory.CreditCard.type, false);
+
+        expect(transferSource([short, account('empty', '0'), box, card], short)).toBe('');
     });
 });

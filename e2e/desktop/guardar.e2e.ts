@@ -91,11 +91,11 @@ test('the missing money transfer arrives in the account that is short', async ({
     await saveCard(page, 'Videogame').getByRole('button', { name: 'Registrar entrada' }).click();
     const money_in = page.getByRole('dialog');
     await typeAmount(money_in.getByRole('textbox', { name: 'Valor' }), '500');
-    await select(page, money_in, 'Esse dinheiro já está onde?', 'Sai de Conta do banco');
+    await select(page, money_in, 'Esse dinheiro já está onde?', 'Sai de Poupança extra');
     await money_in.getByRole('button', { name: 'Salvar' }).click();
     await page.getByRole('button', { name: 'Transferir de outra conta' }).click();
 
     const entry = page.getByRole('dialog').filter({ hasText: 'Nova movimentação' });
-    await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Origem' }).first()).toContainText('Poupança extra');
-    await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Destino' }).first()).toContainText('Conta do banco');
+    await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Origem' }).first()).toContainText('Conta do banco');
+    await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Destino' }).first()).toContainText('Poupança extra');
 });

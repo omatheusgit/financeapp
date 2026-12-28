@@ -3,12 +3,14 @@ import { ref } from 'vue';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { TransactionType } from '@/core/transaction.ts';
-import { missingAmount } from '@/lib/finance/funds.ts';
+import { missingAmount, transferSource } from '@/lib/finance/funds.ts';
 
 export interface MissingMoney {
     readonly accountId: string;
     readonly accountName: string;
     readonly amount: number;
+    /** Where a transfer could bring it from; empty when no account has money. */
+    readonly sourceId: string;
 }
 
 export function useMissingMoney() {
@@ -31,7 +33,7 @@ export function useMissingMoney() {
             return true;
         }
 
-        missing.value = { accountId, accountName: account.name, amount: short };
+        missing.value = { accountId, accountName: account.name, amount: short, sourceId: transferSource(accountsStore.allVisiblePlainAccounts, account) };
         return false;
     }
 
@@ -42,5 +44,5 @@ export function useMissingMoney() {
 export function missingEntry(missing: MissingMoney, kind: 'income' | 'transfer') {
     return kind === 'income'
         ? { type: TransactionType.Income, accountId: missing.accountId, amount: missing.amount }
-        : { type: TransactionType.Transfer, destinationAccountId: missing.accountId, amount: missing.amount, destinationAmount: missing.amount };
+        : { type: TransactionType.Transfer, accountId: missing.sourceId, destinationAccountId: missing.accountId, amount: missing.amount, destinationAmount: missing.amount };
 }

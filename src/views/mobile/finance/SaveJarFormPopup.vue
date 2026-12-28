@@ -105,7 +105,7 @@ function setMoving(value: boolean): void {
     moving.value = value;
     moveToId.value = '';
 }
-useMissingMoneyPrompt(ui, missing, () => opened.value = false);
+useMissingMoneyPrompt(ui, missing, opened);
 
 defineExpose({ open });
 </script>
