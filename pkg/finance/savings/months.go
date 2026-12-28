@@ -68,6 +68,10 @@ func (s *Service) CloseMonths(ctx context.Context, uid int64, loc *time.Location
 	if err != nil {
 		return 0, err
 	}
+	latestSavings, err := s.Rates.LatestSavings(ctx)
+	if err != nil {
+		return 0, err
+	}
 
 	boxes, err := s.Store.ListBoxes(ctx, uid)
 	if err != nil {
@@ -118,7 +122,11 @@ func (s *Service) CloseMonths(ctx context.Context, uid int64, loc *time.Location
 			}
 
 			next := month.AddDate(0, 1, 0)
-			if box.YieldKind != YieldNone && (latest == nil || latest.Date().Before(time.Date(month.Year(), month.Month()+1, 1-rateSlackDays, 0, 0, 0, 0, time.UTC))) {
+			covered := latest
+			if followsSavingsRule(box) {
+				covered = latestSavings
+			}
+			if box.YieldKind != YieldNone && (covered == nil || covered.Date().Before(time.Date(month.Year(), month.Month()+1, 1-rateSlackDays, 0, 0, 0, 0, time.UTC))) {
 				break // the rates do not cover this month (nor the next ones) yet
 			}
 

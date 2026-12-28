@@ -40,6 +40,10 @@ type Inflation struct {
 // compoundBox returns the gross yield of a box over [from, to] (inclusive) as a fraction, and
 // false when the stored CDI does not cover the period (last day within slack of the end).
 func compoundBox(ctx context.Context, r Rates, box *Box, from, to time.Time) (float64, bool, error) {
+	if followsSavingsRule(box) {
+		return compoundSavings(ctx, r, from, to)
+	}
+
 	days, err := r.DailyCdi(ctx, from, to)
 	if err != nil || len(days) == 0 {
 		return 0, false, err
@@ -60,6 +64,27 @@ func compoundBox(ctx context.Context, r Rates, box *Box, from, to time.Time) (fl
 
 	f, _ := factor.Float64()
 	return f - 1, true, nil
+}
+
+// compoundSavings compounds the poupança rate of the periods that start on the 1st of each month.
+func compoundSavings(ctx context.Context, r Rates, from, to time.Time) (float64, bool, error) {
+	list, err := r.SavingsRates(ctx, from, to)
+	if err != nil {
+		return 0, false, err
+	}
+
+	factor, months := 1.0, 0
+	for _, rate := range list {
+		if rate.Date().Day() == 1 {
+			factor *= 1 + float64(rate.ValueE8)/rates.Scale/100
+			months++
+		}
+	}
+	if months == 0 || months < (to.Year()-from.Year())*12+int(to.Month()-from.Month())+1 {
+		return 0, false, nil
+	}
+
+	return factor - 1, true, nil
 }
 
 // InflationFor builds the comparison of a box with the IPCA; nil when it cannot be built.

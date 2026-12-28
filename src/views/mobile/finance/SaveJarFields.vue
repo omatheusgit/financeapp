@@ -5,11 +5,12 @@
                        :value="getJarKind(box)" @change="box = setJarKind(box, $event.target.value)">
             <option :key="option.value" :value="option.value" v-for="option in getJarKindOptions(tt)">{{ option.title }}</option>
         </f7-list-input>
-        <f7-list-input type="select" :label="tt('How it yields')" v-if="box.yieldKind !== 'none'"
+        <f7-list-item :footer="tt('save.savingsRuleHint')" v-if="box.yieldKind !== 'none' && box.taxKind === 'exempt'" />
+        <f7-list-input type="select" :label="tt('How it yields')" v-if="asksRate(box)"
                        :value="box.yieldKind" @change="update('yieldKind', $event.target.value)">
             <option :key="option.value" :value="option.value" v-for="option in yieldKindOptions">{{ option.title }}</option>
         </f7-list-input>
-        <f7-list-input type="text" inputmode="decimal" v-if="box.yieldKind !== 'none'"
+        <f7-list-input type="text" inputmode="decimal" v-if="asksRate(box)"
                        :label="box.yieldKind === 'cdi_percent' ? tt('Percent of CDI') : tt('Percent a year')"
                        :error-message="tt('Type a number with up to two decimals')" :error-message-force="rateError"
                        :value="box.rate" @input="update('rate', $event.target.value)" />
@@ -42,7 +43,7 @@ import { computed } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 import type { SavingsAssetClass, SavingsRedeemRule, SavingsYieldKind } from '@/models/finance_savings.ts';
 import { percentToBasisPoints } from '@/lib/finance/savings.ts';
-import { type JarFields, getJarKind, setJarKind, getJarKindOptions, getAssetClassOptions, asksRedeemRule, showsLiquidityDays } from '@/lib/finance/save.ts';
+import { type JarFields, getJarKind, setJarKind, getJarKindOptions, getAssetClassOptions, asksRate, asksRedeemRule, showsLiquidityDays } from '@/lib/finance/save.ts';
 
 const box = defineModel<JarFields>({ required: true });
 
