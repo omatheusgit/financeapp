@@ -5,5 +5,6 @@
 > Updated 2026-12-27 · ADR-0012 to 0016
 
 - Entry: value first and ready to type; never animate the typed value, delay the keyboard or move categories. No assistant while open.
+- The account is a labeled field right below the value in all three types; a card expense never says it left a bank (`lib/finance_entry_account.ts`). Height is tight: check 360x640 and 360x740.
 - After saving, go back to where the person was.
 - List: month totals and days; only the header and first card enter in sequence; scrolling, search and filters animate nothing. The newly saved entry blinks once.

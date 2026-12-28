@@ -129,11 +129,15 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
         await form.locator('.quick-entry-category').filter({ hasText: 'Mercado' }).first().click();
         // The limit of the month is shown before saving.
         await expect(form.locator('.quick-entry-effect')).toContainText(/Sobram R\$\s100,00 em Alimentação/);
-        await form.locator('.quick-entry-button').first().click();
-        const picker = page.locator('.sheet-modal.modal-in, .popover.modal-in');
-        await picker.locator('li').filter({ hasText: 'Cartão de Crédito' }).first().click();
+        // The account is a labeled field, and every account is one tap away.
+        const account = form.locator('.quick-entry-field');
+        await expect(account).toContainText(`Saiu de${BANK}`);
+        await account.click();
+        const picker = page.locator('.account-picker.modal-in');
         await picker.locator('li').filter({ hasText: CARD }).click();
         await expect(picker).toBeHidden();
+        // A card expense does not leave the bank, so the field stops saying so.
+        await expect(account).toContainText(`No cartão${CARD}`);
         await form.getByRole('textbox', { name: /descrição/i }).fill('Jantar de teste');
         await saveMovement(page);
         await expectBankBalance(page, '3.800,00');
