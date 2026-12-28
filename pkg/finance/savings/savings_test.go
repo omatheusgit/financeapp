@@ -850,6 +850,7 @@ func TestDeleteBoxKeepsOrMovesTheMoney(t *testing.T) {
 		{DeleteInput{ToAccountId: boxId, Balance: 5000}, errs.ErrTransactionSourceAndDestinationIdCannotBeEqual},
 		{DeleteInput{ToAccountId: 400, Balance: 5000}, errs.ErrAccountCurrencyInvalid},
 		{DeleteInput{ToAccountId: 500, Balance: 5000}, errs.ErrAccountNotFound},
+		{DeleteInput{ToAccountId: 300, Balance: 5000}, ErrAccountNotAllowed},
 	} {
 		if _, err := s.DeleteBox(ctx, alice, boxId, c.in, now); !errors.Is(err, c.want) {
 			t.Fatalf("%+v: got %v want %v", c.in, err, c.want)
@@ -930,5 +931,18 @@ func TestCreateBoxRefusalsLeaveNothingBehind(t *testing.T) {
 		if len(store.boxes) != 0 || bank.accounts[opened] != nil {
 			t.Fatalf("%s: left data behind", c.name)
 		}
+	}
+}
+
+func TestOnlyMoneyPutAsideBecomesABox(t *testing.T) {
+	s, store, bank := newService()
+	ctx := context.Background()
+	now := at(2027, 3, 10)
+
+	if _, err := s.SaveBox(ctx, alice, BoxInput{AccountId: checking}, now); !errors.Is(err, ErrAccountNotAllowed) || store.boxes[checking] != nil {
+		t.Fatalf("checking account became a box: %v", err)
+	}
+	if _, _, err := s.CreateBox(ctx, alice, NewBoxInput{Name: "R", Currency: "BRL"}, "short", now); err == nil || bank.accounts[opened] != nil {
+		t.Fatalf("invalid key: %v", err)
 	}
 }

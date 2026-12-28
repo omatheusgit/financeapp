@@ -108,7 +108,7 @@ func (h *mcpQueryAllAccountsToolHandler) createNewMCPQueryAllAccountsResponse(c 
 			}
 
 			response.CheckingAccounts = append(response.CheckingAccounts, account.Name)
-		} else if account.Category == models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT {
+		} else if account.Category == models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT || account.Category == models.ACCOUNT_CATEGORY_SAVINGS_BOX {
 			if response.SavingsAccounts == nil {
 				response.SavingsAccounts = make([]string, 0)
 			}

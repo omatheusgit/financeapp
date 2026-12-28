@@ -159,7 +159,7 @@ func TestWholeJarShowsTheJarAndKeepsTheNotedHistory(t *testing.T) {
 	in.WholeJar = yes()
 	must[*Goal](t)(s.UpdateGoal(ctx, alice, g.GoalId, in))
 	delete(b.boxes, jarId)
-	if err := s.UnlinkJar(ctx, alice, jarId); err != nil {
+	if err := s.LeaveJar(ctx, alice, jarId, 0, 50000); err != nil {
 		t.Fatal(err)
 	}
 	if got := get(t, s, g.GoalId); got.WholeJar || got.PlaceKind != PlaceAccount || got.Progress.Saved != 8000 || b.details[jarId].Balance != 50000 {
@@ -416,4 +416,74 @@ func TestAddGoalWithJar(t *testing.T) {
 	if _, err := s.AddGoalWithJar(ctx, alice, with, JarInput{}, "", time.Now()); !errors.Is(err, ErrJarInitialAmount) {
 		t.Fatalf("initial err = %v", err)
 	}
+}
+
+func TestGoalsFollowTheMoneyOfADeletedBox(t *testing.T) {
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		name    string
+		balance int64
+		saved   int64
+	}{
+		{"the box held more than noted", 50000, 50000},
+		{"a noted value is never reduced", 100, 3000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _ := newBank()
+			created, err := s.AddGoalWithJar(ctx, alice, GoalInput{Name: "PS5", TargetAmount: 80000},
+				JarInput{FromAccountId: checking, TransferAmount: 3000}, "", time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			// What a first deposit would have noted.
+			if err := store.AddContribution(ctx, &Contribution{Uid: alice, GoalId: created.Goal.GoalId, AccountId: created.AccountId, Amount: 3000}); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := s.LeaveJar(ctx, alice, created.AccountId, checking, tc.balance); err != nil {
+				t.Fatal(err)
+			}
+
+			got := get(t, s, created.Goal.GoalId)
+			if got.WholeJar || got.AccountId != checking || got.Progress.Saved != tc.saved {
+				t.Fatalf("goal after delete: whole=%v account=%d saved=%d", got.WholeJar, got.AccountId, got.Progress.Saved)
+			}
+		})
+	}
+}
+
+func TestDeletingABoxKeepsWhatEveryGoalShowed(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("owner that took money out", func(t *testing.T) {
+		s, _, b := newBank()
+		b.account(wallet, models.ACCOUNT_CATEGORY_SAVINGS_BOX, "BRL", 40000)
+		b.boxes[wallet] = JarValue{Value: 40000, Net: 40000}
+		g := goalWith(t, s, GoalInput{AccountId: wallet, WholeJar: yes()})
+		must[*Contribution](t)(s.AddContribution(ctx, alice, g.GoalId, 0, -10000, wallet))
+
+		if err := s.LeaveJar(ctx, alice, wallet, checking, 40000); err != nil {
+			t.Fatal(err)
+		}
+		if got := get(t, s, g.GoalId); got.Progress.Saved != 40000 {
+			t.Fatalf("saved=%d", got.Progress.Saved)
+		}
+	})
+
+	t.Run("money arrives in a box another goal owns", func(t *testing.T) {
+		s, _, b := newBank()
+		b.account(wallet, models.ACCOUNT_CATEGORY_SAVINGS_BOX, "BRL", 40000)
+		b.boxes[wallet] = JarValue{Value: 40000, Net: 40000}
+		leaving := goalWith(t, s, GoalInput{AccountId: wallet, WholeJar: yes()})
+		staying := goalWith(t, s, GoalInput{AccountId: jarId, WholeJar: yes()})
+		b.boxes[jarId] = JarValue{Value: 90000, Net: 90000} // already with the 400.00 that arrived
+
+		if err := s.LeaveJar(ctx, alice, wallet, jarId, 40000); err != nil {
+			t.Fatal(err)
+		}
+		if a, c := get(t, s, leaving.GoalId), get(t, s, staying.GoalId); a.Progress.Saved != 40000 || c.Progress.Saved != 50000 || c.WholeJar {
+			t.Fatalf("leaving=%d staying=%d whole=%v", a.Progress.Saved, c.Progress.Saved, c.WholeJar)
+		}
+	})
 }

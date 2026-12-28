@@ -463,22 +463,91 @@ func (s *Service) applyShare(ctx context.Context, uid int64, share *jarShare) er
 	return s.Store.UpdateGoal(ctx, &owner)
 }
 
-// UnlinkJar makes the goals of a box that is gone go back to what they noted. Linking it again
-// is up to the user.
-func (s *Service) UnlinkJar(ctx context.Context, uid, accountId int64) error {
-	goals, err := s.Store.ListGoals(ctx, uid)
+// LeaveJar unlinks the goals of a deleted box; linking one again is up to the user. When the money
+// moved to another account (movedTo), the goals that kept it there follow it, and one that owned
+// the whole box notes what the box held, so what it showed does not vanish. When they join a box
+// that a goal owns whole, that goal first notes what it showed. A noted value is never reduced.
+func (s *Service) LeaveJar(ctx context.Context, uid, accountId, movedTo, balance int64) error {
+	st, err := s.load(ctx, uid, accountId)
 	if err != nil {
 		return err
 	}
 
-	for _, g := range goals {
-		if g.WholeJar && g.AccountId == accountId {
-			g.WholeJar = false
+	// Who owned the box is read before any goal changes.
+	var owner *Goal
+	for _, g := range st.goals {
+		if g.WholeJar && g.AccountId == accountId && !slices.ContainsFunc(st.goals, func(other *Goal) bool {
+			return other.GoalId != g.GoalId && st.uses(other, accountId)
+		}) {
+			owner = g
+		}
+	}
+
+	if movedTo != 0 && slices.ContainsFunc(st.goals, func(g *Goal) bool { return st.uses(g, accountId) }) {
+		if err := s.freezeOwner(ctx, uid, st, movedTo, balance); err != nil {
+			return err
+		}
+	}
+
+	for _, g := range st.goals {
+		changed := false
+
+		if movedTo != 0 && st.uses(g, accountId) {
+			var ids []int64
+			for _, c := range st.contribs[g.GoalId] {
+				if st.accountOf(c) == accountId {
+					ids = append(ids, c.ContributionId)
+				}
+			}
+			if len(ids) > 0 {
+				if err := s.Store.MoveContributions(ctx, uid, ids, movedTo); err != nil {
+					return err
+				}
+			}
+			// Compared with everything noted, which a withdrawal can leave below zero.
+			if noted := st.noted(g); g == owner && balance > noted {
+				c := &Contribution{Uid: uid, GoalId: g.GoalId, AccountId: movedTo, Amount: balance - noted}
+				if err := s.Store.AddContribution(ctx, c); err != nil {
+					return err
+				}
+			}
+			if g.AccountId == accountId {
+				g.AccountId, changed = movedTo, true
+			}
+		}
+
+		if g.WholeJar && (g.AccountId == accountId || g == owner) {
+			g.WholeJar, changed = false, true
+		}
+
+		if changed {
 			if err := s.Store.UpdateGoal(ctx, g); err != nil {
 				return err
 			}
 		}
 	}
+
+	return nil
+}
+
+// freezeOwner makes the goal that owns the destination box note what it showed before "arriving"
+// got there, so that goals joining the box do not take it away.
+func (s *Service) freezeOwner(ctx context.Context, uid int64, st *state, accountId, arriving int64) error {
+	owner := st.owner(accountId, 0)
+	if owner == nil {
+		return nil
+	}
+
+	v, err := s.Jars.JarValue(ctx, uid, accountId, time.Now())
+	if err != nil {
+		return err
+	}
+
+	share := &jarShare{owner: owner, adjust: max(v.Value-arriving-st.noted(owner), 0)}
+	if err := s.applyShare(ctx, uid, share); err != nil {
+		return err
+	}
+	owner.WholeJar = false // the loop over the goals saves this same value
 
 	return nil
 }

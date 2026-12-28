@@ -118,5 +118,5 @@ var Default = &Service{Store: XormStore{}, Ledger: BaseLedger{}, Jars: SavingsJa
 	Writer: savings.BaseWriter{}, Boxes: savings.Default, Accounts: BaseAccountWriter{}}
 
 func init() {
-	savings.Default.AfterDelete = Default.UnlinkJar
+	savings.Default.AfterDelete = Default.LeaveJar
 }
