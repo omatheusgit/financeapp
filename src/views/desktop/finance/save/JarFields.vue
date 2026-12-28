@@ -5,7 +5,10 @@
             <v-select :label="tt('save.kind')" item-title="title" item-value="value" :items="getJarKindOptions(tt)"
                       :model-value="getJarKind(box)" @update:model-value="box = setJarKind(box, $event)" />
         </v-col>
-        <template v-if="box.yieldKind !== 'none'">
+        <v-col cols="12" class="py-0 text-medium-emphasis" v-if="box.yieldKind !== 'none' && box.taxKind === 'exempt'">
+            {{ tt('save.savingsRuleHint') }}
+        </v-col>
+        <template v-if="asksRate(box)">
             <v-col cols="12" sm="6">
                 <v-select :label="tt('How it yields')" item-title="title" item-value="value" :items="yieldKindOptions"
                           :model-value="box.yieldKind" @update:model-value="update('yieldKind', $event)" />
@@ -51,7 +54,7 @@ import { computed } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 import type { SavingsAssetClass, SavingsRedeemRule, SavingsYieldKind } from '@/models/finance_savings.ts';
 import { percentToBasisPoints } from '@/lib/finance/savings.ts';
-import { type JarFields, getJarKind, setJarKind, getJarKindOptions, getAssetClassOptions, asksRedeemRule, showsLiquidityDays } from '@/lib/finance/save.ts';
+import { type JarFields, getJarKind, setJarKind, getJarKindOptions, getAssetClassOptions, asksRate, asksRedeemRule, showsLiquidityDays } from '@/lib/finance/save.ts';
 
 const box = defineModel<JarFields>({ required: true });
 

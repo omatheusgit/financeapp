@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { asksRedeemRule, canSaveJarFields, emptyJarFields, getJarKind, setJarKind, showsLiquidityDays } from '../save.ts';
+import { asksRate, asksRedeemRule, canSaveJarFields, emptyJarFields, getJarKind, setJarKind, showsLiquidityDays } from '../save.ts';
 
 describe('savings box questions', () => {
     const maturity = { ...emptyJarFields(), redeemRule: 'maturity' as const, maturityDate: '2027-12-27', liquidityDays: 2 };
@@ -21,6 +21,13 @@ describe('savings box questions', () => {
         expect(box.redeemRule).toBe('unknown');
         expect(asksRedeemRule(box)).toBe(false);
         expect(showsLiquidityDays(box)).toBe(false);
+        expect(asksRate(box)).toBe(false);
+    });
+
+    test('a rate typed for another investment does not follow into poupança', () => {
+        const box = setJarKind({ ...emptyJarFields(), yieldKind: 'fixed_rate', rate: 'abc' }, 'exempt');
+
+        expect(canSaveJarFields(box)).toBe(true);
     });
 
     test('days to arrive appear once it is known when the money can leave', () => {

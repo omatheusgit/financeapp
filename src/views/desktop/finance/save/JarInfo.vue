@@ -117,6 +117,10 @@ const expanded = ref<boolean>(false);
 const yieldLabel = computed<string>(() => {
     const rate = basisPointsToPercent(props.box.yieldRateBp);
 
+    if (props.box.taxKind === 'exempt' && props.box.yieldKind !== 'none') {
+        return tt('save.savingsRule');
+    }
+
     switch (props.box.yieldKind) {
         case 'cdi_percent':
             return tt('format.misc.savingsCdiPercent', { rate });

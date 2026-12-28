@@ -16,6 +16,10 @@ const (
 	// SeriesIpcaMonthly is the IPCA (consumer inflation, IBGE) of each month, in percent for the
 	// month (series 433). It is dated the first day of its month and can be negative.
 	SeriesIpcaMonthly = 433
+	// SeriesSavings is what a poupança deposit of the rule in force since 04/05/2012 yields in the
+	// month that starts on each date, in percent (series 195): TR plus 0.5% a month, or plus 70% of
+	// the Selic when it is at 8.5% a year or less (Lei 8.177/1991, art. 12; Lei 12.703/2012).
+	SeriesSavings = 195
 )
 
 // Scale is the fixed-point scale of stored values: ValueE8 = percent * 10^8. CDI daily values

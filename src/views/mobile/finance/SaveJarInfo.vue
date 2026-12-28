@@ -73,6 +73,10 @@ function yieldLabel(box: SavingsBoxResponse): string {
     const rate = basisPointsToPercent(box.yieldRateBp);
     const tax = getTaxKindOptions(tt).find(option => option.value === box.taxKind)?.title ?? box.taxKind;
 
+    if (box.taxKind === 'exempt' && box.yieldKind !== 'none') {
+        return tt('save.savingsRule');
+    }
+
     switch (box.yieldKind) {
         case 'cdi_percent':
             return `${tt('format.misc.savingsCdiPercent', { rate })} · ${tax}`;

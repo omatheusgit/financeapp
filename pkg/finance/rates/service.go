@@ -37,6 +37,7 @@ type Service struct {
 	mu          sync.Mutex
 	lastAttempt time.Time
 	lastIpca    time.Time
+	lastSavings time.Time
 }
 
 // brt is the time zone of the Central Bank calendar (UTC-3, no daylight saving).
@@ -80,6 +81,54 @@ func (s *Service) Update(ctx context.Context, now time.Time) (int, error) {
 	}
 
 	return s.Store.Save(ctx, rates)
+}
+
+// UpdateSavings fetches the poupança rates the database does not have yet, one for each calendar
+// day, up to today. It follows the same rules as Update.
+func (s *Service) UpdateSavings(ctx context.Context, now time.Time) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	today := dateOf(now.In(brt))
+	latest, err := s.Store.Latest(ctx, SeriesSavings)
+	if err != nil {
+		return 0, err
+	}
+
+	from := today.AddDate(-s.HistoryYears, 0, 0)
+	if latest != nil {
+		if !latest.Date().Before(today) {
+			return 0, nil
+		}
+		from = latest.Date().AddDate(0, 0, 1)
+	}
+
+	if !s.lastSavings.IsZero() && now.Sub(s.lastSavings) < s.RetryAfter {
+		return 0, nil
+	}
+	s.lastSavings = now
+
+	values, err := s.Fetcher.Fetch(ctx, SeriesSavings, from, today)
+	if err != nil {
+		return 0, err
+	}
+
+	fetched := now.Unix()
+	for i := range values {
+		values[i].FetchedUnixTime = fetched
+	}
+
+	return s.Store.Save(ctx, values)
+}
+
+// SavingsRates returns the poupança rates of the periods starting between two dates, oldest first.
+func (s *Service) SavingsRates(ctx context.Context, from, to time.Time) ([]Rate, error) {
+	return s.Store.Between(ctx, SeriesSavings, from.Format(DateLayout), to.Format(DateLayout))
+}
+
+// LatestSavings returns the most recent stored poupança rate, or nil when there is none yet.
+func (s *Service) LatestSavings(ctx context.Context) (*Rate, error) {
+	return s.Store.Latest(ctx, SeriesSavings)
 }
 
 // UpdateIpca fetches the monthly IPCA values the database does not have yet. The IBGE publishes a
@@ -174,10 +223,14 @@ var Default = &Service{
 func RunJob(c core.Context) error {
 	now := time.Now()
 	_, cdiErr := Default.Update(c, now)
-	// The IPCA does not depend on the CDI: a failure of one never blocks the other.
+	// The series do not depend on each other: a failure of one never blocks the others.
+	_, savingsErr := Default.UpdateSavings(c, now)
 	_, ipcaErr := Default.UpdateIpca(c, now)
 	if cdiErr != nil {
 		return cdiErr
+	}
+	if savingsErr != nil {
+		return savingsErr
 	}
 	return ipcaErr
 }

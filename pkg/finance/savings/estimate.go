@@ -15,6 +15,10 @@ type Rates interface {
 	DailyCdi(ctx context.Context, from, to time.Time) ([]rates.Rate, error)
 	// LatestCdi returns the most recent CDI value, or nil when there is none yet.
 	LatestCdi(ctx context.Context) (*rates.Rate, error)
+	// SavingsRates returns the poupança rates between two start dates (inclusive), oldest first.
+	SavingsRates(ctx context.Context, from, to time.Time) ([]rates.Rate, error)
+	// LatestSavings returns the most recent poupança rate, or nil when there is none yet.
+	LatestSavings(ctx context.Context) (*rates.Rate, error)
 }
 
 // RateEstimator estimates yield with the official daily CDI. The CDI series has business days
@@ -85,12 +89,19 @@ func (e RateEstimator) EstimateMonth(ctx context.Context, box *Box, movements []
 			within = append(within, m)
 		}
 	}
+	if followsSavingsRule(box) {
+		// what is credited on the 1st of the next month belongs to that month
+		return e.estimateSavings(ctx, within, anchor, next.Add(-time.Second), time.Date(year, month, 1, 0, 0, 0, 0, time.UTC))
+	}
 	return e.estimate(ctx, box, within, anchor, next, time.Date(year, month, 1, 0, 0, 0, 0, time.UTC))
 }
 
 func (e RateEstimator) estimate(ctx context.Context, box *Box, movements []Movement, anchor, now, monthStart time.Time) (Estimate, error) {
 	if box.YieldKind == YieldNone || len(movements) == 0 {
 		return Estimate{}, nil
+	}
+	if followsSavingsRule(box) {
+		return e.estimateSavings(ctx, movements, anchor, now, monthStart)
 	}
 
 	latest, err := e.Rates.LatestCdi(ctx)
@@ -175,6 +186,10 @@ func (e RateEstimator) LotGains(ctx context.Context, box *Box, lots []Lot, now t
 	gains := make([]int64, len(lots))
 	if box.YieldKind == YieldNone || len(lots) == 0 {
 		return gains, nil
+	}
+
+	if followsSavingsRule(box) {
+		return e.savingsLotGains(ctx, lots, now)
 	}
 
 	loc := now.Location()

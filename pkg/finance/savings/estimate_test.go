@@ -8,7 +8,25 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/rates"
 )
 
-type fakeRates struct{ days []rates.Rate }
+type fakeRates struct{ days, savings []rates.Rate }
+
+func (f fakeRates) SavingsRates(_ context.Context, from, to time.Time) ([]rates.Rate, error) {
+	var out []rates.Rate
+	for _, r := range f.savings {
+		if !r.Date().Before(from) && !r.Date().After(to) {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+func (f fakeRates) LatestSavings(context.Context) (*rates.Rate, error) {
+	if len(f.savings) == 0 {
+		return nil, nil
+	}
+	r := f.savings[len(f.savings)-1]
+	return &r, nil
+}
 
 func (f fakeRates) DailyCdi(_ context.Context, from, to time.Time) ([]rates.Rate, error) {
 	var out []rates.Rate

@@ -157,12 +157,17 @@ export function setJarKind(f: JarFields, kind: JarKind): JarFields {
     }
 
     const yielding: JarFields = { ...f, taxKind: kind, yieldKind: f.yieldKind === 'none' ? 'cdi_percent' : f.yieldKind, rate: f.rate || '100' };
-    // savings accounts (poupança) pay out at any time
-    return kind === 'exempt' ? { ...yielding, ...cleared, taxKind: kind, yieldKind: yielding.yieldKind, rate: yielding.rate } : yielding;
+    // poupança pays out at any time and yields by law; the server only needs some rate stored
+    return kind === 'exempt' ? { ...cleared, taxKind: kind, yieldKind: 'cdi_percent', rate: '100' } : yielding;
+}
+
+// Poupança yields what the law says and a box that does not yield has no rate: nothing to choose.
+export function asksRate(f: { readonly yieldKind: SavingsYieldKind, readonly taxKind: SavingsTaxKind }): boolean {
+    return f.yieldKind !== 'none' && f.taxKind !== 'exempt';
 }
 
 export function asksRedeemRule(f: JarFields): boolean {
-    return f.yieldKind !== 'none' && f.taxKind !== 'exempt';
+    return asksRate(f);
 }
 
 // Days to arrive only mean something once it is known that the money can leave.
