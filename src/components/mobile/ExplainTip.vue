@@ -58,6 +58,16 @@ function takeTour(): void {
     color: var(--f7-theme-color);
 }
 
+/* Inside a screen the drawing goes with the text beside it; the one in the top bar keeps the
+   size of the other bar icons. The touch area stays 44px. */
+.page-content .explain-tip {
+    margin-inline: -8px;
+}
+
+.page-content .explain-tip .f7-icons {
+    font-size: 18px;
+}
+
 .explain-tip-sheet {
     height: auto;
     max-height: 80vh;
