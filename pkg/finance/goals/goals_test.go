@@ -306,6 +306,15 @@ func (s *fakeStore) AddContribution(_ context.Context, c *Contribution) error {
 	return nil
 }
 
+func (s *fakeStore) MoveContributions(_ context.Context, uid int64, ids []int64, accountId int64) error {
+	for _, id := range ids {
+		if c, ok := s.contributions[id]; ok && c.Uid == uid {
+			c.AccountId = accountId
+		}
+	}
+	return nil
+}
+
 func (s *fakeStore) DeleteContribution(_ context.Context, uid int64, id int64) error {
 	if c, ok := s.contributions[id]; ok && c.Uid == uid {
 		delete(s.contributions, id)

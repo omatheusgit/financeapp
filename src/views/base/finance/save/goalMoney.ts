@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 
 import type { SaveUi } from './ui.ts';
 import { useAccountsStore } from '@/stores/account.ts';
-import { NEW_SAVINGS_ACCOUNT, createSavingsAccount } from '@/views/base/finance/savingsNewAccount.ts';
+import { NEW_SAVINGS_ACCOUNT } from '@/views/base/finance/savingsNewAccount.ts';
 import { KeywordMatchMode } from '@/core/text.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
@@ -175,9 +175,18 @@ export function useSaveGoalMoney(ui: SaveUi, props: { readonly goals: GoalRespon
     // The box of a first deposit. Money already at the bank is its initial balance. The id is kept,
     // so saving again after a failure does not create a second box.
     async function createJar(target: GoalResponse, amount: number): Promise<void> {
-        const accountId = await createSavingsAccount(target.name.slice(0, 64), defaultCurrency.value);
-        await services.saveSavingsBox({ accountId, ...toJarRequest(jarFields.value), goalId: '0', initialBalance: from.value === 'there' ? amount : 0 });
-        placeId.value = accountId;
+        // The box records the account the deposit comes from; the deposit itself moves the money.
+        const response = await services.saveSavingsBox({
+            accountId: '0',
+            name: target.name.slice(0, 64),
+            currency: defaultCurrency.value,
+            fromAccountId: from.value === 'there' ? '0' : from.value,
+            amount: 0,
+            ...toJarRequest(jarFields.value),
+            goalId: '0',
+            initialBalance: from.value === 'there' ? amount : 0
+        }, requestKey);
+        placeId.value = response.data.result.accountId;
         emit('changed');
     }
 

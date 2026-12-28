@@ -225,6 +225,13 @@ func (XormStore) DeleteContribution(ctx context.Context, uid int64, contribution
 	return err
 }
 
+// MoveContributions implements Store.
+func (XormStore) MoveContributions(ctx context.Context, uid int64, contributionIds []int64, accountId int64) error {
+	_, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=?", uid).In("contribution_id", contributionIds).
+		Cols("account_id").Update(&Contribution{AccountId: accountId})
+	return err
+}
+
 // newId returns a primary key from the base uuid generator. Finance tables have no autoincrement
 // so the same SQL works on PostgreSQL and SQLite (ADR-0003).
 func newId() (int64, error) {

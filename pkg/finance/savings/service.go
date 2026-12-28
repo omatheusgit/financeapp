@@ -117,8 +117,9 @@ type Service struct {
 	Months MonthStore
 	Rates  Rates
 	Ipca   Ipca // optional: the comparison with the inflation
-	// AfterDelete is called after a box is removed (the goals module unlinks its goals).
-	AfterDelete func(ctx context.Context, uid, accountId int64) error
+	// AfterDelete is called after a box is removed (the goals module takes its goals to where the
+	// money is now). movedTo is 0 when the money stayed on the account; balance is what it was.
+	AfterDelete func(ctx context.Context, uid, accountId, movedTo, balance int64) error
 
 	monthJobMu   sync.Mutex
 	monthJobLast time.Time
@@ -584,9 +585,15 @@ func (s *Service) DeleteBox(ctx context.Context, uid, accountId int64, in Delete
 		}
 		return 0, err
 	}
+	balance := moved
+	if moved == 0 {
+		if account, err := s.Accounts.GetAccount(ctx, uid, accountId); err == nil && account != nil {
+			balance = account.Balance
+		}
+	}
 	s.retireAccount(ctx, uid, box)
 	if s.AfterDelete != nil {
-		return moved, s.AfterDelete(ctx, uid, accountId)
+		return moved, s.AfterDelete(ctx, uid, accountId, in.ToAccountId, balance)
 	}
 
 	return moved, nil

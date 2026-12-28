@@ -159,7 +159,7 @@ func TestWholeJarShowsTheJarAndKeepsTheNotedHistory(t *testing.T) {
 	in.WholeJar = yes()
 	must[*Goal](t)(s.UpdateGoal(ctx, alice, g.GoalId, in))
 	delete(b.boxes, jarId)
-	if err := s.UnlinkJar(ctx, alice, jarId); err != nil {
+	if err := s.LeaveJar(ctx, alice, jarId, 0, 50000); err != nil {
 		t.Fatal(err)
 	}
 	if got := get(t, s, g.GoalId); got.WholeJar || got.PlaceKind != PlaceAccount || got.Progress.Saved != 8000 || b.details[jarId].Balance != 50000 {
@@ -415,5 +415,40 @@ func TestAddGoalWithJar(t *testing.T) {
 	with.InitialAmount = 1
 	if _, err := s.AddGoalWithJar(ctx, alice, with, JarInput{}, "", time.Now()); !errors.Is(err, ErrJarInitialAmount) {
 		t.Fatalf("initial err = %v", err)
+	}
+}
+
+func TestGoalsFollowTheMoneyOfADeletedBox(t *testing.T) {
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		name    string
+		balance int64
+		saved   int64
+	}{
+		{"the box held more than noted", 50000, 50000},
+		{"a noted value is never reduced", 100, 3000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _ := newBank()
+			created, err := s.AddGoalWithJar(ctx, alice, GoalInput{Name: "PS5", TargetAmount: 80000},
+				JarInput{FromAccountId: checking, TransferAmount: 3000}, "", time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			// What a first deposit would have noted.
+			if err := store.AddContribution(ctx, &Contribution{Uid: alice, GoalId: created.Goal.GoalId, AccountId: created.AccountId, Amount: 3000}); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := s.LeaveJar(ctx, alice, created.AccountId, checking, tc.balance); err != nil {
+				t.Fatal(err)
+			}
+
+			got := get(t, s, created.Goal.GoalId)
+			if got.WholeJar || got.AccountId != checking || got.Progress.Saved != tc.saved {
+				t.Fatalf("goal after delete: whole=%v account=%d saved=%d", got.WholeJar, got.AccountId, got.Progress.Saved)
+			}
+		})
 	}
 }

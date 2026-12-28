@@ -463,17 +463,59 @@ func (s *Service) applyShare(ctx context.Context, uid int64, share *jarShare) er
 	return s.Store.UpdateGoal(ctx, &owner)
 }
 
-// UnlinkJar makes the goals of a box that is gone go back to what they noted. Linking it again
-// is up to the user.
-func (s *Service) UnlinkJar(ctx context.Context, uid, accountId int64) error {
-	goals, err := s.Store.ListGoals(ctx, uid)
+// LeaveJar unlinks the goals of a deleted box; linking one again is up to the user. When the money
+// moved to another account (movedTo), the goals that kept it there follow it, and one that owned
+// the whole box notes what the box held, so what it showed does not vanish. A noted value is never
+// reduced.
+func (s *Service) LeaveJar(ctx context.Context, uid, accountId, movedTo, balance int64) error {
+	st, err := s.load(ctx, uid, accountId)
 	if err != nil {
 		return err
 	}
 
-	for _, g := range goals {
-		if g.WholeJar && g.AccountId == accountId {
-			g.WholeJar = false
+	// Who owned the box is read before any goal changes.
+	var owner *Goal
+	for _, g := range st.goals {
+		if g.WholeJar && g.AccountId == accountId && !slices.ContainsFunc(st.goals, func(other *Goal) bool {
+			return other.GoalId != g.GoalId && st.uses(other, accountId)
+		}) {
+			owner = g
+		}
+	}
+
+	for _, g := range st.goals {
+		changed := false
+
+		if movedTo != 0 && st.uses(g, accountId) {
+			held := st.buckets(g, 0)[accountId]
+
+			var ids []int64
+			for _, c := range st.contribs[g.GoalId] {
+				if st.accountOf(c) == accountId {
+					ids = append(ids, c.ContributionId)
+				}
+			}
+			if len(ids) > 0 {
+				if err := s.Store.MoveContributions(ctx, uid, ids, movedTo); err != nil {
+					return err
+				}
+			}
+			if g == owner && balance > held {
+				c := &Contribution{Uid: uid, GoalId: g.GoalId, AccountId: movedTo, Amount: balance - held}
+				if err := s.Store.AddContribution(ctx, c); err != nil {
+					return err
+				}
+			}
+			if g.AccountId == accountId {
+				g.AccountId, changed = movedTo, true
+			}
+		}
+
+		if g.WholeJar && (g.AccountId == accountId || g == owner) {
+			g.WholeJar, changed = false, true
+		}
+
+		if changed {
 			if err := s.Store.UpdateGoal(ctx, g); err != nil {
 				return err
 			}

@@ -38,6 +38,8 @@ type Store interface {
 	// AddContribution returns ErrTransactionAlreadyInGoal when the transaction already counts toward a goal.
 	AddContribution(ctx context.Context, c *Contribution) error
 	DeleteContribution(ctx context.Context, uid int64, contributionId int64) error
+	// MoveContributions says the money of these contributions now sits in accountId.
+	MoveContributions(ctx context.Context, uid int64, contributionIds []int64, accountId int64) error
 }
 
 // Ledger reads the base ledger. It returns errs.ErrTransactionNotFound or errs.ErrAccountNotFound
