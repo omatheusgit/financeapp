@@ -39,7 +39,7 @@ import { useI18n } from '@/locales/helpers.ts';
 
 import { useTourStore } from '@/stores/tour.ts';
 
-import { TOUR_END_TEXT, TOUR_PAGES, findTourPage, placeTourCard, unionRect, type TourPage, type TourPlacement, type TourRect, type TourStep } from '@/lib/tour.ts';
+import { TOUR_END_TEXT, TOUR_PAGES, findTourPage, placeTourCard, tourHole, unionRect, type TourPage, type TourPlacement, type TourRect, type TourStep } from '@/lib/tour.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 
 const props = defineProps<{
@@ -53,7 +53,6 @@ const PAGE_WAIT_MS = 5000;
 const PARTIAL_WAIT_MS = 2500;
 // A screen explains itself once it has been open for a moment.
 const VISIT_DELAY_MS = 900;
-const HOLE_PADDING = 6;
 // Dialogs, menus and sheets: no screen explains itself over them.
 const BUSY = '.modal-in, .v-overlay--active:not(.v-tooltip)';
 
@@ -124,12 +123,15 @@ const nextText = computed<string>(() => {
 
     return isLast.value ? 'tour.gotIt' : 'tour.next';
 });
-const holeStyle = computed(() => rect.value ? {
-    top: `${rect.value.top - HOLE_PADDING}px`,
-    left: `${rect.value.left - HOLE_PADDING}px`,
-    width: `${rect.value.width + 2 * HOLE_PADDING}px`,
-    height: `${rect.value.height + 2 * HOLE_PADDING}px`
-} : {});
+const holeStyle = computed(() => {
+    if (!rect.value) {
+        return {};
+    }
+
+    const hole = tourHole(rect.value, { width: window.innerWidth, height: window.innerHeight });
+
+    return { top: `${hole.top}px`, left: `${hole.left}px`, width: `${hole.width}px`, height: `${hole.height}px` };
+});
 
 function elementsOf(step: TourStep): HTMLElement[] {
     const selector = step.targets.map(target => `[data-tour="${target}"]`).join(',');
@@ -406,6 +408,7 @@ onBeforeUnmount(() => {
 }
 
 .guided-tour__hole {
+    box-sizing: border-box;
     border: 2px solid #fff;
     border-radius: 14px;
     box-shadow: 0 0 0 9999px rgba(12, 12, 20, .6);

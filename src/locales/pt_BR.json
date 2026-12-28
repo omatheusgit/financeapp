@@ -4095,6 +4095,7 @@
     "explain.screen.accounts": "Suas contas e cartões e quanto há em cada um. O que você tem menos o que você deve é o patrimônio.",
     "explain.screen.netWorth": "O que você tem menos o que você deve, hoje e mês a mês.",
     "explain.screen.bills": "Faturas dos cartões e contas fixas que vencem no mês. Marque \"Pago?\" quando pagar e o app lança a saída.",
+    "explain.screen.billsPhone": "Faturas dos cartões e contas fixas que vencem no mês. Toque em \"Pagar\" quando pagar e o app lança a saída.",
     "explain.screen.installments": "Compras parceladas. Cada parcela é lançada sozinha no cartão ou na conta no dia do vencimento.",
     "explain.screen.subscriptions": "Cobranças que se repetem, achadas pelos seus lançamentos: mesma descrição, cerca de 1 vez por mês, por 3 meses.",
     "explain.screen.thirdParty": "Gastos que você pagou por outra pessoa. Com a etiqueta certa, saem dos seus limites, mas continuam na conta.",
