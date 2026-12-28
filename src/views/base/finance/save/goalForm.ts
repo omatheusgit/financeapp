@@ -16,10 +16,12 @@ import { CHALLENGE_WEEKS, getChallengeEndDate, getChallengeTarget, getChallengeW
 import { targetDateToUnixTime, unixTimeToTargetDate } from '@/lib/finance/goals.ts';
 import { type GoalPlaceChoice, getJarUse, isAmountWithoutPlace, ownsJar } from '@/lib/finance/save.ts';
 import { type JarFields, emptyJarFields, canSaveJarFields, toJarRequest, centsToText } from '@/lib/finance/save.ts';
+import { useMissingMoney } from './missingMoney.ts';
 
 export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalResponse[], readonly boxes: SavingsBoxResponse[] }, emit: (name: 'changed') => void) {
     const { tt, showToast, showConfirm, defaultCurrency, formatCents, handleError } = ui;
     const accountsStore = useAccountsStore();
+    const { missing, hasMoney, reloadAccounts } = useMissingMoney();
 
     const opened = ref<boolean>(false);
     const submitting = ref<boolean>(false);
@@ -196,7 +198,7 @@ export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalRespons
         opened.value = true;
     }
 
-    function submit(): void {
+    async function submit(): Promise<void> {
         const target = targetCents.value;
 
         if (!canSubmit.value || target === null) {
@@ -218,6 +220,11 @@ export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalRespons
         const place = choice.value === 'account' ? accountId.value : (choice.value === 'jar' ? jarId.value : '0');
 
         submitting.value = true;
+
+        if (choice.value === 'newJar' && fromAccount && !await hasMoney(fromAccount, haveCents.value)) {
+            submitting.value = false;
+            return;
+        }
 
         const request = choice.value === 'newJar' ? services.addGoalWithJar({
             ...fields,
@@ -267,6 +274,8 @@ export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalRespons
     }
 
     return {
+        missing,
+        reloadAccounts,
         opened,
         submitting,
         editing,

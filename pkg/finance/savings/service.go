@@ -478,11 +478,8 @@ func (s *Service) CreateBox(ctx context.Context, uid int64, in NewBoxInput, key 
 		if err != nil {
 			return nil, false, err
 		}
-		if !source.Category.IsAsset() {
-			return nil, false, ErrAccountNotAllowed
-		}
-		if source.Balance < in.Amount {
-			return nil, false, ErrNotEnoughMoney
+		if err := CheckFunds(source, in.Amount); err != nil {
+			return nil, false, err
 		}
 		from = in.FromAccountId
 	}
@@ -745,7 +742,6 @@ func (s *Service) createTransaction(ctx context.Context, uid int64, box *models.
 			return 0, err
 		}
 	}
-
 	categoryId := in.CategoryId
 	if categoryId == 0 {
 		id, err := s.Writer.DefaultCategoryId(ctx, uid, in.Kind)

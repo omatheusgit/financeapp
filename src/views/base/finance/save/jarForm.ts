@@ -12,6 +12,7 @@ import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { basisPointsToPercent } from '@/lib/finance/savings.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { type JarFields, emptyJarFields, canSaveJarFields, toJarRequest, todayDate } from '@/lib/finance/save.ts';
+import { useMissingMoney } from './missingMoney.ts';
 
 // Value of the source select for money that was already put aside and is in no account of the app.
 export const MONEY_OUTSIDE_APP = 'outside';
@@ -62,6 +63,8 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
     const accountOptions = computed(() => editing.value ? accountsStore.allPlainAccounts
         : freeAccounts.value.filter(account => isKeepingCategory(account.category)));
     const sourceOptions = computed(() => freeAccounts.value.filter(account => account.currency === defaultCurrency.value));
+
+    const { missing, hasMoney, reloadAccounts } = useMissingMoney();
 
     const creating = computed<boolean>(() => !editing.value && accountId.value === NEW_SAVINGS_ACCOUNT);
     const source = computed(() => fromId.value && fromId.value !== MONEY_OUTSIDE_APP ? accountsStore.allAccountsMap[fromId.value] : undefined);
@@ -124,6 +127,12 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
         };
     }
 
+    function solveNotEnough(): void {
+        if (source.value) {
+            hasMoney(source.value.id, amountCents.value);
+        }
+    }
+
     function submit(): void {
         if (!canSubmit.value) {
             return;
@@ -181,7 +190,7 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
 
     return {
         opened, submitting, editing, accountId, name, fields, goalId, fromId, amountText, initialDate,
-        accountOptions, sourceOptions, creating, source, amountCents, sourceBalance, notEnough, amountError, canSubmit,
+        accountOptions, sourceOptions, creating, source, amountCents, sourceBalance, notEnough, amountError, canSubmit, missing, reloadAccounts, solveNotEnough,
         removing, moveToId, moveOptions, parent, boxBalance, boxYield,
         open, initialUnixTime, submit, remove, confirmRemove
     };

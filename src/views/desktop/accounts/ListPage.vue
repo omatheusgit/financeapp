@@ -107,6 +107,8 @@
                                                              :to="`/transaction/list?accountIds=${element.getAccountOrSubAccountId(activeSubAccount[element.id])}`">
                                                     {{ element.name }}
                                                 </router-link>
+                                                <router-link class="d-block text-body-small text-warning" v-if="element.type === AccountType.SingleAccount.type && isNegativeAsset(element)"
+                                                             :to="`/transaction/list?accountIds=${element.id}`">{{ tt('negativeBalanceHint') }}</router-link>
                                                 <small class="account-note d-block text-truncate">
                                                     {{ element.getAccountOrSubAccountComment(activeSubAccount[element.id]) || accountCurrency(element) }}
                                                 </small>
@@ -229,6 +231,7 @@ import ClearAllTransactionsDialog from '@/views/desktop/accounts/list/dialogs/Cl
 import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountFilterSettingsDialog.vue';
 import CurrentBalanceDialog from '@/views/desktop/finance/CurrentBalanceDialog.vue';
 
+import { isNegativeAsset } from '@/lib/finance/funds.ts';
 import { ref, computed, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';

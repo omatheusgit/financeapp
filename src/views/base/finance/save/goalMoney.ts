@@ -15,12 +15,14 @@ import { announceGoalSaved } from '@/lib/announce_saved.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { buildContributionRequest, completesGoal, canSubmitContribution } from '@/lib/finance/goals.ts';
+import { useMissingMoney } from './missingMoney.ts';
 import { getJarUse, ownsJar } from '@/lib/finance/save.ts';
 import { type JarFields, emptyJarFields, canSaveJarFields, toJarRequest, centsToText } from '@/lib/finance/save.ts';
 
 export function useSaveGoalMoney(ui: SaveUi, props: { readonly goals: GoalResponse[], readonly boxes: SavingsBoxResponse[] }, emit: (name: 'changed') => void) {
     const { tt, showToast, defaultCurrency, formatCents, formatDate, handleError } = ui;
     const accountsStore = useAccountsStore();
+    const { missing, hasMoney, reloadAccounts } = useMissingMoney();
 
     const opened = ref<boolean>(false);
     const submitting = ref<boolean>(false);
@@ -201,6 +203,11 @@ export function useSaveGoalMoney(ui: SaveUi, props: { readonly goals: GoalRespon
         submitting.value = true;
 
         try {
+            // checked before the box is created, so nothing is left behind
+            if (!withdraw.value && from.value !== 'there' && !await hasMoney(from.value, amount)) {
+                return;
+            }
+
             const newJar = !withdraw.value && placeId.value === NEW_SAVINGS_ACCOUNT;
             // only the goal that is alone in a box, and had nothing anywhere else, takes all of it
             const takesJar = !withdraw.value && firstPlace.value && isJar.value && !jarUse.value.owner && !jarUse.value.shared;
@@ -240,6 +247,8 @@ export function useSaveGoalMoney(ui: SaveUi, props: { readonly goals: GoalRespon
     }
 
     return {
+        missing,
+        reloadAccounts,
         opened,
         submitting,
         goal,

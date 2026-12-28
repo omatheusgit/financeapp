@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import SaveJarFields from './SaveJarFields.vue';
+import { useMissingMoneyPrompt } from './missingMoneyPrompt.ts';
 import { useSaveGoalMoney } from '@/views/base/finance/save/goalMoney.ts';
 import { useMobileSaveUi } from './financePageHelpers.ts';
 import { NEW_SAVINGS_ACCOUNT } from '@/views/base/finance/savingsNewAccount.ts';
@@ -70,7 +71,8 @@ const emit = defineEmits<{ changed: [] }>();
 const accountsStore = useAccountsStore();
 const ui = useMobileSaveUi();
 const { tt } = ui;
-const { opened, submitting, goal, withdraw, amountText, placeId, from, ownerText, jarFields, destination, transactionId, loadingTransactions, owned, firstPlace, title, placeOptions, sourceAccounts, jarOwner, transactionOptions, canSubmit, onPlaceChanged, onDestinationChanged, onTransactionSelected, submit, open } = useSaveGoalMoney(ui, props, emit);
+const { missing, opened, submitting, goal, withdraw, amountText, placeId, from, ownerText, jarFields, destination, transactionId, loadingTransactions, owned, firstPlace, title, placeOptions, sourceAccounts, jarOwner, transactionOptions, canSubmit, onPlaceChanged, onDestinationChanged, onTransactionSelected, submit, open } = useSaveGoalMoney(ui, props, emit);
+useMissingMoneyPrompt(ui, missing, () => opened.value = false);
 
 defineExpose({ open });
 </script>

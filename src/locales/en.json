@@ -4143,7 +4143,15 @@
         "pendingNoValue": "Choose where the money stays to enter an amount.",
         "whereWillItBe": "Where does the money stay?",
         "ownedDepositHint": "The money in becomes a transfer to the box. If it is already there, use \"Update value\".",
-        "withdrawHint": "Say how much to take out and where it goes."
+        "withdrawHint": "Say how much to take out and where it goes.",
+        "missing": {
+            "title": "This account does not have that amount",
+            "text": "{name} is missing {amount}. How did the money get there?",
+            "setBalance": "Set today's balance",
+            "income": "Add an income",
+            "transfer": "Transfer from another account",
+            "solve": "Solve"
+        }
     },
     "tour": {
         "offer": "Want a look around the app? I can show everything now or one screen at a time.",
@@ -4297,5 +4305,6 @@
     "Fixed bills fall on set dates and can inflate one day of the week. Turn on \"Without fixed bills\".": "Fixed bills fall on set dates and can inflate one day of the week. Turn on \"Without fixed bills\".",
     "Average per day (days without spending count as zero; today is left out).": "Average per day (days without spending count as zero; today is left out).",
     "Some amounts are left out because there is no exchange rate for their currency.": "Some amounts are left out because there is no exchange rate for their currency.",
-    "explain.reportBuilder": "Ask a question about your spending in two clicks: pick a ready question or choose what, when, which days of the week and how to see it.\n\nBy day of the week shows the average per calendar day: days without spending count as zero and today is left out.\n\nCard purchases count on the day of the purchase. Installments count on the date each one was entered."
+    "explain.reportBuilder": "Ask a question about your spending in two clicks: pick a ready question or choose what, when, which days of the week and how to see it.\n\nBy day of the week shows the average per calendar day: days without spending count as zero and today is left out.\n\nCard purchases count on the day of the purchase. Installments count on the date each one was entered.",
+    "negativeBalanceHint": "Negative balance, check it"
 }

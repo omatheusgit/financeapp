@@ -96,6 +96,7 @@
 
 <script setup lang="ts">
 import SaveJarFields from './SaveJarFields.vue';
+import { useMissingMoneyPrompt } from './missingMoneyPrompt.ts';
 import { useSaveGoalForm } from '@/views/base/finance/save/goalForm.ts';
 import { useMobileSaveUi } from './financePageHelpers.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
@@ -105,7 +106,8 @@ const props = defineProps<{ goals: GoalResponse[], boxes: SavingsBoxResponse[] }
 const emit = defineEmits<{ changed: [] }>();
 const ui = useMobileSaveUi();
 const { tt } = ui;
-const { opened, submitting, editing, name, targetText, targetDate, status, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, challengeOpen, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
+const { missing, opened, submitting, editing, name, targetText, targetDate, status, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, challengeOpen, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
+useMissingMoneyPrompt(ui, missing, () => opened.value = false);
 
 defineExpose({ open });
 </script>

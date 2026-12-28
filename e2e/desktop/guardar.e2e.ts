@@ -43,3 +43,34 @@ test('a goal with its own savings box is one card, and money is added to it', as
     await expect(transfer).toBeHidden();
     await expect(main.locator('.save-total')).toContainText(money('350,00'));
 });
+
+test('saving more than the account has asks how the money got there', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '100' });
+    await open(page, 'finance/goals');
+
+    const form = await openNew(page, 'Nova meta');
+    await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Videogame');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
+    await choosePlace(form, 'Numa caixinha nova');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    await saveCard(page, 'Videogame').getByRole('button', { name: 'Registrar entrada' }).click();
+    const money_in = page.getByRole('dialog');
+    await typeAmount(money_in.getByRole('textbox', { name: 'Valor' }), '500');
+    await select(page, money_in, 'Esse dinheiro já está onde?', 'Sai de Conta do banco');
+    await money_in.getByRole('button', { name: 'Salvar' }).click();
+
+    const question = page.getByRole('dialog').filter({ hasText: 'Essa conta não tem esse valor' });
+    await expect(question).toContainText(money('400,00'));
+    await question.getByRole('button', { name: 'Lançar uma entrada' }).click();
+    const entry = page.getByRole('dialog').filter({ hasText: 'Nova movimentação' });
+    await entry.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(entry).toBeHidden();
+
+    // the form stayed open, and now the money is there
+    await money_in.getByRole('button', { name: 'Salvar' }).click();
+    await expect(money_in).toBeHidden();
+    await expect(saveCard(page, 'Videogame')).toContainText(money('500,00'));
+});

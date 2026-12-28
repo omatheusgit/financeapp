@@ -246,7 +246,7 @@ func (s *Service) linkable(ctx context.Context, uid, transactionId int64) (*mode
 }
 
 // checkSource returns an error unless money can be moved from the account into "to".
-func (st *state) checkSource(fromId int64, currency string, toId int64) error {
+func (st *state) checkSource(fromId int64, currency string, toId, amount int64) error {
 	from := st.accounts[fromId]
 	switch {
 	case from == nil:
@@ -261,12 +261,12 @@ func (st *state) checkSource(fromId int64, currency string, toId int64) error {
 		return ErrCurrencyMismatch
 	}
 
-	return nil
+	return savings.CheckFunds(from, amount)
 }
 
 // transfer records the money moving into "to" and returns the id of its row there.
 func (s *Service) transfer(ctx context.Context, uid int64, st *state, fromId int64, to *models.Account, amount, categoryId int64, comment string, now time.Time) (int64, error) {
-	if err := st.checkSource(fromId, to.Currency, to.AccountId); err != nil {
+	if err := st.checkSource(fromId, to.Currency, to.AccountId, amount); err != nil {
 		return 0, err
 	}
 
@@ -348,7 +348,7 @@ func (s *Service) AddGoalWithJar(ctx context.Context, uid int64, in GoalInput, j
 		}
 	}
 	if jar.FromAccountId > 0 {
-		if err := st.checkSource(jar.FromAccountId, currency, 0); err != nil {
+		if err := st.checkSource(jar.FromAccountId, currency, 0, jar.TransferAmount); err != nil {
 			return nil, err
 		}
 	}
