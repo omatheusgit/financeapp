@@ -285,6 +285,7 @@
             "mostExpensiveWeekday": "Dia mais caro ({weekday})",
             "weekdaysWithoutSpending": "Dias sem gastos ({weekday})",
             "comparedWithSamePeriod": "Comparado com os dias 1 a {day} de {month}",
+            "runningMonthComparison": "{month} ainda não terminou: a variação usa os mesmos dias do mês anterior.",
             "comparedWith": "Comparado com {month}",
             "spentMoreOnFirstDay": "Em {first} você gastou {amount} a mais que em {second}.",
             "spentLessOnFirstDay": "Em {first} você gastou {amount} a menos que em {second}.",

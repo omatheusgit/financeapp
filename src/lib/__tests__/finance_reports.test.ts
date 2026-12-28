@@ -14,6 +14,7 @@ import {
     getDailyTotals,
     getDayTotals,
     getExpenseByPrimaryCategory,
+    getFirstEntryDate,
     getLastWeekdayDates,
     getMonthlyTotals,
     getWeekday,
@@ -231,5 +232,41 @@ describe('category breakdown', () => {
 
         expect(rows.map(r => r.categoryId)).toEqual(['40', '10']);
         expect(rows.map(r => r.difference.toString())).toEqual(['-12000', '-7200']);
+    });
+});
+
+describe('weeks before the first entry', () => {
+    test('are not counted as days without spending', () => {
+        // first entry ever on 2026-12-01: the Tuesdays before it are not habits
+        const totals = new Map<string, DayTotals>([day('2026-12-08', 0, 6000), day('2026-12-01', 0, 2000)]);
+        const result = compareWeekdays(totals, '2026-12-17', 2, 13, getFirstEntryDate(totals));
+
+        expect(result.days.map(d => d.date)).toEqual(['2026-12-01', '2026-12-08', '2026-12-15']);
+        expect(result.averageExpense.toString()).toBe('2666');
+        expect(result.daysWithoutExpense).toBe(1);
+    });
+
+    test('keeps the latest day when the first entry is after it', () => {
+        const totals = new Map<string, DayTotals>([day('2026-12-16', 0, 100)]);
+
+        expect(compareWeekdays(totals, '2026-12-17', 2, 4, getFirstEntryDate(totals)).days.map(d => d.date)).toEqual(['2026-12-15']);
+    });
+});
+
+describe('running month against the previous one', () => {
+    const totals = new Map<string, DayTotals>([
+        day('2026-10-05', 0, 50000),
+        day('2026-10-25', 0, 50000),
+        day('2026-11-05', 0, 40000),
+        day('2026-11-25', 0, 60000),
+        day('2026-12-05', 0, 60000)
+    ]);
+
+    test('compares the running month with the same days only', () => {
+        const result = getMonthlyTotals(totals, '2026-12-17', 3);
+
+        // November is complete (same total as October); December 1-17 against November 1-17
+        expect(result.map(m => m.expenseChangePercent)).toEqual([null, 0, 50]);
+        expect(result.map(m => m.expense.toString())).toEqual(['100000', '100000', '60000']);
     });
 });

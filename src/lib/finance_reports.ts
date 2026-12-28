@@ -7,6 +7,7 @@ import type { BigDecimal } from '@/core/numeral.ts';
 import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
 
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
+import { getComparisonEndDay } from '@/lib/finance_flow.ts';
 
 export type ExchangeAmountFunction = (amount: BigDecimal, fromCurrency: string, toCurrency: string) => BigDecimal | null;
 
@@ -141,9 +142,12 @@ export function getLastWeekdayDates(endDate: string, weekday: number, count: num
 /**
  * Compares the same weekday across the last `count` weeks (for example, every Tuesday of the last 3 months).
  * Days without any entry count as zero, so the average reflects real habits.
+ * Days before `historyStart` (the first entry ever) are left out: nothing was being recorded yet.
  */
-export function compareWeekdays(dailyTotals: Map<string, DayTotals>, endDate: string, weekday: number, count: number): WeekdayComparison {
-    const days: DatedTotals[] = getLastWeekdayDates(endDate, weekday, Math.max(1, count))
+export function compareWeekdays(dailyTotals: Map<string, DayTotals>, endDate: string, weekday: number, count: number, historyStart?: string): WeekdayComparison {
+    const dates = getLastWeekdayDates(endDate, weekday, Math.max(1, count));
+    const days: DatedTotals[] = dates
+        .filter((date, index) => !historyStart || date >= historyStart || index === dates.length - 1)
         .map(date => ({ date, ...(dailyTotals.get(date) ?? EMPTY_TOTALS) }));
 
     let totalExpense = BIG_DECIMAL_ZERO;
@@ -196,7 +200,10 @@ export function getDayTotals(dailyTotals: Map<string, DayTotals>, date: string):
     return { date, ...(dailyTotals.get(date) ?? EMPTY_TOTALS) };
 }
 
-/** Month by month totals for the `count` months ending in the month of `endDate`, oldest first. */
+/**
+ * Month by month totals for the `count` months ending in the month of `endDate`, oldest first.
+ * The month of `endDate` is still running, so its change is against the same days of the month before.
+ */
 export function getMonthlyTotals(dailyTotals: Map<string, DayTotals>, endDate: string, count: number): MonthTotals[] {
     const lastMonth = endDate.substring(0, 7);
     const firstMonth = addMonths(lastMonth, -(Math.max(1, count) - 1));
@@ -218,6 +225,16 @@ export function getMonthlyTotals(dailyTotals: Map<string, DayTotals>, endDate: s
         sum.incomplete = sum.incomplete || totals.incomplete;
     }
 
+    const previousMonth = addMonths(lastMonth, -1);
+    const lastComparedDate = `${previousMonth}-${pad(getComparisonEndDay(lastMonth, endDate) as number, 2)}`;
+    let previousSamePeriodExpense = BIG_DECIMAL_ZERO;
+
+    for (const [date, totals] of dailyTotals) {
+        if (date.startsWith(previousMonth) && date <= lastComparedDate) {
+            previousSamePeriodExpense = previousSamePeriodExpense.add(totals.expense);
+        }
+    }
+
     const result: MonthTotals[] = [];
     let previousExpense: BigDecimal | null = null;
 
@@ -228,7 +245,7 @@ export function getMonthlyTotals(dailyTotals: Map<string, DayTotals>, endDate: s
             expense: sum.expense,
             incomplete: sum.incomplete,
             net: sum.income.subtract(sum.expense),
-            expenseChangePercent: previousExpense ? getChangePercent(sum.expense, previousExpense) : null
+            expenseChangePercent: previousExpense ? getChangePercent(sum.expense, month === lastMonth ? previousSamePeriodExpense : previousExpense) : null
         });
 
         previousExpense = sum.expense;
@@ -318,4 +335,17 @@ export function compareCategories(first: Map<string, BigDecimal>, second: Map<st
     });
 
     return rows;
+}
+
+/** The earliest date with any entry in the loaded history, or undefined when there is none. */
+export function getFirstEntryDate(dailyTotals: Map<string, DayTotals>): string | undefined {
+    let first: string | undefined;
+
+    for (const date of dailyTotals.keys()) {
+        if (!first || date < first) {
+            first = date;
+        }
+    }
+
+    return first;
 }

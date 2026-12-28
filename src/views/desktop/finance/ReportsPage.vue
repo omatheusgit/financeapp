@@ -104,6 +104,10 @@
                                                           :enable-click-item="false" :chart-type="TrendChartType.Column.type"
                                                           :transaction-types="[ TransactionType.Income, TransactionType.Expense ]" />
 
+                        <v-card-text class="text-body-small text-medium-emphasis py-2" v-if="monthlyTotals.length > 1">
+                            {{ runningMonthHint }}
+                        </v-card-text>
+
                         <v-card-text class="text-body-small text-medium-emphasis py-2" v-if="showPaymentMonth">
                             {{ tt('paymentMonthHint') }}
                             <router-link to="/finance/bills" v-if="unconfiguredCardPurchases">{{ tt('cashBasisUnconfigured', { count: unconfiguredCardPurchases }) }}</router-link>
@@ -368,6 +372,7 @@ const {
     hasDateOutsideHistory,
     dayAgainstDayText,
     monthlyTotals,
+    runningMonthHint,
     hasPaymentMonths,
     showPaymentMonth,
     unconfiguredCardPurchases,
