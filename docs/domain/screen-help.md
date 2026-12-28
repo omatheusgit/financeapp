@@ -24,7 +24,7 @@ Passos por tela em `TOUR_PAGES` (`src/lib/tour.ts`), desenho em `components/comm
 Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: uma entrada com `key`, `title`, `path`), o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se mudar o número de telas, o `e2e`. Aponte para algo que exista com a conta vazia (botão do topo ou texto fixo da tela); passo sem alvo é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
 
 - Computador (#475): todas as telas do menu, com as abas, e Configurações.
-- Celular: só o Início e a barra, com Guardar e Menu (#422, #488). As outras telas vêm com o #476; até lá, função nova no celular entra no texto do passo da aba ou numa seção aqui, com "Tutorial: o que o passo aponta e o que diz".
+- Celular: 15 telas, do Início ao Menu (#476). Faltam as de Guardar (Metas e Caixinhas), que ganham passos quando a tela for refeita, e Conquistas, quando existir no celular. Prefira apontar para algo pequeno: lista que cresce com o uso deixa o cartão sem lugar.
 
 ## Caixinhas (finance/savings)
 

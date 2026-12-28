@@ -136,7 +136,7 @@ function elementsOf(step: TourStep): HTMLElement[] {
 
     // the phone keeps earlier pages in the document: only what is shown counts
     return Array.from(document.querySelectorAll<HTMLElement>(selector))
-        .filter(element => !element.closest('.page-previous') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden');
+        .filter(element => !element.closest('.page-previous, .navbar-previous') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden');
 }
 
 function measure(): void {

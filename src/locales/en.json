@@ -4057,6 +4057,7 @@
             "currentBalance": "Balance differs from the bank? Tell the app what you have today.",
             "netWorth": "Your net worth: what you have minus what you owe.",
             "monthBills": "Card statements and fixed bills of the month. When you mark \"Paid?\", the app asks which account paid.",
+            "monthBillsPhone": "Change the month here. When you mark a bill as paid, the app asks which account paid it.",
             "newBill": "Add rent, internet and other fixed bills.",
             "installments": "Add an installment purchase. Each part is posted on its due date.",
             "subscriptions": "The app finds subscriptions when the same description repeats about once a month, for 3 months or more.",

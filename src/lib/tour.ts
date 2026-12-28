@@ -149,6 +149,7 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
         }
     ],
     // the other phone screens come with #476
+    // The Save tab (goals and savings boxes) gets its steps once the screen is redone (#476).
     mobile: [
         {
             key: 'home', title: 'Home', path: '/',
@@ -158,6 +159,93 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
                 { targets: ['tab-movements'], text: 'tour.step.movements' },
                 { targets: ['tab-save'], text: 'tour.step.save' },
                 { targets: ['tab-menu'], text: 'tour.step.menu' }
+            ]
+        },
+        {
+            key: 'transactions', title: 'Movements', path: '/transaction/list', link: '/transaction/list?root=1&pageType=0&dateType=7',
+            steps: [
+                { targets: ['section-tabs'], text: 'tour.step.transactionViews' },
+                { targets: ['filters'], text: 'tour.step.filters' }
+            ]
+        },
+        {
+            key: 'review', title: 'Review', path: '/finance/review',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.review' }
+            ]
+        },
+        {
+            key: 'accounts', title: 'Banks and cards', path: '/account/list',
+            steps: [
+                { targets: ['new-account'], text: 'tour.step.newAccount' },
+                { targets: ['current-balance'], text: 'tour.step.currentBalance' }
+            ]
+        },
+        {
+            key: 'net-worth', title: 'Net worth', path: '/finance/net-worth',
+            steps: [
+                { targets: ['summaries'], text: 'tour.step.netWorth' }
+            ]
+        },
+        {
+            key: 'bills', title: 'Bills and statements', path: '/finance/bills',
+            steps: [
+                { targets: ['month'], text: 'tour.step.monthBillsPhone' },
+                { targets: ['new'], text: 'tour.step.newBill' }
+            ]
+        },
+        {
+            key: 'installments', title: 'Installments', path: '/finance/installments',
+            steps: [
+                { targets: ['new'], text: 'tour.step.installments' }
+            ]
+        },
+        {
+            key: 'subscriptions', title: 'Subscriptions', path: '/finance/subscriptions',
+            steps: [
+                { targets: ['section-tabs'], text: 'tour.step.subscriptions' }
+            ]
+        },
+        {
+            key: 'third-party', title: 'To receive back', path: '/finance/third-party',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.thirdParty' }
+            ]
+        },
+        {
+            key: 'limits', title: 'Limits', path: '/finance/limits',
+            steps: [
+                { targets: ['new'], text: 'tour.step.limits' }
+            ]
+        },
+        {
+            key: 'trips', title: 'Trips', path: '/finance/trips',
+            steps: [
+                { targets: ['new'], text: 'tour.step.trips' }
+            ]
+        },
+        {
+            key: 'reports', title: 'Reports', path: '/finance/reports',
+            steps: [
+                { targets: ['totals'], text: 'tour.step.reports' }
+            ]
+        },
+        {
+            key: 'projection', title: 'Projection', path: '/finance/projection',
+            steps: [
+                { targets: ['summaries'], text: 'tour.step.projection' }
+            ]
+        },
+        {
+            key: 'statistics', title: 'Statistics & Analysis', path: '/statistic/transaction',
+            steps: [
+                { targets: ['analysis'], text: 'tour.step.charts' }
+            ]
+        },
+        {
+            key: 'settings', title: 'Menu', path: '/settings',
+            steps: [
+                { targets: ['settings-menu'], text: 'tour.step.settings' }
             ]
         }
     ]

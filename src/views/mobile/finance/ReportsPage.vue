@@ -29,7 +29,7 @@
                                    :model-value="flowMonth"
                                    @update:model-value="chooseFlowMonth($event as string)">
         </list-item-selection-popup>
-        <f7-block strong inset ref="totals" class="margin-vertical-half reports-totals"
+        <f7-block strong inset ref="totals" class="margin-vertical-half reports-totals" data-tour="totals"
                   :class="{ 'skeleton-text': !arrived, 'reports-stale': stale }">
             <div>
                 <small>{{ tt('Inflows') }}</small>

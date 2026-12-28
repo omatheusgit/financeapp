@@ -12,7 +12,7 @@
             <f7-block class="explain-tip-text">{{ text }}</f7-block>
             <f7-block>
                 <f7-button large fill sheet-close>{{ tt('Close') }}</f7-button>
-                <f7-button large class="margin-top" @click="takeTour">{{ tt('tour.restart') }}</f7-button>
+                <f7-button large class="margin-top" @click="takeTour">{{ tt('tour.restartPage') }}</f7-button>
             </f7-block>
         </f7-page-content>
     </f7-sheet>
@@ -43,7 +43,7 @@ function open(): void {
 
 function takeTour(): void {
     opened.value = false;
-    tourStore.start('all');
+    tourStore.start('page');
 }
 </script>
 

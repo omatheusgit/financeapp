@@ -98,9 +98,9 @@ Só quando o app abre do zero: fundo azul, turma e nome, **no máximo 800 ms**. 
 
 ### Tutorial guiado (#421, #422, #475)
 
-- Usuário novo, ao fechar os três passos iniciais: oferta com "Ver tudo agora" (percorre as telas na ordem do menu), "Aos poucos" (cada tela se explica na primeira visita) e "Agora não". No celular, por enquanto, "Fazer o tour" e "Agora não". A resposta fica no servidor.
+- Usuário novo, ao fechar os três passos iniciais: oferta com "Ver tudo agora" (percorre as telas na ordem do menu), "Aos poucos" (cada tela se explica na primeira visita) e "Agora não". A resposta fica no servidor.
 - Quem já usava o app não recebe cartões sozinhos.
-- Rever: menu do avatar, "Ver o tour completo" e "Explicar esta tela"; "Explicar esta tela" no fim de todo "i"; no celular, o Menu e o "i".
+- Rever: menu do avatar, "Ver o tour completo" e "Explicar esta tela"; "Explicar esta tela" no fim de todo "i"; no celular, "Ver o tour completo" no Menu e o "i".
 - Cada passo destaca um elemento, com a Moeda, a tela e o contador, Voltar e Próximo. "Sair do tour" (ou Esc) para; nos cartões de primeira visita, "Não mostrar mais" desliga. Não grava dados nem pede ação.
 - Nenhum cartão abre por cima de um diálogo, menu ou folha.
 - O cartão não cobre o destaque; tela baixa ou sem espaço vira folha em cima ou embaixo. Assistente guardado: cartão sem o personagem. Reduzir movimento: sem transição.

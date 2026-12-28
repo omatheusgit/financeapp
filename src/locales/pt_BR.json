@@ -4057,6 +4057,7 @@
             "currentBalance": "Saldo diferente do banco? Informe quanto tem hoje.",
             "netWorth": "Seu patrimônio: o que você tem menos o que você deve.",
             "monthBills": "Aqui ficam as faturas e as contas fixas do mês. Ao marcar \"Pago?\", o app pergunta de qual conta saiu.",
+            "monthBillsPhone": "Troque o mês aqui. Ao marcar uma conta como paga, o app pergunta de qual conta saiu.",
             "newBill": "Cadastre aluguel, internet e outras contas fixas.",
             "installments": "Cadastre a compra parcelada. Cada parcela é lançada sozinha no vencimento.",
             "subscriptions": "O app acha assinaturas quando a mesma descrição se repete cerca de uma vez por mês, por 3 meses ou mais.",

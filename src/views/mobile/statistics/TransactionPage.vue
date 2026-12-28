@@ -15,7 +15,7 @@
             <main-tab-bar active="menu" />
         </template>
 
-        <div class="statistics-filters" :class="{ 'disabled': loading }">
+        <div data-tour="analysis" class="statistics-filters" :class="{ 'disabled': loading }">
             <f7-link class="statistics-data-type" popover-open=".chart-data-type-popover-menu" :class="{ 'disabled': loading }">
                 <span class="statistics-page-title">{{ queryChartDataTypeName }}</span>
                 <f7-icon class="page-title-bar-icon" color="gray" style="opacity: 0.5" f7="chevron_down_circle_fill"></f7-icon>
