@@ -6,6 +6,66 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 
 Changes not published yet are in [changelog.d/](changelog.d/), one file each. They get a section here after their release.
 
+## [0.7.0] - 2026-12-28
+
+### Added
+- Celebration after putting money into a savings goal (computer and phone), with a full screen when the goal is reached and no confetti while the month has a problem.
+- Server list of achievements: reached goals, paid-off installment purchases with the monthly amount freed, and purchases close to the end (`/finance/achievements/list.json`).
+- Achievements list now includes streaks of closed months (saving, in the black, within limits, bills on time) and how many months of expenses the emergency reserve covers.
+- "Conquistas" tab in "Metas e caixinhas" on the computer: reached goals and streaks with what each one means, what is closest to being earned and the paid-off purchases.
+- "Compra quitada!" celebration when paying a card statement finishes an installment purchase, on computer and phone.
+- On the computer, the loose assistant tells once about achievements earned without an action, and says how many you have when touched on the Conquistas screen, which highlights a new paid-off purchase.
+- "Conquistas" on the phone, opened from the Menu under "Planejamento": what was earned (tap for the explanation), what is closest, and the paid-off purchases with how much they free per month (#473).
+- The app remembers which screens were already explained to you, on any device.
+- On the computer, the guided tour now goes through every screen. A new user chooses to see everything at once or to have each screen explain itself on the first visit; both can be replayed from the avatar menu.
+- On the phone, the guided tour now goes through every screen, from Home to the Menu, including Achievements, with the same choice as on the computer: see everything at once or have each screen explain itself on the first visit. The Save screen gets its steps after it is redone.
+- Computer: every screen has an "i" in the top bar saying what it is, and every home block, such as "Meu mês", has its own (#478).
+- On the phone, every screen and home block has an "i" next to its title that explains what it is and how it works.
+- Reports (phone): "Monte o seu" answers ready or custom questions about spending, by month, day of the week or total (#522).
+- Reports (computer): "Monte o seu" answers ready or custom questions about spending, by month, day of the week or total (#522).
+- No celular, dá para escolher em Preferências digitar o valor com o teclado do próprio aparelho, com OK, 00 e centavos automáticos.
+
+### Changed
+- On the phone, "Save" ("Guardar") is now one list of goals and savings boxes, with the total held in savings boxes. Every action is a button on the card (#488, #489).
+- A new goal asks where the money stays: an account, a savings box, a new savings box created in the same step, or "I do not know yet". A goal with its own box is shown as one card (#489).
+- A goal without a place takes money only after you say where it stays (#489).
+- Each savings box has a "+" and an "Add" button, which record the money and where it came from (#488).
+- The phone bottom bar is now Home, Transactions, "+", Save ("Guardar") and Menu. The Menu holds every destination and setting, with late bills and limits over marked, and replaces the "Plan" and "More" screens (#488).
+- On the phone the limits screen is titled "Spending limits".
+- On the computer, "Goals" and "Savings boxes" are now one "Guardar" screen, as on the phone, with the total held in savings boxes. The menu item is now "Guardar"; the old addresses still open it (#489).
+- A goal asks where the money stays, and each savings box has an "Add" button, also on the computer. The other actions of a card open from its arrow (#489).
+- Money noted for a savings goal in a checking account or wallet is now taken out of "left to spend", shown as "Reserved for goals"; it also counts toward what to save this month (#489).
+- A goal is no longer marked as reached when its account holds less than what the goals noted there. Screens to choose where a goal keeps its money, or to give it its own savings box, come next.
+- On the computer, screens open at once: they no longer build block by block, and the opening animation is gone. Buttons, the mouse, theme changes and celebrations still respond.
+- On the phone, a new movement shows where the money came from or went in a labeled field with the logo and balance ("Saiu de", "Entrou em", "Foi para"; for cards, "No cartão" and what is owed), accounts are picked with one tap from a single list, tags have their own button, and time zone and location wait behind "Mais" in the details.
+- Reports (phone): inflows and outflows have their own block with a plain sentence, and "Comparar dias" is now part of "Monte o seu" (#522).
+- Reports (computer): inflows and outflows have their own block with a plain sentence, and "Comparar dias" is now part of "Monte o seu" (#522).
+- Reports (computer and phone) and the Charts page leave the company account out of your numbers, like the home screen; what the company pays you counts as inflow. The "Empresa" block still counts it, and choosing accounts in the Charts filter shows exactly what you chose.
+- A new savings box gets its own account, listed under "Savings boxes" in Accounts, and the money leaves the account you pick.
+- Savings boxes have a Withdraw button; adding and withdrawing start on the account the money came from.
+- Deleting a box gives its balance back to that account, or asks what to do when there is none.
+- The "i" and the guided tour of Save now explain in plain words that a savings box has its own account: the money leaves the account you pick and goes back when you withdraw or delete. The "i" of Reports, Charts and the phone Menu were brought up to date.
+
+### Fixed
+- On the phone, going to the Home from the bottom bar or closing a new entry no longer leaves the previous address behind, so reloading stays on the Home.
+- On the computer, clicking "Expense", "Income" or "Transfer" while the pictures of a transaction are open goes back to its fields.
+- Pictures of a transaction load when the app is opened at an address other than the configured one, such as over Tailscale.
+- On the phone, "Add Picture" in the "..." menu of a new transaction now shows the picture field.
+- On the phone, a long name in the Home greeting now takes a second line instead of being cut off.
+- On the phone, the "i" of Bills now names the "Pay" button shown on the screen, and the frame the guided tour draws is no longer cut at the edges of the screen.
+- Phone: the assistant no longer sits on a strip that covered the screen. It is loose, can be dragged anywhere above the bottom bar and stays where you leave it (#510).
+- Reports: "Comparar dias" no longer counts weeks before your first entry as days without spending (#520).
+- Reports: in "Mês a mês" the running month is compared with the same days of the month before (#520).
+- Reports: entries dated after today no longer count in "Onde foi o dinheiro" for the running month (#520).
+- Phone: the statistics filter buttons fit on one line on narrow screens (#520).
+- The box card and its deposits show what it is for (emergency reserve, fixed or variable income).
+- The amount field of a new box starts empty, and the initial balance error says what is wrong.
+- On the computer, Enter in a one-line field now saves the form (Ctrl+Enter from the description), and Tab goes from field to field without stopping on the calculator button.
+- Reports: the Business block now counts every income and expense of the company account, whatever the category (transfers are left out).
+- When a deleted savings box gives its money back, its goals go with it and keep their value.
+- A savings box created by the first deposit of a goal remembers the account the money came from.
+- Deleting a savings box leaves its goal with the value it showed, even after a withdrawal made on the box itself.
+
 ## [0.6.0] - 2026-12-27
 
 ### Added
