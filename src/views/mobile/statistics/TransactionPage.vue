@@ -921,7 +921,7 @@ init();
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin: 8px calc(16px + var(--f7-safe-area-right)) 8px calc(16px + var(--f7-safe-area-left));
 }
 
@@ -931,7 +931,7 @@ init();
     gap: 4px;
     max-width: 100%;
     min-height: 36px;
-    padding: 0 12px;
+    padding: 0 10px;
     border-radius: 999px;
     background: var(--f7-list-strong-bg-color);
     color: var(--f7-text-color);

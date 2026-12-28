@@ -35,6 +35,7 @@ import {
     compareWeekdays,
     getExpenseByPrimaryCategory,
     getDailyTotals,
+    getFirstEntryDate,
     getDayTotals,
     getMonthlyTotals,
     getWeekday,
@@ -129,7 +130,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const dailyTotals = computed(() => getDailyTotals(dailyAmounts.value, defaultCurrency.value,
         (amount, from, to) => exchangeRatesStore.getExchangedAmount(amount, from, to)));
 
-    const weekdayComparison = computed<WeekdayComparison>(() => compareWeekdays(dailyTotals.value, today, weekday.value, weekCount.value));
+    const weekdayComparison = computed<WeekdayComparison>(() => compareWeekdays(dailyTotals.value, today, weekday.value, weekCount.value, getFirstEntryDate(dailyTotals.value)));
 
     // only dates inside the loaded history have real totals; a typed date outside it shows no data instead of zero
     const isLoadedDate = (date: string): boolean => isValidDate(date) && date >= minDate && date <= today;
@@ -161,6 +162,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     });
 
     const monthlyTotals = computed<MonthTotals[]>(() => trimLeadingEmptyMonths(getMonthlyTotals(dailyTotals.value, today, REPORTS_CHART_MONTHS)));
+
+    const runningMonthHint = computed<string>(() => tt('format.misc.runningMonthComparison', { month: formatMonth(today.substring(0, 7)) }));
 
     const categoryRows = ref<CategoryComparisonRow[]>([]);
     const categoryRowsLoading = ref<boolean>(false);
@@ -298,6 +301,11 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null
     };
 
+    // entries dated after today are not spent money yet, and "Month by month" leaves them out too
+    function getFlowLastDate(month: string): string {
+        return month === today.substring(0, 7) ? today : addDays(`${addMonths(month, 1)}-01`, -1);
+    }
+
     function loadStatisticItems(startTime: number, endTime: number): Promise<CategoryStatisticItem[]> {
         return services.getTransactionStatistics({
             startTime: startTime,
@@ -320,7 +328,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         const previousMonth = addMonths(month, -1);
         const endDay = getComparisonEndDay(month, today);
         const first = getDateUnixTimeRange(`${month}-01`);
-        const last = getDateUnixTimeRange(addDays(`${addMonths(month, 1)}-01`, -1));
+        const last = getDateUnixTimeRange(getFlowLastDate(month));
         const previousFirst = getDateUnixTimeRange(`${previousMonth}-01`);
         const previousLast = getDateUnixTimeRange(endDay ? `${previousMonth}-${String(endDay).padStart(2, '0')}` : addDays(`${month}-01`, -1));
         const requestId = ++flowRequestId;
@@ -366,7 +374,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     function getFlowListRoute(sourceId: string, targetId?: string): string | null {
         const target: FlowClickTarget | null = resolveFlowClick(flow.value, sourceId, targetId);
         const first = getDateUnixTimeRange(`${flowMonth.value}-01`);
-        const last = getDateUnixTimeRange(addDays(`${addMonths(flowMonth.value, 1)}-01`, -1));
+        const last = getDateUnixTimeRange(getFlowLastDate(flowMonth.value));
 
         if (!target || !first || !last) {
             return null;
@@ -388,7 +396,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     function getFlowDrillRequest(sourceId: string, targetId?: string): CategoryDrillRequest | null {
         const target: FlowClickTarget | null = resolveFlowClick(flow.value, sourceId, targetId);
         const first = getDateUnixTimeRange(`${flowMonth.value}-01`);
-        const last = getDateUnixTimeRange(addDays(`${addMonths(flowMonth.value, 1)}-01`, -1));
+        const last = getDateUnixTimeRange(getFlowLastDate(flowMonth.value));
         const node = target ? flow.value.targets.find(item => item.id === target.categoryId) : undefined;
 
         if (!target || target.transactionType !== 3 || !node || !first || !last) {
@@ -625,6 +633,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         hasDateOutsideHistory,
         dayAgainstDayText,
         monthlyTotals,
+        runningMonthHint,
         hasPaymentMonths: computed<boolean>(() => cashBasisMonths.value.length > 0),
         showPaymentMonth,
         unconfiguredCardPurchases,

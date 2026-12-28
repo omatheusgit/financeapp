@@ -86,6 +86,9 @@
                 </template>
             </f7-list-item>
         </f7-list>
+        <f7-block class="margin-vertical-half" v-if="monthlyTotals.length > 1">
+            <small class="reports-comparison">{{ runningMonthHint }}</small>
+        </f7-block>
         <f7-block class="margin-vertical-half" v-if="showPaymentMonth">
             <small>{{ tt('paymentMonthHint') }}</small>
             <f7-link href="/finance/bills" v-if="unconfiguredCardPurchases">{{ tt('cashBasisUnconfigured', { count: unconfiguredCardPurchases }) }}</f7-link>
@@ -266,6 +269,7 @@ const {
     hasDateOutsideHistory,
     dayAgainstDayText,
     monthlyTotals,
+    runningMonthHint,
     hasPaymentMonths,
     showPaymentMonth,
     unconfiguredCardPurchases,
