@@ -103,8 +103,6 @@ const TABS: Record<string, string> = {
     'Assinaturas': 'Contas a pagar',
     'Me devem': 'Contas a pagar',
     'Viagens': 'Limites',
-    'Metas': 'Metas e caixinhas',
-    'Caixinhas': 'Metas e caixinhas',
     'Patrimônio': 'Bancos e cartões',
     'Projeção': 'Relatórios'
 };
@@ -126,7 +124,7 @@ export async function openPlanned(page: Page, name: string): Promise<void> {
     await expect(current.locator(`a[href="${ENTRIES[entry]}"]`)).toBeVisible();
     await current.locator(`a[href="${ENTRIES[entry]}"]`).click();
 
-    if (entry !== name && name !== 'Metas') {
+    if (entry !== name) {
         await expect(current.locator('.section-tabs')).toBeVisible();
         await current.locator('.section-tabs').getByRole('link', { name, exact: true }).click();
     }

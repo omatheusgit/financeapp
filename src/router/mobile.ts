@@ -28,8 +28,7 @@ import FinanceNetWorthPage from '@/views/mobile/finance/NetWorthPage.vue';
 import FinanceThirdPartyPage from '@/views/mobile/finance/ThirdPartyPage.vue';
 import FinanceLimitsPage from '@/views/mobile/finance/LimitsPage.vue';
 import FinanceTripsPage from '@/views/mobile/finance/TripsPage.vue';
-import FinanceGoalsPage from '@/views/mobile/finance/GoalsPage.vue';
-import FinanceSavingsPage from '@/views/mobile/finance/SavingsPage.vue';
+import FinanceSavePage from '@/views/mobile/finance/SavePage.vue';
 import FinanceCurrentBalancePage from '@/views/mobile/finance/CurrentBalancePage.vue';
 
 import TextSizeSettingsPage from '@/views/mobile/settings/TextSizeSettingsPage.vue';
@@ -291,7 +290,7 @@ const routes: Router.RouteParameters[] = [
     },
     {
         path: '/finance/goals',
-        async: asyncResolve(FinanceGoalsPage),
+        async: asyncResolve(FinanceSavePage),
         beforeEnter: [checkLogin]
     },
     {
@@ -300,9 +299,9 @@ const routes: Router.RouteParameters[] = [
         beforeEnter: [checkLogin]
     },
     {
+        // savings boxes are part of "Guardar" (ADR-0022); old links still work
         path: '/finance/savings',
-        async: asyncResolve(FinanceSavingsPage),
-        beforeEnter: [checkLogin]
+        redirect: '/finance/goals'
     },
     {
         path: '/statistic/settings',

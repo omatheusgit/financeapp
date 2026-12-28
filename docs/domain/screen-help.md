@@ -1,7 +1,7 @@
 # Ajuda das telas: "i" e tutorial
 
 > Texto do "i" e passo do tutorial de cada tela ou função nova. Leia ao criar ou mudar uma.
-> Atualizado 2026-12-27 · issues #418 a #422 · atualize o tutorial no mesmo PR da função
+> Atualizado 2026-12-28 · issues #418 a #422 · atualize o tutorial no mesmo PR da função
 
 Toda tela ou função nova traz o "i" (o que é, como funciona, a regra que confunde) e um passo do tutorial guiado, no computador e no celular. No mesmo PR ou em outro com issue própria.
 
@@ -15,7 +15,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **Celular:** o "i" fica na barra do topo, ao lado do título (`components/mobile/ScreenHelp.vue`, `<screen-help path="...">`), e o de cada bloco do Início no título do bloco (`overview/widgets/WidgetHelp.vue`). Os textos saem do mesmo `src/lib/screen_help.ts` (`MOBILE_SCREEN_HELP`, rotas do celular); o teste falha se uma tela ou bloco ficar sem. Bloco de lista com o título escondido pelo usuário fica sem "i".
 
-"Guardar" (Metas e Caixinhas), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). Conquistas (#471) ainda não existe no celular.
+"Guardar" (lista única de metas e caixinhas, ADR-0022), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). Conquistas (#471) ainda não existe no celular.
 
 ## O tutorial no código
 
@@ -30,3 +30,8 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 - i: já no código, ao lado de "Dá para sacar hoje" (`ExplainTip.vue` em `components/desktop` e `components/mobile`; texto em `getWithdrawalHelp`, `src/lib/finance/savings.ts`).
 - Tutorial: aponta a linha "Dá para sacar hoje" e diz: "Aqui está quanto sai hoje, já sem IOF e IR estimados. Informe em Editar quando o dinheiro pode sair."
+
+## Guardar no celular (finance/goals)
+
+- i: ao lado do título (`explain.screen.save`); nas caixinhas, o "i" de "Dá para sacar hoje" continua no cartão.
+- Tutorial: o passo da aba Guardar no Início (`tour.step.save`): "Metas e caixinhas ficam aqui, numa lista só. Em \"Novo\" você cria uma ou outra."

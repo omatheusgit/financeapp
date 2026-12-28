@@ -4,10 +4,11 @@ import { onboard, openPlanned, signUp } from './app.ts';
 test('a savings box says what can be withdrawn only when it knows the rule', async ({ page }) => {
     await signUp(page);
     await onboard(page, 'Conta do banco', '1000');
-    await openPlanned(page, 'Caixinhas');
+    await openPlanned(page, 'Metas e caixinhas');
 
     const current = page.locator('.page-current');
-    await current.locator('.navbar a[aria-label="Nova caixinha"]').click();
+    await current.getByRole('button', { name: 'Novo' }).click();
+    await page.locator('.actions-modal.modal-in').getByText('Nova caixinha').click();
     const form = page.locator('.popup.modal-in');
     await form.locator('select').first().selectOption({ label: 'Conta do banco' });
     await form.getByText('Salvar', { exact: true }).click();
