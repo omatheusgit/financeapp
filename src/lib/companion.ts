@@ -53,3 +53,20 @@ export function getCompanionAlert(daily: DailyInsightsResponse | null, area: Com
 
     return reason;
 }
+
+// Where the person left the assistant on the phone: from the left edge and above the bottom bar.
+export interface Spot {
+    readonly x: number;
+    readonly lift: number;
+}
+
+// Keeps it on the screen, below the title bar, above the bottom bar and off the "+" that sticks
+// out of the middle of that bar.
+export function placeSpot(spot: Spot, screen: { width: number, height: number, bar: number }, size: number): { x: number, bottom: number } {
+    const x = Math.min(Math.max(spot.x, 4), screen.width - size - 4);
+    const overPlus = !!screen.bar && Math.abs(x + size / 2 - screen.width / 2) < 28 + size / 2;
+    const highest = screen.height - screen.bar - size - 64;
+    const lift = Math.max(Math.min(spot.lift, highest), overPlus ? 24 : 8);
+
+    return { x, bottom: screen.bar + lift };
+}
