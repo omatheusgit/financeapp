@@ -55,6 +55,7 @@ import {
     resolveFlowClick,
     toFlowEntries
 } from '@/lib/finance_flow.ts';
+import { getSpendingChange } from '@/lib/finance_report_builder.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getExpenseAndIncomeAmountColor, startDownloadFile } from '@/lib/ui/common.ts';
 import { buildMonthlyCsv } from '@/lib/finance/reportCsv.ts';
@@ -288,6 +289,22 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         return endDay ? tt('format.misc.comparedWithSamePeriod', { day: endDay, month }) : tt('format.misc.comparedWith', { month });
     });
 
+    // one plain sentence about the month against the one before (the same days while it is running)
+    const spendingSentence = computed<string>(() => {
+        const change = getSpendingChange(flow.value.expenseTotal, buildMonthFlow(previousFlowEntries.value).expenseTotal);
+
+        if (change.kind === 'none') {
+            return tt('There is no previous month to compare with.');
+        }
+
+        const month = formatMonth(addMonths(flowMonth.value, -1));
+        const day = getComparisonEndDay(flowMonth.value, today);
+        const period = day ? tt('format.misc.onSameDaysOf', { day, month }) : tt('format.misc.inMonth', { month });
+
+        return tt(change.kind === 'same' ? 'format.misc.spentSameAs' : change.kind === 'more' ? 'format.misc.spentMoreThan' : 'format.misc.spentLessThan',
+            { percent: change.percent, period });
+    });
+
     const flowLookup: FlowCategoryLookup = {
         getPrimaryCategory: (categoryId: string) => {
             const category = transactionCategoriesStore.allTransactionCategoriesMap[categoryId];
@@ -462,6 +479,9 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const hasBusiness = computed<boolean>(() => hasBusinessCategory.value && (businessFailed.value
         || !!(business.value && (business.value.revenue || business.value.das || business.value.otherExpense || business.value.proLabore))));
 
+    // categories with spending in the last 12 months, biggest first (the ready questions of "Build your own")
+    const topCategoryIds = ref<string[]>([]);
+
     function loadBusiness(): Promise<void> {
         const first = getDateUnixTimeRange(`${addMonths(today.substring(0, 7), -(REPORTS_CHART_MONTHS - 1))}-01`);
 
@@ -486,6 +506,10 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             }
 
             const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
+            topCategoryIds.value = [ ...getExpenseByPrimaryCategory(response.data.result.items, categoryLookup, defaultCurrency.value, convert) ]
+                .filter(([ , amount ]) => amount.isPositive())
+                .sort((a, b) => b[1].compareTo(a[1]))
+                .map(([ id ]) => id);
             business.value = summarizeBusiness(response.data.result.items, businessLookup, defaultCurrency.value, convert);
             businessFailed.value = false;
         }).catch(error => {
@@ -645,6 +669,9 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         flow,
         spendingRows,
         comparisonText,
+        spendingSentence,
+        dailyTotals,
+        topCategoryIds,
         flowLoading,
         flowFailed,
         business,

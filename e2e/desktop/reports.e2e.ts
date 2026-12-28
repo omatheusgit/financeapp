@@ -48,10 +48,23 @@ test('two months in the reports: table, days, flow and export', async ({ page })
     });
 
     await test.step('the flow of this month and of the one before', async () => {
-        const flow = card(page, 'Onde foi o dinheiro').filter({ has: page.getByRole('button', { name: 'Mês anterior' }) });
+        const flow = card(page, 'Entradas e saídas').filter({ has: page.getByRole('button', { name: 'Mês anterior' }) });
         await expect(flow).toContainText(/Sobrou\s*R\$\s1\.250,00/);
         await flow.getByRole('button', { name: 'Mês anterior' }).click();
         await expect(flow).toContainText(/Sobrou\s*R\$\s900,00/);
+    });
+
+    await test.step('asks its own question', async () => {
+        const builder = main(page).locator('.v-card').filter({ has: page.locator('.report-builder') });
+        const answer = builder.locator('.report-builder-answer');
+        await expect(answer).toContainText(money('350,00'));
+        await builder.getByRole('button', { name: 'Este mês', exact: true }).click();
+        await expect(answer).toContainText(money('250,00'));
+        // leaving every category but the chosen one out must keep its total
+        await builder.getByRole('button', { name: 'Alimentação', exact: true }).click();
+        await expect(answer).toContainText(/250,00 em Alimentação/);
+        await builder.getByRole('button', { name: 'Por dia da semana' }).click();
+        await expect(builder).toContainText('Um mês tem só uns 4 de cada dia da semana');
     });
 
     await test.step('exports the months', async () => {

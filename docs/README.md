@@ -42,8 +42,8 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0012](adr/0012-tema-claro-e-fontes.md) | aceita | Tema claro e fontes |
 | [0013](adr/0013-tema-escuro-neutro.md) | aceita | Tema escuro neutro |
 | [0014](adr/0014-assistentes.md) | aceita | Assistentes |
-| [0015](adr/0015-movimento-e-ordem-das-telas.md) | aceita | Movimento e ordem das telas |
-| [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita (menus do celular: ver 0022) | Cores do dinheiro, logos e menus |
+| [0015](adr/0015-movimento-e-ordem-das-telas.md) | aceita (revista em parte pela 0025) | Movimento e ordem das telas |
+| [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita (menus do celular: ver 0022) (revista em parte pela 0025) | Cores do dinheiro, logos e menus |
 | [0017](adr/0017-notebook-agora-oci-depois.md) | aceita | Notebook agora, OCI depois |
 | [0018](adr/0018-conquistas.md) | aceita | Conquistas só por quitar, guardar e cumprir |
 | [0019](adr/0019-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |
@@ -52,3 +52,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0022](adr/0022-menu-do-celular.md) | aceita | Menu do celular e direção do "Guardar" |
 | [0023](adr/0023-meta-diz-onde-esta-o-dinheiro.md) | aceita (revisa a 0007) | Meta diz onde está o dinheiro |
 | [0024](adr/0024-assistente-arrastavel-no-celular.md) | aceita (revisa a 0014) | Assistente livre e arrastável no celular |
+| [0025](adr/0025-relatorios-monte-o-seu.md) | aceita (revisa em parte a 0015 e a 0016) | Ordem do Resumo de Relatórios e "Monte o seu" |
