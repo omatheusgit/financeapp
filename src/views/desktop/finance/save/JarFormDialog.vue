@@ -42,6 +42,7 @@
                         </v-col>
                         <v-col cols="12" class="pt-0" v-if="notEnough">
                             <div class="text-error">{{ tt('format.misc.savingsNotEnough', { name: source?.name ?? '' }) }}</div>
+                            <v-btn class="px-0" color="primary" variant="text" @click="solveNotEnough">{{ tt('save.missing.solve') }}</v-btn>
                         </v-col>
                         <v-col cols="12" class="pt-0" v-else-if="source && amountCents > 0">
                             <div class="text-medium-emphasis">
@@ -69,6 +70,7 @@
         </v-card>
     </v-dialog>
     <confirm-dialog ref="confirmDialog" />
+    <missing-money-dialog :missing="missing" @close="missing = null" @saved="reloadAccounts" />
 </template>
 
 <script setup lang="ts">
@@ -77,6 +79,7 @@ import { computed, ref, watch, useTemplateRef } from 'vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import JarFieldsForm from './JarFields.vue';
 
+import MissingMoneyDialog from './MissingMoneyDialog.vue';
 import { useSaveJarForm, MONEY_OUTSIDE_APP } from '@/views/base/finance/save/jarForm.ts';
 import { NEW_SAVINGS_ACCOUNT } from '@/views/base/finance/savingsNewAccount.ts';
 import { useDesktopSaveUi } from './ui.ts';
@@ -95,7 +98,7 @@ const { tt } = ui;
 
 const {
     opened, submitting, editing, accountId, name, fields, fromId, amountText, initialDate,
-    accountOptions, sourceOptions, creating, source, amountCents, sourceBalance, notEnough, amountError, canSubmit,
+    accountOptions, sourceOptions, creating, source, amountCents, sourceBalance, notEnough, amountError, canSubmit, missing, reloadAccounts, solveNotEnough,
     removing, moveToId, moveOptions, parent, boxBalance, boxYield, submit, remove, confirmRemove, open
 } = useSaveJarForm(ui, props, emit);
 

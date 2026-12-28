@@ -220,6 +220,17 @@ func TestSharedPlaceKeepsNotedValuesAndReportsShortfall(t *testing.T) {
 	}
 }
 
+func TestDepositNeedsTheMoneyInTheSource(t *testing.T) {
+	s, _, b := newBank()
+	b.details[checking].Balance = 100
+	g := goalWith(t, s, GoalInput{Name: "Praia", AccountId: jarId, WholeJar: yes()})
+
+	_, _, err := s.Deposit(context.Background(), alice, DepositInput{GoalId: g.GoalId, AccountId: jarId, FromAccountId: checking, Amount: 101, Now: time.Now()})
+	if !errors.Is(err, savings.ErrNotEnoughMoney) || b.details[checking].Balance != 100 {
+		t.Fatalf("err = %v, balance = %d", err, b.details[checking].Balance)
+	}
+}
+
 func TestSecondGoalInAWholeJarAsksTheOwnerShare(t *testing.T) {
 	ctx := context.Background()
 	s, _, _ := newBank()

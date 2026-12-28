@@ -26,6 +26,7 @@
 - Money is `int64` centavos. Splits give leftover cents to the first parts (100.00 in 3 = 33.34 + 33.33 + 33.33).
 - Every business rule has a table-driven test.
 - Goal money (ADR-0023, owner): never split a place's balance between goals, cut a noted value (except to what a whole box owner showed when its box is deleted), move money when a goal is deleted (a deleted box gives its money back, ADR-0029) or link an existing goal to a box by itself.
+- Only saving needs the money (ADR-0030, owner): `savings.CheckFunds` and `CheckBoxOutflow`. Never block an expense or transfer outside a box.
 - `referencecases` holds only tests (`docs/domain/reference-cases.md`): fix the code, never the expected value.
 - A new table with a `uid` goes into `userdata/purge.go`, so "clear all data" erases it.
 - A module that changes data calls `audit.Record*` after success (no passwords, tokens, comments or pictures). A failed audit never fails the request.

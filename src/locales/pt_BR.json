@@ -4143,7 +4143,15 @@
         "pendingNoValue": "Escolha onde o dinheiro fica para informar um valor.",
         "whereWillItBe": "Onde o dinheiro fica?",
         "ownedDepositHint": "A entrada vira uma transferência para a caixinha. Se o dinheiro já está nela, use \"Atualizar valor\".",
-        "withdrawHint": "Diga quanto vai tirar e para onde."
+        "withdrawHint": "Diga quanto vai tirar e para onde.",
+        "missing": {
+            "title": "Essa conta não tem esse valor",
+            "text": "Faltam {amount} em {name}. Como esse dinheiro entrou?",
+            "setBalance": "Informar o saldo de hoje",
+            "income": "Lançar uma entrada",
+            "transfer": "Transferir de outra conta",
+            "solve": "Resolver"
+        }
     },
     "tour": {
         "offer": "Quer conhecer o app? Posso mostrar tudo agora ou uma tela de cada vez.",
@@ -4297,5 +4305,6 @@
     "Fixed bills fall on set dates and can inflate one day of the week. Turn on \"Without fixed bills\".": "Contas fixas caem em data certa e podem inflar um dia da semana. Ligue \"Sem contas fixas\".",
     "Average per day (days without spending count as zero; today is left out).": "Média por dia (dias sem gasto contam como zero; hoje fica de fora).",
     "Some amounts are left out because there is no exchange rate for their currency.": "Alguns valores ficaram de fora por falta de cotação da moeda.",
-    "explain.reportBuilder": "Faça uma pergunta sobre seus gastos em dois cliques: escolha uma pergunta pronta ou o quê, quando, em quais dias da semana e como ver.\n\nPor dia da semana mostra a média por dia do calendário: dias sem gasto contam como zero e hoje fica de fora.\n\nCompras no cartão contam no dia da compra. Parcelas contam na data em que cada uma foi lançada."
+    "explain.reportBuilder": "Faça uma pergunta sobre seus gastos em dois cliques: escolha uma pergunta pronta ou o quê, quando, em quais dias da semana e como ver.\n\nPor dia da semana mostra a média por dia do calendário: dias sem gasto contam como zero e hoje fica de fora.\n\nCompras no cartão contam no dia da compra. Parcelas contam na data em que cada uma foi lançada.",
+    "negativeBalanceHint": "Saldo negativo, conferir"
 }

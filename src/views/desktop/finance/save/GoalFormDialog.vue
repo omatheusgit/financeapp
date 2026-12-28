@@ -90,6 +90,7 @@
         </v-card>
     </v-dialog>
     <confirm-dialog ref="confirmDialog" />
+    <missing-money-dialog :missing="missing" @close="missing = null" @saved="reloadAccounts" />
 </template>
 
 <script setup lang="ts">
@@ -99,6 +100,7 @@ import { mdiChevronDown, mdiChevronUp } from '@mdi/js';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import JarFieldsForm from './JarFields.vue';
 
+import MissingMoneyDialog from './MissingMoneyDialog.vue';
 import { useSaveGoalForm } from '@/views/base/finance/save/goalForm.ts';
 import { useDesktopSaveUi, useCentsModel } from './ui.ts';
 
@@ -115,7 +117,7 @@ const ui = useDesktopSaveUi(confirmDialog);
 const { tt } = ui;
 const currency = computed<string>(() => ui.defaultCurrency.value);
 
-const { opened, submitting, editing, name, targetText, targetDate, status, icon, color, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, challengeOpen, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
+const { missing, reloadAccounts, opened, submitting, editing, name, targetText, targetDate, status, icon, color, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, challengeOpen, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
 
 const target = useCentsModel(targetText);
 const initial = useCentsModel(initialText);

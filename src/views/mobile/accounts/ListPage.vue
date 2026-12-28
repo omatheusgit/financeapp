@@ -136,6 +136,7 @@
                             </span>
                             <div class="nested-list-item-title">
                                 <span>{{ account.name }}</span>
+                                <div class="item-footer finance-text-warning" v-if="account.type === AccountType.SingleAccount.type && isNegativeAsset(account)">{{ tt('negativeBalanceHint') }}</div>
                                 <div class="item-footer" v-if="account.comment">{{ account.comment }}</div>
                                 <a href="#" class="item-footer account-due-link" v-else-if="cardOf(account.id)?.configured === false"
                                    @click.stop.prevent="f7router.navigate('/finance/bills')">{{ tt('Set due date') }}</a>
@@ -287,6 +288,7 @@ import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 
+import { isNegativeAsset } from '@/lib/finance/funds.ts';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 

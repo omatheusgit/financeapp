@@ -56,6 +56,7 @@
             </v-card-actions>
         </v-card>
     </v-dialog>
+    <missing-money-dialog :missing="missing" @close="missing = null" @saved="reloadAccounts" />
 </template>
 
 <script setup lang="ts">
@@ -63,6 +64,7 @@ import { computed } from 'vue';
 
 import JarFieldsForm from './JarFields.vue';
 
+import MissingMoneyDialog from './MissingMoneyDialog.vue';
 import { useSaveGoalMoney } from '@/views/base/finance/save/goalMoney.ts';
 import { NEW_SAVINGS_ACCOUNT } from '@/views/base/finance/savingsNewAccount.ts';
 import { useDesktopSaveUi, useCentsModel } from './ui.ts';
@@ -78,7 +80,7 @@ const accountsStore = useAccountsStore();
 const ui = useDesktopSaveUi();
 const { tt } = ui;
 
-const { opened, submitting, goal, withdraw, amountText, placeId, from, ownerText, jarFields, destination, transactionId, loadingTransactions, owned, firstPlace, title, placeOptions, sourceAccounts, jarOwner, transactionOptions, canSubmit, onPlaceChanged, onDestinationChanged, onTransactionSelected, submit, open } = useSaveGoalMoney(ui, props, emit);
+const { missing, reloadAccounts, opened, submitting, goal, withdraw, amountText, placeId, from, ownerText, jarFields, destination, transactionId, loadingTransactions, owned, firstPlace, title, placeOptions, sourceAccounts, jarOwner, transactionOptions, canSubmit, onPlaceChanged, onDestinationChanged, onTransactionSelected, submit, open } = useSaveGoalMoney(ui, props, emit);
 
 const amount = useCentsModel(amountText);
 const currency = computed<string>(() => goal.value?.currency || ui.defaultCurrency.value);

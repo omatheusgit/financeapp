@@ -23,6 +23,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -1564,6 +1565,12 @@ func (a *TransactionsApi) TransactionCreateHandler(c *core.WebContext) (any, *er
 		}
 	}
 
+	if transaction.Type == models.TRANSACTION_DB_TYPE_EXPENSE || transaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
+		if err := a.checkBoxOutflow(c, uid, transaction.AccountId, transaction.Amount); err != nil {
+			return nil, err
+		}
+	}
+
 	var inTransaction func(sess datastore.DatabaseSession) error
 
 	if idempotencyKey != "" {
@@ -1822,6 +1829,19 @@ func (a *TransactionsApi) TransactionModifyHandler(c *core.WebContext) (any, *er
 			if exists {
 				newPictureInfos = append(newPictureInfos, pictureInfo)
 			}
+		}
+	}
+
+	if newTransaction.Type == models.TRANSACTION_DB_TYPE_EXPENSE || newTransaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT {
+		// only what the edit takes on top of what the entry already took from the same account
+		outflow := newTransaction.Amount
+
+		if (transaction.Type == models.TRANSACTION_DB_TYPE_EXPENSE || transaction.Type == models.TRANSACTION_DB_TYPE_TRANSFER_OUT) && transaction.AccountId == newTransaction.AccountId {
+			outflow -= transaction.Amount
+		}
+
+		if err := a.checkBoxOutflow(c, uid, newTransaction.AccountId, outflow); err != nil {
+			return nil, err
 		}
 	}
 
@@ -3785,4 +3805,20 @@ func tagIdStrings(tagIds []int64) []string {
 	}
 
 	return ids
+}
+
+// checkBoxOutflow refuses an entry that would leave a savings box negative
+func (a *TransactionsApi) checkBoxOutflow(c *core.WebContext, uid int64, accountId int64, outflow int64) *errs.Error {
+	account, err := a.accounts.GetAccountByAccountId(c, uid, accountId)
+
+	if err != nil {
+		log.Warnf(c, "[transactions.checkBoxOutflow] failed to get account \"id:%d\" for user \"uid:%d\", because %s", accountId, uid, err.Error())
+		return errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	if err := savings.CheckBoxOutflow(account, outflow); err != nil {
+		return errs.Or(err, errs.ErrOperationFailed)
+	}
+
+	return nil
 }

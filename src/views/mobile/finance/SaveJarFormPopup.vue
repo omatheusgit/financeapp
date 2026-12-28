@@ -56,7 +56,9 @@
                         <f7-list-input type="date" v-if="fromId === MONEY_OUTSIDE_APP && amountCents > 0" :label="tt('Initial balance date')"
                                        :max="todayDate()" :value="initialDate" @input="initialDate = $event.target.value" />
                     </f7-list>
-                    <f7-block class="finance-text-warning" v-if="notEnough">{{ tt('format.misc.savingsNotEnough', { name: source?.name ?? '' }) }}</f7-block>
+                    <f7-block class="finance-text-warning" v-if="notEnough">{{ tt('format.misc.savingsNotEnough', { name: source?.name ?? '' }) }}
+                        <f7-link href="#" @click="solveNotEnough">{{ tt('save.missing.solve') }}</f7-link>
+                    </f7-block>
                     <f7-block class="text-color-gray" v-else-if="source && amountCents > 0">
                         {{ tt('format.misc.savingsMovePreview', { amount: formatCents(amountCents, currency), name: source.name, rest: formatCents(sourceBalance - amountCents, currency) }) }}
                     </f7-block>
@@ -74,6 +76,7 @@
 import { computed, ref, watch } from 'vue';
 
 import SaveJarFields from './SaveJarFields.vue';
+import { useMissingMoneyPrompt } from './missingMoneyPrompt.ts';
 import { useSaveJarForm, MONEY_OUTSIDE_APP } from '@/views/base/finance/save/jarForm.ts';
 import { useMobileSaveUi } from './financePageHelpers.ts';
 import { useAccountsStore } from '@/stores/account.ts';
@@ -87,7 +90,7 @@ const ui = useMobileSaveUi();
 const { tt, formatCents } = ui;
 const {
     opened, submitting, editing, accountId, name, fields, fromId, amountText, initialDate,
-    accountOptions, sourceOptions, creating, source, amountCents, sourceBalance, notEnough, amountError, canSubmit,
+    accountOptions, sourceOptions, creating, source, amountCents, sourceBalance, notEnough, amountError, canSubmit, missing, solveNotEnough,
     removing, moveToId, moveOptions, parent, boxBalance, boxYield, submit, remove, confirmRemove, open
 } = useSaveJarForm(ui, props, emit);
 
@@ -102,6 +105,7 @@ function setMoving(value: boolean): void {
     moving.value = value;
     moveToId.value = '';
 }
+useMissingMoneyPrompt(ui, missing, () => opened.value = false);
 
 defineExpose({ open });
 </script>

@@ -118,3 +118,20 @@ test('phone: Conquistas is one tap from Guardar', async ({ page }) => {
     await current(page).locator('.navbar a.back').click();
     await expect(current(page)).toContainText('Metas e caixinhas');
 });
+
+test('phone: saving more than the account has asks how the money got there', async ({ page }) => {
+    await newGoal(page, 'Videogame', '3800');
+    await popup(page).getByText('Numa caixinha nova').click();
+    await field(page, 'Quanto já tem? (opcional)').fill('5000');
+    await field(page, 'Esse dinheiro já está onde?').selectOption({ label: 'Sai de Conta do banco (transferência)' });
+    await popup(page).locator('.navbar').getByText('Salvar', { exact: true }).click();
+
+    const question = page.locator('.dialog.modal-in');
+    await expect(question).toContainText('Essa conta não tem esse valor');
+    await expect(question).toContainText(money('4.000,00'));
+    await page.screenshot({ path: 'test-results/missing-phone.png' });
+    await question.getByText('Lançar uma entrada').click();
+    await expect(page).toHaveURL(/\/transaction\/add\?type=2/);
+    await expect(current(page)).toContainText('4.000,00');
+    await page.screenshot({ path: 'test-results/missing-phone-entry.png' });
+});
