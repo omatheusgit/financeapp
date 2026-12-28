@@ -12,6 +12,23 @@
             <a href="#" class="quick-entry-second-amount" v-if="secondAmountText"
                @click.prevent="emit('destination-amount')">{{ tt(secondAmountTitle) }}: {{ secondAmountText }}</a>
 
+            <!-- Where the money comes from or goes to: the same place for the three types. -->
+            <div class="quick-entry-accounts" :class="{ 'quick-entry-swapped': typeChanged }">
+                <a href="#" class="quick-entry-field ebk-press" :key="field.role" v-for="field in accountFields"
+                   @click.prevent="field.role === 'source' ? emit('source-account') : emit('destination-account')">
+                    <span :class="getItemBadgeClass('account', field.account)" v-if="field.account">
+                        <ItemIcon :icon-type="getIconType('account', field.account.iconType)" :icon-id="field.account.icon" :color="field.account.color"></ItemIcon>
+                    </span>
+                    <f7-icon f7="creditcard" aria-hidden="true" v-else></f7-icon>
+                    <span class="quick-entry-field-text">
+                        <span class="quick-entry-field-label">{{ tt(field.label) }}</span>
+                        <span class="quick-entry-field-value">{{ field.name }}</span>
+                    </span>
+                    <span class="quick-entry-field-note">{{ field.note }}</span>
+                    <f7-icon class="quick-entry-field-more" f7="chevron_down" aria-hidden="true"></f7-icon>
+                </a>
+            </div>
+
             <div class="quick-entry-line" v-if="transaction.type !== TransactionType.Transfer">
                 <div class="quick-entry-frequent" v-if="!transaction.sourceAmount && frequentEntries.length">
                     <f7-chip class="ebk-press" :key="entry.comment" :text="entry.label"
@@ -43,19 +60,6 @@
                 </a>
             </div>
 
-            <div class="quick-entry-transfer" :class="{ 'quick-entry-swapped': typeChanged }" v-else>
-                <a href="#" class="quick-entry-field ebk-press" @click.prevent="emit('source-account')">
-                    <span class="quick-entry-field-label">{{ tt('Leaves') }}</span>
-                    <span class="quick-entry-field-value">{{ sourceAccountName }}</span>
-                    <span class="quick-entry-field-note">{{ sourceBalance }}</span>
-                </a>
-                <a href="#" class="quick-entry-field ebk-press" @click.prevent="emit('destination-account')">
-                    <span class="quick-entry-field-label">{{ tt('Goes to') }}</span>
-                    <span class="quick-entry-field-value">{{ destinationAccountName }}</span>
-                    <span class="quick-entry-field-note">{{ destinationBalance }}</span>
-                </a>
-            </div>
-
             <label class="quick-entry-description">
                 <f7-icon f7="pencil" aria-hidden="true"></f7-icon>
                 <input type="text" autocomplete="off" enterkeyhint="done" :aria-label="tt('Description')"
@@ -69,9 +73,8 @@
             </a>
 
             <div class="quick-entry-buttons">
-                <f7-button round class="quick-entry-button" v-if="transaction.type !== TransactionType.Transfer"
-                           icon-f7="creditcard" :text="sourceAccountName" @click="emit('source-account')"></f7-button>
                 <f7-button round class="quick-entry-button" icon-f7="calendar" :text="dateText" @click="emit('date')"></f7-button>
+                <f7-button round class="quick-entry-button quick-entry-tags" icon-f7="number" :text="tagsText" @click="emit('tags')"></f7-button>
                 <f7-button round class="quick-entry-button" icon-f7="chevron_down" :text="tt('Details')" @click="emit('details')"></f7-button>
             </div>
         </div>
@@ -100,10 +103,13 @@ import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { CategoryType } from '@/core/category.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import { TRANSACTION_MAX_AMOUNT, TRANSACTION_MIN_AMOUNT } from '@/consts/transaction.ts';
+import type { Account } from '@/models/account.ts';
 import type { Transaction } from '@/models/transaction.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 
-import { getCategoryIconType } from '@/lib/icon.ts';
+import { getCategoryIconType, getIconType } from '@/lib/icon.ts';
+import { getItemBadgeClass } from '@/lib/tone.ts';
+import { getEntryAccountLabel } from '@/lib/finance_entry_account.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getLimitEffect } from '@/lib/finance_limit_effect.ts';
@@ -117,6 +123,8 @@ const props = defineProps<{
     sourceAccountName: string;
     destinationAccountName: string;
     dateText: string;
+    tagsText: string;
+    accountBalanceText: (account: Account) => string;
 }>();
 
 const emit = defineEmits<{
@@ -128,6 +136,7 @@ const emit = defineEmits<{
     (e: 'destination-account'): void;
     (e: 'destination-amount'): void;
     (e: 'date'): void;
+    (e: 'tags'): void;
     (e: 'details'): void;
 }>();
 
@@ -175,13 +184,28 @@ const secondAmountTitle = 'Transfer In Amount';
 const secondAmountText = computed<string>(() => transaction.value.type === TransactionType.Transfer && destinationCurrency.value && destinationCurrency.value !== currency.value
     ? format(transaction.value.destinationAmount, destinationCurrency.value) : '');
 
-function balanceOf(accountId: string): string {
-    const account = accountsStore.allAccountsMap[accountId];
-    return account ? formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(account.balance), account.currency) : '';
-}
+const accountFields = computed(() => {
+    const isTransfer = transaction.value.type === TransactionType.Transfer;
+    const roles: { role: 'source' | 'destination', id: string, name: string }[] = [
+        { role: 'source', id: transaction.value.sourceAccountId, name: props.sourceAccountName }
+    ];
 
-const sourceBalance = computed<string>(() => balanceOf(transaction.value.sourceAccountId));
-const destinationBalance = computed<string>(() => balanceOf(transaction.value.destinationAccountId));
+    if (isTransfer) {
+        roles.push({ role: 'destination', id: transaction.value.destinationAccountId, name: props.destinationAccountName });
+    }
+
+    return roles.map(({ role, id, name }) => {
+        const account = accountsStore.allAccountsMap[id];
+
+        return {
+            role,
+            account,
+            name,
+            label: getEntryAccountLabel(transaction.value.type, role === 'destination', account),
+            note: account ? props.accountBalanceText(account) : ''
+        };
+    });
+});
 
 const categoryType = computed<CategoryType>(() => transaction.value.type === TransactionType.Income ? CategoryType.Income : CategoryType.Expense);
 
@@ -441,22 +465,38 @@ limitStatusStore.loadCurrentMonthStatus();
     overflow-wrap: anywhere;
 }
 
-.quick-entry-transfer {
+.quick-entry-accounts {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
 }
 
 .quick-entry-field {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 12px;
+    display: flex;
+    gap: 10px;
     align-items: center;
-    min-height: 52px;
-    padding: 0 16px;
+    min-height: 48px;
+    padding: 0 12px;
     border-radius: 14px;
     background: var(--f7-list-strong-bg-color);
     color: var(--f7-text-color);
+}
+
+.quick-entry-field > :first-child {
+    display: flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    border-radius: 10px;
+}
+
+.quick-entry-field-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 18px;
 }
 
 .quick-entry-field-label,
@@ -465,12 +505,20 @@ limitStatusStore.loadCurrentMonthStatus();
     color: var(--f7-list-item-footer-text-color);
 }
 
+.quick-entry-field-note {
+    white-space: nowrap;
+}
+
 .quick-entry-field-value {
-    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 600;
+}
+
+.quick-entry-field .quick-entry-field-more {
+    font-size: 14px;
+    opacity: 0.5;
 }
 
 .quick-entry-description {
@@ -523,7 +571,7 @@ limitStatusStore.loadCurrentMonthStatus();
     text-transform: none;
 }
 
-.quick-entry-buttons .quick-entry-button:first-child {
+.quick-entry-buttons .quick-entry-tags {
     flex: 0 1 auto;
 }
 
@@ -555,13 +603,10 @@ limitStatusStore.loadCurrentMonthStatus();
     display: none;
 }
 
-@media (max-height: 720px) {
-    .quick-entry-category:nth-child(n+4):not(.quick-entry-all) {
-        display: none;
-    }
-
+/* Phones without height to spare: tighter spacing, so the account field costs no category. */
+@media (max-height: 800px) {
     .quick-entry-top {
-        gap: 6px;
+        gap: 5px;
         padding-top: 0;
         padding-bottom: 4px;
     }
@@ -572,8 +617,45 @@ limitStatusStore.loadCurrentMonthStatus();
     }
 
     .quick-entry-line {
-        height: 28px;
+        height: 24px;
     }
+
+    .quick-entry-category {
+        gap: 2px;
+        padding: 2px 0;
+    }
+
+    .quick-entry-badge {
+        width: 36px;
+        height: 36px;
+    }
+
+    .quick-entry-field {
+        min-height: 44px;
+    }
+
+    .quick-entry-description {
+        min-height: 40px;
+    }
+
+    .quick-entry-buttons .quick-entry-button {
+        height: 32px;
+    }
+
+    .quick-entry .amount-pad .amount-pad-key {
+        height: 40px;
+    }
+
+    .quick-entry-bottom .quick-entry-save {
+        height: 46px;
+    }
+}
+
+@media (max-height: 720px) {
+    .quick-entry-category:nth-child(n+4):not(.quick-entry-all) {
+        display: none;
+    }
+
 }
 
 .quick-entry-frequent .chip {

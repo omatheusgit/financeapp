@@ -76,6 +76,9 @@
                      :source-account-name="sourceAccountName"
                      :destination-account-name="destinationAccountName"
                      :date-text="quickEntryDate"
+                     :tags-text="quickEntryTags"
+                     :account-balance-text="accountBalanceText"
+                     @tags="showTransactionTagSheet = true"
                      @save="save(AfterSaveAction.GoBack)"
                      @frequent="applyFrequentEntry"
                      @suggestion="applySuggestion"
@@ -86,11 +89,21 @@
                      @date="showDateTimeDialog('date')"
                      @details="showDetails = true" />
 
+        <template v-if="isQuickEntry && !loading">
+            <account-picker-sheet :title="tt(getEntryAccountLabel(transaction.type, false, accountsStore.allAccountsMap[transaction.sourceAccountId]))"
+                                  :items="allVisibleCategorizedAccounts" :balance-text="accountBalanceText"
+                                  v-model:show="showSourceAccountSheet" v-model="transaction.sourceAccountId" />
+            <account-picker-sheet :title="tt(getEntryAccountLabel(transaction.type, true, accountsStore.allAccountsMap[transaction.destinationAccountId]))"
+                                  :items="allVisibleCategorizedAccounts" :balance-text="accountBalanceText"
+                                  v-model:show="showDestinationAccountSheet" v-model="transaction.destinationAccountId"
+                                  v-if="transaction.type === TransactionType.Transfer" />
+        </template>
+
         <div class="quick-details-backdrop" v-if="isQuickEntry && showDetails" @click="showDetails = false"></div>
 
         <!-- With the quick entry, this form is the "Details" panel; its pickers keep working while it is hidden. -->
         <f7-list form strong inset dividers class="margin-vertical-half"
-                 :class="{ 'quick-details': isQuickEntry, 'quick-details-open': showDetails }" v-if="!loading">
+                 :class="{ 'quick-details': isQuickEntry, 'quick-details-open': showDetails, 'quick-details-more': showMoreDetails }" v-if="!loading">
             <li class="quick-details-header" v-if="isQuickEntry">
                 <strong>{{ tt('Details') }}</strong>
                 <f7-link :text="tt('Done')" @click="showDetails = false"></f7-link>
@@ -207,7 +220,7 @@
             </f7-list-item>
 
             <f7-list-item
-                class="list-item-with-header-and-title list-item-title-hide-overflow"
+                class="list-item-with-header-and-title list-item-title-hide-overflow quick-order-category"
                 key="transferCategorySelection"
                 link="#" no-chevron
                 :class="{ 'disabled': !hasVisibleTransferCategories, 'readonly': mode === TransactionEditPageMode.View }"
@@ -257,7 +270,8 @@
                                                       :enable-filter="true" :filter-placeholder="tt('Find account')" :filter-no-items-text="tt('No available account')"
                                                       :items="allVisibleCategorizedAccounts"
                                                       v-model:show="showSourceAccountSheet"
-                                                      v-model="transaction.sourceAccountId">
+                                                      v-model="transaction.sourceAccountId"
+                                                      v-if="!isQuickEntry">
                 </two-column-list-item-selection-sheet>
             </f7-list-item>
 
@@ -281,12 +295,13 @@
                                                       :enable-filter="true" :filter-placeholder="tt('Find account')" :filter-no-items-text="tt('No available account')"
                                                       :items="allVisibleCategorizedAccounts"
                                                       v-model:show="showDestinationAccountSheet"
-                                                      v-model="transaction.destinationAccountId">
+                                                      v-model="transaction.destinationAccountId"
+                                                      v-if="!isQuickEntry">
                 </two-column-list-item-selection-sheet>
             </f7-list-item>
 
             <f7-list-item
-                class="transaction-edit-datetime list-item-with-header-and-title"
+                class="transaction-edit-datetime list-item-with-header-and-title quick-order-time"
                 link="#" no-chevron
                 :class="{ 'disabled': mode === TransactionEditPageMode.Edit && transaction.type === TransactionType.ModifyBalance, 'readonly': mode === TransactionEditPageMode.View && transaction.utcOffset === currentTimezoneOffsetMinutes }"
                 v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"
@@ -353,7 +368,7 @@
             <f7-list-item
                 :no-chevron="mode === TransactionEditPageMode.View"
                 link="#"
-                class="list-item-with-header-and-title list-item-title-hide-overflow list-item-no-item-after"
+                class="list-item-with-header-and-title list-item-title-hide-overflow list-item-no-item-after quick-advanced"
                 :class="{ 'disabled': mode === TransactionEditPageMode.Edit && transaction.type === TransactionType.ModifyBalance, 'readonly': mode === TransactionEditPageMode.View }"
                 :header="tt('Transaction Timezone')"
                 v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction || (pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type)"
@@ -382,7 +397,7 @@
 
             <f7-list-item
                 link="#" no-chevron
-                class="list-item-with-header-and-title list-item-title-hide-overflow"
+                class="list-item-with-header-and-title list-item-title-hide-overflow quick-advanced"
                 :class="{ 'readonly': mode === TransactionEditPageMode.View && !transaction.geoLocation }"
                 :header="tt('Geographic Location')"
                 @click="showGeoLocationActionSheet = true"
@@ -404,6 +419,7 @@
 
             <f7-list-item
                 link="#" no-chevron
+                class="quick-order-tags"
                 :class="{ 'readonly': mode === TransactionEditPageMode.View }"
                 :header="tt('Tags')"
                 @click="showTransactionTagSheet = true"
@@ -432,7 +448,7 @@
             </f7-list-item>
 
             <f7-list-item
-                class="transaction-pictures-item"
+                class="transaction-pictures-item quick-order-pictures"
                 link="#" no-chevron
                 :header="tt('Pictures')"
                 v-if="showTransactionPictures || (transaction.pictures && transaction.pictures.length > 0)"
@@ -472,12 +488,18 @@
                 </template>
             </f7-list-item>
 
-            <f7-list-input type="select" :label="tt('Is it for a goal?')"
+            <f7-list-input type="select" class="quick-order-goal" :label="tt('Is it for a goal?')"
                            :value="goalId" @change="goalId = $event.target.value"
                            v-if="showGoalSelect">
                 <option value="">{{ tt('None') }}</option>
                 <option :key="goal.id" :value="goal.id" v-for="goal in activeGoals">{{ goal.name }}</option>
             </f7-list-input>
+
+            <li class="quick-details-toggle" v-if="isQuickEntry">
+                <a href="#" :aria-expanded="showMoreDetails" @click.prevent="showMoreDetails = !showMoreDetails">
+                    {{ tt(showMoreDetails ? 'Less' : 'More: time zone and location') }}
+                </a>
+            </li>
 
             <f7-list-button v-if="suggestion && !isQuickEntry" @click="applySuggestion">{{ tt('format.misc.useSuggestedCategory', { name: suggestion.name }) }}</f7-list-button>
 
@@ -576,6 +598,7 @@
 <script setup lang="ts">
 import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import QuickEntry from '@/components/mobile/QuickEntry.vue';
+import AccountPickerSheet from '@/components/mobile/AccountPickerSheet.vue';
 import { ref, computed, useTemplateRef, nextTick, watch } from 'vue';
 import { f7 } from 'framework7-vue';
 import type { PhotoBrowser, Router } from 'framework7/types';
@@ -590,6 +613,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { getEntryAccountBalance, getEntryAccountLabel } from '@/lib/finance_entry_account.ts';
 import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
 
@@ -619,6 +643,7 @@ import { SUPPORTED_IMAGE_EXTENSIONS } from '@/consts/file.ts';
 import { TransactionTemplate } from '@/models/transaction_template.ts';
 import type { TransactionPictureInfoBasicResponse } from '@/models/transaction_picture_info.ts';
 import { Transaction } from '@/models/transaction.ts';
+import type { Account } from '@/models/account.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import { isDefined } from '@/lib/common.ts';
@@ -662,6 +687,7 @@ const {
     formatDateTimeToLongTime,
     formatGregorianTextualYearMonthDayToLongDate,
     parseAmountFromLocalizedNumerals,
+    formatAmountToLocalizedNumeralsWithCurrency,
     formatCoordinate
 } = useI18n();
 const { showAlert, showConfirm, showCancelableLoading, showToast, routeBackOnError } = useI18nUIComponents();
@@ -689,6 +715,7 @@ const {
     allTimezones,
     allVisibleAccounts,
     allVisibleCategorizedAccounts,
+    showAccountBalance,
     allCategories,
     allTagsMap,
     firstVisibleAccountId,
@@ -752,6 +779,28 @@ const quickEntryDate = computed<string>(() => {
 
     return formatDateTimeToShortDate(date);
 });
+
+const showMoreDetails = ref<boolean>(false);
+const quickEntryTags = computed<string>(() => {
+    const ids = transaction.value.tagIds ?? [];
+
+    if (ids.length === 1) {
+        return allTagsMap.value[ids[0] as string]?.name ?? tt('Tags');
+    }
+
+    return ids.length ? tt('format.misc.entryTagCount', { count: ids.length }) : tt('Tags');
+});
+
+function accountBalanceText(account: Account): string {
+    if (!showAccountBalance.value) {
+        return '';
+    }
+
+    const balance = getEntryAccountBalance(account);
+    const amount = formatAmountToLocalizedNumeralsWithCurrency(balance.amount, account.currency);
+
+    return balance.textKey ? tt(balance.textKey, { amount }) : amount;
+}
 
 const goals = ref<GoalResponse[]>([]);
 const goalId = ref<string>('');
@@ -1840,6 +1889,30 @@ init();
     padding-bottom: var(--f7-safe-area-bottom);
     background: var(--f7-page-bg-color);
     z-index: 1100;
+}
+
+/* In the panel, what is used comes first; time zone and location wait behind "More". */
+.quick-details > ul {
+    display: flex;
+    flex-direction: column;
+}
+
+.quick-details .quick-details-header { order: 1; }
+.quick-details .quick-order-category { order: 2; }
+.quick-details .quick-order-time { order: 3; }
+.quick-details .quick-order-tags { order: 4; }
+.quick-details .quick-order-goal { order: 5; }
+.quick-details .quick-order-pictures { order: 6; }
+.quick-details .quick-details-toggle { order: 7; }
+.quick-details .quick-advanced { order: 8; }
+
+.quick-details:not(.quick-details-more) .quick-advanced {
+    display: none;
+}
+
+.quick-details-toggle a {
+    display: block;
+    padding: 14px 16px;
 }
 
 .quick-details [data-quick="hidden"] {
