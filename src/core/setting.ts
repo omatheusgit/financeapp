@@ -73,6 +73,7 @@ export interface ApplicationSettings extends BaseApplicationSetting {
     autoGetCurrentGeoLocation: boolean;
     showSelectedTagsOnTopInMobile: boolean;
     alwaysShowTransactionPicturesInMobileTransactionEditPage: boolean;
+    useDeviceKeyboardForAmount: boolean;
     transactionPictureQuality: number;
     // AI Clipboard Text Recognition
     alwaysRequireConfirmationOfClipboardContentBeforeSubmission: boolean;
@@ -249,6 +250,7 @@ export const DEFAULT_APPLICATION_SETTINGS: ApplicationSettings = {
     autoGetCurrentGeoLocation: false,
     showSelectedTagsOnTopInMobile: false,
     alwaysShowTransactionPicturesInMobileTransactionEditPage: false,
+    useDeviceKeyboardForAmount: false,
     transactionPictureQuality: ImageUploadQualityType.Default.type,
     // AI Clipboard Text Recognition
     alwaysRequireConfirmationOfClipboardContentBeforeSubmission: true,

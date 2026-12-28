@@ -332,6 +332,12 @@ export const useSettingsStore = defineStore('settings', () => {
         updateUserApplicationCloudSettingValue('alwaysShowTransactionPicturesInMobileTransactionEditPage', value);
     }
 
+    // Kept on this device only: the keyboard choice depends on the phone in hand.
+    function setUseDeviceKeyboardForAmount(value: boolean): void {
+        updateApplicationSettingsValue('useDeviceKeyboardForAmount', value);
+        appSettings.value.useDeviceKeyboardForAmount = value;
+    }
+
     function setTransactionPictureQuality(value: number): void {
         updateApplicationSettingsValue('transactionPictureQuality', value);
         appSettings.value.transactionPictureQuality = value;
@@ -683,6 +689,7 @@ export const useSettingsStore = defineStore('settings', () => {
         setAutoGetCurrentGeoLocation,
         setShowSelectedTagsOnTopInMobile,
         setAlwaysShowTransactionPicturesInMobileTransactionEditPage,
+        setUseDeviceKeyboardForAmount,
         setTransactionPictureQuality,
         // -- AI Clipboard Text Recognition
         setAlwaysRequireConfirmationOfClipboardContentBeforeSubmission,

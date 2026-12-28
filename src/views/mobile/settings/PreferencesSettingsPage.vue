@@ -339,6 +339,15 @@
                 </template>
             </f7-list-item>
 
+            <f7-list-item class="use-device-keyboard">
+                <template #after-title>
+                    {{ tt('Type the Amount with the Phone Keyboard') }}
+                </template>
+                <template #after>
+                    <f7-toggle :checked="useDeviceKeyboardForAmount" @toggle:change="useDeviceKeyboardForAmount = $event"></f7-toggle>
+                </template>
+            </f7-list-item>
+
             <f7-list-item>
                 <template #after-title>
                     {{ tt('Always Show Transaction Pictures') }}
@@ -603,6 +612,11 @@ const quickAddButtonActionInMobileTransactionEditPage = computed<number>({
 const showSelectedTagsOnTopInMobile = computed<boolean>({
     get: () => settingsStore.appSettings.showSelectedTagsOnTopInMobile,
     set: (value) => settingsStore.setShowSelectedTagsOnTopInMobile(value)
+});
+
+const useDeviceKeyboardForAmount = computed<boolean>({
+    get: () => settingsStore.appSettings.useDeviceKeyboardForAmount,
+    set: (value) => settingsStore.setUseDeviceKeyboardForAmount(value)
 });
 
 const alwaysShowTransactionPicturesInMobileTransactionEditPage = computed<boolean>({
