@@ -12,6 +12,6 @@
 | Net worth | the total, then by account kind and by month | the card one, shared layer | count up balances; rules in `../accounts/AGENTS.md` |
 | Reports, projection | month summary | note | count up compared numbers, compare the open month with a whole one |
 
-- "Guardar" is one list for goals and boxes (ADR-0022); one total, of the boxes, never summed with goals. Logic shared with the phone: `views/base/finance/save/`.
+- "Guardar" is one list for goals and boxes (ADR-0022); one total, of the boxes, never summed with goals. Logic shared with the phone: `views/base/finance/save/` (one composable per form and one for the list; `ui.ts` is what each app gives them).
 - A savings box shows the estimated value, marked as estimate, and writes nothing to the ledger (ADR-0006).
 - Celebrations follow `docs/design/assistente-regras.md`.
