@@ -4,13 +4,28 @@ import { f7 } from 'framework7-vue';
 
 import { type MissingMoney, missingEntry } from '@/views/base/finance/save/missingMoney.ts';
 
-export function useMissingMoneyPrompt(ui: { tt: (key: string, params?: Record<string, unknown>) => string, formatCents: (cents: number) => string }, missing: Ref<MissingMoney | null>, leave: () => void) {
+export function useMissingMoneyPrompt(ui: { tt: (key: string, params?: Record<string, unknown>) => string, formatCents: (cents: number) => string }, missing: Ref<MissingMoney | null>, opened: Ref<boolean>) {
     const { tt, formatCents } = ui;
 
+    // The form closes so that the next page is not behind it, and opens again, still filled in,
+    // when that page is left. Going Home gives it up.
     function go(url: string): void {
-        // the form closes so that the page opened next is not behind it
-        leave();
-        f7.views.main.router.navigate(url);
+        const router = f7.views.main.router;
+        const origin = router.currentRoute.path;
+
+        const onRoute = (route: { path: string }) => {
+            if (route.path === origin) {
+                opened.value = true;
+            } else if (route.path !== '/') {
+                return;
+            }
+
+            router.off('routeChanged', onRoute);
+        };
+
+        opened.value = false;
+        router.on('routeChanged', onRoute);
+        router.navigate(url);
     }
 
     watch(missing, value => {
@@ -30,7 +45,7 @@ export function useMissingMoneyPrompt(ui: { tt: (key: string, params?: Record<st
             buttons: [
                 { text: tt('save.missing.setBalance'), onClick: () => go('/finance/current-balance') },
                 { text: tt('save.missing.income'), onClick: entry('income') },
-                { text: tt('save.missing.transfer'), onClick: entry('transfer') },
+                ...(value.sourceId ? [{ text: tt('save.missing.transfer'), onClick: entry('transfer') }] : []),
                 { text: tt('Cancel') }
             ]
         }).open();

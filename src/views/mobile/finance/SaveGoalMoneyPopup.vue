@@ -72,7 +72,7 @@ const accountsStore = useAccountsStore();
 const ui = useMobileSaveUi();
 const { tt } = ui;
 const { missing, opened, submitting, goal, withdraw, amountText, placeId, from, ownerText, jarFields, destination, transactionId, loadingTransactions, owned, firstPlace, title, placeOptions, sourceAccounts, jarOwner, transactionOptions, canSubmit, onPlaceChanged, onDestinationChanged, onTransactionSelected, submit, open } = useSaveGoalMoney(ui, props, emit);
-useMissingMoneyPrompt(ui, missing, () => opened.value = false);
+useMissingMoneyPrompt(ui, missing, opened);
 
 defineExpose({ open });
 </script>

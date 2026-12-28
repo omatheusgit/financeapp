@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { onboard, signUp } from './app.ts';
+import { onboard, openPlanned, saveMovement, signUp } from './app.ts';
 
 const current = (page: Page) => page.locator('.page-current');
 const popup = (page: Page) => page.locator('.popup.modal-in');
@@ -108,7 +108,8 @@ test('phone: the address follows the bar to the Home, so reloading stays there',
 
     // the old address of the savings boxes, opened from outside
     await page.goto('about:blank');
-    await page.goto('/mobile#!/finance/savings');
+    await page.goto('/mobile');
+    await bar(page, 'Guardar').click();
     await expect(current(page)).toContainText('Metas e caixinhas');
 });
 
@@ -136,17 +137,41 @@ test('phone: saving more than the account has asks how the money got there', asy
     await page.screenshot({ path: 'test-results/missing-phone-entry.png' });
 });
 
-test('phone: the missing money transfer arrives in the account that is short', async ({ page }) => {
+test('phone: after the missing money is added, saving goes on where it stopped', async ({ page }) => {
     await newGoal(page, 'Videogame', '3800');
     await popup(page).getByText('Numa caixinha nova').click();
     await field(page, 'Quanto já tem? (opcional)').fill('5000');
     await field(page, 'Esse dinheiro já está onde?').selectOption({ label: 'Sai de Conta do banco (transferência)' });
     await popup(page).locator('.navbar').getByText('Salvar', { exact: true }).click();
+
+    const question = page.locator('.dialog.modal-in');
+    // no other account has money, so there is nothing to transfer from
+    await expect(question).not.toContainText('Transferir de outra conta');
+    await question.getByText('Lançar uma entrada').click();
+    await current(page).locator('.quick-entry-category').filter({ hasText: 'Salário' }).first().click();
+    await saveMovement(page);
+
+    await expect(field(page, 'Nome da meta')).toHaveValue('Videogame');
+    await save(page);
+    await expect(card(page, 'Videogame')).toContainText(money('5.000,00'));
+});
+
+test('phone: the missing money transfer comes from an account with money and arrives in the short one', async ({ page }) => {
+    await openPlanned(page, 'Bancos e cartões');
+    await current(page).getByRole('link', { name: 'Adicionar' }).click();
+    await current(page).getByRole('textbox', { name: 'Nome da sua conta' }).fill('Reserva no banco');
+    await current(page).locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
+    await expect(page).not.toHaveURL(/account\/add/);
+    await page.goto('/mobile');
+    await bar(page, 'Guardar').click();
+
+    await newGoal(page, 'Videogame', '3800');
+    await popup(page).getByText('Numa caixinha nova').click();
+    await field(page, 'Quanto já tem? (opcional)').fill('50');
+    await field(page, 'Esse dinheiro já está onde?').selectOption({ label: 'Sai de Reserva no banco (transferência)' });
+    await popup(page).locator('.navbar').getByText('Salvar', { exact: true }).click();
     await page.locator('.dialog.modal-in').getByText('Transferir de outra conta').click();
 
-    // there is no other account, so the origin stays empty and the destination is the short one
-    await expect(page).toHaveURL(/destinationAccountId=/);
-    const destination = current(page).locator('li').filter({ hasText: 'Conta de Destino' }).first();
-    await expect(destination).toContainText('Conta do banco');
-    await expect(current(page).locator('li').filter({ hasText: 'Conta de Origem' }).first()).not.toContainText('Conta do banco');
+    await expect(current(page).locator('li').filter({ hasText: 'Conta de Origem' }).first()).toContainText('Conta do banco');
+    await expect(current(page).locator('li').filter({ hasText: 'Conta de Destino' }).first()).toContainText('Reserva no banco');
 });

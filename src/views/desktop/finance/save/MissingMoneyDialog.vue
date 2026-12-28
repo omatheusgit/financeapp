@@ -9,7 +9,7 @@
             <v-card-actions class="flex-column align-stretch ga-2">
                 <v-btn color="primary" variant="flat" @click="setBalance">{{ tt('save.missing.setBalance') }}</v-btn>
                 <v-btn variant="tonal" @click="addEntry('income')">{{ tt('save.missing.income') }}</v-btn>
-                <v-btn variant="tonal" @click="addEntry('transfer')">{{ tt('save.missing.transfer') }}</v-btn>
+                <v-btn variant="tonal" @click="addEntry('transfer')" v-if="missing.sourceId">{{ tt('save.missing.transfer') }}</v-btn>
                 <v-btn variant="text" @click="emit('close')">{{ tt('Cancel') }}</v-btn>
             </v-card-actions>
         </v-card>
