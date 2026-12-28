@@ -40,3 +40,8 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 - i: barra do topo, no computador e no celular (`explain.screen.achievements`).
 - Tutorial: tela própria em `TOUR_PAGES`, no computador e no celular (`tour.step.achievements`); no celular aponta o topo da lista, ou o quadro vazio.
+
+## Relatórios: Monte o seu (computador)
+
+- i: no título do bloco (`explain.reportBuilder`): média por dia do calendário, sem hoje; cartão no dia da compra.
+- Tutorial: segundo passo da tela Relatórios, aponta o título do bloco (`data-tour="report-builder"`, `tour.step.reportBuilder`).

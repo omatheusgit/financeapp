@@ -7,7 +7,7 @@
                         <template #title>
                             <div data-tour="page-title" class="title-and-toolbar d-flex align-center">
                                 <v-icon :icon="mdiChartBar" class="me-2" />
-                                <span>{{ tt('Where the money went') }}</span>
+                                <span>{{ tt('Inflows and outflows') }}</span>
                                 <v-btn density="compact" color="default" variant="text" class="ms-2"
                                        :aria-label="tt('Refresh')" :icon="true" :loading="loading" @click="reload">
                                     <template #loader>
@@ -33,7 +33,8 @@
 
                         <v-card-text>
                             <v-skeleton-loader class="reports-skeleton" type="heading, list-item-avatar@4" v-if="!flowShown && (loading || flowLoading)" />
-                            <div class="reports-flow" :class="{ 'reports-flow--updating': flowLoading, 'reports-grown': grown }" :aria-busy="flowLoading" v-else>
+                            <div class="reports-totals reports-flow-focus" :class="{ 'reports-flow--updating': flowLoading }" :aria-busy="flowLoading"
+                                 tabindex="0" role="group" :aria-label="tt('Inflows and outflows')" @keydown="onFlowKeydown" v-else>
                                 <v-row>
                                     <v-col cols="12" sm="4">
                                         <div class="reports-tile">
@@ -55,11 +56,30 @@
                                     </v-col>
                                 </v-row>
 
-                                <div class="reports-flow-focus mt-2" tabindex="0" role="group" :aria-label="tt('Where the money went')" @keydown="onFlowKeydown">
-                                    <p class="text-body-medium text-error mt-4" v-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
-                                    <p class="text-body-medium mt-4" v-else-if="!spendingRows.length">{{ tt('No spending in this month.') }}</p>
+                                <p class="text-body-large font-weight-medium mt-4" v-if="!flowFailed">{{ spendingSentence }}</p>
+                                <v-btn class="px-0 mt-1" variant="text" color="primary" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</v-btn>
+                            </div>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+
+                <v-col cols="12">
+                    <v-card>
+                        <template #title>
+                            <div class="title-and-toolbar d-flex align-center">
+                                <v-icon :icon="mdiChartDonut" class="me-2" />
+                                <span>{{ tt('Where the money went') }}</span>
+                            </div>
+                        </template>
+
+                        <v-card-text>
+                            <v-skeleton-loader class="reports-skeleton" type="list-item-avatar@4" v-if="!flowShown && (loading || flowLoading)" />
+                            <div class="reports-flow" :class="{ 'reports-flow--updating': flowLoading, 'reports-grown': grown }" :aria-busy="flowLoading" v-else>
+                                <div class="reports-flow-focus" tabindex="0" role="group" :aria-label="tt('Where the money went')" @keydown="onFlowKeydown">
+                                    <p class="text-body-medium text-error" v-if="flowFailed">{{ tt('Could not load the flow of this month.') }}</p>
+                                    <p class="text-body-medium" v-else-if="!spendingRows.length">{{ tt('No spending in this month.') }}</p>
                                     <template v-else>
-                                        <p class="text-body-small text-medium-emphasis mt-2 mb-1">{{ comparisonText }}</p>
+                                        <p class="text-body-small text-medium-emphasis mb-1">{{ comparisonText }}</p>
                                         <button type="button" class="reports-spending-row" :key="row.id" v-for="row in spendingRows"
                                                 @click="openCategory(row.id)">
                                             <span class="ebk-tone-badge ebk-tone-badge--sm" :class="`ebk-tone--${getCategoryTone(CategoryType.Expense)}`">
@@ -78,11 +98,16 @@
                                                 {{ row.changePercent === null ? tt('newSpending') : formatChange(row.changePercent) }}
                                             </span>
                                         </button>
+                                        <p class="text-body-small text-medium-emphasis mt-2">{{ tt('The category you click is also chosen in "Build your own".') }}</p>
                                     </template>
                                 </div>
                             </div>
                         </v-card-text>
                     </v-card>
+                </v-col>
+
+                <v-col cols="12" ref="builderBlock">
+                    <report-builder-card :builder="builder" :loading="loading" />
                 </v-col>
 
                 <v-col cols="12">
@@ -187,54 +212,6 @@
                     <v-expansion-panels class="reports-panels" multiple>
                         <v-expansion-panel>
                             <v-expansion-panel-title>
-                                <v-icon :icon="mdiCalendarWeek" class="me-2" />{{ tt('Compare days') }}
-                            </v-expansion-panel-title>
-                            <v-expansion-panel-text>
-                        <v-card-text class="px-0">
-                            <v-select density="compact" variant="outlined" hide-details class="reports-period-select mb-3"
-                                      item-title="displayName" item-value="type" :aria-label="tt('Period')"
-                                      :disabled="loading" :items="weekCountOptions" v-model="weekCount" />
-                            <v-chip-group mandatory selected-class="text-primary" v-model="weekday">
-                                <v-chip filter variant="outlined" :value="item.type" :key="item.type"
-                                        v-for="item in weekdayOptions">{{ item.displayName }}</v-chip>
-                            </v-chip-group>
-
-                            <v-row class="mt-2">
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('format.misc.averageSpendingOnWeekday', { weekday: weekdayName }) }}</span>
-                                        <span class="text-headline-small font-weight-bold">{{ formatAmount(weekdayComparison.averageExpense) }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('format.misc.latestWeekdayVsAverage', { weekday: weekdayName }) }}</span>
-                                        <span class="text-headline-small font-weight-bold" :class="changeClass(weekdayComparison.latestVsAverageExpensePercent)">
-                                            {{ formatChange(weekdayComparison.latestVsAverageExpensePercent) }}
-                                        </span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('format.misc.mostExpensiveWeekday', { weekday: weekdayName }) }}</span>
-                                        <span class="text-headline-small font-weight-bold">{{ weekdayComparison.highestExpenseDate ? formatDate(weekdayComparison.highestExpenseDate) : '-' }}</span>
-                                    </div>
-                                </v-col>
-                                <v-col cols="12" sm="6" md="3">
-                                    <div class="reports-tile">
-                                        <span class="text-body-small">{{ tt('format.misc.weekdaysWithoutSpending', { weekday: weekdayName }) }}</span>
-                                        <span class="text-headline-small font-weight-bold">{{ weekdayComparison.daysWithoutExpense }} / {{ weekdayComparison.days.length }}</span>
-                                    </div>
-                                </v-col>
-                            </v-row>
-
-                            <v-chart autoresize class="reports-weekday-chart mt-4" :option="weekdayChartOptions"
-                                     @click="clickWeekdayChart" />
-                        </v-card-text>
-                            </v-expansion-panel-text>
-                        </v-expansion-panel>
-                        <v-expansion-panel>
-                            <v-expansion-panel-title>
                                 <v-icon :icon="mdiCalendarMonth" class="me-2" />{{ tt('Day against day') }}
                             </v-expansion-panel-title>
                             <v-expansion-panel-text>
@@ -315,22 +292,21 @@
 import MainPageLayout from '@/components/desktop/MainPageLayout.vue';
 import SnackBar from '@/components/desktop/SnackBar.vue';
 import CategoryDrillDialog from '@/components/desktop/CategoryDrillDialog.vue';
+import ReportBuilderCard from '@/components/desktop/ReportBuilderCard.vue';
 
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useTheme } from 'vuetify';
-import type { ECElementEvent } from 'echarts/core';
 
 import { useI18n } from '@/locales/helpers.ts';
-import { useReportsPageBase, getDateUnixTimeRange } from '@/views/base/finance/ReportsPageBase.ts';
+import { useReportsPageBase } from '@/views/base/finance/ReportsPageBase.ts';
+import { useReportBuilder } from '@/views/base/finance/ReportBuilderBase.ts';
 
 import { ThemeType } from '@/core/theme.ts';
-import { DateRange } from '@/core/datetime.ts';
 import { TrendChartType } from '@/core/statistics.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
-import { getChartFontFamily, getChartPalette } from '@/lib/ui/chart.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import { CategoryType } from '@/core/category.ts';
 import { getYearMonthFirstUnixTime } from '@/lib/datetime.ts';
@@ -339,10 +315,10 @@ import { getCategoryIconType } from '@/lib/icon.ts';
 
 import {
     mdiRefresh,
-    mdiCalendarWeek,
     mdiCalendarMonth,
     mdiDownload,
     mdiChartBar,
+    mdiChartDonut,
     mdiBriefcaseOutline,
     mdiChevronLeft,
     mdiChevronRight
@@ -358,15 +334,9 @@ const {
     loading,
     today,
     minDate,
-    weekday,
-    weekCount,
-    weekCountOptions,
-    weekdayOptions,
-    weekdayName,
     firstDate,
     secondDate,
     amountColors,
-    weekdayComparison,
     firstDayTotals,
     secondDayTotals,
     hasDateOutsideHistory,
@@ -384,6 +354,9 @@ const {
     flow,
     spendingRows,
     comparisonText,
+    spendingSentence,
+    dailyTotals,
+    topCategoryIds,
     flowLoading,
     flowFailed,
     business,
@@ -404,6 +377,9 @@ const {
     exportMonthlyCsv,
     loadData
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
+
+const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate });
+const builderBlock = useTemplateRef<{ $el: HTMLElement }>('builderBlock');
 
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
 const drillDialog = useTemplateRef<InstanceType<typeof CategoryDrillDialog>>('drillDialog');
@@ -434,60 +410,6 @@ const monthlyChartData = computed<TransactionMonthlyIncomeAndExpenseData[]>(() =
     incompleteExpenseAmount: month.incomplete
 })));
 
-const weekdayChartOptions = computed<object>(() => {
-    const days = weekdayComparison.value.days;
-    const average = weekdayComparison.value.averageExpense.toDoubleNumber();
-    const palette = getChartPalette(isDarkMode.value);
-    const axisColor = palette.secondaryText;
-
-    return {
-        animation: false,
-        textStyle: { fontFamily: getChartFontFamily() },
-        grid: { left: 16, right: 16, top: 24, bottom: 8, containLabel: true },
-        tooltip: {
-            trigger: 'axis',
-            formatter: (params: { dataIndex: number }[]) => {
-                const day = days[params[0]?.dataIndex ?? 0];
-
-                if (!day) {
-                    return '';
-                }
-
-                return `${formatDateWithWeekday(day.date)}<br/>${tt('Outflows')}: <b>${formatAmount(day.expense)}</b><br/>${tt('Average')}: ${formatAmount(weekdayComparison.value.averageExpense)}`;
-            }
-        },
-        xAxis: {
-            type: 'category',
-            data: days.map(day => formatDate(day.date)),
-            axisLine: { lineStyle: { color: axisColor } },
-            axisTick: { show: false }
-        },
-        yAxis: {
-            type: 'value',
-            axisLabel: { show: false },
-            splitLine: { lineStyle: { color: palette.grid } }
-        },
-        series: [
-            {
-                type: 'bar',
-                name: tt('Outflows'),
-                barMaxWidth: 28,
-                itemStyle: { color: palette.single, borderRadius: [ 4, 4, 0, 0 ] },
-                data: days.map(day => day.expense.toDoubleNumber())
-            },
-            {
-                type: 'line',
-                name: tt('Average'),
-                symbol: 'none',
-                silent: true,
-                lineStyle: { color: axisColor, type: 'dashed', width: 2 },
-                endLabel: { show: true, color: axisColor, formatter: () => tt('Average') },
-                data: days.map(() => average)
-            }
-        ]
-    };
-});
-
 function changeClass(percent: number | null): string {
     if (percent === null || percent === 0) {
         return '';
@@ -495,23 +417,6 @@ function changeClass(percent: number | null): string {
 
     // more spending is bad, less spending is good
     return percent > 0 ? 'text-error' : 'text-success';
-}
-
-function clickWeekdayChart(e: ECElementEvent): void {
-    const day = weekdayComparison.value.days[e.dataIndex];
-
-    if (!day) {
-        return;
-    }
-
-    const range = getDateUnixTimeRange(day.date);
-
-    if (!range) {
-        return;
-    }
-
-    // built directly so the list does not apply the home page filters, which this report does not use
-    router.push(`/transaction/list?type=${TransactionType.Expense}&dateType=${DateRange.Custom.type}&minTime=${range.minTime}&maxTime=${range.maxTime}`);
 }
 
 function formatPercent(percent: number): string {
@@ -529,6 +434,8 @@ function openCategory(categoryId: string): void {
         return; // the rows on screen are still the ones of the month before
     }
 
+    builder.selectCategory(categoryId);
+
     const request = getFlowDrillRequest(categoryId);
 
     if (request && drillDialog.value) {
@@ -541,6 +448,11 @@ function openCategory(categoryId: string): void {
     if (route) {
         router.push(route);
     }
+}
+
+function goToBuilder(): void {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    builderBlock.value?.$el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
 }
 
 function onFlowKeydown(event: KeyboardEvent): void {
@@ -624,11 +536,6 @@ reload();
     outline-offset: 2px;
 }
 
-.reports-weekday-chart {
-    width: 100%;
-    height: 280px;
-}
-
 .reports-monthly-chart .overview-monthly-chart-container {
     height: 220px;
 }
@@ -649,6 +556,7 @@ reload();
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .reports-totals,
     .reports-flow {
         transition: opacity 160ms ease;
     }
