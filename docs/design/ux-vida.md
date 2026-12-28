@@ -30,13 +30,14 @@
 
 **Onde fica**
 - Celular: canto inferior esquerdo (os valores ficam à direita e não podem ser cobertos), acima da barra, a 8 px da borda, com 48 px. Computador: canto inferior direito do conteúdo, a 24 px, com 56 px. Área de toque de 44 px no mínimo.
-- A pessoa pode arrastar para o outro canto de baixo. Ele encosta na borda mais próxima e o app lembra o lado.
+- Computador: a pessoa pode arrastar para o outro canto de baixo. Ele encosta na borda mais próxima e o app lembra o lado.
+- Celular (ADR-0024): o canto acima é só o ponto de partida. Arrasta para qualquer lugar entre o topo e a barra, fica onde for solto e o app lembra. Sem faixa atrás dele.
 - Toda tela ganha, no fim da rolagem, um espaço do tamanho dele mais 8 px: o último item, valor ou botão nunca fica embaixo.
-- Ele nunca cobre o menu, a barra, o "+", um aviso ou um botão fixo. Aviso ou faixa no rodapé empurra ele para cima.
+- Ele nunca cobre o menu, a barra ou o "+"; no computador, nem um aviso ou botão fixo. Aviso ou faixa no rodapé empurra ele para cima.
 
 **Como um pet**
 - Parado, respira e pisca. De vez em quando (a cada 20 a 30 s) dá uns passos pela borda de baixo, no máximo 40 px no celular e 120 px no computador, e volta ao canto.
-- Nunca anda para cima do conteúdo, segue o dedo ou o mouse, ou se mexe enquanto a pessoa rola.
+- Sozinho, nunca anda para cima de outro lugar, segue o dedo ou o mouse, ou se mexe enquanto a pessoa rola. No celular só segue o dedo enquanto é arrastado.
 - Trocar de área: um sai pela borda e o outro entra, em até 300 ms, depois que a tela já montou.
 
 **Quando sai do caminho**

@@ -70,9 +70,10 @@ Um por vez, **sem cartão nem quadrado em volta**. O cartão principal fica só 
 | Tamanho | 48 px (toque de 44 no mínimo) | 56 px |
 | Canto padrão | inferior esquerdo, 8 px da borda, acima da barra | inferior direito, 24 px |
 | Passo | 40 px a cada 20 a 30 s | 120 px |
-| Corredor | 66 px acima da barra | 90 px no pé da janela |
+| Corredor | não há: fica solto | 90 px no pé da janela |
 
-- **Não cobre nada:** ele tem um corredor próprio e o conteúdo rola acima dele. Guardado, o corredor some.
+- **Computador, não cobre nada:** ele tem um corredor próprio e o conteúdo rola acima dele. Guardado, o corredor some.
+- **Celular, solto (ADR-0024):** arrasta para qualquer lugar acima da barra, fica onde for solto e o app lembra. No fim da rolagem há um espaço do tamanho dele.
 - Some ao rolar (160 ms) e volta 600 ms depois; some com formulário, folha ou campo em foco.
 - Balão ao toque, ou sozinho em atenção (uma vez por dia por assunto). Fecha em 6 s ou no "×". Cartão com borda, canto de 16 px, 12,5 px em peso 700, até 310 px, texto e ações na mesma linha; "Guardar" em texto.
 - Guardado: aba de 14 px na borda, com toque de 44 px.
