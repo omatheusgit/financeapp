@@ -480,7 +480,7 @@
                     <v-divider />
 
                     <v-card-text class="d-flex flex-wrap gap-4">
-                        <v-btn :disabled="inputIsNotChanged || inputIsInvalid || saving" @click="save">
+                        <v-btn data-enter-submit :disabled="inputIsNotChanged || inputIsInvalid || saving" @click="save">
                             {{ tt('Save Changes') }}
                             <v-progress-circular indeterminate size="22" class="ms-2" v-if="saving"></v-progress-circular>
                         </v-btn>

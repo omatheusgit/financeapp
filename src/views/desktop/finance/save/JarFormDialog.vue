@@ -30,7 +30,7 @@
                 <v-btn color="error" variant="text" :disabled="submitting" @click="remove" v-if="editing">{{ tt('save.deleteJar') }}</v-btn>
                 <v-spacer />
                 <v-btn variant="text" :disabled="submitting" @click="opened = false">{{ tt('Cancel') }}</v-btn>
-                <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSubmit || submitting" @click="submit">{{ tt('Save') }}</v-btn>
+                <v-btn data-enter-submit color="primary" variant="flat" :loading="submitting" :disabled="!canSubmit || submitting" @click="submit">{{ tt('Save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>

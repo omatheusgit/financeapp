@@ -238,7 +238,7 @@
                     {{ tt('format.misc.batchTransactionCount', { count: formatNumberToLocalizedNumerals(rows.length) }) }}
                 </span>
                 <v-spacer />
-                <v-btn :disabled="loading || submitting || !rows.length" @click="submit">
+                <v-btn data-enter-submit :disabled="loading || submitting || !rows.length" @click="submit">
                     {{ tt('Save') }}
                     <v-progress-circular indeterminate size="20" class="ms-2" v-if="submitting" />
                 </v-btn>

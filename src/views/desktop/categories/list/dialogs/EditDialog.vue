@@ -78,7 +78,7 @@
                 <v-tooltip :disabled="!inputIsEmpty" :text="inputEmptyProblemMessage ? tt(inputEmptyProblemMessage) : ''">
                     <template v-slot:activator="{ props }">
                         <div v-bind="props" class="d-inline-block">
-                            <v-btn :disabled="inputIsEmpty || loading || submitting" @click="save">
+                            <v-btn data-enter-submit :disabled="inputIsEmpty || loading || submitting" @click="save">
                                 {{ tt(saveButtonTitle) }}
                                 <v-progress-circular indeterminate size="22" class="ms-2" v-if="submitting"></v-progress-circular>
                             </v-btn>

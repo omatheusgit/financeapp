@@ -41,7 +41,7 @@
             <v-card-actions class="justify-end">
                 <v-btn variant="text" :disabled="submitting" @click="opened = false">{{ tt('Cancel') }}</v-btn>
                 <v-btn variant="tonal" :loading="submitting && !suggestion" :disabled="!canCompare || submitting" @click="compare" v-if="!suggestion">{{ tt('Compare') }}</v-btn>
-                <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canConfirm || submitting" @click="confirmCheck" v-else>{{ tt('Confirm') }}</v-btn>
+                <v-btn data-enter-submit color="primary" variant="flat" :loading="submitting" :disabled="!canConfirm || submitting" @click="confirmCheck" v-else>{{ tt('Confirm') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
