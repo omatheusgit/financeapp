@@ -39,23 +39,24 @@ export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalRespons
     const haveText = ref<string>('');
     const haveFrom = ref<string>('');
     const challengeBaseText = ref<string>('');
+    const challengeOpen = ref<boolean>(false);
     // one key per opening of the form, so tapping "Salvar" again never creates a second goal and box
     let requestKey = '';
 
     const previousInitial = computed<number>(() => editing.value?.initialAmount ?? 0);
 
     const choices = computed<{ value: GoalPlaceChoice, title: string, hint: string }[]>(() => {
-        const all: { value: GoalPlaceChoice, title: string, hint: string }[] = [
-            { value: 'account', title: tt('save.place.account'), hint: tt('save.place.accountHint') }
-        ];
+        const all: { value: GoalPlaceChoice, title: string, hint: string }[] = [];
+
+        if (!editing.value) {
+            all.push({ value: 'newJar', title: tt('save.place.newJar'), hint: tt('save.place.newJarHint') });
+        }
 
         if (props.boxes.length) {
             all.push({ value: 'jar', title: tt('save.place.jar'), hint: '' });
         }
 
-        if (!editing.value) {
-            all.push({ value: 'newJar', title: tt('save.place.newJar'), hint: tt('save.place.newJarHint') });
-        }
+        all.push({ value: 'account', title: tt('save.place.account'), hint: tt('save.place.accountHint') });
 
         // a goal that already has money somewhere does not go back to having no place
         if (!editing.value || editing.value.placeKind === 'pending' || !editing.value.progress?.noted) {
@@ -185,10 +186,12 @@ export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalRespons
         jarId.value = goal?.placeKind === 'jar' ? goal.accountId : '';
         ownerText.value = '';
         initialText.value = centsToText(goal?.initialAmount ?? 0);
-        jarFields.value = emptyJarFields();
+        // money for a goal is not the emergency reserve unless the person says so
+        jarFields.value = { ...emptyJarFields(), assetClass: 'fixed_income' };
         haveText.value = '';
         haveFrom.value = '';
         challengeBaseText.value = '';
+        challengeOpen.value = false;
         requestKey = generateRandomUUID();
         opened.value = true;
     }
@@ -282,6 +285,7 @@ export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalRespons
         haveText,
         haveFrom,
         challengeBaseText,
+        challengeOpen,
         previousInitial,
         choices,
         sourceAccounts,

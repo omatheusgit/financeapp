@@ -62,7 +62,6 @@
                     </f7-block>
                 </template>
                 <save-jar-fields v-model="fields" />
-                <f7-block class="text-color-gray">{{ tt('savingsLiquidityHint') }}</f7-block>
                 <f7-block v-if="editing">
                     <f7-button role="button" large tonal color="red" :text="tt('save.deleteJar')" @click="remove"></f7-button>
                 </f7-block>

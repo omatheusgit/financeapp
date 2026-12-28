@@ -13,18 +13,6 @@
                                :value="name" @input="name = $event.target.value" />
                 <f7-list-input type="text" inputmode="decimal" :label="tt('Target amount')"
                                :value="targetText" @input="targetText = $event.target.value" />
-                <template v-if="!editing">
-                    <f7-list-input type="text" inputmode="decimal" :label="tt('challengeBase')"
-                                   :value="challengeBaseText" @input="challengeBaseText = $event.target.value" />
-                    <f7-list-item>
-                        <template #inner>
-                            <div class="width-100">
-                                <f7-button role="button" small tonal :disabled="!challengeBaseCents" :text="tt('challengeUse')" @click="applyChallenge"></f7-button>
-                                <div class="text-color-gray margin-top-half finance-page-hint">{{ challengeHint }}</div>
-                            </div>
-                        </template>
-                    </f7-list-item>
-                </template>
                 <f7-list-input type="date" :label="tt('Target date (optional)')"
                                :value="targetDate" @input="targetDate = $event.target.value" />
                 <f7-list-input type="select" :label="tt('Status')" v-if="editing"
@@ -33,12 +21,27 @@
                     <option value="done">{{ tt('Goal status done') }}</option>
                     <option value="archived">{{ tt('Goal status archived') }}</option>
                 </f7-list-input>
+                <template v-if="!editing">
+                    <f7-list-button :title="tt('challengeUse')" :aria-expanded="challengeOpen" @click="challengeOpen = !challengeOpen" />
+                    <template v-if="challengeOpen">
+                        <f7-list-input type="text" inputmode="decimal" :label="tt('challengeBase')"
+                                       :value="challengeBaseText" @input="challengeBaseText = $event.target.value" />
+                        <f7-list-item>
+                            <template #inner>
+                                <div class="width-100">
+                                    <f7-button role="button" small tonal :disabled="!challengeBaseCents" :text="tt('challengeFill')" @click="applyChallenge"></f7-button>
+                                    <div class="text-color-gray margin-top-half finance-page-hint">{{ challengeHint }}</div>
+                                </div>
+                            </template>
+                        </f7-list-item>
+                    </template>
+                </template>
             </f7-list>
 
             <f7-block-title>{{ tt('save.whereIsTheMoney') }}</f7-block-title>
             <f7-list strong inset dividers>
                 <f7-list-item radio radio-icon="start" name="goal-place" :key="option.value" :value="option.value"
-                              :title="option.title" :footer="option.hint" :checked="choice === option.value"
+                              :title="option.title" :footer="choice === option.value ? option.hint : ''" :checked="choice === option.value"
                               @change="choice = option.value" v-for="option in choices" />
             </f7-list>
 
@@ -73,7 +76,7 @@
                         <option :key="account.id" :value="account.id" v-for="account in sourceAccounts">{{ tt('save.comesFrom', { account: account.name }) }}</option>
                     </f7-list-input>
                 </f7-list>
-                <f7-block class="text-color-gray">{{ tt('save.onlyRecords') }}</f7-block>
+                <f7-block class="text-color-gray" v-if="haveCents">{{ tt('save.onlyRecords') }}</f7-block>
             </template>
 
             <template v-if="showAlreadySaved">
@@ -102,7 +105,7 @@ const props = defineProps<{ goals: GoalResponse[], boxes: SavingsBoxResponse[] }
 const emit = defineEmits<{ changed: [] }>();
 const ui = useMobileSaveUi();
 const { tt } = ui;
-const { opened, submitting, editing, name, targetText, targetDate, status, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
+const { opened, submitting, editing, name, targetText, targetDate, status, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, challengeOpen, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
 
 defineExpose({ open });
 </script>

@@ -5,8 +5,12 @@
             <v-card-text>
                 <v-form @submit.prevent="submit">
                     <v-row>
-                        <v-col cols="12">
-                            <v-text-field :label="tt('Goal name')" :placeholder="tt('e.g. Trip')" :counter="255" v-model="name" />
+                        <v-col cols="12" sm="8">
+                            <v-text-field :label="tt('Goal name')" :placeholder="tt('e.g. Trip')" maxlength="255" v-model="name" />
+                        </v-col>
+                        <v-col cols="12" sm="4">
+                            <icon-select type="account" :all-system-icon-infos="ALL_ACCOUNT_ICONS" :label="tt('Icon')" :color="color"
+                                         :icon-type="IconType.System" @update:icon-type="onIconTypeChanged" v-model="icon" />
                         </v-col>
                         <v-col cols="12" sm="6">
                             <amount-input :label="tt('Target amount')" :currency="currency" :show-currency="true"
@@ -16,17 +20,17 @@
                             <v-text-field :label="tt('Target date (optional)')" type="date" clearable
                                           :model-value="targetDate" @update:model-value="targetDate = $event ?? ''" />
                         </v-col>
-                        <v-col cols="12" v-if="!editing">
-                            <div class="d-flex align-center flex-wrap ga-2">
-                                <v-text-field class="save-challenge-base" density="compact" variant="outlined" hide-details inputmode="decimal"
-                                              :label="tt('challengeBase')" v-model="challengeBaseText" />
-                                <v-btn variant="tonal" :disabled="!challengeBaseCents" @click="applyChallenge">{{ tt('challengeUse') }}</v-btn>
+                        <v-col cols="12" class="py-0" v-if="!editing">
+                            <v-btn variant="text" class="px-1" :append-icon="challengeOpen ? mdiChevronUp : mdiChevronDown"
+                                   :aria-expanded="challengeOpen" @click="challengeOpen = !challengeOpen">{{ tt('challengeUse') }}</v-btn>
+                            <div class="my-2" v-if="challengeOpen">
+                                <div class="d-flex align-center flex-wrap ga-2">
+                                    <v-text-field class="save-challenge-base" density="compact" variant="outlined" hide-details inputmode="decimal"
+                                                  :label="tt('challengeBase')" v-model="challengeBaseText" />
+                                    <v-btn variant="tonal" :disabled="!challengeBaseCents" @click="applyChallenge">{{ tt('challengeFill') }}</v-btn>
+                                </div>
+                                <div class="text-caption text-medium-emphasis mt-1">{{ challengeHint }}</div>
                             </div>
-                            <div class="text-caption text-medium-emphasis mt-1">{{ challengeHint }}</div>
-                        </v-col>
-                        <v-col cols="12" sm="6">
-                            <icon-select type="account" :all-system-icon-infos="ALL_ACCOUNT_ICONS" :label="tt('Icon')" :color="color"
-                                         :icon-type="IconType.System" @update:icon-type="onIconTypeChanged" v-model="icon" />
                         </v-col>
                         <v-col cols="12" sm="6" v-if="editing">
                             <v-select :label="tt('Status')" item-title="title" item-value="value" :items="statusOptions" v-model="status" />
@@ -37,7 +41,7 @@
                                     <template #label>
                                         <div>
                                             <div>{{ option.title }}</div>
-                                            <div class="text-caption" v-if="option.hint">{{ option.hint }}</div>
+                                            <div class="text-caption" v-if="option.hint && choice === option.value">{{ option.hint }}</div>
                                         </div>
                                     </template>
                                 </v-radio>
@@ -67,7 +71,7 @@
                             <v-col cols="12" sm="6" v-if="haveCents">
                                 <v-select :label="tt('save.whereNow')" item-title="name" item-value="id" :items="haveOptions" v-model="haveFrom" />
                             </v-col>
-                            <v-col cols="12" class="text-medium-emphasis">{{ tt('save.onlyRecords') }}</v-col>
+                            <v-col cols="12" class="text-medium-emphasis" v-if="haveCents">{{ tt('save.onlyRecords') }}</v-col>
                         </template>
                         <v-col cols="12" v-if="showAlreadySaved">
                             <amount-input :label="tt('Already saved')" :currency="currency" :show-currency="true"
@@ -90,6 +94,7 @@
 
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
+import { mdiChevronDown, mdiChevronUp } from '@mdi/js';
 
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import JarFieldsForm from './JarFields.vue';
@@ -110,7 +115,7 @@ const ui = useDesktopSaveUi(confirmDialog);
 const { tt } = ui;
 const currency = computed<string>(() => ui.defaultCurrency.value);
 
-const { opened, submitting, editing, name, targetText, targetDate, status, icon, color, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
+const { opened, submitting, editing, name, targetText, targetDate, status, icon, color, choice, accountId, jarId, ownerText, initialText, jarFields, haveText, haveFrom, challengeBaseText, challengeOpen, choices, sourceAccounts, placeAccounts, jarOwner, linksJar, showAlreadySaved, haveCents, valueWithoutPlace, canSubmit, challengeBaseCents, challengeHint, applyChallenge, submit, remove, open } = useSaveGoalForm(ui, props, emit);
 
 const target = useCentsModel(targetText);
 const initial = useCentsModel(initialText);

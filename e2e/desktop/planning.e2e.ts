@@ -152,7 +152,7 @@ test('a goal shows how much is saved and how much is missing', async ({ page }) 
     const form = await openNew(page, 'Nova meta');
     await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Viagem de teste');
     await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
-    await choosePlace(form, 'Conta que já tenho');
+    await choosePlace(form, 'Numa conta que já tenho');
     await select(page, form, 'Conta', 'Conta do banco');
     await typeAmount(form.getByRole('textbox', { name: 'Já guardado' }), '500');
     await form.getByRole('button', { name: 'Salvar' }).click();

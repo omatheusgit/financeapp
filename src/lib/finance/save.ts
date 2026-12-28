@@ -141,6 +141,39 @@ export function canSaveJarFields(f: JarFields): boolean {
         && Number.isInteger(f.liquidityDays) && f.liquidityDays >= 0 && f.liquidityDays <= 3650;
 }
 
+// The first question of a savings box: the investment, or that it does not yield by itself.
+export type JarKind = SavingsTaxKind | 'none';
+
+export function getJarKind(f: JarFields): JarKind {
+    return f.yieldKind === 'none' ? 'none' : f.taxKind;
+}
+
+// Answers that stop applying are cleared, so nothing hidden is saved or blocks saving.
+export function setJarKind(f: JarFields, kind: JarKind): JarFields {
+    const cleared = { ...f, redeemRule: 'unknown' as const, graceDays: 0, maturityDate: '', liquidityDays: 0 };
+
+    if (kind === 'none') {
+        return { ...cleared, yieldKind: 'none' };
+    }
+
+    const yielding: JarFields = { ...f, taxKind: kind, yieldKind: f.yieldKind === 'none' ? 'cdi_percent' : f.yieldKind, rate: f.rate || '100' };
+    // savings accounts (poupança) pay out at any time
+    return kind === 'exempt' ? { ...yielding, ...cleared, taxKind: kind, yieldKind: yielding.yieldKind, rate: yielding.rate } : yielding;
+}
+
+export function asksRedeemRule(f: JarFields): boolean {
+    return f.yieldKind !== 'none' && f.taxKind !== 'exempt';
+}
+
+// Days to arrive only mean something once it is known that the money can leave.
+export function showsLiquidityDays(f: JarFields): boolean {
+    return (asksRedeemRule(f) && f.redeemRule !== 'unknown') || f.liquidityDays > 0;
+}
+
+export function getJarKindOptions(tt: Translate): { value: JarKind, title: string }[] {
+    return [...getTaxKindOptions(tt), { value: 'none', title: tt('save.kindNone') }];
+}
+
 export function toJarRequest(f: JarFields) {
     return {
         yieldKind: f.yieldKind,

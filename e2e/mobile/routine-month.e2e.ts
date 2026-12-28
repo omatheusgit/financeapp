@@ -73,7 +73,7 @@ test('a month on the phone: salary, spending, limit, goal, installments, card an
         await page.locator('.actions-modal.modal-in').getByText('Nova meta').click();
         await field(page, 'Nome da meta').fill('Viagem de teste');
         await field(page, 'Valor da meta').fill('2000');
-        await page.locator('.popup.modal-in').getByText('Ainda não sei').click();
+        await page.locator('.popup.modal-in').getByText('Decidir depois').click();
         await save(page);
 
         await current(page).getByRole('button', { name: 'Primeiro depósito' }).click();

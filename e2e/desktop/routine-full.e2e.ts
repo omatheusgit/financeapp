@@ -66,7 +66,7 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
         const goal = await openNew(page, 'Nova meta');
         await goal.getByRole('textbox', { name: 'Nome da meta' }).fill(GOAL);
         await typeAmount(goal.getByRole('textbox', { name: 'Valor da meta' }), '2000');
-        await choosePlace(goal, 'Ainda não sei');
+        await choosePlace(goal, 'Decidir depois');
         await goal.getByRole('button', { name: 'Salvar' }).click();
         await expect(goal).toBeHidden();
 
