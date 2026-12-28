@@ -11,6 +11,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
@@ -156,16 +157,27 @@ func (BaseSource) Expenses(ctx context.Context, uid int64, from, to time.Time) (
 		return nil, "", err
 	}
 
+	// What the company spends is not the user's spending.
+	companyIds, err := company.Default.AccountIds(ctx, uid)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return toEntries(transactions, inDefault, isCard, company.ToSet(companyIds)), user.DefaultCurrency, nil
+}
+
+// toEntries keeps the expenses in the default currency of accounts that are not the company's.
+func toEntries(transactions []*models.Transaction, inDefault, isCard, isCompany map[int64]bool) []Entry {
 	entries := make([]Entry, 0, len(transactions))
 	for _, t := range transactions {
-		if !inDefault[t.AccountId] {
+		if !inDefault[t.AccountId] || isCompany[t.AccountId] {
 			continue
 		}
 
 		entries = append(entries, Entry{Time: utils.GetUnixTimeFromTransactionTime(t.TransactionTime), Amount: t.Amount, AccountId: t.AccountId, Card: isCard[t.AccountId]})
 	}
 
-	return entries, user.DefaultCurrency, nil
+	return entries
 }
 
 // CardSettings implements Source.

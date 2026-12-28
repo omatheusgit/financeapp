@@ -14,6 +14,10 @@
             <main-tab-bar active="menu" />
         </template>
 
+        <f7-block class="margin-vertical-half reports-company-note" v-if="hasCompanyAccount">
+            <small>{{ tt('The company account is left out of these numbers. What it pays you counts as inflow.') }}</small>
+        </f7-block>
+
         <f7-block-title>{{ tt('Where the money went') }}</f7-block-title>
         <div class="reports-flow-nav">
             <f7-link icon-only icon-f7="chevron_left" :aria-label="tt('Previous month')"
@@ -253,6 +257,7 @@ const environmentsStore = useEnvironmentsStore();
 
 const {
     loading,
+    hasCompanyAccount,
     today,
     minDate,
     weekday,

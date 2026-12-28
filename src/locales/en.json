@@ -3483,6 +3483,8 @@
     "Safe to Spend": "Safe to Spend",
     "Safe to spend": "Left this month",
     "Company account": "Company account",
+    "Received from the company": "Received from the company",
+    "The company account is left out of these numbers. What it pays you counts as inflow.": "The company account is left out of these numbers. What it pays you counts as inflow.",
     "Its money only counts as yours when you transfer it to a personal account": "Its money only counts as yours when you transfer it to a personal account",
     "Still to receive this month": "Still to receive this month",
     "Add salary": "Add salary",

@@ -7,6 +7,7 @@ import { useUserStore } from '@/stores/user.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
 import type { TypeAndDisplayName } from '@/core/base.ts';
@@ -29,6 +30,8 @@ import {
     type DatedTotals,
     type MonthTotals,
     type WeekdayComparison,
+    COMPANY_PAY_ID,
+    toPersonalItems,
     addDays,
     addMonths,
     compareCategories,
@@ -99,6 +102,10 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const exchangeRatesStore = useExchangeRatesStore();
     const accountsStore = useAccountsStore();
     const transactionCategoriesStore = useTransactionCategoriesStore();
+    const financeCompanyStore = useFinanceCompanyStore();
+
+    // what the company spends and holds is not the user's; only the "Empresa" block counts it
+    const toPersonal = (items: CategoryStatisticItem[]) => toPersonalItems(items, financeCompanyStore.isCompanyAccount);
 
     const today = getCurrentDateTime().getGregorianCalendarYearDashMonthDashDay() as string;
     const minDate = addMonths(today.substring(0, 7), -(REPORTS_HISTORY_MONTHS - 1)) + '-01';
@@ -222,7 +229,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             transactionCategoriesStore.loadAllCategories({ force: false }),
             accountsStore.loadAllAccounts({ force: false }),
             loadDayCategoryItems(first.date),
-            loadDayCategoryItems(second.date)
+            loadDayCategoryItems(second.date),
+            financeCompanyStore.loadCompanyAccounts()
         ]).then(([ , , firstItems, secondItems ]) => {
             if (requestId !== categoryRequestId) {
                 return;
@@ -230,8 +238,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
             const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
             categoryRows.value = compareCategories(
-                getExpenseByPrimaryCategory(firstItems, categoryLookup, defaultCurrency.value, convert),
-                getExpenseByPrimaryCategory(secondItems, categoryLookup, defaultCurrency.value, convert)
+                getExpenseByPrimaryCategory(toPersonal(firstItems).own, categoryLookup, defaultCurrency.value, convert),
+                getExpenseByPrimaryCategory(toPersonal(secondItems).own, categoryLookup, defaultCurrency.value, convert)
             );
         }).catch(error => {
             logger.error('failed to load category comparison', error);
@@ -268,6 +276,10 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const flow = computed<MonthFlow>(() => buildMonthFlow(flowEntries.value));
 
     function getFlowName(nodeId: string): string {
+        if (nodeId === COMPANY_PAY_ID) {
+            return tt('Received from the company');
+        }
+
         if (nodeId === FLOW_UNCOVERED_ID) {
             return tt('Not covered by income');
         }
@@ -340,6 +352,20 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         });
     }
 
+    function toPersonalFlowEntries(items: CategoryStatisticItem[]): FlowEntry[] {
+        const { own, pay } = toPersonal(items);
+        const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
+        const payLookup: FlowCategoryLookup = {
+            getPrimaryCategory: () => ({ id: COMPANY_PAY_ID, kind: 'income' }),
+            getAccountCurrency: flowLookup.getAccountCurrency
+        };
+
+        return [
+            ...toFlowEntries(own, flowLookup, defaultCurrency.value, convert),
+            ...toFlowEntries(pay, payLookup, defaultCurrency.value, convert)
+        ];
+    }
+
     function loadFlow(): Promise<void> {
         const month = flowMonth.value;
         const previousMonth = addMonths(month, -1);
@@ -362,15 +388,15 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             transactionCategoriesStore.loadAllCategories({ force: false }),
             accountsStore.loadAllAccounts({ force: false }),
             loadStatisticItems(first.minTime, last.maxTime),
-            loadStatisticItems(previousFirst.minTime, previousLast.maxTime)
+            loadStatisticItems(previousFirst.minTime, previousLast.maxTime),
+            financeCompanyStore.loadCompanyAccounts()
         ]).then(([ , , items, previousItems ]) => {
             if (requestId !== flowRequestId) {
                 return;
             }
 
-            const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
-            flowEntries.value = toFlowEntries(items, flowLookup, defaultCurrency.value, convert);
-            previousFlowEntries.value = toFlowEntries(previousItems, flowLookup, defaultCurrency.value, convert);
+            flowEntries.value = toPersonalFlowEntries(items);
+            previousFlowEntries.value = toPersonalFlowEntries(previousItems);
             flowFailed.value = false;
         }).catch(error => {
             logger.error('failed to load the month flow', error);
@@ -393,7 +419,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         const first = getDateUnixTimeRange(`${flowMonth.value}-01`);
         const last = getDateUnixTimeRange(getFlowLastDate(flowMonth.value));
 
-        if (!target || !first || !last) {
+        // company pay is a transfer: there is no category to filter the list by
+        if (!target || target.categoryId === COMPANY_PAY_ID || !first || !last) {
             return null;
         }
 
@@ -406,7 +433,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             }
         }
 
-        return `/transaction/list?type=${target.transactionType}&categoryIds=${categoryIds.join(',')}&dateType=${DateRange.Custom.type}&minTime=${first.minTime}&maxTime=${last.maxTime}`;
+        return `/transaction/list?type=${target.transactionType}&categoryIds=${categoryIds.join(',')}&dateType=${DateRange.Custom.type}&minTime=${first.minTime}&maxTime=${last.maxTime}${financeCompanyStore.getPersonalListQuery(accountsStore.allAccountsMap)}`;
     }
 
     /** Request of the category breakdown for a click on the flow, or null when it is not an expense category. */
@@ -499,14 +526,15 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 keyword: '',
                 matchMode: 0,
                 useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
-            })
+            }),
+            financeCompanyStore.loadCompanyAccounts()
         ]).then(([ , , response ]) => {
             if (!response.data || !response.data.success || !response.data.result) {
                 throw new Error('Unable to retrieve transaction statistics');
             }
 
             const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
-            topCategoryIds.value = [ ...getExpenseByPrimaryCategory(response.data.result.items, categoryLookup, defaultCurrency.value, convert) ]
+            topCategoryIds.value = [ ...getExpenseByPrimaryCategory(toPersonal(response.data.result.items).own, categoryLookup, defaultCurrency.value, convert) ]
                 .filter(([ , amount ]) => amount.isPositive())
                 .sort((a, b) => b[1].compareTo(a[1]))
                 .map(([ id ]) => id);
@@ -600,7 +628,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
             excludeAccountIds: [],
             excludeCategoryIds: [],
-            tagFilter: ''
+            tagFilter: '',
+            personalView: true
         }).then(response => {
             const data = response.data;
 
@@ -639,6 +668,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
     return {
         // states
+        hasCompanyAccount: computed<boolean>(() => financeCompanyStore.accountIds.length > 0),
         loading,
         today,
         minDate,
