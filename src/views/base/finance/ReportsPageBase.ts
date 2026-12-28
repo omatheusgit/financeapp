@@ -29,16 +29,13 @@ import {
     type CategoryStatisticItem,
     type DatedTotals,
     type MonthTotals,
-    type WeekdayComparison,
     COMPANY_PAY_ID,
     toPersonalItems,
     addDays,
     addMonths,
     compareCategories,
-    compareWeekdays,
     getExpenseByPrimaryCategory,
     getDailyTotals,
-    getFirstEntryDate,
     getDayTotals,
     getMonthlyTotals,
     getWeekday,
@@ -115,30 +112,16 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const cashBasisMonths = ref<CashBasisMonth[]>([]);
     const unconfiguredCardPurchases = ref<number>(0);
     const showPaymentMonth = ref<boolean>(false);
-    const weekday = ref<number>(getWeekday(today));
-    const weekCount = ref<number>(13);
     const firstDate = ref<string>(today);
     const secondDate = ref<string>(addDays(today, -7 * 13));
 
     const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
 
-    const weekCountOptions = computed<TypeAndDisplayName[]>(() => [
-        { type: 4, displayName: tt('Last 4 weeks') },
-        { type: 8, displayName: tt('Last 8 weeks') },
-        { type: 13, displayName: tt('Last 13 weeks') },
-        { type: 26, displayName: tt('Last 26 weeks') },
-        { type: 52, displayName: tt('Last 52 weeks') }
-    ]);
-
     const weekdayOptions = computed<TypeAndDisplayName[]>(() => getAllWeekDays(userStore.currentUserFirstDayOfWeek));
-    const weekdayName = computed<string>(() => weekdayOptions.value.find(item => item.type === weekday.value)?.displayName ?? '');
-
     const amountColors = computed(() => getExpenseAndIncomeAmountColor(userStore.currentUserExpenseAmountColor, userStore.currentUserIncomeAmountColor, isDarkMode()));
 
     const dailyTotals = computed(() => getDailyTotals(dailyAmounts.value, defaultCurrency.value,
         (amount, from, to) => exchangeRatesStore.getExchangedAmount(amount, from, to)));
-
-    const weekdayComparison = computed<WeekdayComparison>(() => compareWeekdays(dailyTotals.value, today, weekday.value, weekCount.value, getFirstEntryDate(dailyTotals.value)));
 
     // only dates inside the loaded history have real totals; a typed date outside it shows no data instead of zero
     const isLoadedDate = (date: string): boolean => isValidDate(date) && date >= minDate && date <= today;
@@ -659,29 +642,17 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         loadCategoryComparison();
     });
 
-    // keep "day against day" on the same weekday as the selected one when the user switches weekdays
-    watch(weekday, value => {
-        const offset = (getWeekday(today) - value + 7) % 7;
-        firstDate.value = addDays(today, -offset);
-        secondDate.value = addDays(firstDate.value, -7 * 13);
-    });
-
     return {
         // states
         hasCompanyAccount: computed<boolean>(() => financeCompanyStore.accountIds.length > 0),
         loading,
         today,
         minDate,
-        weekday,
-        weekCount,
         firstDate,
         secondDate,
         // computed states
-        weekCountOptions,
         weekdayOptions,
-        weekdayName,
         amountColors,
-        weekdayComparison,
         firstDayTotals,
         secondDayTotals,
         hasDateOutsideHistory,

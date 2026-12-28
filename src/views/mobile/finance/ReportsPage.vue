@@ -18,7 +18,7 @@
             <small>{{ tt('The company account is left out of these numbers. What it pays you counts as inflow.') }}</small>
         </f7-block>
 
-        <f7-block-title>{{ tt('Where the money went') }}</f7-block-title>
+        <f7-block-title>{{ tt('Inflows and outflows') }}</f7-block-title>
         <div class="reports-flow-nav">
             <f7-link icon-only icon-f7="chevron_left" :aria-label="tt('Previous month')"
                      :class="{ disabled: flowLoading || !canShiftFlowBack }" @click="moveFlowMonth(-1)"></f7-link>
@@ -47,7 +47,11 @@
                 <small>{{ tt('Left over') }}</small>
                 <b :class="{ 'text-color-red': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</b>
             </div>
+            <p class="reports-sentence" v-if="arrived && !flowFailed">{{ spendingSentence }}</p>
+            <f7-link class="reports-to-builder" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</f7-link>
         </f7-block>
+
+        <f7-block-title>{{ tt('Where the money went') }}</f7-block-title>
         <f7-block strong inset ref="flowList" class="margin-vertical-half reports-flow-list reports-swipe-area"
                   :class="{ 'skeleton-text': !arrived, 'reports-grown': grown, 'reports-stale': stale, 'reports-swipe-dragging': flowSwipe.dragging.value }"
                   :style="swipeStyle" v-bind="flowSwipe.handlers">
@@ -75,9 +79,12 @@
                         <div class="reports-bar" :style="{ transform: barShift(Math.max(2, row.percent)), backgroundColor: 'var(--f7-theme-color)' }"></div>
                     </div>
                 </div>
+                <small class="reports-comparison" v-if="spendingRows.length">{{ tt('The category you click is also chosen in "Build your own".') }}</small>
             </template>
         </f7-block>
         <category-drill-sheet-mobile ref="drillSheet" />
+
+        <report-builder-mobile ref="builderBlock" :builder="builder" :loading="loading" />
 
         <f7-block-title>{{ tt('Month by month') }}</f7-block-title>
         <f7-block class="margin-vertical-half">
@@ -141,52 +148,7 @@
             <f7-block class="margin-vertical-half"><small>{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</small></f7-block>
         </template>
 
-        <f7-list strong inset dividers accordion-list class="margin-vertical reports-compare" :class="{ 'reports-grown': compareGrown }">
-            <f7-list-item accordion-item :title="tt('Compare days')" @accordion:opened="markCompareGrown">
-                <f7-accordion-content>
-        <f7-block class="margin-vertical-half">
-            <div class="reports-weekday-picker">
-                <f7-button small round :fill="weekday === item.type" :outline="weekday !== item.type"
-                           :key="item.type" v-for="item in weekdayOptions"
-                           @click="weekday = item.type">{{ item.displayName.substring(0, 3) }}</f7-button>
-            </div>
-        </f7-block>
-
-        <f7-list strong inset dividers class="margin-vertical-half">
-            <f7-list-item link="#" :title="tt('Period')" :after="weekCountName" @click="showWeekCountPopup = true">
-                <list-item-selection-popup value-type="item" key-field="type" value-field="type"
-                                           title-field="displayName" :title="tt('Period')"
-                                           :items="weekCountOptions"
-                                           v-model:show="showWeekCountPopup"
-                                           v-model="weekCount">
-                </list-item-selection-popup>
-            </f7-list-item>
-            <f7-list-item class="list-item-with-header-and-title"
-                          :header="tt('format.misc.averageSpendingOnWeekday', { weekday: weekdayName })"
-                          :title="formatAmount(weekdayComparison.averageExpense)" />
-            <f7-list-item class="list-item-with-header-and-title"
-                          :header="tt('format.misc.latestWeekdayVsAverage', { weekday: weekdayName })">
-                <template #title>
-                    <span :class="changeClass(weekdayComparison.latestVsAverageExpensePercent)">{{ formatChange(weekdayComparison.latestVsAverageExpensePercent) }}</span>
-                </template>
-            </f7-list-item>
-            <f7-list-item class="list-item-with-header-and-title"
-                          :header="tt('format.misc.weekdaysWithoutSpending', { weekday: weekdayName })"
-                          :title="`${weekdayComparison.daysWithoutExpense} / ${weekdayComparison.days.length}`" />
-        </f7-list>
-
-        <f7-block strong inset class="margin-vertical-half" :class="{ 'skeleton-text': loading }">
-            <div class="reports-bar-row" :key="index" v-for="(day, index) in reversedWeekdayDays">
-                <span class="reports-bar-label">{{ formatDate(day.date) }}</span>
-                <div class="reports-bar-track">
-                    <div class="reports-bar" :style="{ transform: barShift(barWidth(day.expense)), backgroundColor: amountColors.expenseAmountColor }"></div>
-                </div>
-                <span class="reports-bar-value" :class="{ 'text-bold': day.date === weekdayComparison.highestExpenseDate }">{{ formatAmount(day.expense) }}</span>
-            </div>
-        </f7-block>
-
-                </f7-accordion-content>
-            </f7-list-item>
+        <f7-list strong inset dividers accordion-list class="margin-vertical">
             <f7-list-item accordion-item :title="tt('Day against day')">
                 <f7-accordion-content>
         <f7-list strong inset dividers class="margin-vertical-half">
@@ -233,6 +195,7 @@ import { CategoryType } from '@/core/category.ts';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import CategoryDrillSheetMobile from '@/components/mobile/CategoryDrillSheetMobile.vue';
+import ReportBuilderMobile from '@/components/mobile/ReportBuilderMobile.vue';
 
 import { ref, computed, watch, nextTick, onBeforeUnmount, useTemplateRef, type ComponentPublicInstance } from 'vue';
 import { f7 } from 'framework7-vue';
@@ -240,10 +203,9 @@ import { f7 } from 'framework7-vue';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { useReportsPageBase } from '@/views/base/finance/ReportsPageBase.ts';
+import { useReportBuilder } from '@/views/base/finance/ReportBuilderBase.ts';
 
 import { useEnvironmentsStore } from '@/stores/environment.ts';
-
-import type { BigDecimal } from '@/core/numeral.ts';
 
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getMonthDeltaOfSwipe } from '@/lib/category_drill.ts';
@@ -260,15 +222,9 @@ const {
     hasCompanyAccount,
     today,
     minDate,
-    weekday,
-    weekCount,
-    weekCountOptions,
-    weekdayOptions,
-    weekdayName,
     firstDate,
     secondDate,
     amountColors,
-    weekdayComparison,
     firstDayTotals,
     secondDayTotals,
     hasDateOutsideHistory,
@@ -288,6 +244,9 @@ const {
     flowFailed,
     spendingRows,
     comparisonText,
+    spendingSentence,
+    dailyTotals,
+    topCategoryIds,
     business,
     businessFailed,
     hasBusiness,
@@ -306,7 +265,9 @@ const {
     loadData
 } = useReportsPageBase(() => environmentsStore.framework7DarkMode || false);
 
-const showWeekCountPopup = ref<boolean>(false);
+const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate });
+const builderBlock = useTemplateRef<ComponentPublicInstance>('builderBlock');
+
 const showFlowMonthPopup = ref<boolean>(false);
 
 const flowMonthName = computed<string>(() => flowMonthOptions.value.find(item => item.value === flowMonth.value)?.title ?? '');
@@ -320,12 +281,10 @@ const flowList = useTemplateRef<ComponentPublicInstance>('flowList');
 const GROW_DURATION: number = 600;
 const arrived = ref<boolean>(false);
 const grown = ref<boolean>(false);
-const compareGrown = ref<boolean>(false);
 const shownMonth = ref<string>(flowMonth.value);
 // the numbers on screen are still the ones of the month left behind
 const stale = computed<boolean>(() => arrived.value && shownMonth.value !== flowMonth.value);
 let grownTimer: number = 0;
-let compareTimer: number = 0;
 
 function chooseFlowMonth(month: string): void {
     slideDirection.value = month > flowMonth.value ? 'next' : 'previous';
@@ -343,6 +302,8 @@ const swipeStyle = computed(() => flowSwipe.dragging.value && flowSwipe.deltaX.v
 
 // tapping a spending category opens its breakdown; the transaction list is the fallback
 function openCategory(categoryId: string): void {
+    builder.selectCategory(categoryId);
+
     const request = getFlowDrillRequest(categoryId);
 
     if (request && drillSheet.value) {
@@ -369,9 +330,9 @@ function showArrived(): void {
     }
 }
 
-function markCompareGrown(): void {
-    window.clearTimeout(compareTimer);
-    compareTimer = window.setTimeout(() => compareGrown.value = true, GROW_DURATION);
+function goToBuilder(): void {
+    const still = document.documentElement.classList.contains('ebk-still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    builderBlock.value?.$el.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 }
 
 // Another month comes in from the side it was asked from, as a whole and without rebuilding.
@@ -404,7 +365,6 @@ watch(flowLoading, isLoading => {
 
 onBeforeUnmount(() => {
     window.clearTimeout(grownTimer);
-    window.clearTimeout(compareTimer);
 });
 
 function formatPaymentMonth(month: string): string {
@@ -412,27 +372,7 @@ function formatPaymentMonth(month: string): string {
     return cents === null ? '-' : formatCentavos(cents);
 }
 
-const weekCountName = computed<string>(() => weekCountOptions.value.find(item => item.type === weekCount.value)?.displayName ?? '');
-const reversedWeekdayDays = computed(() => [ ...weekdayComparison.value.days ].reverse());
 const reversedMonthlyTotals = computed(() => [ ...monthlyTotals.value ].reverse());
-
-const maxWeekdayExpense = computed<number>(() => {
-    let max = 0;
-
-    for (const day of weekdayComparison.value.days) {
-        max = Math.max(max, day.expense.toDoubleNumber());
-    }
-
-    return max;
-});
-
-function barWidth(expense: BigDecimal): number {
-    if (maxWeekdayExpense.value <= 0) {
-        return 0;
-    }
-
-    return Math.round(expense.toDoubleNumber() / maxWeekdayExpense.value * 100);
-}
 
 function changeClass(percent: number | null): string {
     if (percent === null || percent === 0) {
@@ -461,24 +401,6 @@ reload();
 </script>
 
 <style>
-.reports-weekday-picker {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-}
-
-.reports-bar-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-}
-
-.reports-bar-value {
-    min-width: 88px;
-    text-align: right;
-}
-
 .reports-flow-row {
     display: block;
     padding: 10px 0;
@@ -542,8 +464,7 @@ reload();
         transition: transform 500ms var(--ebk-glide);
     }
 
-    :root:not(.ebk-still) .reports-page .reports-flow-list:not(.reports-grown) .reports-bar,
-    :root:not(.ebk-still) .reports-page .reports-compare:not(.reports-grown) .accordion-item-opened .reports-bar {
+    :root:not(.ebk-still) .reports-page .reports-flow-list:not(.reports-grown) .reports-bar {
         animation: ebk-fill 500ms var(--ebk-glide) backwards;
     }
 }
@@ -593,13 +514,19 @@ reload();
     flex-direction: column;
 }
 
+.reports-sentence {
+    width: 100%;
+    margin: 4px 0 0;
+    font-weight: 600;
+}
+
+.reports-to-builder {
+    min-height: 44px;
+}
+
 .reports-comparison {
     display: block;
     opacity: 0.7;
-}
-
-.reports-bar-label {
-    min-width: 72px;
 }
 
 .reports-bar-track {

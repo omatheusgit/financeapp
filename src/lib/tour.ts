@@ -233,7 +233,8 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
         {
             key: 'reports', title: 'Reports', path: '/finance/reports',
             steps: [
-                { targets: ['totals'], text: 'tour.step.reports' }
+                { targets: ['totals'], text: 'tour.step.reports' },
+                { targets: ['report-builder'], text: 'tour.step.reportBuilder' }
             ]
         },
         {

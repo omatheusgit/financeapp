@@ -16,6 +16,6 @@ Ordem dos blocos: 1) Entradas e saídas (bloco próprio, com o mês e uma frase)
 
 "Comparar dias" passa a fazer parte do "Monte o seu" (ver por dia da semana). O montador é guiado, não livre: o quê, quando, quais dias, como ver, "Sem contas fixas", uma frase e um gráfico. Por dia da semana usa média por dia do calendário, sem hoje nem dias antes do primeiro lançamento.
 
-Vale no computador agora; o celular segue no PR seguinte, com a mesma lógica (`src/lib/finance_report_builder.ts`), e até lá mantém "Comparar dias".
+Vale no computador e no celular, com a mesma lógica (`src/lib/finance_report_builder.ts`). No celular a resposta fica logo abaixo das perguntas prontas, antes dos filtros.
 
 Conta da empresa no "Monte o seu" segue como no resto de Relatórios; mudar isso é outra decisão, pendente.
