@@ -54,6 +54,8 @@
                         <div class="text-color-gray">{{ getKind(item) }}</div>
                     </div>
                     <FinanceAssistant character="piggy" :size="56" :mood="getMood(item)" />
+                    <f7-button role="button" tonal round class="save-add" icon-f7="plus" :aria-label="tt('Add')"
+                               @click="item.kind === 'goal' ? goalMoney?.open(item.goal) : addToJar(item.box)" v-if="item.kind === 'jar' || (item.box && ownsJar(item.goal))"></f7-button>
                 </div>
 
                 <template v-if="item.kind === 'goal'">
@@ -122,8 +124,9 @@
                     </template>
                     <save-jar-info :box="item.box" @edit="jarForm?.open(item.box)" />
 
-                    <f7-button role="button" fill round large class="save-main" @click="jarCheck?.open(item.box)">{{ tt('Update value') }}</f7-button>
+                    <f7-button role="button" fill round large class="save-main" @click="addToJar(item.box)">{{ tt('Add') }}</f7-button>
                     <div class="save-actions">
+                        <f7-button role="button" tonal round @click="jarCheck?.open(item.box)">{{ tt('Update value') }}</f7-button>
                         <f7-button role="button" tonal round @click="jarDetail?.open(item.box)">{{ tt('Deposits') }}</f7-button>
                         <f7-button role="button" tonal round @click="jarForm?.open(item.box)">{{ tt('Edit') }}</f7-button>
                     </div>
@@ -341,6 +344,17 @@ function openPlace(goal: GoalResponse): void {
     }
 }
 
+// Money enters a box only by a real movement, so the person says where it came from.
+function addToJar(box: { accountId: string, currency: string }): void {
+    const from = accountsStore.allVisiblePlainAccounts.find(account => account.id !== box.accountId && account.currency === box.currency);
+    // with no other account the money can only come from outside, as an income with its category
+    const query = from
+        ? `type=${TransactionType.Transfer}&accountId=${from.id}&destinationAccountId=${box.accountId}`
+        : `type=${TransactionType.Income}&accountId=${box.accountId}`;
+
+    f7.views.main.router.navigate(`/transaction/add?${query}&noTransactionDraft=true`);
+}
+
 // Money leaves a goal's own box only by a real transfer: writing it down would change nothing.
 function takeOut(goal: GoalResponse): void {
     if (ownsJar(goal)) {
@@ -510,5 +524,12 @@ reload();
 .save-place-sheet {
     height: auto;
     max-height: 80vh;
+}
+
+.save-add.button {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
 }
 </style>

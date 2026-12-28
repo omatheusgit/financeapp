@@ -7,3 +7,4 @@
 ### Fixed
 
 - On the phone, going to the Home from the bottom bar or closing a new entry no longer leaves the previous address behind, so reloading stays on the Home.
+- No celular, cada caixinha tem um "+" e o botão "Adicionar", que lançam o dinheiro dizendo de onde ele saiu.

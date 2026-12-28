@@ -18,6 +18,17 @@ test('a savings box says what can be withdrawn only when it knows the rule', asy
     await expect(current).toContainText('Líquido estimado');
     await expect(current).not.toContainText('Dá para sacar hoje');
 
+    // money is added from the box itself, as a transfer that says where it came from
+    for (const add of [current.locator('.save-card .save-add'), current.locator('.save-card .save-main')]) {
+        await expect(add).toBeVisible();
+    }
+
+    await current.locator('.save-card').getByRole('button', { name: 'Adicionar' }).last().click();
+    await expect(page.locator('.page-current')).toContainText('Nova movimentação');
+    await expect(page.locator('.page-current')).toContainText('Entrada');
+    await page.goBack();
+    await expect(current).toContainText(money('1.000,00'));
+
     await current.getByText('Informar quando posso sacar').click();
     await form.locator('select').filter({ hasText: 'Ainda não sei' }).selectOption('daily');
     await form.getByText('Salvar', { exact: true }).click();
