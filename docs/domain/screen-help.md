@@ -29,11 +29,11 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 ## Caixinhas (no cartão de "Guardar")
 
 - i: já no código, ao lado de "Dá para sacar hoje" (`ExplainTip.vue` em `components/desktop` e `components/mobile`; texto em `getWithdrawalHelp`, `src/lib/finance/savings.ts`).
-- Tutorial: aponta a linha "Dá para sacar hoje" e diz: "Aqui está quanto sai hoje, já sem IOF e IR estimados. Informe em Editar quando o dinheiro pode sair."
+- Tutorial: sem passo próprio (com a conta vazia não há cartão); a tela Guardar explica a caixinha.
 
 ## Guardar (finance/goals)
 
-- i: na barra do topo (`explain.screen.save`); nas caixinhas, o "i" de "Dá para sacar hoje" continua no cartão.
+- i: na barra do topo (`explain.screen.save`); nas caixinhas, o "i" de "Dá para sacar hoje" continua no cartão. O "i" e o passo dizem a regra: o dinheiro sai da conta escolhida e volta ao retirar ou excluir (ADR-0029).
 - Tutorial: tela própria em `TOUR_PAGES`, no computador e no celular, aponta "Novo" (`tour.step.savePage`).
 
 ## Conquistas (finance/achievements)
