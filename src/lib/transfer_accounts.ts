@@ -25,6 +25,14 @@ export function separateTransferAccounts(sides: TransferSides, accounts: Account
     }
 }
 
+// The account a new transfer leaves when only its destination is known: the preferred one, else
+// any other that is not a credit card, else none.
+export function transferSourceFor(destinationAccountId: string, accounts: Account[], preferredAccountId?: string): string {
+    const others = accounts.filter(account => account.id !== destinationAccountId && account.category !== AccountCategory.CreditCard.type);
+
+    return (others.find(account => account.id === preferredAccountId) ?? others[0])?.id ?? '';
+}
+
 // Money does not come in on a credit card (a refund is the exception, chosen by hand), but the
 // form starts on the last used account, often a card. A new income moves to another account.
 export function moveIncomeOffCard(entry: { sourceAccountId: string }, accounts: Account[], preferredAccountId?: string): void {

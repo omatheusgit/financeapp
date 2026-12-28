@@ -19,6 +19,7 @@ import {
     getFirstVisibleCategoryId,
     getFirstAvailableSubCategoryId
 } from './category.ts';
+import { transferSourceFor } from './transfer_accounts.ts';
 
 export interface SetTransactionOptions {
     time?: number;
@@ -132,7 +133,10 @@ export function setTransactionModelByTransaction(transaction: Transaction, trans
             }
         }
 
-        if (!transaction.sourceAccountId) {
+        // a transfer asked to arrive somewhere keeps that side: the money leaves another account, or none yet
+        if (!transaction.sourceAccountId && options.type === TransactionType.Transfer && options.destinationAccountId === transaction.destinationAccountId) {
+            transaction.sourceAccountId = transferSourceFor(transaction.destinationAccountId, allVisibleAccounts, defaultAccountId);
+        } else if (!transaction.sourceAccountId) {
             if (defaultAccountId && allAccountsMap[defaultAccountId] && !allAccountsMap[defaultAccountId].hidden) {
                 transaction.sourceAccountId = defaultAccountId;
             } else {

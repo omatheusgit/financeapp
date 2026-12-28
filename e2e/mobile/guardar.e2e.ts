@@ -135,3 +135,18 @@ test('phone: saving more than the account has asks how the money got there', asy
     await expect(current(page)).toContainText('4.000,00');
     await page.screenshot({ path: 'test-results/missing-phone-entry.png' });
 });
+
+test('phone: the missing money transfer arrives in the account that is short', async ({ page }) => {
+    await newGoal(page, 'Videogame', '3800');
+    await popup(page).getByText('Numa caixinha nova').click();
+    await field(page, 'Quanto já tem? (opcional)').fill('5000');
+    await field(page, 'Esse dinheiro já está onde?').selectOption({ label: 'Sai de Conta do banco (transferência)' });
+    await popup(page).locator('.navbar').getByText('Salvar', { exact: true }).click();
+    await page.locator('.dialog.modal-in').getByText('Transferir de outra conta').click();
+
+    // there is no other account, so the origin stays empty and the destination is the short one
+    await expect(page).toHaveURL(/destinationAccountId=/);
+    const destination = current(page).locator('li').filter({ hasText: 'Conta de Destino' }).first();
+    await expect(destination).toContainText('Conta do banco');
+    await expect(current(page).locator('li').filter({ hasText: 'Conta de Origem' }).first()).not.toContainText('Conta do banco');
+});
