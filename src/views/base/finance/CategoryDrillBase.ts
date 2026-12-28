@@ -7,6 +7,7 @@ import { useUserStore } from '@/stores/user.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
 
 import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
 import type { CategoryLimitStatusItem } from '@/models/finance_limit.ts';
@@ -68,6 +69,7 @@ export function useCategoryDrillBase() {
     const exchangeRatesStore = useExchangeRatesStore();
     const categoriesStore = useTransactionCategoriesStore();
     const overviewStore = useOverviewStore();
+    const financeCompanyStore = useFinanceCompanyStore();
 
     const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurrency);
     const loading = ref<boolean>(false);
@@ -87,7 +89,8 @@ export function useCategoryDrillBase() {
     }
 
     function getListRoute(request: Pick<CategoryDrillRequest, 'categoryId' | 'minTime' | 'maxTime'>): string {
-        return buildCategoryListRoute(getCategoryIds(request.categoryId), request.minTime, request.maxTime);
+        return buildCategoryListRoute(getCategoryIds(request.categoryId), request.minTime, request.maxTime)
+            + financeCompanyStore.getPersonalListQuery(accountsStore.allAccountsMap);
     }
 
     function toEntry(transaction: TransactionInfoResponse): DrillEntry | null {
@@ -136,6 +139,11 @@ export function useCategoryDrillBase() {
             }
 
             for (const transaction of result.items) {
+                // every screen that opens this breakdown shows personal totals
+                if (financeCompanyStore.isCompanyAccount(transaction.sourceAccountId)) {
+                    continue;
+                }
+
                 const entry = toEntry(transaction);
 
                 if (entry) {
@@ -159,7 +167,8 @@ export function useCategoryDrillBase() {
         try {
             await Promise.all([
                 categoriesStore.loadAllCategories({ force: false }),
-                accountsStore.loadAllAccounts({ force: false })
+                accountsStore.loadAllAccounts({ force: false }),
+                financeCompanyStore.loadCompanyAccounts()
             ]);
             const entries = await fetchEntries(request);
 

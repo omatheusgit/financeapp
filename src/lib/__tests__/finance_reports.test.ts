@@ -21,6 +21,8 @@ import {
     isValidDate,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
+import { toPersonalItems } from '@/lib/finance_reports.ts';
+import { TransactionRelatedAccountType } from '@/core/transaction.ts';
 
 // Fictitious data only. Amounts are centavos.
 const USD_TO_BRL = 5;
@@ -268,5 +270,19 @@ describe('running month against the previous one', () => {
         // November is complete (same total as October); December 1-17 against November 1-17
         expect(result.map(m => m.expenseChangePercent)).toEqual([null, 0, 50]);
         expect(result.map(m => m.expense.toString())).toEqual(['100000', '100000', '60000']);
+    });
+});
+
+describe('personal view of the statistics', () => {
+    test('drops the company entries and keeps what it paid the user', () => {
+        const items = [
+            { categoryId: '1', accountId: 'company', amount: '500' },
+            { categoryId: '2', accountId: 'mine', amount: '300' },
+            { categoryId: '3', accountId: 'mine', amount: '200', relatedAccountId: 'company', relatedAccountType: TransactionRelatedAccountType.TransferFrom }
+        ];
+        const { own, pay } = toPersonalItems(items, id => id === 'company');
+
+        expect(own.map(item => item.categoryId)).toEqual([ '2', '3' ]);
+        expect(pay.map(item => item.categoryId)).toEqual([ '3' ]);
     });
 });
