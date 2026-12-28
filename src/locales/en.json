@@ -4095,6 +4095,7 @@
     "explain.screen.accounts": "Your accounts and cards and what each holds. What you have minus what you owe is your net worth.",
     "explain.screen.netWorth": "What you have minus what you owe, today and month by month.",
     "explain.screen.bills": "Card statements and fixed bills due in the month. Check \"Paid?\" when you pay and the app adds the expense.",
+    "explain.screen.billsPhone": "Card statements and fixed bills due in the month. Tap \"Pay\" when you pay and the app records the expense.",
     "explain.screen.installments": "Purchases in installments. Each one is added by itself to the card or account on its due date.",
     "explain.screen.subscriptions": "Repeating charges found in your entries: same description, about once a month, for 3 months.",
     "explain.screen.thirdParty": "Expenses you paid for someone else. With the right tag they leave your limits but stay on the account.",

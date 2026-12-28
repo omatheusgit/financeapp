@@ -262,6 +262,9 @@ export function findTourPage(platform: TourPlatform, path: string): TourPage | u
     return TOUR_PAGES[platform].find(page => page.path === clean);
 }
 
+const HOLE_PADDING = 6;
+const HOLE_EDGE = 2;
+
 export const TOUR_END_TEXT: Record<TourPlatform, string> = {
     desktop: 'tour.end',
     mobile: 'tour.endMobile'
@@ -306,6 +309,16 @@ export function unionRect(rects: readonly TourRect[]): TourRect | null {
 
 // Where the card goes so that it never covers the highlighted element: below, above, to the
 // right or to the left of it, else a sheet on the far side of the screen.
+// The frame around what a step shows: a little larger than it, and never cut by the edge of the screen.
+export function tourHole(target: TourRect, viewport: TourSize): TourRect {
+    const top = Math.max(HOLE_EDGE, target.top - HOLE_PADDING);
+    const left = Math.max(HOLE_EDGE, target.left - HOLE_PADDING);
+    const bottom = Math.min(viewport.height - HOLE_EDGE, target.top + target.height + HOLE_PADDING);
+    const right = Math.min(viewport.width - HOLE_EDGE, target.left + target.width + HOLE_PADDING);
+
+    return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
 export function placeTourCard(target: TourRect, card: TourSize, viewport: TourSize): TourPlacement {
     const clamp = (value: number, max: number): number => Math.max(GAP, Math.min(value, max - GAP));
     const centeredLeft = clamp(target.left + target.width / 2 - card.width / 2, viewport.width - card.width);
