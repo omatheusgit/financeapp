@@ -15,7 +15,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **Celular:** o "i" fica na barra do topo, ao lado do título (`components/mobile/ScreenHelp.vue`, `<screen-help path="...">`), e o de cada bloco do Início no título do bloco (`overview/widgets/WidgetHelp.vue`). Os textos saem do mesmo `src/lib/screen_help.ts` (`MOBILE_SCREEN_HELP`, rotas do celular); o teste falha se uma tela ou bloco ficar sem. Bloco de lista com o título escondido pelo usuário fica sem "i".
 
-"Guardar" (Metas e Caixinhas), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). Conquistas (#471) ainda não existe no celular.
+"Guardar" (Metas e Caixinhas), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). Conquistas também (#473).
 
 ## O tutorial no código
 
@@ -30,3 +30,8 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 - i: já no código, ao lado de "Dá para sacar hoje" (`ExplainTip.vue` em `components/desktop` e `components/mobile`; texto em `getWithdrawalHelp`, `src/lib/finance/savings.ts`).
 - Tutorial: aponta a linha "Dá para sacar hoje" e diz: "Aqui está quanto sai hoje, já sem IOF e IR estimados. Informe em Editar quando o dinheiro pode sair."
+
+## Conquistas (finance/achievements)
+
+- i: barra do topo, no computador e no celular (`explain.screen.achievements`).
+- Tutorial: no computador, tela própria em `TOUR_PAGES`. No celular, até o #476, o passo do botão Menu cita "conquistas" (`tour.step.menu`); o passo da tela apontará o topo da lista e reusará `tour.step.achievements`.
