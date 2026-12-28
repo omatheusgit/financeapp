@@ -24,7 +24,7 @@ function has(locale: object, key: string): boolean {
 
 describe('screen help', () => {
     test('every screen of the computer has its "i"', () => {
-        const routes = [...router.matchAll(/path: '([^']+)'/g)].map(match => match[1]!);
+        const routes = [...router.matchAll(/path: '([^']+)'(?!,\s*redirect:)/g)].map(match => match[1]!);
         expect(routes.filter(path => !WITHOUT_HELP.includes(path) && !SCREEN_HELP[path])).toEqual([]);
         expect(MENU_SECTIONS.flatMap(section => section.tabs)
             .filter(tab => !getScreenHelp(tab.path, tab.pageType))).toEqual([]);

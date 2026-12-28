@@ -1,6 +1,6 @@
 // Planning screens: what is typed on one of them must show up on the others.
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
+import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount, openNew, choosePlace } from './app.ts';
 import type { Page } from '@playwright/test';
 
 const CARD = 'Cartão de teste';
@@ -105,9 +105,8 @@ test('a card purchase reaches the statement and can be marked as paid', async ({
 });
 
 test('a new savings box shows the money already in the account', async ({ page }) => {
-    await open(page, 'finance/savings');
-    await page.getByRole('button', { name: 'Nova caixinha' }).click();
-    const form = page.getByRole('dialog');
+    await open(page, 'finance/goals');
+    const form = await openNew(page, 'Nova caixinha');
     await select(page, form, 'Conta', 'Conta do banco');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
@@ -130,17 +129,18 @@ test('a new savings box shows the money already in the account', async ({ page }
 
 test('a goal shows how much is saved and how much is missing', async ({ page }) => {
     await open(page, 'finance/goals');
-    await page.getByRole('button', { name: 'Nova meta' }).click();
-    const form = page.getByRole('dialog');
+    const form = await openNew(page, 'Nova meta');
     await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Viagem de teste');
     await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
+    await choosePlace(form, 'Conta que já tenho');
+    await select(page, form, 'Conta', 'Conta do banco');
     await typeAmount(form.getByRole('textbox', { name: 'Já guardado' }), '500');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
 
     const main = page.getByRole('main');
     await expect(main).toContainText('25%');
-    await expect(main).toContainText(/Falta\s*R\$\s1\.500,00/);
+    await expect(main).toContainText(/faltam R\$\s1\.500,00/);
 });
 
 test('paying a fixed bill takes the money from the account and unmarking gives it back', async ({ page }) => {

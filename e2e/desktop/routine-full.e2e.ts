@@ -3,7 +3,7 @@
 // arranged their own way. At the end every screen has to tell the same numbers.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addAccount, addMovement, addTransfer, onboard, open, openStatement, select, selectAccount, selectCategory, setCardDays, signUp, typeAmount } from './app.ts';
+import { addAccount, addMovement, addTransfer, onboard, open, openStatement, select, selectAccount, selectCategory, setCardDays, signUp, typeAmount, openNew, choosePlace } from './app.ts';
 
 const BANK = 'Conta do banco';
 const SAVINGS = 'Poupança de teste';
@@ -63,16 +63,15 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
 
     await test.step('creates the goal, the box and the trip', async () => {
         await open(page, 'finance/goals');
-        await page.getByRole('button', { name: 'Nova meta' }).click();
-        const goal = page.getByRole('dialog');
+        const goal = await openNew(page, 'Nova meta');
         await goal.getByRole('textbox', { name: 'Nome da meta' }).fill(GOAL);
         await typeAmount(goal.getByRole('textbox', { name: 'Valor da meta' }), '2000');
+        await choosePlace(goal, 'Ainda não sei');
         await goal.getByRole('button', { name: 'Salvar' }).click();
         await expect(goal).toBeHidden();
 
-        await open(page, 'finance/savings');
-        await page.getByRole('button', { name: 'Nova caixinha' }).click();
-        const box = page.getByRole('dialog');
+        await open(page, 'finance/goals');
+        const box = await openNew(page, 'Nova caixinha');
         await select(page, box, 'Conta', BOX);
         await box.getByRole('button', { name: 'Salvar' }).click();
         await expect(box).toBeHidden();
@@ -145,10 +144,10 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
         await addTransfer(page, { amount: '300', from: BANK, fromKind: CHECKING_KIND, to: BOX, toKind: CHECKING_KIND });
 
         await open(page, 'finance/goals');
-        await page.getByRole('button', { name: 'Guardar dinheiro' }).click();
+        await page.getByRole('button', { name: 'Primeiro depósito' }).click();
         const form = page.getByRole('dialog');
         await typeAmount(form.getByRole('textbox', { name: 'Valor' }), '400');
-        await select(page, form, 'Onde está o dinheiro?', SAVINGS);
+        await select(page, form, 'Onde o dinheiro fica?', SAVINGS);
         await form.getByRole('button', { name: 'Salvar' }).click();
         await expect(form).toBeHidden();
     });
@@ -189,10 +188,10 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
         await expect(main(page)).toContainText(/R\$\s500,00 \/ R\$\s600,00/);
         await open(page, 'finance/trips');
         await expect(trip(page)).toContainText(money('150,00'));
-        await open(page, 'finance/savings');
+        await open(page, 'finance/goals');
         await expect(main(page)).toContainText(/Guardado\s*R\$\s300,00/);
         await open(page, 'finance/goals');
-        await expect(main(page)).toContainText(/Falta\s*R\$\s1\.600,00/);
+        await expect(main(page)).toContainText(/faltam R\$\s1\.600,00/);
     });
 
     await test.step('the reports and the net worth agree', async () => {

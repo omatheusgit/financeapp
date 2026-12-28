@@ -23,8 +23,7 @@ import FinanceReviewPage from '@/views/desktop/finance/ReviewPage.vue';
 import AccountListPage from '@/views/desktop/accounts/ListPage.vue';
 import InstallmentsPage from '@/views/desktop/finance/InstallmentsPage.vue';
 import TripsPage from '@/views/desktop/finance/TripsPage.vue';
-import GoalsPage from '@/views/desktop/finance/GoalsPage.vue';
-import SavingsPage from '@/views/desktop/finance/SavingsPage.vue';
+import SavePage from '@/views/desktop/finance/SavePage.vue';
 import AchievementsPage from '@/views/desktop/finance/AchievementsPage.vue';
 import BillsPage from '@/views/desktop/finance/BillsPage.vue';
 import SubscriptionsPage from '@/views/desktop/finance/SubscriptionsPage.vue';
@@ -230,13 +229,12 @@ const router = createRouter({
         },
         {
             path: '/finance/goals',
-            component: GoalsPage,
+            component: SavePage,
             beforeEnter: checkLogin
         },
         {
             path: '/finance/savings',
-            component: SavingsPage,
-            beforeEnter: checkLogin
+            redirect: '/finance/goals'
         },
         {
             path: '/finance/achievements',

@@ -22,7 +22,7 @@ test('the "i" explains a number by click and keyboard and closes with Escape or 
     const screens: [string, string[]][] = [
         ['finance/bills', ['Contas a pagar', 'Falta pagar no mês', 'Faturas dos cartões']],
         ['finance/limits', ['Limites']],
-        ['finance/goals', ['Metas']],
+        ['finance/goals', ['Guardar']],
         ['category/list', ['Categorias de Movimentação']]
     ];
 

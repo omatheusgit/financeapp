@@ -1,0 +1,46 @@
+// "Guardar": goals and savings boxes on one screen (ADR-0022, ADR-0023).
+import { expect, money, test } from '../fixtures.ts';
+import { choosePlace, onboard, open, openNew, saveCard, select, signUp, typeAmount } from './app.ts';
+
+test('a goal with its own savings box is one card, and money is added to it', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, 'finance/savings');
+    await expect(page).toHaveURL(/#\/finance\/goals/);
+    const main = page.getByRole('main');
+
+    const form = await openNew(page, 'Nova meta');
+    await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Videogame');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
+    await choosePlace(form, 'Criar caixinha');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    const card = saveCard(page, 'Videogame');
+    await expect(card).toContainText('Meta · Caixinha');
+    await expect(page.locator('.save-card')).toHaveCount(1);
+
+    // the money comes from the only other account, as a transfer
+    await card.getByRole('button', { name: 'Registrar entrada' }).click();
+    const money_in = page.getByRole('dialog');
+    await typeAmount(money_in.getByRole('textbox', { name: 'Valor' }), '300');
+    await select(page, money_in, 'Esse dinheiro já está onde?', 'Sai de Conta do banco');
+    await money_in.getByRole('button', { name: 'Salvar' }).click();
+    await expect(money_in).toBeHidden();
+    await expect(card).toContainText(money('300,00'));
+    await expect(main.locator('.save-total')).toContainText(money('300,00'));
+
+    // a box alone has its own "Adicionar", which opens the transfer into it
+    const box = await openNew(page, 'Nova caixinha');
+    await select(page, box, 'Conta', 'Criar conta nova');
+    await box.getByRole('textbox', { name: 'Nome da conta' }).fill('Reserva');
+    await box.getByRole('button', { name: 'Salvar' }).click();
+    await expect(box).toBeHidden();
+    await saveCard(page, 'Reserva').getByRole('button', { name: 'Adicionar' }).click();
+    const transfer = page.getByRole('dialog');
+    await expect(transfer).toContainText('Conta do banco');
+    await typeAmount(transfer.getByRole('textbox', { name: 'Valor da Transferência de Saída' }), '50');
+    await transfer.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(transfer).toBeHidden();
+    await expect(main.locator('.save-total')).toContainText(money('350,00'));
+});

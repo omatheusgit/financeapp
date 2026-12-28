@@ -1,9 +1,11 @@
 // The "Guardar" screen: goals and savings boxes in one list (ADR-0022, ADR-0023).
 
 import type { GoalResponse } from '@/models/finance_goal.ts';
-import type { SavingsBoxResponse } from '@/models/finance_savings.ts';
+import type { SavingsAssetClass, SavingsBoxResponse, SavingsRedeemRule, SavingsTaxKind, SavingsYieldKind } from '@/models/finance_savings.ts';
 
 import { AccountCategory } from '@/core/account.ts';
+import { TransactionType } from '@/core/transaction.ts';
+import { percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 export interface GoalShare {
     readonly goalId: string;
@@ -19,6 +21,7 @@ export interface SaveList {
     // active goals (closest date first), then the savings boxes that are not one goal's alone
     readonly items: SaveItem[];
     readonly done: GoalResponse[];
+    readonly archived: GoalResponse[];
 }
 
 // Where the money of a new or edited goal stays; '' until the person picks one.
@@ -54,7 +57,16 @@ export function buildSaveList(goals: readonly GoalResponse[], boxes: readonly Sa
     const jarItems: SaveItem[] = boxes.filter(box => !owned.has(box.accountId))
         .map(box => ({ kind: 'jar', key: `jar-${box.accountId}`, box, shares: getPlaceShares(goals, box.accountId) }));
 
-    return { items: [...goalItems, ...jarItems], done: goals.filter(goal => goal.status === 'done') };
+    return { items: [...goalItems, ...jarItems], done: goals.filter(goal => goal.status === 'done'), archived: goals.filter(goal => goal.status === 'archived') };
+}
+
+// Money enters a box only by a real movement, so the person says where it came from: a transfer from
+// another account, or an income when there is no other account.
+export function getJarEntry(box: { accountId: string, currency: string }, accounts: readonly { id: string, currency: string }[]): { type: number, accountId: string, destinationAccountId?: string } {
+    const from = accounts.find(account => account.id !== box.accountId && account.currency === box.currency);
+
+    return from ? { type: TransactionType.Transfer, accountId: from.id, destinationAccountId: box.accountId }
+        : { type: TransactionType.Income, accountId: box.accountId };
 }
 
 // Each savings box once; goals are never added to it.
@@ -79,4 +91,75 @@ export function isAmountWithoutPlace(choice: GoalPlaceChoice, amount: number, pr
 // Money in these accounts counts as money to spend, so what is noted for goals there is taken off it.
 export function isSpendableCategory(category: number): boolean {
     return category === AccountCategory.Cash.type || category === AccountCategory.CheckingAccount.type || category === AccountCategory.VirtualAccount.type;
+}
+
+export interface JarFields {
+    yieldKind: SavingsYieldKind;
+    rate: string;
+    taxKind: SavingsTaxKind;
+    assetClass: SavingsAssetClass;
+    liquidityDays: number;
+    redeemRule: SavingsRedeemRule;
+    graceDays: number;
+    maturityDate: string;
+}
+
+type Translate = (key: string) => string;
+
+export function emptyJarFields(): JarFields {
+    return { yieldKind: 'cdi_percent', rate: '100', taxKind: 'ir_regressive', assetClass: 'reserve', liquidityDays: 0, redeemRule: 'unknown', graceDays: 0, maturityDate: '' };
+}
+
+export function canSaveJarFields(f: JarFields): boolean {
+    if (f.taxKind !== 'exempt') {
+        if (f.redeemRule === 'grace' && !(Number.isInteger(f.graceDays) && f.graceDays >= 1 && f.graceDays <= 3650)) {
+            return false;
+        }
+        if (f.redeemRule === 'maturity' && !f.maturityDate) {
+            return false;
+        }
+    }
+
+    const rate = percentToBasisPoints(f.rate);
+    return (f.yieldKind === 'none' || (rate > 0 && rate <= 100000))
+        && Number.isInteger(f.liquidityDays) && f.liquidityDays >= 0 && f.liquidityDays <= 3650;
+}
+
+export function toJarRequest(f: JarFields) {
+    return {
+        yieldKind: f.yieldKind,
+        yieldRateBp: f.yieldKind === 'none' ? 0 : percentToBasisPoints(f.rate),
+        taxKind: f.taxKind,
+        assetClass: f.assetClass,
+        liquidityDays: f.liquidityDays,
+        redeemRule: f.redeemRule,
+        graceDays: f.redeemRule === 'grace' ? f.graceDays : 0,
+        maturityDate: f.redeemRule === 'maturity' ? f.maturityDate : ''
+    };
+}
+
+export function getTaxKindOptions(tt: Translate): { value: SavingsTaxKind, title: string }[] {
+    return [
+        { value: 'ir_regressive', title: tt('savingsTaxIrRegressive') },
+        { value: 'exempt', title: tt('savingsTaxExempt') },
+        { value: 'lci', title: tt('savingsTaxLci') },
+        { value: 'lca', title: tt('savingsTaxLca') }
+    ];
+}
+
+export function getAssetClassOptions(tt: Translate): { value: SavingsAssetClass, title: string }[] {
+    return [
+        { value: 'reserve', title: tt('savingsClassReserve') },
+        { value: 'fixed_income', title: tt('savingsClassFixedIncome') },
+        { value: 'variable_income', title: tt('savingsClassVariableIncome') }
+    ];
+}
+
+export function centsToText(cents: number): string {
+    return cents ? (cents / 100).toFixed(2).replace('.', ',') : '';
+}
+
+export function todayDate(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

@@ -202,155 +202,42 @@ import SaveGoalHistoryPopup from './SaveGoalHistoryPopup.vue';
 import SaveJarFormPopup from './SaveJarFormPopup.vue';
 import SaveJarCheckPopup from './SaveJarCheckPopup.vue';
 import SaveJarDetailPopup from './SaveJarDetailPopup.vue';
-import { ref, computed, useTemplateRef } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 import { f7 } from 'framework7-vue';
 
 import { useI18n } from '@/locales/helpers.ts';
-import { useMobileFinancePage } from './financePageHelpers.ts';
+import { useMobileSaveUi } from './financePageHelpers.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
-import { DEFAULT_ACCOUNT_ICON_ID } from '@/consts/icon.ts';
-import { AccountCategory } from '@/core/account.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
-import type { SavingsBoxResponse, SavingsMonthResponse } from '@/models/finance_savings.ts';
 
-import services from '@/lib/services.ts';
-import { getReserveCoverage, RESERVE_TARGET_MONTHS, type ReserveCoverage } from '@/lib/finance_reserve.ts';
-import { buildYieldByClass } from '@/lib/finance/savings.ts';
-import { type SaveItem, type GoalShare, buildSaveList, getJarTotal, getPlaceShares, isSpendableCategory, ownsJar } from '@/lib/finance/save.ts';
+import { RESERVE_TARGET_MONTHS } from '@/lib/finance_reserve.ts';
+import { getJarTotal, getJarEntry, ownsJar } from '@/lib/finance/save.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
-import { getAssetClassOptions } from './saveHelpers.ts';
+import { useSaveList } from '@/views/base/finance/save/saveList.ts';
 
 const { formatPercentToLocalizedNumerals } = useI18n();
-const { tt, defaultCurrency, formatCents, formatDate, getAccountName, handleError } = useMobileFinancePage();
+const ui = useMobileSaveUi();
+const { tt, defaultCurrency, formatCents, formatDate, getAccountName } = ui;
 
 const accountsStore = useAccountsStore();
 
-const loading = ref<boolean>(true);
-const goals = ref<GoalResponse[]>([]);
-const boxes = ref<SavingsBoxResponse[]>([]);
-const closedMonths = ref<SavingsMonthResponse[]>([]);
-const averageExpense = ref<number>(0);
 const showNew = ref<boolean>(false);
-const showDone = ref<boolean>(false);
-const placeGoal = ref<GoalResponse | null>(null);
-
 const goalForm = useTemplateRef<InstanceType<typeof SaveGoalFormPopup>>('goalForm');
 const goalMoney = useTemplateRef<InstanceType<typeof SaveGoalMoneyPopup>>('goalMoney');
 const goalHistory = useTemplateRef<InstanceType<typeof SaveGoalHistoryPopup>>('goalHistory');
 const jarForm = useTemplateRef<InstanceType<typeof SaveJarFormPopup>>('jarForm');
 const jarCheck = useTemplateRef<InstanceType<typeof SaveJarCheckPopup>>('jarCheck');
 const jarDetail = useTemplateRef<InstanceType<typeof SaveJarDetailPopup>>('jarDetail');
+const { loading, goals, boxes, showDone, placeGoal, list, shownItems, reserve, yieldRows, placeShares, placeValue, hasDefaultIcon, sumShares, getKind, getMood, getPlaceText, isReserved, getMainAction, openPlace, reload, onChanged } = useSaveList(ui);
 
-const list = computed(() => buildSaveList(goals.value, boxes.value));
-const shownItems = computed<SaveItem[]>(() => [
-    ...list.value.items,
-    ...(showDone.value ? list.value.done.map(goal => ({ kind: 'goal' as const, key: `done-${goal.id}`, goal })) : [])
-]);
-const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(boxes.value, averageExpense.value, defaultCurrency.value));
-
-const yieldRows = computed(() => {
-    const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const { months, series } = buildYieldByClass(closedMonths.value, boxes.value, currentMonth);
-
-    return months.map((month, index) => ({
-        month: `${month.slice(5)}/${month.slice(0, 4)}`,
-        parts: getAssetClassOptions(tt)
-            .map(option => ({ title: option.title, amount: series[option.value][index] ?? 0 }))
-            .filter(part => part.amount !== 0),
-        total: (series.reserve[index] ?? 0) + (series.fixed_income[index] ?? 0) + (series.variable_income[index] ?? 0)
-    })).reverse();
-});
-
-const placeShares = computed<GoalShare[]>(() => placeGoal.value ? getPlaceShares(goals.value, placeGoal.value.accountId) : []);
-const placeValue = computed<number>(() => {
-    const accountId = placeGoal.value?.accountId ?? '';
-
-    return boxes.value.find(box => box.accountId === accountId)?.expected ?? Number(accountsStore.allAccountsMap[accountId]?.balance ?? 0);
-});
-
-function hasDefaultIcon(icon: string): boolean {
-    return !icon || icon === '0' || icon === DEFAULT_ACCOUNT_ICON_ID || icon === AccountCategory.SavingsAccount.defaultAccountIconId;
-}
-
-function sumShares(shares: readonly GoalShare[]): number {
-    return shares.reduce((sum, share) => sum + share.amount, 0);
-}
-
-function getKind(item: SaveItem): string {
-    if (item.kind === 'jar') {
-        return tt('save.jar');
-    }
-
-    const parts = [tt(item.box ? 'save.goalWithJar' : 'save.goal')];
-
-    if (item.goal.status === 'done') {
-        parts.push(tt('Goal status done'));
-    } else if (item.goal.targetUnixTime) {
-        parts.push(tt('save.until', { date: formatDate(item.goal.targetUnixTime) }));
-    }
-
-    return parts.join(' · ');
-}
-
-// The little pig of each card: asleep with nothing saved, worried when the date passed.
-function getMood(item: SaveItem): 'normal' | 'attention' | 'empty' {
-    if (item.kind === 'jar') {
-        return item.box.expected > 0 ? 'normal' : 'empty';
-    }
-
-    if (!item.goal.progress?.saved) {
-        return 'empty';
-    }
-
-    return item.goal.progress.overdue && !item.goal.progress.reached ? 'attention' : 'normal';
-}
-
-function getPlaceText(goal: GoalResponse): string {
-    if (goal.placeKind === 'pending') {
-        return tt('save.noPlace');
-    }
-
-    const name = getAccountName(goal.accountId);
-    const text = tt(goal.placeKind === 'jar' ? 'save.inJar' : 'save.inAccount', { name });
-    const others = (goal.places ?? []).filter(place => place.accountId !== goal.accountId).length;
-
-    return others ? `${text} +${others}` : text;
-}
-
-function isReserved(goal: GoalResponse): boolean {
-    const account = accountsStore.allAccountsMap[goal.accountId];
-
-    return goal.status === 'active' && goal.placeKind === 'account' && !!goal.progress?.noted
-        && !!account && !account.hidden && isSpendableCategory(account.category);
-}
-
-function getMainAction(goal: GoalResponse): string {
-    if (ownsJar(goal)) {
-        return tt('save.addToJar');
-    }
-
-    return tt(goal.placeKind === 'pending' && !goal.progress?.noted ? 'save.firstDeposit' : 'save.noteAmount');
-}
-
-function openPlace(goal: GoalResponse): void {
-    if (goal.placeKind !== 'pending') {
-        placeGoal.value = goal;
-    }
-}
-
-// Money enters a box only by a real movement, so the person says where it came from.
 function addToJar(box: { accountId: string, currency: string }): void {
-    const from = accountsStore.allVisiblePlainAccounts.find(account => account.id !== box.accountId && account.currency === box.currency);
-    // with no other account the money can only come from outside, as an income with its category
-    const query = from
-        ? `type=${TransactionType.Transfer}&accountId=${from.id}&destinationAccountId=${box.accountId}`
-        : `type=${TransactionType.Income}&accountId=${box.accountId}`;
+    const entry = getJarEntry(box, accountsStore.allVisiblePlainAccounts);
+    const query = new URLSearchParams(Object.entries(entry).map(([key, value]) => [key, String(value)])).toString();
 
     f7.views.main.router.navigate(`/transaction/add?${query}&noTransactionDraft=true`);
 }
@@ -362,42 +249,6 @@ function takeOut(goal: GoalResponse): void {
     } else {
         goalMoney.value?.open(goal, true);
     }
-}
-
-// The reserve block is extra: without the average the page works as before.
-function loadAverageExpense(): void {
-    services.getProjection(3).then(response => {
-        averageExpense.value = response.data?.result?.averageExpense ?? 0;
-    }).catch(() => {
-        averageExpense.value = 0;
-    });
-}
-
-function reload(done?: () => void): void {
-    loadAverageExpense();
-    loading.value = true;
-
-    Promise.all([
-        // rejects when nothing changed, which is fine here
-        accountsStore.loadAllAccounts({ force: false }),
-        services.getAllGoals(),
-        services.getAllSavingsBoxes(),
-        services.getSavingsMonths()
-    ]).then(([, goalsResponse, boxesResponse, monthsResponse]) => {
-        goals.value = goalsResponse.data?.result ?? [];
-        boxes.value = boxesResponse.data?.result ?? [];
-        closedMonths.value = monthsResponse.data?.result ?? [];
-    }).catch(error => {
-        handleError(error, 'Unable to retrieve goals');
-    }).finally(() => {
-        loading.value = false;
-        done?.();
-    });
-}
-
-function onChanged(): void {
-    accountsStore.updateAccountListInvalidState(true);
-    reload();
 }
 
 let entered = false;

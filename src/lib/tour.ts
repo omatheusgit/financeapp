@@ -105,15 +105,9 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             ]
         },
         {
-            key: 'goals', title: 'Goals', path: '/finance/goals',
+            key: 'goals', title: 'navSave', path: '/finance/goals',
             steps: [
-                { targets: ['new'], text: 'tour.step.goals' }
-            ]
-        },
-        {
-            key: 'savings', title: 'Savings boxes', path: '/finance/savings',
-            steps: [
-                { targets: ['new'], text: 'tour.step.savings' }
+                { targets: ['new'], text: 'tour.step.savePage' }
             ]
         },
         {
@@ -149,7 +143,6 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
         }
     ],
     // the other phone screens come with #476
-    // The Save tab (goals and savings boxes) gets its steps once the screen is redone (#476).
     mobile: [
         {
             key: 'home', title: 'Home', path: '/',
@@ -227,7 +220,7 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
         {
             key: 'goals', title: 'navSave', path: '/finance/goals',
             steps: [
-                { targets: ['new'], text: 'tour.step.savePhone' }
+                { targets: ['new'], text: 'tour.step.savePage' }
             ]
         },
         {
