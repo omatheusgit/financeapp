@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 
-import { getCompanionAlert, getCompanionArea } from '../companion.ts';
+import { getCompanionAlert, getCompanionArea, placeSpot } from '../companion.ts';
 
 describe('getCompanionArea', () => {
     it('gives each area its assistant', () => {
@@ -33,5 +33,22 @@ describe('getCompanionAlert', () => {
         expect(getCompanionAlert({ mood: 'worried', reason: { kind: 'overdue_bills', count: 2 }, insights: [] }, limits)).toBeNull();
         expect(getCompanionAlert({ mood: 'great', reason: { kind: 'goal_reached', count: 1 }, insights: [] }, home)).toBeNull();
         expect(getCompanionAlert(null, home)).toBeNull();
+    });
+});
+
+describe('placeSpot', () => {
+    const screen = { width: 390, height: 844, bar: 80 };
+
+    test('leaves it where it was dragged', () => {
+        expect(placeSpot({ x: 40, lift: 300 }, screen, 48)).toEqual({ x: 40, bottom: 380 });
+    });
+
+    test('keeps it on the screen and above the bottom bar', () => {
+        expect(placeSpot({ x: -50, lift: -200 }, screen, 48)).toEqual({ x: 4, bottom: 88 });
+        expect(placeSpot({ x: 999, lift: 999 }, screen, 48)).toEqual({ x: 338, bottom: 732 });
+    });
+
+    test('lifts it off the "+" in the middle of the bar', () => {
+        expect(placeSpot({ x: 171, lift: 8 }, screen, 48)).toEqual({ x: 171, bottom: 104 });
     });
 });

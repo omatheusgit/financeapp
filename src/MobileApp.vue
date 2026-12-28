@@ -44,6 +44,7 @@ import { updateMapCacheExpiration, updateTransactionPictureCacheExpiration } fro
 import { setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import { isiOSHomeScreenMode, isModalShowing, setAppFontSize, useI18nUIComponents } from '@/lib/ui/mobile.ts';
 import { setupMobileMotion, setMotionEnabled, fadeThemeChange } from '@/lib/ui/mobile_motion.ts';
+import { setupHomeAddress } from '@/lib/ui/mobile_address.ts';
 import logger from '@/lib/logger.ts';
 
 const { tt, getCurrentLanguageInfo, setLanguage, initLocale } = useI18n();
@@ -192,6 +193,7 @@ onMounted(() => {
 
     f7ready((f7) => {
         setupMobileMotion(f7);
+        setupHomeAddress(f7);
         currentPath = () => f7.views.main?.router?.currentRoute?.path ?? '';
 
         environmentsStore.framework7DarkMode = f7.darkMode;

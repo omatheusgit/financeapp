@@ -599,7 +599,7 @@
 import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import QuickEntry from '@/components/mobile/QuickEntry.vue';
 import AccountPickerSheet from '@/components/mobile/AccountPickerSheet.vue';
-import { ref, computed, useTemplateRef, nextTick } from 'vue';
+import { ref, computed, useTemplateRef, nextTick, watch } from 'vue';
 import { f7 } from 'framework7-vue';
 import type { PhotoBrowser, Router } from 'framework7/types';
 
@@ -804,12 +804,20 @@ function accountBalanceText(account: Account): string {
 
 const goals = ref<GoalResponse[]>([]);
 const goalId = ref<string>('');
-const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'));
+// A goal without a place takes no value without one, and money spent has none (ADR-0023).
+const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'
+    && (goal.placeKind !== 'pending' || transaction.value.type !== TransactionType.Expense)));
 // The detail screen is read only, so it needs a visible way to correct what is wrong.
 const canEdit = computed<boolean>(() => pageTypeAndMode?.type === TransactionEditPageType.Transaction
     && mode.value === TransactionEditPageMode.View && !loading.value && transaction.value.type !== TransactionType.ModifyBalance);
 
 const showGoalSelect = computed<boolean>(() => pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add && transaction.value.type !== TransactionType.ModifyBalance && activeGoals.value.length > 0);
+
+watch(activeGoals, goalsToPick => {
+    if (goalId.value && !goalsToPick.some(goal => goal.id === goalId.value)) {
+        goalId.value = '';
+    }
+});
 
 function loadGoals(): void {
     services.getAllGoals().then(response => {

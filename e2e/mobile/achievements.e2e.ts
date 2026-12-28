@@ -1,7 +1,7 @@
 // Conquistas on the phone: opened from the Menu, with what was reached and what is closest.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { onboard, openPlanned, signUp, swipeLeft } from './app.ts';
+import { onboard, openPlanned, signUp } from './app.ts';
 
 const current = (page: Page) => page.locator('.page-current');
 const popup = (page: Page) => page.locator('.popup.modal-in');
@@ -61,16 +61,16 @@ test('phone: a reached goal is listed, explained and closed with "Fechar"', asyn
     await signUp(page);
     await onboard(page, 'Banco de teste', '1000');
 
-    await openPlanned(page, 'Metas');
-    await current(page).getByRole('link', { name: 'Nova meta' }).click();
+    await openPlanned(page, 'Metas e caixinhas');
+    await current(page).getByRole('button', { name: 'Novo' }).click();
+    await page.locator('.actions-modal.modal-in').getByText('Nova meta').click();
     await field(page, 'Nome da meta').fill('Viagem de teste');
     await field(page, 'Valor da meta').fill('300');
+    await popup(page).getByText('Ainda não sei').click();
     await save(page);
-    await swipeLeft(page, current(page).locator('li.swipeout').filter({ hasText: 'Viagem de teste' }));
-    await page.waitForTimeout(600);
-    await current(page).locator('.swipeout-actions-right').getByText('Guardar dinheiro', { exact: true }).tap();
+    await current(page).getByRole('button', { name: 'Primeiro depósito' }).click();
     await field(page, 'Valor').fill('300');
-    await field(page, 'Onde está o dinheiro?').selectOption({ label: 'Banco de teste' });
+    await field(page, 'Onde o dinheiro fica?').selectOption({ label: 'Banco de teste' });
     await save(page);
     await expect(page.locator('.finance-celebration')).toBeHidden();
     await addInstallments(page, 'Geladeira de teste', '1200', '12');

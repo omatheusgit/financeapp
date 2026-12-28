@@ -1,9 +1,6 @@
 <template>
-    <!-- its own strip at the foot of the phone screen, so that it never sits on a value -->
-    <div class="finance-companion-corridor" aria-hidden="true" :style="{ bottom: `${bottom - 8}px` }"
-         v-if="mobile && area && !stashed && !busy"></div>
-    <div class="finance-companion" :class="[`finance-companion--${side}`, { 'finance-companion--mobile': mobile, 'finance-companion--away': away, 'finance-companion--stashed': stashed }]"
-         :style="{ bottom: `${bottom}px` }" v-if="area">
+    <div class="finance-companion" :class="[`finance-companion--${side}`, { 'finance-companion--mobile': mobile, 'finance-companion--below': below, 'finance-companion--dragging': dragging, 'finance-companion--away': away, 'finance-companion--stashed': stashed }]"
+         :style="position" v-if="area">
         <div class="finance-companion__balloon" role="status" v-if="open && balloonText && !stashed"
              @mouseenter="pauseClose" @mouseleave="scheduleClose" @focusin="pauseClose">
             <span>{{ balloonText }}</span>
@@ -13,7 +10,8 @@
 
         <button type="button" class="finance-companion__tab" :aria-label="tt('companion.bringBack')" @click="stash(false)" v-if="stashed"></button>
         <button type="button" class="finance-companion__pet" :aria-label="label" :style="{ transform: `translateX(${walk}px)` }"
-                @click="onTap" @pointerdown="onPointerDown" @pointerup="onPointerUp" v-else>
+                @click="onTap" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp"
+                @pointercancel="onPointerCancel" v-else>
             <finance-assistant ref="pet" :key="area.character" :character="area.character" :mood="alert ? 'attention' : 'normal'" :size="size" />
         </button>
     </div>
@@ -33,7 +31,7 @@ import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { getAchievementNews, getNewsText } from '@/lib/announce_rules.ts';
 import { setAnnounceTranslator } from '@/lib/announce_saved.ts';
-import { getCompanionAlert, getCompanionArea, type CompanionArea } from '@/lib/companion.ts';
+import { getCompanionAlert, getCompanionArea, placeSpot, type CompanionArea, type Spot } from '@/lib/companion.ts';
 import { getMoodTextKey, getReasonTextKey } from '@/lib/finance/insights.ts';
 import logger from '@/lib/logger.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
@@ -47,6 +45,7 @@ const props = defineProps<{
 
 const STASH_KEY = 'ebk_companion_stashed';
 const SIDE_KEY = 'ebk_companion_side';
+const SPOT_KEY = 'ebk_companion_spot';
 const SAID_KEY = 'ebk_companion_said';
 
 // Forms, sheets, dialogs, menus, a swiped row, sorting and a screen that already shows an
@@ -70,10 +69,27 @@ const pet = useTemplateRef<InstanceType<typeof FinanceAssistant>>('pet');
 const size = props.mobile ? 48 : 56;
 const step = props.mobile ? 40 : 120;
 
+function loadSpot(): Spot {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SPOT_KEY) ?? '') as Partial<Spot>;
+
+        if (Number.isFinite(saved.x) && Number.isFinite(saved.lift)) {
+            return saved as Spot;
+        }
+    } catch {
+        // nothing saved yet
+    }
+
+    return { x: 8, lift: 8 };
+}
+
 const area = ref<CompanionArea | null>(null);
-const side = ref<'left' | 'right'>((localStorage.getItem(SIDE_KEY) as 'left' | 'right' | null) ?? (props.mobile ? 'left' : 'right'));
+// the computer keeps it in one of the two bottom corners; on the phone it is left wherever it is dragged
+const corner = ref<'left' | 'right'>((localStorage.getItem(SIDE_KEY) as 'left' | 'right' | null) ?? 'right');
+const spot = ref<Spot>(loadSpot());
+const screen = ref({ width: window.innerWidth, height: window.innerHeight, bar: 0 });
+const dragging = ref<boolean>(false);
 const stashed = ref<boolean>(localStorage.getItem(STASH_KEY) === '1' || window.innerHeight < 500);
-const bottom = ref<number>(props.mobile ? 8 : 24);
 const busy = ref<boolean>(false);
 const scrolling = ref<boolean>(false);
 const open = ref<boolean>(false);
@@ -87,7 +103,40 @@ let closeTimer = 0;
 let walkTimer = 0;
 let lastPath = '';
 let downX = 0;
+let downY = 0;
+let grabX = 0;
+let grabY = 0;
+let pressed = false;
 let dragged = false;
+
+const place = computed(() => placeSpot(spot.value, screen.value, size));
+const side = computed<'left' | 'right'>(() => {
+    if (!props.mobile) {
+        return corner.value;
+    }
+
+    return place.value.x + size / 2 < screen.value.width / 2 ? 'left' : 'right';
+});
+// near the top there is no room for the balloon above it
+const below = computed<boolean>(() => !!props.mobile && !stashed.value && screen.value.height - place.value.bottom - size < 150);
+const position = computed<Record<string, string>>(() => {
+    if (!props.mobile) {
+        return { bottom: '24px' };
+    }
+
+    const { x, bottom } = place.value;
+    const inset = stashed.value ? 0 : side.value === 'left' ? x : screen.value.width - x - size;
+
+    const style: Record<string, string> = { [side.value]: `${inset}px`, '--companion-inset': `${inset}px` };
+
+    if (below.value) {
+        style['top'] = `${screen.value.height - bottom - size}px`;
+    } else {
+        style['bottom'] = `${bottom}px`;
+    }
+
+    return style;
+});
 
 const away = computed<boolean>(() => busy.value || scrolling.value);
 const alert = computed(() => area.value ? getCompanionAlert(insightsStore.daily, area.value) : null);
@@ -179,7 +228,7 @@ function update(): void {
 
     if (props.mobile) {
         const bar = document.querySelector<HTMLElement>('.page-current > .toolbar-bottom');
-        bottom.value = 8 + (bar?.offsetHeight ?? 0);
+        screen.value = { width: window.innerWidth, height: window.innerHeight, bar: bar?.offsetHeight ?? 0 };
     }
 
     // The computer home fits the window without scrolling: a corridor there would hide its bottom
@@ -219,26 +268,76 @@ function stash(value: boolean): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
+    const target = event.currentTarget as HTMLElement;
+    const box = target.getBoundingClientRect();
+
     downX = event.clientX;
+    downY = event.clientY;
+    grabX = event.clientX - box.left;
+    grabY = event.clientY - box.top;
+    pressed = true;
     dragged = false;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    target.setPointerCapture(event.pointerId);
 }
 
-// Dragging moves it to the other corner; out of the side edge puts it away.
+// On the phone it follows the finger.
+function onPointerMove(event: PointerEvent): void {
+    if (!props.mobile || !pressed || (!dragging.value && Math.hypot(event.clientX - downX, event.clientY - downY) < 8)) {
+        return;
+    }
+
+    dragging.value = true;
+    dragged = true;
+    open.value = false;
+    walk.value = 0;
+
+    const { height, bar } = screen.value;
+    spot.value = { x: event.clientX - grabX, lift: height - bar - (event.clientY - grabY) - size };
+}
+
+// Let go on the side edge and it is put away; on the computer, dragging moves it to the other corner.
 function onPointerUp(event: PointerEvent): void {
-    if (Math.abs(event.clientX - downX) < 40) {
+    const moved = props.mobile ? dragging.value : Math.abs(event.clientX - downX) >= 40;
+
+    pressed = false;
+    dragging.value = false;
+
+    if (!moved) {
         return;
     }
 
     dragged = true;
 
-    if (event.clientX < 12 || event.clientX > window.innerWidth - 12) {
-        stash(true);
-        return;
+    const off = event.clientX < 12 || event.clientX > window.innerWidth - 12;
+
+    if (props.mobile) {
+        keepSpot();
     }
 
-    side.value = event.clientX < window.innerWidth / 2 ? 'left' : 'right';
-    localStorage.setItem(SIDE_KEY, side.value);
+    if (off) {
+        stash(true);
+    } else if (props.mobile) {
+        pet.value?.poke();
+    } else {
+        corner.value = event.clientX < window.innerWidth / 2 ? 'left' : 'right';
+        localStorage.setItem(SIDE_KEY, corner.value);
+    }
+}
+
+function onPointerCancel(): void {
+    pressed = false;
+
+    if (dragging.value) {
+        dragging.value = false;
+        keepSpot();
+    }
+}
+
+// what is saved is where it is drawn, so that dragging past an edge leaves no dead travel
+function keepSpot(): void {
+    const { x, bottom } = place.value;
+    spot.value = { x, lift: bottom - screen.value.bar };
+    localStorage.setItem(SPOT_KEY, JSON.stringify(spot.value));
 }
 
 function onTap(): void {
@@ -261,7 +360,7 @@ function onTap(): void {
 // Now and then it takes a few steps along the bottom edge and comes back.
 function scheduleWalk(): void {
     walkTimer = window.setTimeout(() => {
-        if (canMove() && !away.value && !open.value && !document.hidden) {
+        if (canMove() && !away.value && !open.value && !dragging.value && !document.hidden) {
             walk.value = side.value === 'left' ? step : -step;
             window.setTimeout(() => walk.value = 0, 1400);
         }
@@ -306,6 +405,10 @@ onBeforeUnmount(() => {
     z-index: 5500;
 }
 
+.finance-companion--below {
+    flex-direction: column-reverse;
+}
+
 .finance-companion--left {
     left: 8px;
     align-items: flex-start;
@@ -320,6 +423,29 @@ onBeforeUnmount(() => {
     transform: translateY(160px);
     visibility: hidden;
     transition: transform 160ms ease, visibility 0s 160ms;
+}
+
+/* loose anywhere on the phone, so it fades out instead of dropping */
+.finance-companion--mobile.finance-companion--away {
+    transform: none;
+    opacity: 0;
+    transition: opacity 160ms ease, visibility 0s 160ms;
+}
+
+.finance-companion--mobile .finance-companion__pet {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.finance-companion--mobile .finance-companion__balloon {
+    max-width: min(310px, calc(100vw - var(--companion-inset, 8px) - 8px));
+}
+
+.finance-companion--dragging .finance-companion__pet {
+    transition: none;
+    scale: 1.15;
+    cursor: grabbing;
 }
 
 .finance-companion > * {
@@ -345,12 +471,7 @@ onBeforeUnmount(() => {
     transition: transform 1.2s cubic-bezier(.2, .8, .2, 1);
 }
 
-.finance-companion--stashed/* over the Framework7 views, under its sheets and dialogs */
-.finance-companion--mobile {
-    z-index: 5500;
-}
-
-.finance-companion--left {
+.finance-companion--stashed.finance-companion--left {
     left: 0;
 }
 
@@ -427,34 +548,7 @@ body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
     color: #8fc7ff;
 }
 
-/* The "+" of the bottom bar sticks out into the strip: the strip is cut around its circle
-   (28 px of radius, centre 7 px under the top of the bar), so it shows whole and takes the tap. */
-.finance-companion-corridor {
-    clip-path: polygon(0 0, 100% 0, 100% 100%,
-        calc(50% + 27.1px) calc(100% - 0.0px),
-        calc(50% + 24.4px) calc(100% - 6.8px),
-        calc(50% + 19.9px) calc(100% - 12.7px),
-        calc(50% + 14.1px) calc(100% - 17.2px),
-        calc(50% + 7.3px) calc(100% - 20.0px),
-        calc(50% + 0.0px) calc(100% - 21.0px),
-        calc(50% - 7.3px) calc(100% - 20.0px),
-        calc(50% - 14.1px) calc(100% - 17.2px),
-        calc(50% - 19.9px) calc(100% - 12.7px),
-        calc(50% - 24.4px) calc(100% - 6.8px),
-        calc(50% - 27.1px) calc(100% - 0.0px),
-        0 100%);
-}
-
-/* The corridor: a plain strip the content scrolls behind, and room after the last row so that
-   everything can be scrolled above it. */
-.finance-companion-corridor {
-    position: fixed;
-    z-index: 5400;
-    inset-inline: 0;
-    height: 66px;
-    background: var(--f7-page-bg-color);
-}
-
+/* Room after the last row, so that it can be scrolled above the assistant. */
 .has-companion .page > .page-content::after {
     content: '';
     display: block;
@@ -484,8 +578,7 @@ body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
 }
 
 @media print {
-    .finance-companion,
-    .finance-companion-corridor {
+    .finance-companion {
         display: none;
     }
 }
