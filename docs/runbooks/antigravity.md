@@ -7,12 +7,12 @@
 
 O código está no WSL, em `~/github/financeapp`. O Antigravity precisa rodar **dentro do WSL** ou conectado a ele: o aplicativo de desktop Antigravity 2.0 não abre projetos do WSL direto (resposta oficial no fórum da Google em 2026-09-17).
 
-**Terminal (recomendado)**, no Ubuntu:
+**Terminal (recomendado)**, no Ubuntu. O `agy` já está instalado no WSL (conferido em 2026-12-28); para reinstalar: `curl -fsSL https://antigravity.google/cli/install.sh | bash`.
 
 ```sh
-curl -fsSL https://antigravity.google/cli/install.sh | bash   # só na primeira vez
 cd ~/github/financeapp
-agy                                                            # o login com o Google abre no navegador
+git pull --ff-only   # o clone costuma ficar atrás do GitHub
+agy                  # se pedir login, ele abre no navegador
 ```
 
 **Com editor:** use o Antigravity IDE (app separado do 2.0), rode "Remote-WSL: Connect to WSL" e abra `~/github/financeapp` pelo caminho do Linux, não por `\\wsl.localhost`.
@@ -47,7 +47,7 @@ Pedidos de como o dono gosta de trabalhar, que não estão no `AGENTS.md`:
 
 ## 4. Rodar e testar
 
-- Rodar o app: `docs/runbooks/local-wsl.md` (Docker). Go e Node só são necessários para compilar e testar fora do CI.
+- Rodar o app: `docs/runbooks/local-wsl.md` (Docker). Go e Node só são necessários para compilar e testar fora do CI, e em 2026-12-28 não estavam no PATH do WSL: sem eles, deixe o CI do PR testar.
 - Comandos de teste: seção "Code" do `AGENTS.md`; navegador: `docs/runbooks/e2e.md`.
 - Como as partes se ligam: `docs/architecture/README.md`.
 - O `localhost:8080` de `local-wsl.md` é a mesma porta do app em uso. Não suba os dois ao mesmo tempo.
