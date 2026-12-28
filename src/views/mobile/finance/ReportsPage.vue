@@ -145,7 +145,7 @@
                 <f7-list-item class="list-item-with-header-and-title" :header="tt('Pro-labore received')"
                               :title="formatCentavos(business.proLabore)" v-if="business.proLabore" />
             </f7-list>
-            <f7-block class="margin-vertical-half"><small>{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</small></f7-block>
+            <f7-block class="margin-vertical-half"><small>{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers are left out.') }}</small></f7-block>
         </template>
 
         <f7-list strong inset dividers accordion-list class="margin-vertical">

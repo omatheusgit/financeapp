@@ -1,5 +1,6 @@
 // Pure summary of the owner's business entries (issue #97). There is no separate space or
-// user: business entries are the ones in the "Empresa" category tree of the same login.
+// user: business entries are the ones in company-flagged accounts, plus the ones in the
+// "Empresa" category tree (and DAS and pro-labore) of the same login.
 // Kept directly under src/lib so vite.config.ts puts it in the shared 'common' chunk.
 // Amounts are integers in the smallest currency unit (centavos).
 
@@ -19,6 +20,7 @@ export interface BusinessCategory {
 export interface BusinessCategoryLookup {
     readonly getCategory: (categoryId: string) => BusinessCategory | null;
     readonly getAccountCurrency: (accountId: string) => string | null;
+    readonly isCompanyAccount: (accountId: string) => boolean;
 }
 
 export interface BusinessSummary {
@@ -29,6 +31,8 @@ export interface BusinessSummary {
     readonly result: number;
     /** Personal income from the business; shown apart, never part of the result. */
     readonly proLabore: number;
+    /** Whether a company account has any income or expense in the period. */
+    readonly hasCompanyAccountEntries: boolean;
 }
 
 export type BusinessKind = 'revenue' | 'das' | 'otherExpense' | 'proLabore';
@@ -61,17 +65,40 @@ export function getBusinessKind(category: BusinessCategory): BusinessKind | null
     return null;
 }
 
+/**
+ * A company account's income and expenses count whatever their category; transfers never do.
+ * Each item gets one kind at most, so nothing is counted twice.
+ */
+function getItemKind(category: BusinessCategory, inCompanyAccount: boolean): BusinessKind | null {
+    const kind = getBusinessKind(category);
+
+    if (kind || !inCompanyAccount) {
+        return kind;
+    }
+
+    if (category.type === CategoryType.Income) {
+        return 'revenue';
+    }
+
+    return category.type === CategoryType.Expense ? 'otherExpense' : null;
+}
+
 export function summarizeBusiness(items: CategoryStatisticItem[], lookup: BusinessCategoryLookup, defaultCurrency: string, exchange: ExchangeAmountFunction): BusinessSummary {
     const totals: Record<BusinessKind, number> = { revenue: 0, das: 0, otherExpense: 0, proLabore: 0 };
 
+    let hasCompanyAccountEntries = false;
+
     for (const item of items) {
         const category = lookup.getCategory(item.categoryId);
-        const kind = category ? getBusinessKind(category) : null;
+        const inCompanyAccount = lookup.isCompanyAccount(item.accountId);
+        const kind = category ? getItemKind(category, inCompanyAccount) : null;
         const currency = lookup.getAccountCurrency(item.accountId);
 
         if (!kind || !currency) {
             continue;
         }
+
+        hasCompanyAccountEntries = hasCompanyAccountEntries || inCompanyAccount;
 
         let amount: BigDecimal | null = parseBigDecimal(item.amount || '0');
 
@@ -84,5 +111,5 @@ export function summarizeBusiness(items: CategoryStatisticItem[], lookup: Busine
         }
     }
 
-    return { ...totals, result: totals.revenue - totals.das - totals.otherExpense };
+    return { ...totals, result: totals.revenue - totals.das - totals.otherExpense, hasCompanyAccountEntries };
 }

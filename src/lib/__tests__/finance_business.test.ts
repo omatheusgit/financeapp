@@ -35,7 +35,8 @@ describe('summarizeBusiness', () => {
     };
     const lookup = {
         getCategory: (id: string) => categories[id] ?? null,
-        getAccountCurrency: (id: string) => id === 'usd' ? 'USD' : 'BRL'
+        getAccountCurrency: (id: string) => id === 'usd' ? 'USD' : 'BRL',
+        isCompanyAccount: (id: string) => id === 'pj'
     };
     const item = (categoryId: string, amount: string, accountId: string = 'brl') => ({ categoryId, accountId, amount });
 
@@ -45,11 +46,24 @@ describe('summarizeBusiness', () => {
             item('sup', '40000'), item('pro', '162100'), item('food', '99999')
         ], lookup, 'BRL', amount => amount.add(amount));
 
-        expect(summary).toEqual({ revenue: 500200, das: 7600, otherExpense: 40000, proLabore: 162100, result: 452600 });
+        expect(summary).toEqual({ revenue: 500200, das: 7600, otherExpense: 40000, proLabore: 162100, result: 452600, hasCompanyAccountEntries: false });
     });
 
     it('is all zero without business entries', () => {
         expect(summarizeBusiness([ item('food', '100') ], lookup, 'BRL', () => null))
-            .toEqual({ revenue: 0, das: 0, otherExpense: 0, proLabore: 0, result: 0 });
+            .toEqual({ revenue: 0, das: 0, otherExpense: 0, proLabore: 0, result: 0, hasCompanyAccountEntries: false });
+    });
+
+    it('counts company account entries of any category once, and no transfers', () => {
+        categories['salary'] = income('Salário', 'Salário');
+        categories['move'] = { type: CategoryType.Transfer, name: 'Pró-labore', primaryName: 'Transferências' };
+        const summary = summarizeBusiness([
+            item('salary', '1000', 'pj'), item('food', '200', 'pj'), item('sup', '300', 'pj'),
+            item('das', '40', 'pj'), item('rev', '5000', 'pj'), item('food', '99999'),
+            // both sides of a withdrawal from the company
+            item('move', '700', 'pj'), item('move', '700')
+        ], lookup, 'BRL', () => null);
+
+        expect(summary).toEqual({ revenue: 6000, das: 40, otherExpense: 500, proLabore: 0, result: 5460, hasCompanyAccountEntries: true });
     });
 });

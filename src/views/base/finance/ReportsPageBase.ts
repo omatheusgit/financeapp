@@ -476,18 +476,26 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             const parent = category.parentId && category.parentId !== '0' ? transactionCategoriesStore.allTransactionCategoriesMap[category.parentId] : undefined;
             return { type: category.type, name: category.name, primaryName: parent?.name ?? category.name };
         },
-        getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null
+        getAccountCurrency: (accountId: string): string | null => accountsStore.allAccountsMap[accountId]?.currency ?? null,
+        isCompanyAccount: financeCompanyStore.isCompanyAccount
     };
 
-    // the section only shows for who has a business category; pro-labore alone is not one
+    // without company account entries, the section needs a business category; pro-labore alone is not one
     const hasBusinessCategory = computed<boolean>(() => Object.keys(transactionCategoriesStore.allTransactionCategoriesMap).some(categoryId => {
         const category = businessLookup.getCategory(categoryId);
         const kind = category ? getBusinessKind(category) : null;
         return !!kind && kind !== 'proLabore';
     }));
 
-    const hasBusiness = computed<boolean>(() => hasBusinessCategory.value && (businessFailed.value
-        || !!(business.value && (business.value.revenue || business.value.das || business.value.otherExpense || business.value.proLabore))));
+    const hasBusiness = computed<boolean>(() => {
+        if (businessFailed.value) {
+            return hasBusinessCategory.value || financeCompanyStore.accountIds.length > 0;
+        }
+
+        const summary = business.value;
+        return !!summary && (summary.hasCompanyAccountEntries
+            || (hasBusinessCategory.value && !!(summary.revenue || summary.das || summary.otherExpense || summary.proLabore)));
+    });
 
     // categories with spending in the last 12 months, biggest first (the ready questions of "Build your own")
     const topCategoryIds = ref<string[]>([]);
