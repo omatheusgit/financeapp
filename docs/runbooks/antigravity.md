@@ -24,7 +24,8 @@ Este é o projeto financeapp. Antes de qualquer coisa:
 1. Leia o AGENTS.md da raiz e docs/runbooks/antigravity.md. Leia ../financeapp-handoff.md se existir.
 2. Antes de mexer numa pasta, leia os AGENTS.md da raiz até ela (eles não carregam sozinhos).
 3. Rode git status e git log -5. Se não houver mudança minha sem salvar, git checkout main e git pull.
-4. Liste os PRs e as issues abertas e me diga em português o que está pendente. Não mude nada ainda.
+4. Liste os PRs e as issues abertas com gh ... -R omatheusgit/financeapp (sem o -R o gh consulta o
+   projeto de origem) e me diga em português o que está pendente. Não mude nada ainda.
 Regras: fale comigo em português; o repositório é público (nunca grave dados financeiros reais,
 segredos ou detalhes da minha máquina); não altere o app que eu uso sem backup e sem me avisar.
 ```
