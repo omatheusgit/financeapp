@@ -464,9 +464,10 @@ func (s *Service) applyShare(ctx context.Context, uid int64, share *jarShare) er
 }
 
 // LeaveJar unlinks the goals of a deleted box; linking one again is up to the user. When the money
-// moved to another account (movedTo), the goals that kept it there follow it, and one that owned
-// the whole box notes what the box held, so what it showed does not vanish. When they join a box
-// that a goal owns whole, that goal first notes what it showed. A noted value is never reduced.
+// moved to another account (movedTo), the goals that kept it there follow it. A goal that owned the
+// whole box showed its balance, so it notes exactly that, whether it had noted more or less: a
+// withdrawal made on the box itself is noted nowhere else. When goals join a box that another one
+// owns whole, that goal first notes what it showed. Other goals keep what they noted.
 func (s *Service) LeaveJar(ctx context.Context, uid, accountId, movedTo, balance int64) error {
 	st, err := s.load(ctx, uid, accountId)
 	if err != nil {
@@ -476,7 +477,7 @@ func (s *Service) LeaveJar(ctx context.Context, uid, accountId, movedTo, balance
 	// Who owned the box is read before any goal changes.
 	var owner *Goal
 	for _, g := range st.goals {
-		if g.WholeJar && g.AccountId == accountId && !slices.ContainsFunc(st.goals, func(other *Goal) bool {
+		if g.Status == StatusActive && g.WholeJar && g.AccountId == accountId && !slices.ContainsFunc(st.goals, func(other *Goal) bool {
 			return other.GoalId != g.GoalId && st.uses(other, accountId)
 		}) {
 			owner = g
@@ -492,7 +493,21 @@ func (s *Service) LeaveJar(ctx context.Context, uid, accountId, movedTo, balance
 	for _, g := range st.goals {
 		changed := false
 
-		if movedTo != 0 && st.uses(g, accountId) {
+		// Noted before the contributions move, so the total does not depend on where they are.
+		if g == owner {
+			place := movedTo
+			if place == 0 {
+				place = accountId
+			}
+			if adjust := balance - st.noted(g); adjust != 0 {
+				c := &Contribution{Uid: uid, GoalId: g.GoalId, AccountId: place, Amount: adjust}
+				if err := s.Store.AddContribution(ctx, c); err != nil {
+					return err
+				}
+			}
+		}
+
+		if movedTo != 0 && (g == owner || st.uses(g, accountId)) {
 			var ids []int64
 			for _, c := range st.contribs[g.GoalId] {
 				if st.accountOf(c) == accountId {
@@ -501,13 +516,6 @@ func (s *Service) LeaveJar(ctx context.Context, uid, accountId, movedTo, balance
 			}
 			if len(ids) > 0 {
 				if err := s.Store.MoveContributions(ctx, uid, ids, movedTo); err != nil {
-					return err
-				}
-			}
-			// Compared with everything noted, which a withdrawal can leave below zero.
-			if noted := st.noted(g); g == owner && balance > noted {
-				c := &Contribution{Uid: uid, GoalId: g.GoalId, AccountId: movedTo, Amount: balance - noted}
-				if err := s.Store.AddContribution(ctx, c); err != nil {
 					return err
 				}
 			}
@@ -543,7 +551,7 @@ func (s *Service) freezeOwner(ctx context.Context, uid int64, st *state, account
 		return err
 	}
 
-	share := &jarShare{owner: owner, adjust: max(v.Value-arriving-st.noted(owner), 0)}
+	share := &jarShare{owner: owner, adjust: max(v.Value-arriving, 0) - st.noted(owner)}
 	if err := s.applyShare(ctx, uid, share); err != nil {
 		return err
 	}
