@@ -647,6 +647,11 @@ func (s *Service) moveOut(ctx context.Context, uid, accountId int64, in DeleteIn
 		return 0, 0, ErrBalanceChanged
 	}
 
+	// The goals of the box follow the money, and a goal cannot sit on a card or a debt.
+	if other, err := s.Accounts.GetAccount(ctx, uid, in.ToAccountId); err == nil && other != nil && !other.Category.IsAsset() {
+		return 0, 0, ErrAccountNotAllowed
+	}
+
 	amount := account.Balance
 	transactionId, err := s.createTransaction(ctx, uid, account, ConfirmInput{Kind: CheckWithdrawal, OtherAccountId: in.ToAccountId}, amount, now.Unix(), now.Location())
 	if errors.Is(err, errs.ErrTransactionCategoryNotFound) {

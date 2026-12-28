@@ -850,6 +850,7 @@ func TestDeleteBoxKeepsOrMovesTheMoney(t *testing.T) {
 		{DeleteInput{ToAccountId: boxId, Balance: 5000}, errs.ErrTransactionSourceAndDestinationIdCannotBeEqual},
 		{DeleteInput{ToAccountId: 400, Balance: 5000}, errs.ErrAccountCurrencyInvalid},
 		{DeleteInput{ToAccountId: 500, Balance: 5000}, errs.ErrAccountNotFound},
+		{DeleteInput{ToAccountId: 300, Balance: 5000}, ErrAccountNotAllowed},
 	} {
 		if _, err := s.DeleteBox(ctx, alice, boxId, c.in, now); !errors.Is(err, c.want) {
 			t.Fatalf("%+v: got %v want %v", c.in, err, c.want)
