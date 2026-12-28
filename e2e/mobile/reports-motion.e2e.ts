@@ -22,6 +22,8 @@ test('phone: the reports fill the bars once and another month does not fill them
     await expect(row).toContainText(money('80,00'));
     expect(await filling()).toBe(0);
 
-    await current.getByText('Comparar dias').click();
-    await expect(current.locator('.reports-compare.reports-grown')).toHaveCount(1);
+    // what "Comparar dias" answered is now asked in "Monte o seu"
+    const builder = current.locator('.report-builder-mobile');
+    await builder.getByRole('button', { name: 'Por dia da semana' }).click();
+    await expect(builder.locator('.report-builder-bars li')).not.toHaveCount(0);
 });
