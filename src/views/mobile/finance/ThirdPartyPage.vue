@@ -41,7 +41,7 @@
             <f7-button fill large :class="{ disabled: creatingTag }" @click="createTag">{{ tt('format.misc.createTag', { tag: data.tagName }) }}</f7-button>
         </f7-block>
 
-        <f7-block class="margin-vertical-half text-color-gray finance-page-hint">{{ tt('thirdPartyPageHint', { tag: data?.tagName ?? '' }) }}</f7-block>
+        <f7-block class="margin-vertical-half text-color-gray finance-page-hint" data-tour="page-hint">{{ tt('thirdPartyPageHint', { tag: data?.tagName ?? '' }) }}</f7-block>
     </f7-page>
 </template>
 

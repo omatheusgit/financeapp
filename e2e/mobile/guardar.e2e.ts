@@ -111,3 +111,10 @@ test('phone: the address follows the bar to the Home, so reloading stays there',
     await page.goto('/mobile#!/finance/savings');
     await expect(current(page)).toContainText('Metas e caixinhas');
 });
+
+test('phone: Conquistas is one tap from Guardar', async ({ page }) => {
+    await current(page).locator('a[href="/finance/achievements"]').click();
+    await expect(current(page)).toContainText('Sua primeira conquista aparece aqui');
+    await current(page).locator('.navbar a.back').click();
+    await expect(current(page)).toContainText('Metas e caixinhas');
+});

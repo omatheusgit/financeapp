@@ -34,7 +34,7 @@ test('phone: every destination and setting is reachable from the Menu at 360px',
     await openMenu(page);
     await expectFits(page);
 
-    for (const address of ['/account/list', '/finance/bills', '/finance/limits', '/finance/goals', '/finance/reports']) {
+    for (const address of ['/account/list', '/finance/bills', '/finance/limits', '/finance/goals', '/finance/achievements', '/finance/reports']) {
         await expect(current(page).locator(`a[href="${address}"]`)).toHaveCount(1);
     }
 
@@ -64,7 +64,7 @@ test('phone: every destination and setting is reachable from the Menu at 360px',
         await current(page).locator('.navbar a.back').click();
     }
 
-    await expect(current(page).getByRole('link', { name: 'Fazer o tour' })).toBeVisible();
+    await expect(current(page).getByRole('link', { name: 'Ver o tour completo' })).toBeVisible();
     await expect(current(page).getByRole('link', { name: 'Sair' })).toBeVisible();
     await current(page).getByRole('button', { name: 'Como funciona: Menu' }).click();
     await expect(page.locator('.explain-tip-sheet.modal-in')).toContainText('Tudo do app');

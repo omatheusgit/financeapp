@@ -5,7 +5,7 @@
             <f7-nav-title :title="tt('Bills and statements')"></f7-nav-title>
             <f7-nav-right>
                 <screen-help path="/finance/installments" />
-                <f7-link icon-f7="plus" :aria-label="tt('New installment purchase')" @click="openForm"></f7-link>
+                <f7-link icon-f7="plus" :aria-label="tt('New installment purchase')" data-tour="new" @click="openForm"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 

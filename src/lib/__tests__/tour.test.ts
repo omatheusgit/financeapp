@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TOUR_END_TEXT, TOUR_PAGES, findTourPage, placeTourCard, unionRect, type TourRect } from '../tour.ts';
+import { TOUR_END_TEXT, TOUR_PAGES, findTourPage, placeTourCard, tourHole, unionRect, type TourRect } from '../tour.ts';
 import en from '../../locales/en.json';
 import ptBR from '../../locales/pt_BR.json';
 
@@ -46,6 +46,18 @@ describe('unionRect', () => {
         expect(unionRect([{ top: 10, left: 5, width: 100, height: 20 }, { top: 40, left: 0, width: 50, height: 20 }]))
             .toEqual({ top: 10, left: 0, width: 105, height: 50 });
         expect(unionRect([])).toBeNull();
+    });
+});
+
+describe('tourHole', () => {
+    it('frames the element with some room around it', () => {
+        expect(tourHole({ top: 100, left: 50, width: 40, height: 20 }, { width: 360, height: 780 }))
+            .toEqual({ top: 94, left: 44, width: 52, height: 32 });
+    });
+
+    it('stays inside the screen for a full-width element or one at the bottom', () => {
+        expect(tourHole({ top: 740, left: 0, width: 360, height: 40 }, { width: 360, height: 780 }))
+            .toEqual({ top: 734, left: 2, width: 356, height: 44 });
     });
 });
 

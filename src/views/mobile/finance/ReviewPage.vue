@@ -13,7 +13,7 @@
             <main-tab-bar active="movements" />
         </template>
 
-        <f7-block class="text-color-gray margin-bottom-half">{{ tt('reviewPageHint') }}</f7-block>
+        <f7-block class="text-color-gray margin-bottom-half" data-tour="page-hint">{{ tt('reviewPageHint') }}</f7-block>
 
         <f7-block strong inset aria-hidden="true" class="review-page-skeleton skeleton-text" v-if="loading && !current">
             <div class="text-h5">0000,00</div>

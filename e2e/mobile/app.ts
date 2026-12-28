@@ -113,7 +113,8 @@ const ENTRIES: Record<string, string> = {
     'Limites': '/finance/limits',
     'Metas e caixinhas': '/finance/goals',
     'Bancos e cartões': '/account/list',
-    'Relatórios': '/finance/reports'
+    'Relatórios': '/finance/reports',
+    'Conquistas': '/finance/achievements'
 };
 
 // Opens a screen from the Menu on the bottom bar: the entry of its section, then the tab when it is not the first.

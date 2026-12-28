@@ -9,7 +9,7 @@
                 <screen-help path="/finance/goals" />
             </f7-nav-left>
             <f7-nav-right>
-                <f7-button role="button" fill round class="save-new" icon-f7="plus" :text="tt('save.new')" @click="showNew = true"></f7-button>
+                <f7-button role="button" fill round class="save-new" data-tour="new" icon-f7="plus" :text="tt('save.new')" @click="showNew = true"></f7-button>
             </f7-nav-right>
         </f7-navbar>
 
@@ -24,6 +24,14 @@
                 <div class="text-color-gray" v-if="boxes.some(box => box.pendingYield)">{{ tt('savingsEstimateBeforeTax') }}</div>
             </div>
         </div>
+
+        <f7-list strong inset class="save-achievements">
+            <f7-list-item link="/finance/achievements" :title="tt('Achievements')" :footer="tt('What you paid off and saved')">
+                <template #media>
+                    <f7-icon f7="rosette"></f7-icon>
+                </template>
+            </f7-list-item>
+        </f7-list>
 
         <div class="card" v-if="!loading && !list.items.length && !list.done.length">
             <div class="card-content card-content-padding">

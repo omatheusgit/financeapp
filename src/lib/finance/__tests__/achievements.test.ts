@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { getDoneAchievements, getMonthUnixTime, getOpenAchievements, getRunStartMonth, hasNoAchievements } from '@/lib/finance/achievements.ts';
+import {
+    type AchievementTextContext, type DoneAchievement, type OpenAchievement,
+    getDoneAchievements, getDoneExplanation, getDoneName, getMonthUnixTime, getOpenAchievements, getOpenName, getOpenText,
+    getRunStartMonth, hasNoAchievements, inSentence, lowerFirst, upperFirst
+} from '@/lib/finance/achievements.ts';
 import type { AchievementsResponse, AchievementStreakResponse, StreakKind } from '@/models/finance_achievement.ts';
 
 function streak(kind: StreakKind, values: Partial<AchievementStreakResponse> = {}): AchievementStreakResponse {
@@ -68,5 +72,54 @@ describe('hasNoAchievements', () => {
     test('a paid-off purchase is already something to show', () => {
         expect(hasNoAchievements(data())).toBe(true);
         expect(hasNoAchievements(data({ purchases: [{ planId: '1', name: 'Sofá', count: 10, lastAmount: 1, totalAmount: 10, otherCurrency: false, finishedUnixTime: 1 }] }))).toBe(false);
+    });
+});
+
+const translate = (key: string, values?: Record<string, unknown>) => values ? `${key} ${JSON.stringify(values)}` : key;
+const context: AchievementTextContext = {
+    tt: translate,
+    languageTag: 'pt-BR',
+    formatCents: cents => `R$ ${cents}`,
+    formatYearMonth: month => `Mês ${month}`,
+    formatMonthName: month => `Nome ${month}`
+};
+const done = (values: Partial<DoneAchievement>): DoneAchievement => ({ key: 'saving', kind: 'saving', month: '2027-06', mark: 3, name: '', targetAmount: 0, ...values });
+
+describe('achievement texts', () => {
+    test('change the case of the first letter, and of month names only in Portuguese', () => {
+        expect(lowerFirst('Falta 1')).toBe('falta 1');
+        expect(upperFirst('em junho')).toBe('Em junho');
+        expect(inSentence('Junho', 'pt-BR')).toBe('junho');
+        expect(inSentence('June', 'en-US')).toBe('June');
+    });
+
+    test('name what was earned', () => {
+        expect(getDoneName(done({ kind: 'goal', name: 'Viagem' }), translate)).toBe('Viagem');
+        expect(getDoneName(done({ mark: 1 }), translate)).toBe('achievements.oneMonth');
+        expect(getDoneName(done({ mark: 6 }), translate)).toBe('achievements.record {"count":6}');
+        expect(getDoneName(done({ kind: 'reserve', mark: 1 }), translate)).toBe('achievements.reserveOne');
+        expect(getDoneName(done({ kind: 'reserve', mark: 3 }), translate)).toBe('achievements.reserveMany {"count":3}');
+    });
+
+    test('explain it, with the year only when the run crosses one', () => {
+        expect(getDoneExplanation(done({ kind: 'goal', targetAmount: 100 }), context)).toBe('achievements.text.goal {"amount":"R$ 100"}');
+        expect(getDoneExplanation(done({ kind: 'reserve', mark: 1 }), context)).toBe('achievements.text.reserveOne');
+        expect(getDoneExplanation(done({ kind: 'inBlack', mark: 1 }), context)).toBe('Achievements.text.inBlackOne {"month":"nome 2027-06"}');
+        expect(getDoneExplanation(done({ mark: 3 }), context)).toBe('achievements.text.saving {"from":"nome 2027-04","to":"nome 2027-06"}');
+        expect(getDoneExplanation(done({ mark: 3, month: '2027-01' }), context))
+            .toBe('achievements.text.saving {"from":"mês 2026-11","to":"mês 2027-01"}');
+    });
+
+    test('say how far what is open is', () => {
+        const open = (values: Partial<OpenAchievement>): OpenAchievement => ({ key: 'purchase-0', kind: 'purchase', name: 'Sofá', current: 3, total: 10, ...values });
+        const text = (item: OpenAchievement) => getOpenText(item, translate, months => `${months}`.replace('.', ','));
+
+        expect(getOpenName(open({}), translate)).toBe('Sofá');
+        expect(getOpenName(open({ kind: 'saving' }), translate)).toBe('achievements.kind.saving');
+        expect(text(open({}))).toBe('achievements.installments {"current":3,"total":10}');
+        expect(text(open({ current: 9 }))).toBe('achievements.oneLeft');
+        expect(text(open({ current: 10 }))).toBe('achievements.waitingStatement');
+        expect(text(open({ kind: 'reserve', current: 1.6, total: 3 }))).toBe('achievements.reserveProgress {"current":"1,6","total":3}');
+        expect(text(open({ kind: 'saving' }))).toBe('achievements.current {"current":3,"total":10}');
     });
 });

@@ -46,7 +46,7 @@
                                 </span>
                                 <span class="achievements__card-text">
                                     <span class="achievements__kind text-primary">{{ tt(`achievements.kind.${item.kind}`) }}</span>
-                                    <span class="achievements__name">{{ getName(item) }}</span>
+                                    <span class="achievements__name">{{ getDoneName(item, translate) }}</span>
                                     <span class="text-body-small text-medium-emphasis">{{ formatMonth(item.month) }}</span>
                                 </span>
                                 <v-icon class="align-self-center text-medium-emphasis" :icon="mdiChevronRight" size="20" />
@@ -62,11 +62,11 @@
                             <v-card-text class="d-flex flex-column ga-4">
                                 <div :key="item.key" v-for="item in open">
                                     <div class="d-flex justify-space-between align-baseline ga-2 mb-1">
-                                        <span class="font-weight-bold">{{ getOpenName(item) }}</span>
-                                        <span class="text-body-small text-medium-emphasis text-right">{{ getOpenText(item) }}</span>
+                                        <span class="font-weight-bold">{{ getOpenName(item, translate) }}</span>
+                                        <span class="text-body-small text-medium-emphasis text-right">{{ getOpenText(item, translate, formatMonths) }}</span>
                                     </div>
                                     <v-progress-linear height="6" rounded color="primary" class="ebk-bar"
-                                                       :aria-label="getOpenName(item)" :model-value="getOpenPercent(item)" />
+                                                       :aria-label="getOpenName(item, translate)" :model-value="getOpenPercent(item)" />
                                 </div>
                             </v-card-text>
                         </v-card>
@@ -84,7 +84,7 @@
                                     <div>
                                         <div class="font-weight-bold">{{ purchase.name }}</div>
                                         <div class="text-body-small text-medium-emphasis">
-                                            {{ tt('achievements.paidOffOn', { month: inSentence(formatMonth(monthOf(purchase.finishedUnixTime))), count: purchase.count }) }}
+                                            {{ tt('achievements.paidOffOn', { month: inSentence(formatMonth(monthOf(purchase.finishedUnixTime)), languageTag), count: purchase.count }) }}
                                         </div>
                                     </div>
                                     <div class="text-no-wrap font-weight-bold">
@@ -107,9 +107,9 @@
                             <v-icon :icon="ICONS[detail.kind]" size="24" />
                         </span>
                         <span class="achievements__kind text-primary">{{ tt(`achievements.kind.${detail.kind}`) }}</span>
-                        <span class="text-headline-small achievements__title">{{ getName(detail) }}</span>
-                        <span class="text-body-small text-medium-emphasis">{{ tt('achievements.earnedIn', { month: inSentence(formatMonth(detail.month)) }) }}</span>
-                        <p class="text-body-large mt-2">{{ getExplanation(detail) }}</p>
+                        <span class="text-headline-small achievements__title">{{ getDoneName(detail, translate) }}</span>
+                        <span class="text-body-small text-medium-emphasis">{{ tt('achievements.earnedIn', { month: inSentence(formatMonth(detail.month), languageTag) }) }}</span>
+                        <p class="text-body-large mt-2">{{ getDoneExplanation(detail, textContext) }}</p>
                         <v-btn class="achievements__close mt-2" variant="flat" rounded="pill" size="large" block
                                @click="showDetail = false">{{ tt('Close') }}</v-btn>
                     </v-card-text>
@@ -140,14 +140,21 @@ import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import {
     type AchievementKind,
+    type AchievementTextContext,
     type DoneAchievement,
     type OpenAchievement,
     getDoneAchievements,
+    getDoneExplanation,
+    getDoneName,
     getMonthUnixTime,
     getOpenAchievements,
+    getOpenName,
     getOpenPercent,
-    getRunStartMonth,
-    hasNoAchievements
+    getOpenText,
+    hasNoAchievements,
+    inSentence,
+    lowerFirst,
+    upperFirst
 } from '@/lib/finance/achievements.ts';
 
 import { mdiRefresh, mdiChevronRight, mdiFlagVariantOutline, mdiPiggyBankOutline, mdiTrendingUp, mdiSpeedometerMedium, mdiCalendarCheckOutline, mdiShieldCheckOutline } from '@mdi/js';
@@ -191,21 +198,10 @@ const empty = computed<boolean>(() => !!data.value && hasNoAchievements(data.val
 
 const closest = computed<{ name: string, progress: string } | null>(() => {
     const item = open.value[0];
-    return item ? { name: getOpenName(item), progress: lowerFirst(getOpenText(item)) } : null;
+    return item ? { name: getOpenName(item, translate), progress: lowerFirst(getOpenText(item, translate, formatMonths)) } : null;
 });
 
-function lowerFirst(text: string): string {
-    return text.charAt(0).toLocaleLowerCase() + text.slice(1);
-}
-
-// Portuguese writes month names in lower case inside a sentence.
-function inSentence(month: string): string {
-    return getCurrentLanguageTag().startsWith('pt') ? month.toLocaleLowerCase() : month;
-}
-
-function upperFirst(text: string): string {
-    return text.charAt(0).toLocaleUpperCase() + text.slice(1);
-}
+const languageTag = computed<string>(() => getCurrentLanguageTag());
 
 function monthOf(unixTime: number): string {
     return parseDateTimeFromUnixTime(unixTime).getGregorianCalendarYearDashMonth();
@@ -216,7 +212,11 @@ function formatMonth(month: string): string {
 }
 
 function formatMonthName(month: string): string {
-    return inSentence(formatDateTimeToGregorianLikeLongMonth(parseDateTimeFromUnixTime(getMonthUnixTime(month))));
+    return formatDateTimeToGregorianLikeLongMonth(parseDateTimeFromUnixTime(getMonthUnixTime(month)));
+}
+
+function formatMonths(months: number): string {
+    return formatNumberToLocalizedNumerals(months, 1);
 }
 
 // Follows the eye of the top bar.
@@ -225,51 +225,17 @@ function formatCents(cents: number): string {
     return formatAmountToLocalizedNumeralsWithCurrency(amount, userStore.currentUserDefaultCurrency);
 }
 
-function getName(item: DoneAchievement): string {
-    if (item.kind === 'goal') {
-        return item.name;
-    } else if (item.kind === 'reserve') {
-        return item.mark === 1 ? tt('achievements.reserveOne') : tt('achievements.reserveMany', { count: item.mark });
-    }
-
-    return item.mark === 1 ? tt('achievements.oneMonth') : tt('achievements.record', { count: item.mark });
+function translate(key: string, values?: Record<string, unknown>): string {
+    return tt(key, values ?? {});
 }
 
-function getExplanation(item: DoneAchievement): string {
-    if (item.kind === 'goal') {
-        return tt('achievements.text.goal', { amount: formatCents(item.targetAmount) });
-    } else if (item.kind === 'reserve') {
-        return item.mark === 1 ? tt('achievements.text.reserveOne') : tt('achievements.text.reserve', { count: item.mark });
-    } else if (item.mark === 1) {
-        return upperFirst(tt(`achievements.text.${item.kind}One`, { month: formatMonthName(item.month) }));
-    }
-
-    // the month names need the year only when the run crosses one
-    const from = getRunStartMonth(item.month, item.mark);
-    const format = from.slice(0, 4) === item.month.slice(0, 4) ? formatMonthName : (month: string) => inSentence(formatMonth(month));
-
-    return tt(`achievements.text.${item.kind}`, { from: format(from), to: format(item.month) });
-}
-
-function getOpenName(item: OpenAchievement): string {
-    return item.kind === 'purchase' ? item.name : tt(`achievements.kind.${item.kind}`);
-}
-
-function getOpenText(item: OpenAchievement): string {
-    if (item.kind === 'purchase') {
-        const left = item.total - item.current;
-
-        if (left < 1) {
-            return tt('achievements.waitingStatement');
-        }
-
-        return left === 1 ? tt('achievements.oneLeft') : tt('achievements.installments', { current: item.current, total: item.total });
-    } else if (item.kind === 'reserve') {
-        return tt('achievements.reserveProgress', { current: formatNumberToLocalizedNumerals(item.current, 1), total: item.total });
-    }
-
-    return tt('achievements.current', { current: item.current, total: item.total });
-}
+const textContext = computed<AchievementTextContext>(() => ({
+    tt: translate,
+    languageTag: languageTag.value,
+    formatCents,
+    formatYearMonth: formatMonth,
+    formatMonthName
+}));
 
 function openDetail(item: DoneAchievement): void {
     detail.value = item;

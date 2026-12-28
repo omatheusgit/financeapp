@@ -41,7 +41,7 @@
                 <f7-link class="filter-period-name" popover-open=".date-popover-menu">{{ periodName }}</f7-link>
                 <f7-link :class="{ 'disabled': query.dateType === DateRange.All.type }" icon-f7="chevron_right" :aria-label="tt('Next Period')" @click="shiftDateRange(query.minTime, query.maxTime, 1)"></f7-link>
             </div>
-            <f7-link class="filter-button" :class="{ 'filter-button-active': activeFilterCount }" @click="showFilterSheet = true">
+            <f7-link data-tour="filters" class="filter-button" :class="{ 'filter-button-active': activeFilterCount }" @click="showFilterSheet = true">
                 <f7-icon f7="line_horizontal_3_decrease" aria-hidden="true"></f7-icon>
                 <span>{{ activeFilterCount ? `${tt('Filters')} ${activeFilterCount}` : tt('Filters') }}</span>
             </f7-link>

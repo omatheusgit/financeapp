@@ -149,6 +149,7 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
         }
     ],
     // the other phone screens come with #476
+    // The Save tab (goals and savings boxes) gets its steps once the screen is redone (#476).
     mobile: [
         {
             key: 'home', title: 'Home', path: '/',
@@ -159,6 +160,105 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
                 { targets: ['tab-save'], text: 'tour.step.save' },
                 { targets: ['tab-menu'], text: 'tour.step.menu' }
             ]
+        },
+        {
+            key: 'transactions', title: 'Movements', path: '/transaction/list', link: '/transaction/list?root=1&pageType=0&dateType=7',
+            steps: [
+                { targets: ['section-tabs'], text: 'tour.step.transactionViews' },
+                { targets: ['filters'], text: 'tour.step.filters' }
+            ]
+        },
+        {
+            key: 'review', title: 'Review', path: '/finance/review',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.review' }
+            ]
+        },
+        {
+            key: 'accounts', title: 'Banks and cards', path: '/account/list',
+            steps: [
+                { targets: ['new-account'], text: 'tour.step.newAccount' },
+                { targets: ['current-balance'], text: 'tour.step.currentBalance' }
+            ]
+        },
+        {
+            key: 'net-worth', title: 'Net worth', path: '/finance/net-worth',
+            steps: [
+                { targets: ['summaries'], text: 'tour.step.netWorth' }
+            ]
+        },
+        {
+            key: 'bills', title: 'Bills and statements', path: '/finance/bills',
+            steps: [
+                { targets: ['month'], text: 'tour.step.monthBillsPhone' },
+                { targets: ['new'], text: 'tour.step.newBill' }
+            ]
+        },
+        {
+            key: 'installments', title: 'Installments', path: '/finance/installments',
+            steps: [
+                { targets: ['new'], text: 'tour.step.installments' }
+            ]
+        },
+        {
+            key: 'subscriptions', title: 'Subscriptions', path: '/finance/subscriptions',
+            steps: [
+                { targets: ['section-tabs'], text: 'tour.step.subscriptions' }
+            ]
+        },
+        {
+            key: 'third-party', title: 'To receive back', path: '/finance/third-party',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.thirdParty' }
+            ]
+        },
+        {
+            key: 'limits', title: 'Limits', path: '/finance/limits',
+            steps: [
+                { targets: ['new'], text: 'tour.step.limits' }
+            ]
+        },
+        {
+            key: 'trips', title: 'Trips', path: '/finance/trips',
+            steps: [
+                { targets: ['new'], text: 'tour.step.trips' }
+            ]
+        },
+        {
+            key: 'goals', title: 'navSave', path: '/finance/goals',
+            steps: [
+                { targets: ['new'], text: 'tour.step.savePhone' }
+            ]
+        },
+        {
+            key: 'achievements', title: 'Achievements', path: '/finance/achievements',
+            steps: [
+                { targets: ['page-hint'], text: 'tour.step.achievements' }
+            ]
+        },
+        {
+            key: 'reports', title: 'Reports', path: '/finance/reports',
+            steps: [
+                { targets: ['totals'], text: 'tour.step.reports' }
+            ]
+        },
+        {
+            key: 'projection', title: 'Projection', path: '/finance/projection',
+            steps: [
+                { targets: ['summaries'], text: 'tour.step.projection' }
+            ]
+        },
+        {
+            key: 'statistics', title: 'Statistics & Analysis', path: '/statistic/transaction',
+            steps: [
+                { targets: ['analysis'], text: 'tour.step.charts' }
+            ]
+        },
+        {
+            key: 'settings', title: 'Menu', path: '/settings',
+            steps: [
+                { targets: ['settings-menu'], text: 'tour.step.settings' }
+            ]
         }
     ]
 };
@@ -167,6 +267,9 @@ export function findTourPage(platform: TourPlatform, path: string): TourPage | u
     const clean = path.split('?')[0]!.replace(/(.)\/$/, '$1');
     return TOUR_PAGES[platform].find(page => page.path === clean);
 }
+
+const HOLE_PADDING = 6;
+const HOLE_EDGE = 2;
 
 export const TOUR_END_TEXT: Record<TourPlatform, string> = {
     desktop: 'tour.end',
@@ -212,6 +315,16 @@ export function unionRect(rects: readonly TourRect[]): TourRect | null {
 
 // Where the card goes so that it never covers the highlighted element: below, above, to the
 // right or to the left of it, else a sheet on the far side of the screen.
+// The frame around what a step shows: a little larger than it, and never cut by the edge of the screen.
+export function tourHole(target: TourRect, viewport: TourSize): TourRect {
+    const top = Math.max(HOLE_EDGE, target.top - HOLE_PADDING);
+    const left = Math.max(HOLE_EDGE, target.left - HOLE_PADDING);
+    const bottom = Math.min(viewport.height - HOLE_EDGE, target.top + target.height + HOLE_PADDING);
+    const right = Math.min(viewport.width - HOLE_EDGE, target.left + target.width + HOLE_PADDING);
+
+    return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
 export function placeTourCard(target: TourRect, card: TourSize, viewport: TourSize): TourPlacement {
     const clamp = (value: number, max: number): number => Math.max(GAP, Math.min(value, max - GAP));
     const centeredLeft = clamp(target.left + target.width / 2 - card.width / 2, viewport.width - card.width);

@@ -8,7 +8,7 @@
             <f7-nav-title :title="tt('Banks and cards')"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
                 <screen-help path="/account/list" />
-                <f7-link icon-f7="plus" href="/account/add" :aria-label="tt('Add')" v-if="!sortable"></f7-link>
+                <f7-link icon-f7="plus" href="/account/add" :aria-label="tt('Add')" data-tour="new-account" v-if="!sortable"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': displayOrderSaving || !displayOrderModified }" :aria-label="tt('Save')" @click="saveSortResult" v-else-if="sortable"></f7-link>
             </f7-nav-right>
         </f7-navbar>
@@ -40,7 +40,7 @@
             </div>
         </div>
 
-        <f7-list strong inset class="account-today" v-if="!loading && !sortable">
+        <f7-list strong inset class="account-today" data-tour="current-balance" v-if="!loading && !sortable">
             <f7-list-item link="/finance/current-balance" :title="tt('currentBalance.action')">
                 <template #media>
                     <f7-icon f7="pencil_circle_fill"></f7-icon>

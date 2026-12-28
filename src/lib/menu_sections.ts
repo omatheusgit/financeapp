@@ -7,7 +7,7 @@ export interface MenuSectionTab {
     // only when the address differs from `path` on that app
     desktopLink?: string;
     mobilePath?: string;
-    // a screen the phone does not have yet: its tabs leave it out
+    // the tabs of the phone leave this screen out: there it opens from the Menu
     desktopOnly?: boolean;
     // tells apart tabs that are views of the same screen
     pageType?: string;
