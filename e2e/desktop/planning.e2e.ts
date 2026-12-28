@@ -123,7 +123,7 @@ test('a new savings box takes the money from an account and gives it back', asyn
     await expect(main).toContainText(/Líquido estimado.*R\$\s600,00/s);
     await expect(main).not.toContainText('Dá para sacar hoje');
     await page.getByRole('button', { name: 'Informar quando posso sacar' }).click();
-    await select(page, form, 'Quando o dinheiro pode sair?', 'A qualquer momento');
+    await select(page, form, 'Quando dá para tirar o dinheiro?', 'A qualquer momento');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
     await expect(main).toContainText(/Dá para sacar hoje.*R\$\s600,00/s);
@@ -152,7 +152,7 @@ test('a goal shows how much is saved and how much is missing', async ({ page }) 
     const form = await openNew(page, 'Nova meta');
     await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Viagem de teste');
     await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
-    await choosePlace(form, 'Conta que já tenho');
+    await choosePlace(form, 'Numa conta que já tenho');
     await select(page, form, 'Conta', 'Conta do banco');
     await typeAmount(form.getByRole('textbox', { name: 'Já guardado' }), '500');
     await form.getByRole('button', { name: 'Salvar' }).click();

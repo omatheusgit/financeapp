@@ -12,7 +12,7 @@ test('a goal with its own savings box is one card, and money is added to it', as
     const form = await openNew(page, 'Nova meta');
     await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Videogame');
     await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
-    await choosePlace(form, 'Criar caixinha');
+    await choosePlace(form, 'Numa caixinha nova');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
 

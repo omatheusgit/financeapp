@@ -66,7 +66,7 @@ test('phone: a reached goal is listed, explained and closed with "Fechar"', asyn
     await page.locator('.actions-modal.modal-in').getByText('Nova meta').click();
     await field(page, 'Nome da meta').fill('Viagem de teste');
     await field(page, 'Valor da meta').fill('300');
-    await popup(page).getByText('Ainda não sei').click();
+    await popup(page).getByText('Decidir depois').click();
     await save(page);
     await current(page).getByRole('button', { name: 'Primeiro depósito' }).click();
     await field(page, 'Valor').fill('300');

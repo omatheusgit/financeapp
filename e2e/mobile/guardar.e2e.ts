@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 
 test('phone: one form creates a goal and its caixinha, shown as one card', async ({ page }) => {
     await newGoal(page, 'Videogame', '3800');
-    await popup(page).getByText('Criar caixinha').click();
+    await popup(page).getByText('Numa caixinha nova').click();
     await field(page, 'Quanto já tem? (opcional)').fill('300');
     await field(page, 'Esse dinheiro já está onde?').selectOption({ label: 'Sai de Conta do banco (transferência)' });
     await save(page);
@@ -59,7 +59,7 @@ test('phone: one form creates a goal and its caixinha, shown as one card', async
 
 test('phone: a goal without a place takes money only with the first deposit', async ({ page }) => {
     await newGoal(page, 'Curso', '1200');
-    await popup(page).getByText('Ainda não sei').click();
+    await popup(page).getByText('Decidir depois').click();
     await expect(popup(page).getByText('Já guardado')).toHaveCount(0);
     await save(page);
 

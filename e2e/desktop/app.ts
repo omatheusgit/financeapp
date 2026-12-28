@@ -216,7 +216,7 @@ export async function openNew(page: Page, what: 'Nova meta' | 'Nova caixinha'): 
 }
 
 // Picks where the money of a new goal stays.
-export async function choosePlace(form: Locator, place: 'Conta que já tenho' | 'Caixinha que já tenho' | 'Criar caixinha' | 'Ainda não sei'): Promise<void> {
+export async function choosePlace(form: Locator, place: 'Numa conta que já tenho' | 'Numa caixinha que já tenho' | 'Numa caixinha nova' | 'Decidir depois'): Promise<void> {
     await form.getByRole('radio', { name: new RegExp(`^${place}`) }).check();
 }
 
