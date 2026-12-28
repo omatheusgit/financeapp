@@ -205,7 +205,7 @@
                                 </v-col>
                                 </v-row>
                                 <p class="text-body-medium mt-4" v-if="business.proLabore">{{ tt('Pro-labore received') }}: <b>{{ formatCentavos(business.proLabore) }}</b></p>
-                                <p class="text-body-small mt-2">{{ tt('Counts the entries of the “Empresa” category, in inflows and outflows.') }}</p>
+                                <p class="text-body-small mt-2">{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers are left out.') }}</p>
                             </template>
                         </v-card-text>
                     </v-card>
