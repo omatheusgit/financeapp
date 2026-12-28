@@ -90,7 +90,7 @@ func rolesOf(accounts []*models.Account, leftOut map[int64]bool, boxes, company 
 		switch {
 		case r.company[a.AccountId]:
 		case isBox[a.AccountId] || a.Category == models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT ||
-			a.Category == models.ACCOUNT_CATEGORY_INVESTMENT || a.Category == models.ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT:
+			a.Category == models.ACCOUNT_CATEGORY_INVESTMENT || a.Category == models.ACCOUNT_CATEGORY_SAVINGS_BOX || a.Category == models.ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT:
 			r.saving[a.AccountId] = true
 		case spendableCategories[a.Category] && !leftOut[a.AccountId]:
 			r.spendable[a.AccountId] = true

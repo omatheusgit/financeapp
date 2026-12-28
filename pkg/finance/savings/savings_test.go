@@ -202,15 +202,56 @@ func TestPickCategories(t *testing.T) {
 
 // fakes
 
+func (m *memStore) AddBoxKeyed(ctx context.Context, box *Box, key string) (int64, bool, error) {
+	if id, found := m.keys[key]; found && key != "" {
+		return id, true, nil
+	}
+	if err := m.SaveBox(ctx, box); err != nil {
+		return 0, false, err
+	}
+	if key != "" {
+		m.keys[key] = box.AccountId
+	}
+	return box.AccountId, false, nil
+}
+
+func (m *memStore) ReplayedBox(_ context.Context, _ int64, key string) (int64, bool, error) {
+	id, found := m.keys[key]
+	return id, found, nil
+}
+
+const opened = int64(900)
+
+func (f *fakeBank) CreateBoxAccount(_ context.Context, uid int64, name, currency string, _ time.Time) (int64, error) {
+	f.accounts[opened] = &models.Account{AccountId: opened, Uid: uid, Name: name, Currency: currency, Category: models.ACCOUNT_CATEGORY_SAVINGS_BOX, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT}
+	return opened, nil
+}
+
+func (f *fakeBank) DeleteAccount(_ context.Context, _, id int64) error {
+	delete(f.accounts, id)
+	return nil
+}
+
+func (f *fakeBank) HideAccount(_ context.Context, _, id int64) error {
+	f.accounts[id].Hidden = true
+	return nil
+}
+
+func (f *fakeBank) SetCategory(_ context.Context, _, id int64, category models.AccountCategory) error {
+	f.accounts[id].Category = category
+	return nil
+}
+
 type memStore struct {
 	boxes       map[int64]*Box
 	checks      []*Check
 	nextId      int64
 	failAdd     bool
 	failSaveBox bool
+	keys        map[string]int64
 }
 
-func newMemStore() *memStore { return &memStore{boxes: map[int64]*Box{}} }
+func newMemStore() *memStore { return &memStore{boxes: map[int64]*Box{}, keys: map[string]int64{}} }
 
 func (m *memStore) ListBoxes(_ context.Context, uid int64) ([]*Box, error) {
 	var out []*Box
@@ -411,7 +452,7 @@ func (e fixedEstimator) LotGains(_ context.Context, _ *Box, lots []Lot, _ time.T
 func newService() (*Service, *memStore, *fakeBank) {
 	store := newMemStore()
 	bank := newFakeBank()
-	return &Service{Store: store, Accounts: bank, Ledger: bank, Writer: bank}, store, bank
+	return &Service{Store: store, Accounts: bank, Opener: bank, Ledger: bank, Writer: bank}, store, bank
 }
 
 func TestSaveBoxRules(t *testing.T) {
@@ -439,7 +480,7 @@ func TestSaveBoxRules(t *testing.T) {
 	if _, err := s.GetBox(ctx, bob, boxId, now); !errors.Is(err, ErrBoxNotFound) {
 		t.Fatalf("bob sees alice's box: %v", err)
 	}
-	if err := s.DeleteBox(ctx, bob, boxId); !errors.Is(err, ErrBoxNotFound) {
+	if _, err := s.DeleteBox(ctx, bob, boxId, DeleteInput{}, now); !errors.Is(err, ErrBoxNotFound) {
 		t.Fatalf("bob deleted alice's box: %v", err)
 	}
 }
@@ -759,6 +800,135 @@ func TestBoxValidateRedeemRule(t *testing.T) {
 		box.RedeemRule, box.GraceDays, box.MaturityDate = c.rule, c.grace, c.date
 		if (box.Validate() == nil) != c.ok {
 			t.Fatalf("rule %q grace %d date %q: %v", c.rule, c.grace, c.date, box.Validate())
+		}
+	}
+}
+
+func TestDeleteBoxKeepsOrMovesTheMoney(t *testing.T) {
+	ctx := context.Background()
+	now := at(2027, 3, 10).In(brt)
+
+	setup := func() (*Service, *memStore, *fakeBank) {
+		s, store, bank := newService()
+		if _, err := s.SaveBox(ctx, alice, BoxInput{AccountId: boxId}, now); err != nil {
+			t.Fatal(err)
+		}
+		bank.deposit(5000, at(2027, 1, 5))
+		return s, store, bank
+	}
+
+	// Left on the account: nothing is recorded.
+	s, store, bank := setup()
+	if moved, err := s.DeleteBox(ctx, alice, boxId, DeleteInput{}, now); err != nil || moved != 0 {
+		t.Fatalf("keep: moved=%d err=%v", moved, err)
+	}
+	if len(bank.created) != 0 || bank.accounts[boxId].Balance != 5000 || store.boxes[boxId] != nil {
+		t.Fatalf("keep changed money: %+v", bank.created)
+	}
+
+	// Moved: one transfer of the whole balance, the total stays the same.
+	s, store, bank = setup()
+	before := bank.accounts[boxId].Balance + bank.accounts[checking].Balance
+	moved, err := s.DeleteBox(ctx, alice, boxId, DeleteInput{ToAccountId: checking, Balance: 5000}, now)
+	if err != nil || moved != 5000 || store.boxes[boxId] != nil {
+		t.Fatalf("move: moved=%d err=%v", moved, err)
+	}
+	if bank.accounts[boxId].Balance != 0 || bank.accounts[boxId].Balance+bank.accounts[checking].Balance != before {
+		t.Fatalf("balances after move: box=%d", bank.accounts[boxId].Balance)
+	}
+	if len(bank.created) != 1 || bank.created[0].Kind != CheckWithdrawal || bank.created[0].Comment != "Retirada da caixinha Reserva" {
+		t.Fatalf("transfer: %+v", bank.created)
+	}
+
+	// Refused moves keep the box and the money.
+	s, store, bank = setup()
+	for _, c := range []struct {
+		in   DeleteInput
+		want error
+	}{
+		{DeleteInput{ToAccountId: checking, Balance: 4999}, ErrBalanceChanged},
+		{DeleteInput{ToAccountId: boxId, Balance: 5000}, errs.ErrTransactionSourceAndDestinationIdCannotBeEqual},
+		{DeleteInput{ToAccountId: 400, Balance: 5000}, errs.ErrAccountCurrencyInvalid},
+		{DeleteInput{ToAccountId: 500, Balance: 5000}, errs.ErrAccountNotFound},
+	} {
+		if _, err := s.DeleteBox(ctx, alice, boxId, c.in, now); !errors.Is(err, c.want) {
+			t.Fatalf("%+v: got %v want %v", c.in, err, c.want)
+		}
+	}
+	if store.boxes[boxId] == nil || len(bank.created) != 0 {
+		t.Fatal("refused move changed data")
+	}
+}
+
+func TestInitialBalanceNeedsAccountWithoutTransactions(t *testing.T) {
+	s, store, bank := newService()
+	now := at(2027, 3, 10)
+	// Money in and out again: balance zero, but the account has a history.
+	bank.deposit(100, at(2027, 1, 5))
+	bank.add(models.TRANSACTION_DB_TYPE_EXPENSE, boxId, 100, at(2027, 1, 6).Unix())
+
+	_, err := s.SaveBox(context.Background(), alice, BoxInput{AccountId: boxId, InitialBalance: 500}, now)
+	if !errors.Is(err, ErrOpeningNeedsEmpty) || store.boxes[boxId] != nil || len(bank.created) != 0 {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestCreateBoxMovesTheMoneyIntoItsOwnAccount(t *testing.T) {
+	ctx := context.Background()
+	now := at(2027, 3, 10).In(brt)
+	s, store, bank := newService()
+	bank.add(models.TRANSACTION_DB_TYPE_INCOME, checking, 700000, at(2027, 1, 5).Unix())
+
+	in := NewBoxInput{Name: "Reserva", Currency: "BRL", FromAccountId: checking, Amount: 500000}
+	view, replayed, err := s.CreateBox(ctx, alice, in, "key-00000001", now)
+	if err != nil || replayed {
+		t.Fatalf("create: replayed=%v err=%v", replayed, err)
+	}
+	if view.ParentAccountId != checking || view.Balance != 500000 || bank.accounts[checking].Balance != 200000 {
+		t.Fatalf("view=%+v checking=%d", view.Box, bank.accounts[checking].Balance)
+	}
+	if bank.accounts[opened].Category != models.ACCOUNT_CATEGORY_SAVINGS_BOX {
+		t.Fatalf("category: %d", bank.accounts[opened].Category)
+	}
+
+	// The same request again creates nothing.
+	if _, replayed, err := s.CreateBox(ctx, alice, in, "key-00000001", now); err != nil || !replayed || len(bank.created) != 1 {
+		t.Fatalf("replay: replayed=%v err=%v created=%d", replayed, err, len(bank.created))
+	}
+
+	// Deleting gives everything back and hides the emptied account.
+	moved, err := s.DeleteBox(ctx, alice, opened, DeleteInput{ToAccountId: checking, Balance: 500000}, now)
+	if err != nil || moved != 500000 || bank.accounts[checking].Balance != 700000 || !bank.accounts[opened].Hidden || store.boxes[opened] != nil {
+		t.Fatalf("delete: moved=%d err=%v checking=%d", moved, err, bank.accounts[checking].Balance)
+	}
+}
+
+func TestCreateBoxRefusalsLeaveNothingBehind(t *testing.T) {
+	ctx := context.Background()
+	now := at(2027, 3, 10)
+
+	for _, c := range []struct {
+		name string
+		in   NewBoxInput
+		fail func(*fakeBank, *memStore)
+	}{
+		{"not enough money", NewBoxInput{Name: "R", Currency: "BRL", FromAccountId: checking, Amount: 1}, nil},
+		{"credit card", NewBoxInput{Name: "R", Currency: "BRL", FromAccountId: 300}, nil},
+		{"other currency", NewBoxInput{Name: "R", Currency: "BRL", FromAccountId: 400}, nil},
+		{"no name", NewBoxInput{Currency: "BRL"}, nil},
+		{"two sources", NewBoxInput{Name: "R", Currency: "BRL", FromAccountId: checking, BoxInput: BoxInput{InitialBalance: 5}}, nil},
+		{"base down", NewBoxInput{Name: "R", Currency: "BRL", BoxInput: BoxInput{InitialBalance: 5}}, func(b *fakeBank, _ *memStore) { b.failCreate = true }},
+		{"box not stored", NewBoxInput{Name: "R", Currency: "BRL", BoxInput: BoxInput{InitialBalance: 5}}, func(_ *fakeBank, m *memStore) { m.failSaveBox = true }},
+	} {
+		s, store, bank := newService()
+		if c.fail != nil {
+			c.fail(bank, store)
+		}
+		if _, _, err := s.CreateBox(ctx, alice, c.in, "", now); err == nil {
+			t.Fatalf("%s: accepted", c.name)
+		}
+		if len(store.boxes) != 0 || bank.accounts[opened] != nil {
+			t.Fatalf("%s: left data behind", c.name)
 		}
 	}
 }

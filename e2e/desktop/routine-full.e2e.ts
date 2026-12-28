@@ -15,6 +15,7 @@ const BILL = 'Internet de teste';
 
 const CHECKING_KIND = 'Conta Corrente';
 const SAVINGS_KIND = 'Conta Poupança';
+const BOX_KIND = 'Caixinhas';
 
 const main = (page: Page) => page.locator('main');
 const trip = (page: Page) => main(page).locator('.trip-card').filter({ hasText: TRIP });
@@ -54,11 +55,10 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
         await onboard(page, { accountName: BANK, openingBalance: '1000', limit: { category: 'Alimentação', amount: '600' } });
     });
 
-    await test.step('adds the savings account, the card and the account of the box', async () => {
+    await test.step('adds the savings account and the card', async () => {
         await addAccount(page, SAVINGS, SAVINGS_KIND);
         await addAccount(page, CARD, 'Cartão de Crédito');
         await setCardDays(page, '28', '10');
-        await addAccount(page, BOX);
     });
 
     await test.step('creates the goal, the box and the trip', async () => {
@@ -72,7 +72,7 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
 
         await open(page, 'finance/goals');
         const box = await openNew(page, 'Nova caixinha');
-        await select(page, box, 'Conta', BOX);
+        await box.getByRole('textbox', { name: 'Nome da caixinha' }).fill(BOX);
         await box.getByRole('button', { name: 'Salvar' }).click();
         await expect(box).toBeHidden();
 
@@ -141,7 +141,7 @@ test('the full routine: accounts, card, limit, goal, box, trip, dashboard and re
     await test.step('moves money to the savings and back, into the box and to the goal', async () => {
         await addTransfer(page, { amount: '500', from: BANK, fromKind: CHECKING_KIND, to: SAVINGS, toKind: SAVINGS_KIND });
         await addTransfer(page, { amount: '100', from: SAVINGS, fromKind: SAVINGS_KIND, to: BANK, toKind: CHECKING_KIND });
-        await addTransfer(page, { amount: '300', from: BANK, fromKind: CHECKING_KIND, to: BOX, toKind: CHECKING_KIND });
+        await addTransfer(page, { amount: '300', from: BANK, fromKind: CHECKING_KIND, to: BOX, toKind: BOX_KIND });
 
         await open(page, 'finance/goals');
         await page.getByRole('button', { name: 'Primeiro depósito' }).click();

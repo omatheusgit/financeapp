@@ -10,7 +10,8 @@ test('a savings box says what can be withdrawn only when it knows the rule', asy
     await current.getByRole('button', { name: 'Novo' }).click();
     await page.locator('.actions-modal.modal-in').getByText('Nova caixinha').click();
     const form = page.locator('.popup.modal-in');
-    await form.locator('select').first().selectOption({ label: 'Conta do banco' });
+    await form.locator('li').filter({ hasText: 'Nome da caixinha' }).locator('input').fill('Reserva');
+    await form.locator('li').filter({ hasText: 'Quanto guardar' }).locator('input').fill('1000');
     await form.getByText('Salvar', { exact: true }).click();
     await expect(form).toBeHidden();
 
@@ -40,4 +41,12 @@ test('a savings box says what can be withdrawn only when it knows the rule', asy
     await expect(sheet).toContainText('Liquidez diária');
     await sheet.getByText('Fechar').click();
     await expect(sheet).toBeHidden();
+
+    // the purpose is on the card, and deleting gives the money back to where it came from
+    await expect(current.locator('.save-card')).toContainText('Caixinha · Reserva de emergência');
+    await current.locator('.save-card').getByRole('button', { name: 'Editar' }).click();
+    await form.getByText('Excluir caixinha').click();
+    await expect(form).toContainText('voltam para Conta do banco');
+    await form.getByText('Excluir e devolver').click();
+    await expect(current.locator('.save-card')).toHaveCount(0);
 });

@@ -5,6 +5,7 @@ import type { SaveUi } from './ui.ts';
 import type { SavingsBoxDetailResponse, SavingsBoxResponse, SavingsCheckKind, SavingsLotViewResponse } from '@/models/finance_savings.ts';
 import services from '@/lib/services.ts';
 import { basisPointsToPercent } from '@/lib/finance/savings.ts';
+import { getAssetClassOptions } from '@/lib/finance/save.ts';
 
 export function useSaveJarDetail(ui: SaveUi) {
     const { tt, formatDateString: formatIsoDate, handleError } = ui;
@@ -23,6 +24,10 @@ export function useSaveJarDetail(ui: SaveUi) {
             default:
                 return tt('The value is right');
         }
+    }
+
+    function purposeLabel(box: SavingsBoxResponse): string {
+        return getAssetClassOptions(tt).find(option => option.value === (box.assetClass || 'reserve'))?.title ?? '';
     }
 
     function iofText(lot: SavingsLotViewResponse): string {
@@ -70,6 +75,7 @@ export function useSaveJarDetail(ui: SaveUi) {
         loadingDetail,
         detail,
         checkKindLabel,
+        purposeLabel,
         iofText,
         irText,
         open

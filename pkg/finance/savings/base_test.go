@@ -13,7 +13,6 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
-	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/migrations"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -177,7 +176,7 @@ func TestConfirmAgainstRealBase(t *testing.T) {
 		t.Fatalf("list: %+v %v", boxes, err)
 	}
 
-	if err := s.DeleteBox(c, uid, box.AccountId); err != nil {
+	if _, err := s.DeleteBox(c, uid, box.AccountId, DeleteInput{}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if boxes, _ := s.ListBoxes(c, uid, now); len(boxes) != 0 {
@@ -299,7 +298,7 @@ func TestInitialBalanceAgainstRealBase(t *testing.T) {
 
 	used := newAccount("Usada", 100000)
 	_, err = s.SaveBox(c, uid, BoxInput{AccountId: used.AccountId, YieldKind: YieldNone, InitialBalance: 5000}, now)
-	if !errors.Is(err, errs.ErrBalanceModificationTransactionCannotAddWhenNotEmpty) {
+	if !errors.Is(err, ErrOpeningNeedsEmpty) {
 		t.Fatalf("account with transactions: expected refusal, got %v", err)
 	}
 	if box, err := s.Store.GetBox(c, uid, used.AccountId); err != nil || box != nil {
@@ -307,5 +306,59 @@ func TestInitialBalanceAgainstRealBase(t *testing.T) {
 	}
 	if got := balance(used.AccountId); got != 100000 {
 		t.Fatalf("balance changed to %d", got)
+	}
+
+	// Deleting the box can move its money, even right after the opening balance. It needs a
+	// transfer category, which this user does not have yet.
+	move := DeleteInput{ToAccountId: used.AccountId, Balance: 25000}
+	later := time.Now().In(brt).Add(2 * time.Second)
+	if _, err := s.DeleteBox(c, uid, fresh.AccountId, move, later); !errors.Is(err, ErrTransferCategoryMissing) {
+		t.Fatalf("without transfer category: %v", err)
+	}
+
+	parent := &models.TransactionCategory{Uid: uid, Name: "Transferência", Type: models.CATEGORY_TYPE_TRANSFER, Icon: 1, Color: "000000"}
+	child := &models.TransactionCategory{Uid: uid, Name: "Transferência", Type: models.CATEGORY_TYPE_TRANSFER, Icon: 1, Color: "000000"}
+	if _, err := services.TransactionCategories.CreateCategories(c, uid, map[*models.TransactionCategory][]*models.TransactionCategory{nil: {parent}, parent: {child}}); err != nil {
+		t.Fatal(err)
+	}
+	moved, err := s.DeleteBox(c, uid, fresh.AccountId, move, later)
+	if err != nil || moved != 25000 || balance(fresh.AccountId) != 0 || balance(used.AccountId) != 125000 {
+		t.Fatalf("move: moved=%d err=%v from=%d to=%d", moved, err, balance(fresh.AccountId), balance(used.AccountId))
+	}
+
+	// A box with its own account: the money leaves the source and comes back on delete.
+	made, _, err := s.CreateBox(c, uid, NewBoxInput{Name: "Viagem", Currency: "BRL", FromAccountId: used.AccountId, Amount: 40000}, "", later.Add(2*time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if made.ParentAccountId != used.AccountId || balance(made.AccountId) != 40000 || balance(used.AccountId) != 85000 {
+		t.Fatalf("create box: %+v box=%d source=%d", made.Box, balance(made.AccountId), balance(used.AccountId))
+	}
+	created, err := s.Accounts.GetAccount(c, uid, made.AccountId)
+	if err != nil || created.Category != models.ACCOUNT_CATEGORY_SAVINGS_BOX {
+		t.Fatalf("category: %v %v", created, err)
+	}
+	back := DeleteInput{ToAccountId: used.AccountId, Balance: 40000}
+	if _, err := s.DeleteBox(c, uid, made.AccountId, back, later.Add(4*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	emptied, err := s.Accounts.GetAccount(c, uid, made.AccountId)
+	if err != nil || !emptied.Hidden || emptied.Balance != 0 || balance(used.AccountId) != 125000 {
+		t.Fatalf("after delete: %+v %v source=%d", emptied, err, balance(used.AccountId))
+	}
+
+	// A box put on a savings account joins the boxes; keeping the money there takes it back.
+	kept := newAccount("CDB", 1000)
+	if _, err := s.SaveBox(c, uid, BoxInput{AccountId: kept.AccountId, YieldKind: YieldNone}, now); err != nil {
+		t.Fatal(err)
+	}
+	if a, _ := s.Accounts.GetAccount(c, uid, kept.AccountId); a.Category != models.ACCOUNT_CATEGORY_SAVINGS_BOX {
+		t.Fatalf("not listed as a box: %d", a.Category)
+	}
+	if _, err := s.DeleteBox(c, uid, kept.AccountId, DeleteInput{}, later); err != nil {
+		t.Fatal(err)
+	}
+	if a, _ := s.Accounts.GetAccount(c, uid, kept.AccountId); a.Category != models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT || a.Balance != 1000 {
+		t.Fatalf("kept account: %+v", a)
 	}
 }

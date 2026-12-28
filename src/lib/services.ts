@@ -1156,11 +1156,11 @@ export default {
     getSavingsBox: ({ accountId }: { accountId: string }): ApiResponsePromise<SavingsBoxDetailResponse> => {
         return axios.get<ApiResponse<SavingsBoxDetailResponse>>(`v1/finance/savings/get.json?accountId=${encodeURIComponent(accountId)}`);
     },
-    saveSavingsBox: (req: SavingsBoxSaveRequest): ApiResponsePromise<SavingsBoxResponse> => {
-        return axios.post<ApiResponse<SavingsBoxResponse>>('v1/finance/savings/save.json', req);
+    saveSavingsBox: (req: SavingsBoxSaveRequest, idempotencyKey?: string): ApiResponsePromise<SavingsBoxResponse> => {
+        return axios.post<ApiResponse<SavingsBoxResponse>>('v1/finance/savings/save.json', req, idempotencyHeaders(idempotencyKey));
     },
-    deleteSavingsBox: ({ accountId }: { accountId: string }): ApiResponsePromise<boolean> => {
-        return axios.post<ApiResponse<boolean>>('v1/finance/savings/delete.json', { accountId });
+    deleteSavingsBox: (req: { accountId: string, toAccountId?: string, balance?: number }): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/savings/delete.json', req);
     },
     checkSavingsBox: (req: SavingsCheckRequest): ApiResponsePromise<SavingsSuggestionResponse> => {
         return axios.post<ApiResponse<SavingsSuggestionResponse>>('v1/finance/savings/check.json', req);

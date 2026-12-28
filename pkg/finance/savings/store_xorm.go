@@ -2,11 +2,13 @@ package savings
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/uuid"
 )
 
@@ -69,6 +71,38 @@ func (XormStore) SaveBox(ctx context.Context, box *Box) error {
 		_, err = sess.Insert(box)
 		return err
 	})
+}
+
+// AddBoxKeyed implements Store.
+func (XormStore) AddBoxKeyed(ctx context.Context, box *Box, key string) (int64, bool, error) {
+	now := time.Now().Unix()
+	box.CreatedUnixTime, box.UpdatedUnixTime = now, now
+
+	stored, replayed, err := idempotency.Run(coreContext(ctx), box.Uid, idempotency.ScopeSavingsBox, key, func(sess datastore.DatabaseSession) (string, error) {
+		_, err := sess.Insert(box)
+		return strconv.FormatInt(box.AccountId, 10), err
+	})
+	if err != nil {
+		return 0, false, err
+	}
+
+	accountId, err := strconv.ParseInt(stored, 10, 64)
+	return accountId, replayed, err
+}
+
+// ReplayedBox implements Store.
+func (XormStore) ReplayedBox(ctx context.Context, uid int64, key string) (int64, bool, error) {
+	if key == "" {
+		return 0, false, nil
+	}
+
+	stored, found, err := idempotency.Lookup(coreContext(ctx), uid, idempotency.ScopeSavingsBox, key)
+	if err != nil || !found {
+		return 0, false, err
+	}
+
+	accountId, err := strconv.ParseInt(stored, 10, 64)
+	return accountId, true, err
 }
 
 // DeleteBox implements Store.

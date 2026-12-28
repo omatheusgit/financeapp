@@ -20,6 +20,7 @@ const (
 	ScopeInstallmentPlan  = "installment_plan"
 	ScopeGoalWithJar      = "goal_with_jar"
 	ScopeGoalContribution = "goal_contribution"
+	ScopeSavingsBox       = "savings_box"
 )
 
 // Header is the request header that carries the key.

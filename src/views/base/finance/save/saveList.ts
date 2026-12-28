@@ -67,7 +67,9 @@ export function useSaveList(ui: SaveUi) {
 
     function getKind(item: SaveItem): string {
         if (item.kind === 'jar') {
-            return tt('save.jar');
+            const purpose = getAssetClassOptions(tt).find(option => option.value === (item.box.assetClass || 'reserve'))?.title;
+
+            return `${tt('save.jar')} · ${purpose}`;
         }
 
         const parts = [tt(item.box ? 'save.goalWithJar' : 'save.goal')];

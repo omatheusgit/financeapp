@@ -32,8 +32,7 @@ test('a goal with its own savings box is one card, and money is added to it', as
 
     // a box alone has its own "Adicionar", which opens the transfer into it
     const box = await openNew(page, 'Nova caixinha');
-    await select(page, box, 'Conta', 'Criar conta nova');
-    await box.getByRole('textbox', { name: 'Nome da conta' }).fill('Reserva');
+    await box.getByRole('textbox', { name: 'Nome da caixinha' }).fill('Reserva');
     await box.getByRole('button', { name: 'Salvar' }).click();
     await expect(box).toBeHidden();
     await saveCard(page, 'Reserva').getByRole('button', { name: 'Adicionar' }).click();

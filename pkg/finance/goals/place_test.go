@@ -71,10 +71,10 @@ func (b *bank) SaveBox(_ context.Context, _ int64, in savings.BoxInput, _ time.T
 	return &savings.BoxView{Expected: in.InitialBalance}, nil
 }
 
-func (b *bank) DeleteBox(_ context.Context, _, id int64) error {
+func (b *bank) DeleteBox(_ context.Context, _, id int64, _ savings.DeleteInput, _ time.Time) (int64, error) {
 	delete(b.boxes, id)
 	b.removed = append(b.removed, "box")
-	return nil
+	return 0, nil
 }
 
 func (b *bank) CreateSavingsAccount(_ context.Context, _ int64, a NewAccount, _ time.Time) (int64, error) {

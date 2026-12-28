@@ -60,13 +60,29 @@ export function buildSaveList(goals: readonly GoalResponse[], boxes: readonly Sa
     return { items: [...goalItems, ...jarItems], done: goals.filter(goal => goal.status === 'done'), archived: goals.filter(goal => goal.status === 'archived') };
 }
 
-// Money enters a box only by a real movement, so the person says where it came from: a transfer from
-// another account, or an income when there is no other account.
-export function getJarEntry(box: { accountId: string, currency: string }, accounts: readonly { id: string, currency: string }[]): { type: number, accountId: string, destinationAccountId?: string } {
-    const from = accounts.find(account => account.id !== box.accountId && account.currency === box.currency);
+// Money enters and leaves a box only by a real movement, so the person says where it comes from or
+// goes to: by default the account the box was made from.
+type JarMoney = { accountId: string, currency: string, parentAccountId?: string };
+type JarEntry = { type: number, accountId: string, destinationAccountId?: string };
 
-    return from ? { type: TransactionType.Transfer, accountId: from.id, destinationAccountId: box.accountId }
+function getOtherSide(box: JarMoney, accounts: readonly { id: string, currency: string }[]): string | undefined {
+    const usable = accounts.filter(account => account.id !== box.accountId && account.currency === box.currency);
+
+    return (usable.find(account => account.id === box.parentAccountId) ?? usable[0])?.id;
+}
+
+export function getJarEntry(box: JarMoney, accounts: readonly { id: string, currency: string }[]): JarEntry {
+    const from = getOtherSide(box, accounts);
+
+    return from ? { type: TransactionType.Transfer, accountId: from, destinationAccountId: box.accountId }
         : { type: TransactionType.Income, accountId: box.accountId };
+}
+
+export function getJarWithdrawal(box: JarMoney, accounts: readonly { id: string, currency: string }[]): JarEntry {
+    const to = getOtherSide(box, accounts);
+
+    return to ? { type: TransactionType.Transfer, accountId: box.accountId, destinationAccountId: to }
+        : { type: TransactionType.Expense, accountId: box.accountId };
 }
 
 // Each savings box once; goals are never added to it.

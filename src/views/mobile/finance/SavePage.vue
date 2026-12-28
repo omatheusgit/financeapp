@@ -126,6 +126,7 @@
 
                     <f7-button role="button" fill round large class="save-main" @click="addToJar(item.box)">{{ tt('Add') }}</f7-button>
                     <div class="save-actions">
+                        <f7-button role="button" tonal round @click="takeFromJar(item.box)" v-if="item.box.balance > 0">{{ tt('save.withdraw') }}</f7-button>
                         <f7-button role="button" tonal round @click="jarCheck?.open(item.box)">{{ tt('Update value') }}</f7-button>
                         <f7-button role="button" tonal round @click="jarDetail?.open(item.box)">{{ tt('Deposits') }}</f7-button>
                         <f7-button role="button" tonal round @click="jarForm?.open(item.box)">{{ tt('Edit') }}</f7-button>
@@ -211,11 +212,10 @@ import { useMobileSaveUi } from './financePageHelpers.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
-import { TransactionType } from '@/core/transaction.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import { RESERVE_TARGET_MONTHS } from '@/lib/finance_reserve.ts';
-import { getJarTotal, getJarEntry, ownsJar } from '@/lib/finance/save.ts';
+import { getJarTotal, getJarEntry, getJarWithdrawal, ownsJar } from '@/lib/finance/save.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
 import { useSaveList } from '@/views/base/finance/save/saveList.ts';
@@ -235,8 +235,17 @@ const jarCheck = useTemplateRef<InstanceType<typeof SaveJarCheckPopup>>('jarChec
 const jarDetail = useTemplateRef<InstanceType<typeof SaveJarDetailPopup>>('jarDetail');
 const { loading, goals, boxes, showDone, placeGoal, list, shownItems, reserve, yieldRows, placeShares, placeValue, hasDefaultIcon, sumShares, getKind, getMood, getPlaceText, isReserved, getMainAction, openPlace, reload, onChanged } = useSaveList(ui);
 
-function addToJar(box: { accountId: string, currency: string }): void {
-    const entry = getJarEntry(box, accountsStore.allVisiblePlainAccounts);
+type JarMoney = { accountId: string, currency: string, parentAccountId?: string };
+
+function addToJar(box: JarMoney): void {
+    openEntry(getJarEntry(box, accountsStore.allVisiblePlainAccounts));
+}
+
+function takeFromJar(box: JarMoney): void {
+    openEntry(getJarWithdrawal(box, accountsStore.allVisiblePlainAccounts));
+}
+
+function openEntry(entry: ReturnType<typeof getJarEntry>): void {
     const query = new URLSearchParams(Object.entries(entry).map(([key, value]) => [key, String(value)])).toString();
 
     f7.views.main.router.navigate(`/transaction/add?${query}&noTransactionDraft=true`);
@@ -244,8 +253,10 @@ function addToJar(box: { accountId: string, currency: string }): void {
 
 // Money leaves a goal's own box only by a real transfer: writing it down would change nothing.
 function takeOut(goal: GoalResponse): void {
-    if (ownsJar(goal)) {
-        f7.views.main.router.navigate(`/transaction/add?type=${TransactionType.Transfer}&accountId=${goal.accountId}&noTransactionDraft=true`);
+    const box = boxes.value.find(item => item.accountId === goal.accountId);
+
+    if (ownsJar(goal) && box) {
+        takeFromJar(box);
     } else {
         goalMoney.value?.open(goal, true);
     }

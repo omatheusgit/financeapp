@@ -56,3 +56,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0026](adr/0026-conta-da-empresa-fora-dos-relatorios.md) | aceita | Conta da empresa fora dos números pessoais em Relatórios |
 | [0027](adr/0027-teclado-do-valor-no-celular.md) | aceita | Teclado do valor no celular |
 | [0028](adr/0028-enter-salva-no-computador.md) | aceita | Enter salva e Tab segue os campos no computador |
+| [0029](adr/0029-caixinha-com-conta-propria.md) | aceita | Caixinha tem conta própria, ligada à conta de origem |
