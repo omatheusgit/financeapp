@@ -81,12 +81,12 @@ func TestGoalWithItsOwnBoxOnTheRealBase(t *testing.T) {
 		t.Fatalf("reserved %d, safe %d", safe.ReservedForGoals, safe.SafeToSpend)
 	}
 
-	// Removing the box unlinks its goal and keeps the account and the money.
+	// Removing the box unlinks its goal, which keeps what it showed; the account keeps the money.
 	if _, err := savings.Default.DeleteBox(b.ctx, u.Uid, created.AccountId, savings.DeleteInput{}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	after, err := goals.Default.GetGoal(b.ctx, u.Uid, created.Goal.GoalId, now)
-	if err != nil || after.WholeJar || after.Progress.Saved != 0 || balance(created.AccountId) != 50000 {
+	if err != nil || after.WholeJar || after.Progress.Saved != 50000 || balance(created.AccountId) != 50000 {
 		t.Fatalf("after deleting the box: %+v %v", after, err)
 	}
 }
