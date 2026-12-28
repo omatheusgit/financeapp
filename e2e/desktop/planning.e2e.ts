@@ -123,7 +123,7 @@ test('a new savings box takes the money from an account and gives it back', asyn
     await expect(main).toContainText(/Líquido estimado.*R\$\s600,00/s);
     await expect(main).not.toContainText('Dá para sacar hoje');
     await page.getByRole('button', { name: 'Informar quando posso sacar' }).click();
-    await select(page, form, 'Quando o dinheiro pode sair?', 'A qualquer momento');
+    await select(page, form, 'Quando dá para tirar o dinheiro?', 'A qualquer momento');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
     await expect(main).toContainText(/Dá para sacar hoje.*R\$\s600,00/s);
