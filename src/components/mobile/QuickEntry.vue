@@ -8,7 +8,21 @@
             </f7-segmented>
 
             <a href="#" class="quick-entry-amount" :class="amountClass" :aria-label="`${tt(amountTitle)} ${amountText}`"
-               @click.prevent="openPad">{{ amountText }}</a>
+               @click.prevent="openPad" v-if="!deviceKeyboard">{{ amountText }}</a>
+            <!-- Device keyboard: the digits are typed in a clear field over the formatted amount. -->
+            <div class="quick-entry-device" v-else>
+                <button type="button" class="quick-entry-key" :aria-label="tt('Two zeros')"
+                        @pointerdown.prevent @mousedown.prevent @click="typeTwoZeros">00</button>
+                <label class="quick-entry-amount" :class="amountClass">
+                    <span aria-hidden="true">{{ amountText }}</span>
+                    <input ref="deviceInput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off"
+                           :aria-label="`${tt(amountTitle)} ${amountText}`"
+                           @input="typeAmount(($event.target as HTMLInputElement).value)"
+                           @focus="keepCaretAtEnd" @click="keepCaretAtEnd"
+                           @keydown.enter="($event.target as HTMLInputElement).blur()" />
+                </label>
+                <button type="button" class="quick-entry-key" @click="deviceInput?.blur()">OK</button>
+            </div>
             <a href="#" class="quick-entry-second-amount" v-if="secondAmountText"
                @click.prevent="emit('destination-amount')">{{ tt(secondAmountTitle) }}: {{ secondAmountText }}</a>
 
@@ -79,10 +93,12 @@
             </div>
         </div>
 
-        <div class="quick-entry-bottom">
+        <!-- Save keeps the focus, so the keyboard does not close under the finger, and stays above it. -->
+        <div class="quick-entry-bottom" :style="keyboardInset ? { marginBottom: `${keyboardInset}px` } : undefined"
+             @pointerdown="keepKeyboard" @mousedown="keepKeyboard">
             <amount-pad ref="pad" v-model="transaction.sourceAmount" :currency="currency"
                         :min-value="TRANSACTION_MIN_AMOUNT" :max-value="TRANSACTION_MAX_AMOUNT"
-                        @display="padDisplay = $event" v-if="padOpen" />
+                        @display="padDisplay = $event" v-if="padOpen && !deviceKeyboard" />
             <f7-button large fill round class="quick-entry-save" :class="{ 'quick-entry-save-empty': !transaction.sourceAmount && !padDisplay }"
                        :disabled="saving" :text="tt('Save')" @click="trySave"></f7-button>
         </div>
@@ -92,10 +108,11 @@
 <script setup lang="ts">
 import AmountPad from './AmountPad.vue';
 
-import { ref, computed, watch, nextTick, useTemplateRef } from 'vue';
+import { ref, computed, watch, nextTick, useTemplateRef, onMounted, onUnmounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import { useSettingsStore } from '@/stores/setting.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
@@ -103,6 +120,7 @@ import { useFinanceLimitStatusStore } from '@/stores/financeLimitStatus.ts';
 import { CategoryType } from '@/core/category.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import { TRANSACTION_MAX_AMOUNT, TRANSACTION_MIN_AMOUNT } from '@/consts/transaction.ts';
+import { ALL_CURRENCIES } from '@/consts/currency.ts';
 import type { Account } from '@/models/account.ts';
 import type { Transaction } from '@/models/transaction.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
@@ -111,6 +129,8 @@ import { getCategoryIconType, getIconType } from '@/lib/icon.ts';
 import { getItemBadgeClass } from '@/lib/tone.ts';
 import { getEntryAccountLabel } from '@/lib/finance_entry_account.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
+import { getTypedAmount, getTypedAmountDigits } from '@/lib/finance_typed_amount.ts';
+import { isiOS } from '@/lib/ui/mobile.ts';
 import { parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getLimitEffect } from '@/lib/finance_limit_effect.ts';
 import type { FrequentEntry } from '@/lib/finance_frequent_entries.ts';
@@ -285,6 +305,77 @@ function openPad(): void {
     padOpen.value = true;
 }
 
+const deviceKeyboard = computed<boolean>(() => useSettingsStore().appSettings.useDeviceKeyboardForAmount);
+const deviceInput = useTemplateRef<HTMLInputElement>('deviceInput');
+const keyboardInset = ref<number>(0);
+const fraction = computed<number>(() => ALL_CURRENCIES[currency.value]?.fraction ?? 2);
+
+function syncDeviceInput(): void {
+    const input = deviceInput.value;
+    const digits = getTypedAmountDigits(transaction.value.sourceAmount, fraction.value);
+
+    if (input && input.value !== digits) {
+        input.value = digits;
+    }
+}
+
+function typeAmount(text: string): void {
+    const amount = getTypedAmount(text, fraction.value, TRANSACTION_MAX_AMOUNT);
+
+    if (amount !== undefined) {
+        transaction.value.sourceAmount = amount;
+    }
+
+    // puts back the digits that count, such as without leading zeros
+    if (deviceInput.value) {
+        deviceInput.value.value = getTypedAmountDigits(transaction.value.sourceAmount, fraction.value);
+    }
+}
+
+function typeTwoZeros(): void {
+    typeAmount(`${getTypedAmountDigits(transaction.value.sourceAmount, fraction.value)}00`);
+}
+
+function keepCaretAtEnd(): void {
+    const input = deviceInput.value;
+    input?.setSelectionRange(input.value.length, input.value.length);
+}
+
+function keepKeyboard(event: Event): void {
+    if (deviceKeyboard.value) {
+        event.preventDefault();
+    }
+}
+
+// The part of the window that the keyboard covers.
+function measureKeyboard(): void {
+    const viewport = window.visualViewport;
+    const covered = viewport && deviceKeyboard.value ? window.innerHeight - viewport.height - viewport.offsetTop : 0;
+    // smaller differences are the browser's own bars
+    keyboardInset.value = covered > 120 ? Math.round(covered) : 0;
+}
+
+let focusTimer: number | undefined;
+
+onMounted(() => {
+    window.visualViewport?.addEventListener('resize', measureKeyboard);
+    window.visualViewport?.addEventListener('scroll', measureKeyboard);
+    syncDeviceInput();
+
+    // iOS only opens the keyboard on a tap, and focusing without one gets in the way of that tap.
+    if (props.isAdd && deviceKeyboard.value && !isiOS()) {
+        focusTimer = window.setTimeout(() => deviceInput.value?.focus(), 300);
+    }
+});
+
+onUnmounted(() => {
+    window.visualViewport?.removeEventListener('resize', measureKeyboard);
+    window.visualViewport?.removeEventListener('scroll', measureKeyboard);
+    window.clearTimeout(focusTimer);
+});
+
+watch([() => transaction.value.sourceAmount, fraction], syncDeviceInput, { flush: 'post' });
+
 function useFrequentEntry(entry: FrequentEntry): void {
     emit('frequent', entry);
     nextTick(() => pad.value?.reset());
@@ -297,6 +388,7 @@ function trySave(): void {
 
     if (!transaction.value.sourceAmount) {
         padOpen.value = true;
+        deviceInput.value?.focus();
         return;
     }
 
@@ -356,6 +448,44 @@ limitStatusStore.loadCurrentMonthStatus();
 
 .quick-entry-second-amount {
     text-align: center;
+}
+
+.quick-entry-device {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.quick-entry-device .quick-entry-amount {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.quick-entry-device input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    font-size: 16px; /* smaller makes iOS zoom in */
+    opacity: 0;
+}
+
+.quick-entry-device:focus-within .quick-entry-amount {
+    border-bottom: 2px solid var(--f7-theme-color);
+}
+
+.quick-entry-key {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 36px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--f7-list-strong-bg-color);
+    color: var(--f7-theme-color);
+    font: inherit;
+    font-weight: 700;
+    touch-action: manipulation;
 }
 
 .quick-entry-line {
