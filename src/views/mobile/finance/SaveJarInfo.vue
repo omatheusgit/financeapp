@@ -60,7 +60,7 @@ import type { SavingsBoxResponse } from '@/models/finance_savings.ts';
 
 import { basisPointsToPercent, formatRatePercent, getWithdrawalHelp, isRateStale } from '@/lib/finance/savings.ts';
 
-import { getTaxKindOptions } from './saveHelpers.ts';
+import { getTaxKindOptions } from '@/lib/finance/save.ts';
 
 defineProps<{ box: SavingsBoxResponse }>();
 const emit = defineEmits<{ edit: [] }>();

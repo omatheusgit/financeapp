@@ -43,7 +43,7 @@ import { computed } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 import { percentToBasisPoints } from '@/lib/finance/savings.ts';
 
-import { type JarFields, getTaxKindOptions, getAssetClassOptions } from './saveHelpers.ts';
+import { type JarFields, getTaxKindOptions, getAssetClassOptions } from '@/lib/finance/save.ts';
 
 const box = defineModel<JarFields>({ required: true });
 

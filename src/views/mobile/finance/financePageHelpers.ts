@@ -87,3 +87,10 @@ export function useMobileFinancePage() {
         handleError
     };
 }
+
+// What the shared "Guardar" logic asks of the phone.
+export function useMobileSaveUi() {
+    const { showConfirm } = useI18nUIComponents();
+
+    return { ...useMobileFinancePage(), showConfirm };
+}

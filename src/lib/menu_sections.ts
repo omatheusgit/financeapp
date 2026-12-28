@@ -61,10 +61,9 @@ export const LIMITS_SECTION: MenuSection = {
 
 export const GOALS_SECTION: MenuSection = {
     key: 'goals',
-    title: 'Goals and savings boxes',
+    title: 'navSave',
     tabs: [
-        { title: 'Goals', path: '/finance/goals' },
-        { title: 'Savings boxes', path: '/finance/savings' },
+        { title: 'navSave', path: '/finance/goals' },
         { title: 'Achievements', path: '/finance/achievements', desktopOnly: true }
     ]
 };
