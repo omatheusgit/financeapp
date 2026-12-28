@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AccountCategory } from '@/core/account.ts';
 import type { Account } from '@/models/account.ts';
-import { moveIncomeOffCard, separateTransferAccounts } from '@/lib/transfer_accounts.ts';
+import { moveIncomeOffCard, separateTransferAccounts, transferSourceFor } from '@/lib/transfer_accounts.ts';
 
 const accounts = [
     { id: 'card', category: AccountCategory.CreditCard.type },
@@ -52,5 +52,15 @@ describe('moveIncomeOffCard', () => {
         const entry = { sourceAccountId: 'card' };
         moveIncomeOffCard(entry, accounts.slice(0, 1));
         expect(entry.sourceAccountId).toBe('card');
+    });
+});
+
+describe('transferSourceFor', () => {
+    it('leaves the destination alone and takes another account that is not a card', () => {
+        const others = [{ id: 'checking', category: 2 }, { id: 'card', category: 3 }, { id: 'savings', category: 8 }] as never[];
+
+        expect(transferSourceFor('checking', others, 'checking')).toBe('savings');
+        expect(transferSourceFor('savings', others, 'checking')).toBe('checking');
+        expect(transferSourceFor('checking', [others[0]!, others[1]!])).toBe('');
     });
 });

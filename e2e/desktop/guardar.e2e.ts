@@ -1,6 +1,6 @@
 // "Guardar": goals and savings boxes on one screen (ADR-0022, ADR-0023).
 import { expect, money, test } from '../fixtures.ts';
-import { choosePlace, onboard, open, openNew, saveCard, select, signUp, typeAmount } from './app.ts';
+import { choosePlace, addAccount, onboard, open, openNew, saveCard, select, signUp, typeAmount } from './app.ts';
 
 test('a goal with its own savings box is one card, and money is added to it', async ({ page }) => {
     await signUp(page);
@@ -73,4 +73,29 @@ test('saving more than the account has asks how the money got there', async ({ p
     await money_in.getByRole('button', { name: 'Salvar' }).click();
     await expect(money_in).toBeHidden();
     await expect(saveCard(page, 'Videogame')).toContainText(money('500,00'));
+});
+
+test('the missing money transfer arrives in the account that is short', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '100' });
+    await addAccount(page, 'Poupança extra');
+    await open(page, 'finance/goals');
+
+    const form = await openNew(page, 'Nova meta');
+    await form.getByRole('textbox', { name: 'Nome da meta' }).fill('Videogame');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor da meta' }), '2000');
+    await choosePlace(form, 'Numa caixinha nova');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    await saveCard(page, 'Videogame').getByRole('button', { name: 'Registrar entrada' }).click();
+    const money_in = page.getByRole('dialog');
+    await typeAmount(money_in.getByRole('textbox', { name: 'Valor' }), '500');
+    await select(page, money_in, 'Esse dinheiro já está onde?', 'Sai de Conta do banco');
+    await money_in.getByRole('button', { name: 'Salvar' }).click();
+    await page.getByRole('button', { name: 'Transferir de outra conta' }).click();
+
+    const entry = page.getByRole('dialog').filter({ hasText: 'Nova movimentação' });
+    await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Origem' }).first()).toContainText('Poupança extra');
+    await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Destino' }).first()).toContainText('Conta do banco');
 });
