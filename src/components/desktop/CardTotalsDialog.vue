@@ -32,7 +32,7 @@
             </v-card-text>
             <v-card-actions class="justify-end">
                 <v-btn variant="text" :disabled="submitting" @click="show = false">{{ tt('Cancel') }}</v-btn>
-                <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSaveCardTotals(rows) || submitting" @click="save">{{ tt('Save') }}</v-btn>
+                <v-btn data-enter-submit color="primary" variant="flat" :loading="submitting" :disabled="!canSaveCardTotals(rows) || submitting" @click="save">{{ tt('Save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>

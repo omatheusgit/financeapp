@@ -97,7 +97,7 @@
                     </v-card-text>
                     <v-card-actions class="justify-end">
                         <v-btn variant="text" :disabled="submitting" @click="showForm = false">{{ tt('Cancel') }}</v-btn>
-                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!request || submitting" @click="submit">{{ tt('Save') }}</v-btn>
+                        <v-btn data-enter-submit color="primary" variant="flat" :loading="submitting" :disabled="!request || submitting" @click="submit">{{ tt('Save') }}</v-btn>
                     </v-card-actions>
                 </v-card>
             </v-dialog>

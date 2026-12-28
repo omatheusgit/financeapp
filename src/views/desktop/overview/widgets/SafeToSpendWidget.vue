@@ -85,7 +85,7 @@
                 <v-card-actions>
                     <v-spacer />
                     <v-btn variant="text" @click="targetOpen = false">{{ tt('Cancel') }}</v-btn>
-                    <v-btn color="primary" :loading="saving" @click="saveTarget">{{ tt('Save') }}</v-btn>
+                    <v-btn data-enter-submit color="primary" :loading="saving" @click="saveTarget">{{ tt('Save') }}</v-btn>
                 </v-card-actions>
             </v-card>
         </v-dialog>

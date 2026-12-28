@@ -59,7 +59,7 @@
                 <v-btn variant="text" :disabled="wizard.submitting.value" @click="wizard.skip">{{ tt('Skip') }}</v-btn>
                 <v-spacer />
                 <v-btn variant="text" v-if="wizard.canGoBack.value" @click="wizard.back">{{ tt('Back') }}</v-btn>
-                <v-btn color="primary" variant="flat" :loading="wizard.submitting.value" :disabled="!wizard.canSubmit.value"
+                <v-btn data-enter-submit color="primary" variant="flat" :loading="wizard.submitting.value" :disabled="!wizard.canSubmit.value"
                        @click="submit">
                     {{ wizard.isLastStep.value ? tt('Finish') : tt('Continue') }}
                 </v-btn>

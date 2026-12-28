@@ -254,7 +254,7 @@
                     </v-card-text>
                     <v-card-actions class="justify-end">
                         <v-btn variant="text" :disabled="submitting" @click="showBillDialog = false">{{ tt('Cancel') }}</v-btn>
-                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSaveBill || submitting" @click="saveBill">{{ tt('Save') }}</v-btn>
+                        <v-btn data-enter-submit color="primary" variant="flat" :loading="submitting" :disabled="!canSaveBill || submitting" @click="saveBill">{{ tt('Save') }}</v-btn>
                     </v-card-actions>
                 </v-card>
             </v-dialog>
@@ -368,7 +368,7 @@
                     </v-card-text>
                     <v-card-actions class="justify-end">
                         <v-btn variant="text" :disabled="submitting" @click="showTotalDialog = false">{{ tt('Cancel') }}</v-btn>
-                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSaveTotal || submitting" @click="saveTotal">{{ tt('Save') }}</v-btn>
+                        <v-btn data-enter-submit color="primary" variant="flat" :loading="submitting" :disabled="!canSaveTotal || submitting" @click="saveTotal">{{ tt('Save') }}</v-btn>
                     </v-card-actions>
                 </v-card>
             </v-dialog>
@@ -396,7 +396,7 @@
                         <v-btn variant="text" color="error" :disabled="submitting" v-if="cardForm.configured" @click="deleteCardSettings">{{ tt('Remove') }}</v-btn>
                         <v-spacer/>
                         <v-btn variant="text" :disabled="submitting" @click="showCardDialog = false">{{ tt('Cancel') }}</v-btn>
-                        <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!canSaveCard || submitting" @click="saveCardSettings">{{ tt('Save') }}</v-btn>
+                        <v-btn data-enter-submit color="primary" variant="flat" :loading="submitting" :disabled="!canSaveCard || submitting" @click="saveCardSettings">{{ tt('Save') }}</v-btn>
                     </v-card-actions>
                 </v-card>
             </v-dialog>

@@ -3,7 +3,7 @@
         <one-column-dialog-layout :title="title" :cancel-button-title="tt('Cancel')"
                                   @cancel="cancel">
             <template #toolbar>
-                <v-btn class="mx-2" density="comfortable" variant="outlined"
+                <v-btn data-enter-submit class="mx-2" density="comfortable" variant="outlined"
                        :disabled="!dateRange[0] || !dateRange[1]" @click="confirm">{{ tt('Apply') }}</v-btn>
             </template>
 

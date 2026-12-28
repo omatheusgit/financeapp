@@ -155,6 +155,7 @@ import '@/styles/desktop/components/_surfaces.scss';
 import '@/styles/dark-theme.scss';
 
 import App from './DesktopApp.vue';
+import { installEnterSubmit } from './lib/ui/enter_submit.ts';
 
 const app = createApp(App);
 const pinia = createPinia();
@@ -647,3 +648,5 @@ import { startAutoLock } from '@/lib/autolock.ts';
 startAutoLock();
 
 app.mount('#app');
+
+installEnterSubmit();
