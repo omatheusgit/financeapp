@@ -3,6 +3,7 @@
 // Amounts are BigDecimal values in the smallest currency unit (centavos), as returned by the API.
 // Dates are plain 'YYYY-MM-DD' strings so the logic does not depend on the browser time zone.
 
+import { TransactionRelatedAccountType } from '@/core/transaction.ts';
 import type { BigDecimal } from '@/core/numeral.ts';
 import type { TransactionDailyAmountsResponseItem } from '@/models/transaction.ts';
 
@@ -269,6 +270,23 @@ export interface CategoryStatisticItem {
     readonly categoryId: string;
     readonly accountId: string;
     readonly amount: string;
+    readonly relatedAccountId?: string;
+    readonly relatedAccountType?: number;
+}
+
+/** Category of the inflow "the company paid you", which is a transfer and so has no income category. */
+export const COMPANY_PAY_ID = 'company-pay';
+
+/**
+ * Splits statistics into the user's own entries (company accounts out) and what the company
+ * transferred to them, which counts as income (same rule as the server's personal view).
+ */
+export function toPersonalItems(items: CategoryStatisticItem[], isCompanyAccount: (accountId: string) => boolean): { own: CategoryStatisticItem[], pay: CategoryStatisticItem[] } {
+    const own = items.filter(item => !isCompanyAccount(item.accountId));
+    const pay = own.filter(item => item.relatedAccountType === TransactionRelatedAccountType.TransferFrom
+        && !!item.relatedAccountId && isCompanyAccount(item.relatedAccountId));
+
+    return { own, pay };
 }
 
 export interface CategoryLookup {

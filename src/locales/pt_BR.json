@@ -3485,6 +3485,8 @@
     "Safe to Spend": "Quanto sobra no mês",
     "Safe to spend": "Quanto sobra no mês",
     "Company account": "Conta da empresa",
+    "Received from the company": "Recebido da empresa",
+    "The company account is left out of these numbers. What it pays you counts as inflow.": "A conta da empresa fica fora destes números. O que ela paga a você conta como entrada.",
     "Its money only counts as yours when you transfer it to a personal account": "O dinheiro dela só conta como seu quando você transfere para uma conta pessoal",
     "Still to receive this month": "A receber até o fim do mês",
     "Add salary": "Cadastrar salário",

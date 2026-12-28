@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
+	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
 
 var brt = time.FixedZone("BRT", -3*3600)
@@ -88,5 +89,15 @@ func TestCompare(t *testing.T) {
 	// Months: October, November, December and the next one (January).
 	if len(got.Months) != 4 || got.Months[3].Year != 2027 || got.Months[3].Cash != 5000 || got.Months[2].Accrual != 5000 {
 		t.Fatalf("%+v", got.Months)
+	}
+}
+
+func TestToEntriesLeavesTheCompanyOut(t *testing.T) {
+	transactions := []*models.Transaction{{AccountId: 1, Amount: 100}, {AccountId: 2, Amount: 200}, {AccountId: 3, Amount: 300}}
+
+	entries := toEntries(transactions, map[int64]bool{1: true, 2: true}, map[int64]bool{}, map[int64]bool{2: true})
+
+	if len(entries) != 1 || entries[0].AccountId != 1 || entries[0].Amount != 100 {
+		t.Fatalf("got %+v", entries)
 	}
 }

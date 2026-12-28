@@ -11,6 +11,8 @@ vi.mock('@/stores/exchangeRates.ts', () => ({ useExchangeRatesStore: () => ({}) 
 vi.mock('@/stores/account.ts', () => ({ useAccountsStore: () => ({ allAccountsMap: {}, loadAllAccounts: () => Promise.resolve() }) }));
 vi.mock('@/stores/transactionCategory.ts', () => ({ useTransactionCategoriesStore: () => ({ allTransactionCategoriesMap: {}, loadAllCategories: () => Promise.resolve() }) }));
 
+vi.mock('@/stores/financeCompany.ts', () => ({ useFinanceCompanyStore: () => ({ accountIds: [], isCompanyAccount: () => false, getPersonalListQuery: () => '', loadCompanyAccounts: () => Promise.resolve([]) }) }));
+
 const { useReportsPageBase, getDateUnixTimeRange } = await import('@/views/base/finance/ReportsPageBase.ts');
 
 describe('period of "Onde foi o dinheiro"', () => {

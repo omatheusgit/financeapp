@@ -5,6 +5,7 @@ import { useSettingsStore } from './setting.ts';
 import { useUserStore } from './user.ts';
 import { useAccountsStore } from './account.ts';
 import { useTransactionCategoriesStore } from './transactionCategory.ts';
+import { useFinanceCompanyStore } from './financeCompany.ts';
 import { useExchangeRatesStore } from './exchangeRates.ts';
 
 import { entries, values } from '@/core/base.ts';
@@ -189,6 +190,7 @@ export const useStatisticsStore = defineStore('statistics', () => {
     const accountsStore = useAccountsStore();
     const transactionCategoriesStore = useTransactionCategoriesStore();
     const exchangeRatesStore = useExchangeRatesStore();
+    const financeCompanyStore = useFinanceCompanyStore();
 
     const transactionStatisticsFilter = ref<TransactionStatisticsFilter>({
         chartDataType: ChartDataType.Default.type,
@@ -1134,7 +1136,14 @@ export const useStatisticsStore = defineStore('statistics', () => {
         const finalItems: TransactionStatisticResponseItemWithInfo[] = [];
         const defaultCurrency = userStore.currentUserDefaultCurrency;
 
+        // without an account filter the charts are personal; a chosen filter shows exactly what was chosen
+        const personalOnly = isObjectEmpty(transactionStatisticsFilter.value.filterAccountIds);
+
         for (const dataItem of items) {
+            if (personalOnly && financeCompanyStore.isCompanyAccount(dataItem.accountId)) {
+                continue;
+            }
+
             const item: TransactionStatisticResponseItemWithInfo = {
                 categoryId: dataItem.categoryId,
                 accountId: dataItem.accountId,
@@ -1936,6 +1945,8 @@ export const useStatisticsStore = defineStore('statistics', () => {
 
             if (!isObjectEmpty(transactionStatisticsFilter.value.filterAccountIds)) {
                 querys.push('accountIds=' + getFinalAccountIdsByFilteredAccountIds(accountsStore.allAccountsMap, transactionStatisticsFilter.value.filterAccountIds));
+            } else if (financeCompanyStore.accountIds.length) {
+                querys.push(financeCompanyStore.getPersonalListQuery(accountsStore.allAccountsMap).substring(1));
             }
         } else if (!itemId) {
             if (!isObjectEmpty(transactionStatisticsFilter.value.filterCategoryIds)) {
@@ -1980,14 +1991,14 @@ export const useStatisticsStore = defineStore('statistics', () => {
 
     function loadCategoricalAnalysis({ force }: { force: boolean }): Promise<TransactionStatisticResponse> {
         return new Promise((resolve, reject) => {
-            services.getTransactionStatistics({
+            Promise.all([ services.getTransactionStatistics({
                 startTime: transactionStatisticsFilter.value.categoricalChartStartTime,
                 endTime: transactionStatisticsFilter.value.categoricalChartEndTime,
                 tagFilter: transactionStatisticsFilter.value.tagFilter,
                 keyword: transactionStatisticsFilter.value.keyword,
                 matchMode: transactionStatisticsFilter.value.matchMode,
                 useTransactionTimezone: settingsStore.appSettings.statistics.defaultTimezoneType === TimezoneTypeForStatistics.TransactionTimezone.type
-            }).then(response => {
+            }), financeCompanyStore.loadCompanyAccounts() ]).then(([ response ]) => {
                 const data = response.data;
 
                 if (!data || !data.success || !data.result) {
@@ -2023,14 +2034,14 @@ export const useStatisticsStore = defineStore('statistics', () => {
 
     function loadTrendAnalysis({ force }: { force: boolean }): Promise<TransactionStatisticTrendsResponseItem[]> {
         return new Promise((resolve, reject) => {
-            services.getTransactionStatisticsTrends({
+            Promise.all([ services.getTransactionStatisticsTrends({
                 startYearMonth: transactionStatisticsFilter.value.trendChartStartYearMonth,
                 endYearMonth: transactionStatisticsFilter.value.trendChartEndYearMonth,
                 tagFilter: transactionStatisticsFilter.value.tagFilter,
                 keyword: transactionStatisticsFilter.value.keyword,
                 matchMode: transactionStatisticsFilter.value.matchMode,
                 useTransactionTimezone: settingsStore.appSettings.statistics.defaultTimezoneType === TimezoneTypeForStatistics.TransactionTimezone.type
-            }).then(response => {
+            }), financeCompanyStore.loadCompanyAccounts() ]).then(([ response ]) => {
                 const data = response.data;
 
                 if (!data || !data.success || !data.result) {

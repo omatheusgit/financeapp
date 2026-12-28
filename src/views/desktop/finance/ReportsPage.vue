@@ -2,6 +2,9 @@
     <main-page-layout no-navbar>
         <template #content>
             <v-row class="match-height">
+                <v-col cols="12" class="pb-0" v-if="hasCompanyAccount">
+                    <p class="text-body-small reports-company-note">{{ tt('The company account is left out of these numbers. What it pays you counts as inflow.') }}</p>
+                </v-col>
                 <v-col cols="12">
                     <v-card>
                         <template #title>
@@ -332,6 +335,7 @@ const theme = useTheme();
 const { tt } = useI18n();
 const {
     loading,
+    hasCompanyAccount,
     today,
     minDate,
     firstDate,

@@ -1,4 +1,4 @@
-# ADR-0026: Teclado do valor no celular
+# ADR-0027: Teclado do valor no celular
 
 - **Status:** aceita
 - **Data:** 2026-12-28T02:05-03:00

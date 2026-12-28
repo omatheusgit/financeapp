@@ -153,7 +153,8 @@ export function useReportBuilder(source: ReportBuilderSource) {
             useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
             excludeAccountIds: [],
             excludeCategoryIds: excludedIds.split(','),
-            tagFilter: ''
+            tagFilter: '',
+            personalView: true
         }).then(response => {
             if (!response.data || !response.data.success || !response.data.result) {
                 throw new Error('Unable to retrieve daily amounts');

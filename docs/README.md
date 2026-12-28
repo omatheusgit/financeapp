@@ -53,4 +53,5 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0023](adr/0023-meta-diz-onde-esta-o-dinheiro.md) | aceita (revisa a 0007) | Meta diz onde está o dinheiro |
 | [0024](adr/0024-assistente-arrastavel-no-celular.md) | aceita (revisa a 0014) | Assistente livre e arrastável no celular |
 | [0025](adr/0025-relatorios-monte-o-seu.md) | aceita (revisa em parte a 0015 e a 0016) | Ordem do Resumo de Relatórios e "Monte o seu" |
-| [0026](adr/0026-teclado-do-valor-no-celular.md) | aceita | Teclado do valor no celular |
+| [0026](adr/0026-conta-da-empresa-fora-dos-relatorios.md) | aceita | Conta da empresa fora dos números pessoais em Relatórios |
+| [0027](adr/0027-teclado-do-valor-no-celular.md) | aceita | Teclado do valor no celular |
