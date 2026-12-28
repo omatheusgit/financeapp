@@ -301,7 +301,7 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 | Metas e caixinhas | Metas e caixinhas | Metas, Caixinhas |
 | Relatórios | Relatórios | Resumo, Projeção, Gráficos |
 
-- **Metas e caixinhas:** um item no menu, duas abas. Não empilhei as duas na mesma tela porque são tarefas diferentes: meta é um valor a alcançar, caixinha é dinheiro que já existe e precisa ser conferido com o banco. Empilhadas, a de baixo ficaria escondida.
+- **Metas e caixinhas** (substituído: hoje é a tela única "Guardar", ADR-0022): um item no menu, duas abas. Não empilhei as duas na mesma tela porque são tarefas diferentes: meta é um valor a alcançar, caixinha é dinheiro que já existe e precisa ser conferido com o banco. Empilhadas, a de baixo ficaria escondida.
 - **Viagens fica em Limites:** as duas respondem "quanto posso gastar". Meta responde "quanto quero guardar".
 - **"Me devem"** no lugar de "A receber", que dentro de Contas a pagar se contradizia. São compras suas que outra pessoa vai devolver.
 - "Conta" continua no formulário de lançamento, com o sentido de conta do banco.

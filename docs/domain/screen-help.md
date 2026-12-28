@@ -15,7 +15,7 @@ Componente único: `ExplainTip` (`src/components/desktop` e `src/components/mobi
 
 **Celular:** o "i" fica na barra do topo, ao lado do título (`components/mobile/ScreenHelp.vue`, `<screen-help path="...">`), e o de cada bloco do Início no título do bloco (`overview/widgets/WidgetHelp.vue`). Os textos saem do mesmo `src/lib/screen_help.ts` (`MOBILE_SCREEN_HELP`, rotas do celular); o teste falha se uma tela ou bloco ficar sem. Bloco de lista com o título escondido pelo usuário fica sem "i".
 
-"Guardar" (lista única de metas e caixinhas, ADR-0022), o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). Conquistas também (#473).
+No celular, o Menu e suas telas Organizar, Aplicativo e Você também têm o seu (ADR-0022). "Guardar" (lista única de metas e caixinhas) e Conquistas (#473) têm nos dois.
 
 ## O tutorial no código
 
@@ -24,17 +24,17 @@ Passos por tela em `TOUR_PAGES` (`src/lib/tour.ts`), desenho em `components/comm
 Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: uma entrada com `key`, `title`, `path`), o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se mudar o número de telas, o `e2e`. Aponte para algo que exista com a conta vazia (botão do topo ou texto fixo da tela); passo sem alvo é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
 
 - Computador (#475): todas as telas do menu, com as abas, e Configurações.
-- Celular: 17 telas, do Início ao Menu (#476), com Guardar numa só (#488). Prefira apontar para algo pequeno: lista que cresce com o uso deixa o cartão sem lugar.
+- Celular: 17 telas, do Início ao Menu (#476), com Guardar numa só (#488), como no computador (#489). Prefira apontar para algo pequeno: lista que cresce com o uso deixa o cartão sem lugar.
 
-## Caixinhas (finance/savings)
+## Caixinhas (no cartão de "Guardar")
 
 - i: já no código, ao lado de "Dá para sacar hoje" (`ExplainTip.vue` em `components/desktop` e `components/mobile`; texto em `getWithdrawalHelp`, `src/lib/finance/savings.ts`).
 - Tutorial: aponta a linha "Dá para sacar hoje" e diz: "Aqui está quanto sai hoje, já sem IOF e IR estimados. Informe em Editar quando o dinheiro pode sair."
 
-## Guardar no celular (finance/goals)
+## Guardar (finance/goals)
 
-- i: ao lado do título (`explain.screen.save`); nas caixinhas, o "i" de "Dá para sacar hoje" continua no cartão.
-- Tutorial: tela própria em `TOUR_PAGES.mobile`, aponta "Novo" (`tour.step.savePhone`).
+- i: na barra do topo (`explain.screen.save`); nas caixinhas, o "i" de "Dá para sacar hoje" continua no cartão.
+- Tutorial: tela própria em `TOUR_PAGES`, no computador e no celular, aponta "Novo" (`tour.step.savePage`).
 
 ## Conquistas (finance/achievements)
 

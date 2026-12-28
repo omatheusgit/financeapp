@@ -207,3 +207,19 @@ export async function addTransfer(page: Page, transfer: Transfer): Promise<void>
     await form.getByRole('button', { name: 'Adicionar', exact: true }).click();
     await expect(form).toBeHidden();
 }
+
+// "Novo" on the Guardar screen, then what to create; returns the form.
+export async function openNew(page: Page, what: 'Nova meta' | 'Nova caixinha'): Promise<Locator> {
+    await page.getByRole('button', { name: 'Novo', exact: true }).click();
+    await page.getByRole('listitem').or(page.locator('.v-overlay--active .v-list-item')).filter({ hasText: what }).last().click();
+    return page.getByRole('dialog');
+}
+
+// Picks where the money of a new goal stays.
+export async function choosePlace(form: Locator, place: 'Conta que já tenho' | 'Caixinha que já tenho' | 'Criar caixinha' | 'Ainda não sei'): Promise<void> {
+    await form.getByRole('radio', { name: new RegExp(`^${place}`) }).check();
+}
+
+export function saveCard(page: Page, name: string): Locator {
+    return page.locator('.save-card').filter({ has: page.locator('.v-card-title', { hasText: name }) });
+}

@@ -4,7 +4,7 @@
 - **Data:** 2026-12-19T17:40-03:00
 - **Decidido por:** Claude, seguindo o plano aprovado (seções 3, 4 e 11) e as fontes oficiais pesquisadas em 17/12/2026
 - **Substitui:** nenhuma
-- **Afeta:** `pkg/finance/savings`, `pkg/finance/rates` (#90), `pkg/finance/taxrules` (#91), `src/views/desktop/finance/SavingsPage.vue`
+- **Afeta:** `pkg/finance/savings`, `pkg/finance/rates` (#90), `pkg/finance/taxrules` (#91), `src/views/desktop/finance/SavePage.vue`
 
 ## Contexto
 

@@ -15,7 +15,7 @@ async function skipWizard(page: Page): Promise<void> {
     }
 }
 
-const screens = 18;
+const screens = 17;
 
 test('a new user sees every screen once and can leave and replay it', async ({ page }) => {
     await signUp(page);
@@ -62,9 +62,9 @@ test('a new user sees every screen once and can leave and replay it', async ({ p
     await expect(page.locator('.guided-tour-offer')).toBeHidden();
 
     // only this screen, from the foot of its "i"
-    await page.getByRole('button', { name: 'Como funciona: Metas' }).click();
+    await page.getByRole('button', { name: 'Como funciona: Guardar' }).click();
     await page.getByRole('note').getByRole('button', { name: 'Explicar esta tela' }).click();
-    await expect(card).toContainText('Crie uma meta');
+    await expect(card).toContainText('você cria uma meta ou uma caixinha');
     await card.getByRole('button', { name: 'Entendi' }).click();
     await expect(card).toBeHidden();
 
@@ -90,7 +90,7 @@ test('page by page: each screen explains itself on the first visit', async ({ pa
     await card.getByRole('button', { name: 'Concluir' }).click();
 
     await open(page, 'finance/goals');
-    await expect(card).toContainText('Crie uma meta');
+    await expect(card).toContainText('você cria uma meta ou uma caixinha');
     await card.getByRole('button', { name: 'Entendi' }).click();
     await open(page, 'finance/trips');
     await expect(card).toContainText('Cada viagem');

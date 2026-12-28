@@ -21,15 +21,12 @@
         </template>
 
         <template #content>
-            <div class="mb-4">
-                <h2 class="text-h5 font-weight-bold">{{ tt('navSave') }}</h2>
-                <div class="text-caption text-medium-emphasis">{{ tt('Goals and savings boxes') }}</div>
-            </div>
+            <div class="text-medium-emphasis mb-3">{{ tt('Goals and savings boxes') }}</div>
 
             <v-card class="mb-4 save-total" v-if="boxes.length">
                 <v-card-text class="d-flex align-baseline flex-wrap ga-3">
                     <span class="text-medium-emphasis">{{ tt('save.inJars') }}</span>
-                    <span class="text-h5 font-weight-bold">{{ ui.formatCents(getJarTotal(boxes, defaultCurrency)) }}</span>
+                    <span class="save-value">{{ ui.formatCents(getJarTotal(boxes, defaultCurrency)) }}</span>
                     <span class="text-caption text-medium-emphasis" v-if="boxes.some(box => box.pendingYield)">{{ tt('savingsEstimateBeforeTax') }}</span>
                 </v-card-text>
             </v-card>
@@ -65,7 +62,7 @@
                         <v-card-text class="flex-grow-1">
                             <template v-if="item.kind === 'goal'">
                                 <div class="d-flex align-baseline justify-space-between flex-wrap ga-2">
-                                    <span class="text-h5 font-weight-bold">{{ ui.formatCents(item.goal.progress?.saved ?? 0, item.goal.currency) }}</span>
+                                    <span class="save-value">{{ ui.formatCents(item.goal.progress?.saved ?? 0, item.goal.currency) }}</span>
                                     <span class="text-medium-emphasis">{{ tt('save.of', { amount: ui.formatCents(item.goal.targetAmount, item.goal.currency) }) }}</span>
                                 </div>
                                 <v-progress-linear height="6" rounded class="ebk-bar my-2" color="primary" :model-value="item.goal.progress?.percent ?? 0" />
@@ -107,7 +104,7 @@
 
                             <template v-else>
                                 <div class="d-flex align-baseline justify-space-between flex-wrap ga-2">
-                                    <span class="text-h5 font-weight-bold">{{ ui.formatCents(item.box.expected, item.box.currency) }}</span>
+                                    <span class="save-value">{{ ui.formatCents(item.box.expected, item.box.currency) }}</span>
                                     <span class="text-caption text-medium-emphasis" v-if="item.box.pendingYield">{{ item.box.taxKind === 'exempt' ? tt('savingsEstimate') : tt('savingsEstimateBeforeTax') }}</span>
                                 </div>
                                 <template v-if="item.shares.length">
@@ -152,7 +149,7 @@
                     <v-card class="h-100 savings-summary-card">
                         <v-card-item :title="tt('Emergency reserve')" />
                         <v-card-text>
-                            <div class="text-h6 mb-2">{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</div>
+                            <div class="save-value mb-2">{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</div>
                             <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
                             <div class="text-medium-emphasis">
                                 {{ tt('format.misc.reserveDetail', { total: ui.formatCents(reserve.total), average: ui.formatCents(reserve.averageExpense), target: RESERVE_TARGET_MONTHS }) }}
@@ -168,7 +165,7 @@
                             <v-chart autoresize class="savings-yield-chart" :option="yieldChartOptions"
                                      :update-options="{ notMerge: true }" v-if="yieldByClass.months.length > 1" />
                             <template v-else>
-                                <div class="text-h6">{{ ui.formatCents(yieldRows[0]?.total ?? 0) }}</div>
+                                <div class="save-value">{{ ui.formatCents(yieldRows[0]?.total ?? 0) }}</div>
                                 <div class="text-medium-emphasis">{{ yieldRows[0]?.month }}</div>
                                 <div class="text-caption text-medium-emphasis mt-2">{{ tt('savingsYieldChartLater') }}</div>
                             </template>
@@ -366,6 +363,12 @@ onMounted(() => {
 </script>
 
 <style>
+.save-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
 .savings-yield-chart {
     width: 100%;
     height: 220px;

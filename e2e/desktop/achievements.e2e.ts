@@ -1,4 +1,4 @@
-// Conquistas: what was reached and what is closest, on the third tab of "Metas e caixinhas".
+// Conquistas: what was reached and what is closest, on the second tab of "Guardar".
 import { expect, money, test } from '../fixtures.ts';
 import { addAccount, onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
 
@@ -24,10 +24,10 @@ test('a reached goal becomes an achievement, next to what is still in progress',
     await expect(plan).toBeHidden();
 
     await open(page, 'finance/goals');
-    await page.getByRole('button', { name: 'Guardar dinheiro' }).click();
+    await page.getByRole('button', { name: 'Anotar valor na meta' }).click();
     const contribution = page.getByRole('dialog');
     await typeAmount(contribution.getByRole('textbox', { name: 'Valor' }), '300');
-    await select(page, contribution, 'Onde está o dinheiro?', 'Conta do banco');
+    await select(page, contribution, 'Onde o dinheiro fica?', 'Conta do banco');
     await contribution.getByRole('button', { name: 'Salvar' }).click();
     await expect(contribution).toBeHidden();
 

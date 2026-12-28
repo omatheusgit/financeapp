@@ -2,7 +2,7 @@
 // other screens, so a break anywhere in the chain stops the routine at that step.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addAccount, addMovement, addTransfer, onboard, open, openStatement, select, selectCategory, setCardDays, signUp, typeAmount } from './app.ts';
+import { addAccount, addMovement, addTransfer, onboard, open, openStatement, select, selectCategory, setCardDays, signUp, typeAmount, openNew } from './app.ts';
 
 const BANK = 'Conta do banco';
 const CARD = 'Cartão de teste';
@@ -113,28 +113,27 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
     await test.step('creates a savings box and moves money into it', async () => {
         await addAccount(page, BOX);
 
-        await open(page, 'finance/savings');
-        await page.getByRole('button', { name: 'Nova caixinha' }).click();
-        const form = page.getByRole('dialog');
+        await open(page, 'finance/goals');
+        const form = await openNew(page, 'Nova caixinha');
         await select(page, form, 'Conta', BOX);
         await form.getByRole('button', { name: 'Salvar' }).click();
         await expect(form).toBeHidden();
 
         await addTransfer(page, { amount: '500', from: BANK, fromKind: 'Conta Corrente', to: BOX, toKind: 'Conta Corrente' });
         await expectBankBalance(page, '2.100,00');
-        await open(page, 'finance/savings');
+        await open(page, 'finance/goals');
         await expect(main(page)).toContainText(/Guardado\s*R\$\s500,00/);
     });
 
     await test.step('puts money aside for the goal', async () => {
         await open(page, 'finance/goals');
-        await page.getByRole('button', { name: 'Guardar dinheiro' }).click();
+        await page.getByRole('button', { name: 'Anotar valor na meta' }).click();
         const form = page.getByRole('dialog');
         await typeAmount(form.getByRole('textbox', { name: 'Valor' }), '400');
-        await select(page, form, 'Onde está o dinheiro?', BANK);
+        await select(page, form, 'Onde o dinheiro fica?', BANK);
         await form.getByRole('button', { name: 'Salvar' }).click();
         await expect(form).toBeHidden();
-        await expect(main(page)).toContainText(/Falta\s*R\$\s1\.600,00/);
+        await expect(main(page)).toContainText(/faltam R\$\s1\.600,00/);
     });
 
     await test.step('the month adds up in the reports and the net worth', async () => {
