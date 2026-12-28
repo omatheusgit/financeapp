@@ -2,6 +2,7 @@ package savings
 
 import (
 	"context"
+	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/rates"
@@ -16,6 +17,52 @@ type BaseAccounts struct{}
 // GetAccount implements Accounts.
 func (BaseAccounts) GetAccount(ctx context.Context, uid, accountId int64) (*models.Account, error) {
 	return services.Accounts.GetAccountByAccountId(coreContext(ctx), uid, accountId)
+}
+
+// BaseOpener creates and changes accounts through the base account service.
+type BaseOpener struct{}
+
+const (
+	boxIcon  = 100
+	boxColor = "8b5cf6"
+)
+
+// CreateBoxAccount implements AccountWriter.
+func (BaseOpener) CreateBoxAccount(ctx context.Context, uid int64, name, currency string, now time.Time) (int64, error) {
+	c := coreContext(ctx)
+	order, err := services.Accounts.GetMaxDisplayOrder(c, uid, models.ACCOUNT_CATEGORY_SAVINGS_BOX)
+	if err != nil {
+		return 0, err
+	}
+
+	account := &models.Account{
+		Uid: uid, Name: name, DisplayOrder: order + 1, Category: models.ACCOUNT_CATEGORY_SAVINGS_BOX,
+		Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT, Icon: boxIcon, Color: boxColor, Currency: currency,
+		Extend: &models.AccountExtend{},
+	}
+	if err := services.Accounts.CreateAccounts(c, account, now.Unix(), nil, nil, now.Location()); err != nil {
+		return 0, err
+	}
+
+	return account.AccountId, nil
+}
+
+// DeleteAccount implements AccountWriter.
+func (BaseOpener) DeleteAccount(ctx context.Context, uid, accountId int64) error {
+	return services.Accounts.DeleteAccount(coreContext(ctx), uid, accountId)
+}
+
+// HideAccount implements AccountWriter.
+func (BaseOpener) HideAccount(ctx context.Context, uid, accountId int64) error {
+	return services.Accounts.HideAccount(coreContext(ctx), uid, []int64{accountId}, true)
+}
+
+// SetCategory implements AccountWriter. The base edits an account as a whole form; only the
+// category changes here, so the column is written directly.
+func (BaseOpener) SetCategory(ctx context.Context, uid, accountId int64, category models.AccountCategory) error {
+	_, err := userDB(uid).NewSession(coreContext(ctx)).ID(accountId).Where("uid=? AND deleted=?", uid, false).
+		Cols("category", "updated_unix_time").Update(&models.Account{Category: category, UpdatedUnixTime: time.Now().Unix()})
+	return err
 }
 
 // BaseLedger reads transactions through the base transaction service.
@@ -145,4 +192,4 @@ func (BaseWriter) Delete(ctx context.Context, uid, transactionId int64) error {
 }
 
 // Default wires the service to the base database and services.
-var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Ledger: BaseLedger{}, Writer: BaseWriter{}, Estimator: RateEstimator{Rates: rates.Default}, Months: XormStore{}, Rates: rates.Default, Ipca: rates.Default}
+var Default = &Service{Store: XormStore{}, Accounts: BaseAccounts{}, Opener: BaseOpener{}, Ledger: BaseLedger{}, Writer: BaseWriter{}, Estimator: RateEstimator{Rates: rates.Default}, Months: XormStore{}, Rates: rates.Default, Ipca: rates.Default}

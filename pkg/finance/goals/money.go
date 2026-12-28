@@ -15,7 +15,7 @@ import (
 // BoxWriter creates and removes savings boxes (savings.Service implements it).
 type BoxWriter interface {
 	SaveBox(ctx context.Context, uid int64, in savings.BoxInput, now time.Time) (*savings.BoxView, error)
-	DeleteBox(ctx context.Context, uid, accountId int64) error
+	DeleteBox(ctx context.Context, uid, accountId int64, in savings.DeleteInput, now time.Time) (int64, error)
 }
 
 // NewAccount is the base account created for a new savings box.
@@ -370,13 +370,14 @@ func (s *Service) AddGoalWithJar(ctx context.Context, uid int64, in GoalInput, j
 			_ = s.Writer.Delete(ctx, uid, transferId)
 		}
 		if boxSaved {
-			_ = s.Boxes.DeleteBox(ctx, uid, accountId)
+			_, _ = s.Boxes.DeleteBox(ctx, uid, accountId, savings.DeleteInput{}, now)
 		}
 		_ = s.Accounts.DeleteAccount(ctx, uid, accountId)
 	}
 
 	box := jar.Box
 	box.AccountId, box.GoalId = accountId, 0
+	box.ParentAccountId = jar.FromAccountId
 	// The base refuses a transfer dated at or before the opening balance of an account.
 	if jar.TransferAmount > 0 && box.InitialBalance > 0 && (box.InitialUnixTime == 0 || box.InitialUnixTime >= now.Unix()) {
 		box.InitialUnixTime = now.Unix() - 1

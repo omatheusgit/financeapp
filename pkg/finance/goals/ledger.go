@@ -86,7 +86,7 @@ type BaseAccountWriter struct{}
 // CreateSavingsAccount implements AccountWriter.
 func (BaseAccountWriter) CreateSavingsAccount(ctx context.Context, uid int64, a NewAccount, now time.Time) (int64, error) {
 	c := coreContext(ctx)
-	order, err := services.Accounts.GetMaxDisplayOrder(c, uid, models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT)
+	order, err := services.Accounts.GetMaxDisplayOrder(c, uid, models.ACCOUNT_CATEGORY_SAVINGS_BOX)
 	if err != nil {
 		return 0, err
 	}
@@ -97,7 +97,7 @@ func (BaseAccountWriter) CreateSavingsAccount(ctx context.Context, uid int64, a 
 	}
 
 	account := &models.Account{
-		Uid: uid, Name: a.Name, DisplayOrder: order + 1, Category: models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT,
+		Uid: uid, Name: a.Name, DisplayOrder: order + 1, Category: models.ACCOUNT_CATEGORY_SAVINGS_BOX,
 		Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT, Icon: max(a.Icon, 1), Color: color, Currency: a.Currency,
 		Extend: &models.AccountExtend{},
 	}

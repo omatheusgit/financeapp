@@ -3,13 +3,23 @@ import { ref, computed } from 'vue';
 
 import type { SaveUi } from './ui.ts';
 import { useAccountsStore } from '@/stores/account.ts';
-import { NEW_SAVINGS_ACCOUNT, createSavingsAccount } from '@/views/base/finance/savingsNewAccount.ts';
+import { NEW_SAVINGS_ACCOUNT } from '@/views/base/finance/savingsNewAccount.ts';
+import { AccountCategory } from '@/core/account.ts';
 import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { SavingsBoxResponse } from '@/models/finance_savings.ts';
 import services from '@/lib/services.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { basisPointsToPercent } from '@/lib/finance/savings.ts';
+import { generateRandomUUID } from '@/lib/misc.ts';
 import { type JarFields, emptyJarFields, canSaveJarFields, toJarRequest, todayDate } from '@/lib/finance/save.ts';
+
+// Value of the source select for money that was already put aside and is in no account of the app.
+export const MONEY_OUTSIDE_APP = 'outside';
+
+function isKeepingCategory(category: number): boolean {
+    return category === AccountCategory.SavingsAccount.type || category === AccountCategory.SavingsBox.type
+        || category === AccountCategory.InvestmentAccount.type || category === AccountCategory.CertificateOfDeposit.type;
+}
 
 export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxResponse[] }, emit: (name: 'changed') => void) {
     const { showToast, showConfirm, defaultCurrency, handleError } = ui;
@@ -19,38 +29,64 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
     const submitting = ref<boolean>(false);
     const editing = ref<boolean>(false);
     const accountId = ref<string>('');
-    const newAccountName = ref<string>('');
+    const name = ref<string>('');
     const fields = ref<JarFields>(emptyJarFields());
     const goalId = ref<string>('0');
-    const initialText = ref<string>('');
+    // Where the money of a new box comes from: an account id, or MONEY_OUTSIDE_APP.
+    const fromId = ref<string>('');
+    const amountText = ref<string>('');
     const initialDate = ref<string>(todayDate());
+    // Deleting a box with money and no account to go back to asks where it goes; '' leaves it.
+    const removing = ref<boolean>(false);
+    const moveToId = ref<string>('');
+    let requestKey = '';
 
-    // A box can sit on a hidden account, so editing lists every account; a new box only the free visible assets.
-    const accountOptions = computed(() => {
-        if (editing.value) {
-            return accountsStore.allPlainAccounts;
-        }
+    const boxOf = computed<SavingsBoxResponse | undefined>(() => props.boxes.find(box => box.accountId === accountId.value));
+    const boxBalance = computed<number>(() => boxOf.value?.balance ?? 0);
+    const boxYield = computed<number>(() => boxOf.value?.pendingYield ?? 0);
 
+    const moveOptions = computed(() => {
+        const currency = accountsStore.allAccountsMap[accountId.value]?.currency;
+
+        return accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && account.id !== accountId.value && account.currency === currency);
+    });
+    // The account the box came from, when the money can still go back to it.
+    const parent = computed(() => moveOptions.value.find(account => account.id === boxOf.value?.parentAccountId));
+
+    const freeAccounts = computed(() => {
         const used = new Set(props.boxes.map(box => box.accountId));
+
         return accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && !used.has(account.id));
     });
+    // Accounts that already are money put aside can become the box themselves.
+    const accountOptions = computed(() => editing.value ? accountsStore.allPlainAccounts
+        : freeAccounts.value.filter(account => isKeepingCategory(account.category)));
+    const sourceOptions = computed(() => freeAccounts.value.filter(account => account.currency === defaultCurrency.value));
 
-    const initialParsed = computed<number | null>(() => initialText.value.trim() ? parseAmountTextToCents(initialText.value) : 0);
-    const initialCents = computed<number>(() => initialParsed.value ?? 0);
-    const initialError = computed<boolean>(() => !editing.value && initialParsed.value === null);
+    const creating = computed<boolean>(() => !editing.value && accountId.value === NEW_SAVINGS_ACCOUNT);
+    const source = computed(() => fromId.value && fromId.value !== MONEY_OUTSIDE_APP ? accountsStore.allAccountsMap[fromId.value] : undefined);
+    const amountParsed = computed<number | null>(() => amountText.value.trim() ? parseAmountTextToCents(amountText.value) : 0);
+    const amountCents = computed<number>(() => amountParsed.value ?? 0);
+    const sourceBalance = computed<number>(() => Number(source.value?.balance ?? 0));
+    const notEnough = computed<boolean>(() => !!source.value && amountCents.value > sourceBalance.value);
+    const amountError = computed<boolean>(() => creating.value && amountParsed.value === null);
 
     const canSubmit = computed<boolean>(() => !!accountId.value
-        && (accountId.value !== NEW_SAVINGS_ACCOUNT || !!newAccountName.value.trim())
-        && !initialError.value && initialCents.value <= TRANSACTION_MAX_AMOUNT
+        && (!creating.value || (!!name.value.trim() && !amountError.value && !notEnough.value
+            && amountCents.value <= TRANSACTION_MAX_AMOUNT && (!!fromId.value || amountCents.value === 0)))
         && canSaveJarFields(fields.value));
 
     function open(box?: SavingsBoxResponse): void {
         editing.value = !!box;
-        accountId.value = box?.accountId ?? '';
-        newAccountName.value = '';
+        accountId.value = box?.accountId ?? NEW_SAVINGS_ACCOUNT;
+        name.value = '';
         goalId.value = box?.goalId || '0';
-        initialText.value = '';
+        amountText.value = '';
+        fromId.value = sourceOptions.value.find(account => account.category === AccountCategory.CheckingAccount.type)?.id ?? '';
+        requestKey = generateRandomUUID();
         initialDate.value = todayDate();
+        removing.value = false;
+        moveToId.value = '';
         fields.value = box ? {
             yieldKind: box.yieldKind,
             rate: box.yieldKind === 'none' ? '' : basisPointsToPercent(box.yieldRateBp),
@@ -66,12 +102,26 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
 
     // 0 means "now" (today or no date); a past day is sent as noon local time of that day.
     function initialUnixTime(): number {
-        if (initialCents.value <= 0 || !initialDate.value || initialDate.value >= todayDate()) {
+        if (amountCents.value <= 0 || !initialDate.value || initialDate.value >= todayDate()) {
             return 0;
         }
 
         const ms = new Date(`${initialDate.value}T12:00:00`).getTime();
         return Number.isNaN(ms) ? 0 : Math.floor(ms / 1000);
+    }
+
+    function getNewBoxRequest() {
+        const outside = fromId.value === MONEY_OUTSIDE_APP;
+
+        return {
+            accountId: '0',
+            name: name.value.trim(),
+            currency: defaultCurrency.value,
+            fromAccountId: outside || !fromId.value ? '0' : fromId.value,
+            amount: outside ? 0 : amountCents.value,
+            initialBalance: outside ? amountCents.value : 0,
+            initialUnixTime: outside ? initialUnixTime() : 0
+        };
     }
 
     function submit(): void {
@@ -81,17 +131,11 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
 
         submitting.value = true;
 
-        const accountReady = accountId.value === NEW_SAVINGS_ACCOUNT
-            ? createSavingsAccount(newAccountName.value, defaultCurrency.value).then(id => { accountId.value = id; })
-            : Promise.resolve();
-
-        accountReady.then(() => services.saveSavingsBox({
-            accountId: accountId.value,
+        services.saveSavingsBox({
+            ...(creating.value ? getNewBoxRequest() : { accountId: accountId.value }),
             ...toJarRequest(fields.value),
-            goalId: goalId.value,
-            initialBalance: editing.value ? 0 : initialCents.value,
-            initialUnixTime: editing.value ? 0 : initialUnixTime()
-        })).then(() => {
+            goalId: goalId.value
+        }, creating.value ? requestKey : undefined).then(() => {
             opened.value = false;
             showToast('Savings box saved');
             accountsStore.updateAccountListInvalidState(true);
@@ -103,36 +147,42 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
         });
     }
 
-    function remove(): void {
-        showConfirm('Are you sure you want to delete this savings box?', () => {
-            services.deleteSavingsBox({ accountId: accountId.value }).then(() => {
-                opened.value = false;
-                showToast('Savings box deleted');
-                emit('changed');
-            }).catch(error => {
-                handleError(error, 'Unable to delete savings box');
-            });
+    function deleteBox(toAccountId: string): void {
+        submitting.value = true;
+
+        services.deleteSavingsBox({
+            accountId: accountId.value,
+            ...(toAccountId ? { toAccountId, balance: boxBalance.value } : {})
+        }).then(() => {
+            opened.value = false;
+            showToast('Savings box deleted');
+            accountsStore.updateAccountListInvalidState(true);
+            emit('changed');
+        }).catch(error => {
+            handleError(error, 'Unable to delete savings box');
+        }).finally(() => {
+            submitting.value = false;
         });
     }
 
+    function remove(): void {
+        if (boxBalance.value > 0) {
+            moveToId.value = parent.value?.id ?? '';
+            removing.value = true;
+            return;
+        }
+
+        showConfirm('Are you sure you want to delete this savings box?', () => deleteBox(''));
+    }
+
+    function confirmRemove(): void {
+        deleteBox(moveToId.value);
+    }
+
     return {
-        opened,
-        submitting,
-        editing,
-        accountId,
-        newAccountName,
-        fields,
-        goalId,
-        initialText,
-        initialDate,
-        accountOptions,
-        initialParsed,
-        initialCents,
-        initialError,
-        canSubmit,
-        open,
-        initialUnixTime,
-        submit,
-        remove
+        opened, submitting, editing, accountId, name, fields, goalId, fromId, amountText, initialDate,
+        accountOptions, sourceOptions, creating, source, amountCents, sourceBalance, notEnough, amountError, canSubmit,
+        removing, moveToId, moveOptions, parent, boxBalance, boxYield,
+        open, initialUnixTime, submit, remove, confirmRemove
     };
 }

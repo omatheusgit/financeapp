@@ -128,6 +128,8 @@
                             <template v-else>
                                 <v-btn class="flex-grow-1" color="primary" variant="flat" rounded="pill" :prepend-icon="mdiPlus"
                                        @click="addToJar(item.box)">{{ tt('Add') }}</v-btn>
+                                <v-btn color="primary" variant="tonal" rounded="pill" :disabled="item.box.balance <= 0"
+                                       @click="takeFromJar(item.box)">{{ tt('save.withdraw') }}</v-btn>
                                 <v-btn color="primary" variant="tonal" rounded="pill" @click="jarCheck?.open(item.box)">{{ tt('Update value') }}</v-btn>
                             </template>
                         </v-card-actions>
@@ -192,6 +194,7 @@
                         </template>
                         <template v-else>
                             <v-btn color="primary" variant="flat" rounded="pill" @click="addToJar(options.box)">{{ tt('Add') }}</v-btn>
+                            <v-btn variant="tonal" color="primary" rounded="pill" @click="takeFromJar(options.box)" v-if="options.box.balance > 0">{{ tt('save.withdraw') }}</v-btn>
                         </template>
                         <template v-if="options.box">
                             <v-btn variant="tonal" color="primary" rounded="pill" @click="jarCheck?.open(options.box)">{{ tt('Update value') }}</v-btn>
@@ -260,14 +263,13 @@ import { useDesktopSaveUi } from './save/ui.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
-import { TransactionType } from '@/core/transaction.ts';
 import { TransactionEditPageType } from '@/views/base/transactions/TransactionEditPageBase.ts';
 import { DEFAULT_CHART_COLORS } from '@/consts/color.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import { RESERVE_TARGET_MONTHS } from '@/lib/finance_reserve.ts';
 import { buildYieldByClass } from '@/lib/finance/savings.ts';
-import { type SaveItem, getJarTotal, getJarEntry, getAssetClassOptions, ownsJar } from '@/lib/finance/save.ts';
+import { type SaveItem, getJarTotal, getJarEntry, getJarWithdrawal, getAssetClassOptions, ownsJar } from '@/lib/finance/save.ts';
 import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
@@ -344,14 +346,20 @@ function openEntry(entry: { type: number, accountId: string, destinationAccountI
     });
 }
 
-function addToJar(box: { accountId: string, currency: string }): void {
+function addToJar(box: { accountId: string, currency: string, parentAccountId?: string }): void {
     openEntry(getJarEntry(box, accountsStore.allVisiblePlainAccounts));
+}
+
+function takeFromJar(box: { accountId: string, currency: string, parentAccountId?: string }): void {
+    openEntry(getJarWithdrawal(box, accountsStore.allVisiblePlainAccounts));
 }
 
 // Money leaves a goal's own box only by a real transfer: writing it down would change nothing.
 function takeOut(goal: GoalResponse): void {
-    if (ownsJar(goal)) {
-        openEntry({ type: TransactionType.Transfer, accountId: goal.accountId });
+    const box = boxes.value.find(item => item.accountId === goal.accountId);
+
+    if (ownsJar(goal) && box) {
+        takeFromJar(box);
     } else {
         goalMoney.value?.open(goal, true);
     }

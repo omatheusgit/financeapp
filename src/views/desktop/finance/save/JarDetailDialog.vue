@@ -2,7 +2,7 @@
     <v-dialog width="640" v-model="opened">
         <v-card class="pa-2">
             <template #title>{{ tt('Deposits') }}</template>
-            <template #subtitle>{{ detail?.name }}</template>
+            <template #subtitle>{{ detail ? `${detail.name} · ${purposeLabel(detail)}` : '' }}</template>
             <v-card-text>
                 <div class="text-center py-4" v-if="loadingDetail">
                     <v-progress-circular indeterminate size="24" />
@@ -81,7 +81,7 @@ import { useDesktopSaveUi } from './ui.ts';
 const ui = useDesktopSaveUi();
 const { tt } = ui;
 
-const { opened, loadingDetail, detail, checkKindLabel, iofText, irText, open } = useSaveJarDetail(ui);
+const { opened, loadingDetail, detail, checkKindLabel, purposeLabel, iofText, irText, open } = useSaveJarDetail(ui);
 
 defineExpose({ open });
 </script>

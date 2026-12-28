@@ -2,10 +2,13 @@ package savings
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/taxrules"
@@ -22,6 +25,11 @@ type Store interface {
 	// DeleteBox removes the settings and the checks of the box. The account and its
 	// transactions stay.
 	DeleteBox(ctx context.Context, uid, accountId int64) error
+	// AddBoxKeyed inserts a new box under an idempotency key; a replay returns the account id of
+	// the first one with replayed=true and inserts nothing.
+	AddBoxKeyed(ctx context.Context, box *Box, key string) (accountId int64, replayed bool, err error)
+	// ReplayedBox returns the account id stored for a key.
+	ReplayedBox(ctx context.Context, uid int64, key string) (int64, bool, error)
 
 	// ListChecks returns the checks of a box, newest first, at most limit rows.
 	ListChecks(ctx context.Context, uid, accountId int64, limit int) ([]*Check, error)
@@ -33,6 +41,15 @@ type Store interface {
 // Accounts reads base accounts.
 type Accounts interface {
 	GetAccount(ctx context.Context, uid, accountId int64) (*models.Account, error)
+}
+
+// AccountWriter creates and changes the base accounts that hold boxes.
+type AccountWriter interface {
+	// CreateBoxAccount creates an empty account of the savings box category.
+	CreateBoxAccount(ctx context.Context, uid int64, name, currency string, now time.Time) (int64, error)
+	DeleteAccount(ctx context.Context, uid, accountId int64) error
+	HideAccount(ctx context.Context, uid, accountId int64) error
+	SetCategory(ctx context.Context, uid, accountId int64, category models.AccountCategory) error
 }
 
 // Ledger reads base transactions.
@@ -91,6 +108,7 @@ type Estimator interface {
 type Service struct {
 	Store     Store
 	Accounts  Accounts
+	Opener    AccountWriter
 	Ledger    Ledger
 	Writer    Writer
 	Estimator Estimator // optional
@@ -126,6 +144,19 @@ type BoxInput struct {
 	// when the box is created.
 	InitialBalance  int64
 	InitialUnixTime int64
+	// ParentAccountId is where the money of a new box came from; ignored when editing.
+	ParentAccountId int64
+}
+
+// NewBoxInput is a box created with its own account.
+type NewBoxInput struct {
+	BoxInput
+	Name     string
+	Currency string
+	// FromAccountId is the account Amount leaves, 0 for money that was not in the app (use
+	// InitialBalance then).
+	FromAccountId int64
+	Amount        int64
 }
 
 // BoxView is a box with its account and computed values.
@@ -204,6 +235,9 @@ type ConfirmInput struct {
 
 const recentChecks = 20
 
+// maxNameLength is the limit of the name of a base account.
+const maxNameLength = 64
+
 // ListBoxes returns the user's boxes in account display order.
 func (s *Service) ListBoxes(ctx context.Context, uid int64, now time.Time) ([]BoxView, error) {
 	boxes, err := s.Store.ListBoxes(ctx, uid)
@@ -269,46 +303,13 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		return nil, ErrAccountNotAllowed
 	}
 
-	box := &Box{
-		AccountId:     in.AccountId,
-		Uid:           uid,
-		YieldKind:     in.YieldKind,
-		YieldRateBp:   in.YieldRateBp,
-		TaxKind:       in.TaxKind,
-		AssetClass:    in.AssetClass,
-		LiquidityDays: in.LiquidityDays,
-		GoalId:        in.GoalId,
-		RedeemRule:    in.RedeemRule,
-		GraceDays:     in.GraceDays,
-		MaturityDate:  in.MaturityDate,
-	}
-	if box.YieldKind == "" {
-		box.YieldKind = YieldNone
-	}
-	if box.TaxKind == "" {
-		box.TaxKind = TaxIrRegressive
-	}
-	if box.AssetClass == "" {
-		box.AssetClass = ClassReserve
-	}
 	existing, err := s.Store.GetBox(ctx, uid, in.AccountId)
 	if err != nil {
 		return nil, err
 	}
-	if box.RedeemRule == "" {
-		box.RedeemRule = RedeemUnknown
-		if existing != nil && existing.RedeemRule != "" {
-			box.RedeemRule, box.GraceDays, box.MaturityDate = existing.RedeemRule, existing.GraceDays, existing.MaturityDate
-		}
-	}
-	if box.RedeemRule != RedeemGrace {
-		box.GraceDays = 0
-	}
-	if box.RedeemRule != RedeemMaturity {
-		box.MaturityDate = ""
-	}
-	if err := box.Validate(); err != nil {
-		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	box, err := buildBox(uid, in, existing)
+	if err != nil {
+		return nil, err
 	}
 
 	if in.InitialBalance < 0 || in.InitialBalance > MaxAmount {
@@ -333,12 +334,24 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 	// the box the winner committed.
 	var openingId int64
 	if existing == nil && in.InitialBalance > 0 {
+		// The base would refuse it too, with a message about a kind of transaction the owner never sees.
+		transactions, err := s.Ledger.AccountTransactions(ctx, uid, in.AccountId)
+		if err != nil {
+			return nil, err
+		}
+		if len(transactions) > 0 {
+			return nil, ErrOpeningNeedsEmpty
+		}
+
 		openingId, err = s.createOpening(ctx, uid, account, in, now)
 		if err != nil {
 			return nil, err
 		}
 	}
 
+	if existing == nil {
+		box.ParentAccountId = in.ParentAccountId
+	}
 	if err := s.Store.SaveBox(ctx, box); err != nil {
 		if openingId != 0 {
 			// Do not leave money in the account without a box.
@@ -347,10 +360,165 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 		return nil, err
 	}
 
+	if s.Opener != nil && isKeepingCategory(account.Category) {
+		if err := s.Opener.SetCategory(ctx, uid, in.AccountId, models.ACCOUNT_CATEGORY_SAVINGS_BOX); err != nil {
+			return nil, err
+		}
+	}
+
 	if openingId != 0 {
 		if fresh, err := s.Accounts.GetAccount(ctx, uid, in.AccountId); err == nil && fresh != nil {
 			account = fresh
 		}
+	}
+
+	view, _, err := s.view(ctx, uid, box, account, now)
+	if err != nil {
+		return nil, err
+	}
+
+	return &view, nil
+}
+
+// buildBox applies the defaults to the settings and validates them. existing is the box being
+// edited, nil for a new one.
+func buildBox(uid int64, in BoxInput, existing *Box) (*Box, error) {
+	box := &Box{
+		AccountId:     in.AccountId,
+		Uid:           uid,
+		YieldKind:     in.YieldKind,
+		YieldRateBp:   in.YieldRateBp,
+		TaxKind:       in.TaxKind,
+		AssetClass:    in.AssetClass,
+		LiquidityDays: in.LiquidityDays,
+		GoalId:        in.GoalId,
+		RedeemRule:    in.RedeemRule,
+		GraceDays:     in.GraceDays,
+		MaturityDate:  in.MaturityDate,
+	}
+	if box.YieldKind == "" {
+		box.YieldKind = YieldNone
+	}
+	if box.TaxKind == "" {
+		box.TaxKind = TaxIrRegressive
+	}
+	if box.AssetClass == "" {
+		box.AssetClass = ClassReserve
+	}
+	if box.RedeemRule == "" {
+		box.RedeemRule = RedeemUnknown
+		if existing != nil && existing.RedeemRule != "" {
+			box.RedeemRule, box.GraceDays, box.MaturityDate = existing.RedeemRule, existing.GraceDays, existing.MaturityDate
+		}
+	}
+	if box.RedeemRule != RedeemGrace {
+		box.GraceDays = 0
+	}
+	if box.RedeemRule != RedeemMaturity {
+		box.MaturityDate = ""
+	}
+	if err := box.Validate(); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	if existing != nil {
+		box.ParentAccountId = existing.ParentAccountId
+	}
+
+	return box, nil
+}
+
+// CreateBox creates a box with its own account and puts the money in it: a transfer from another
+// account, or an initial balance for money that was not in the app. Everything is undone when a
+// step fails. A request repeated with the same key returns the first box with replayed=true.
+func (s *Service) CreateBox(ctx context.Context, uid int64, in NewBoxInput, key string, now time.Time) (*BoxView, bool, error) {
+	if accountId, found, err := s.Store.ReplayedBox(ctx, uid, key); err != nil {
+		return nil, false, err
+	} else if found {
+		view, err := s.boxView(ctx, uid, accountId, now)
+		return view, true, err
+	}
+
+	name := strings.TrimSpace(in.Name)
+	if name == "" || utf8.RuneCountInString(name) > maxNameLength || len(in.Currency) != 3 {
+		return nil, false, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("name and currency are required"))
+	}
+	if in.Amount < 0 || in.Amount > MaxAmount || in.InitialBalance < 0 || in.InitialBalance > MaxAmount ||
+		in.InitialUnixTime < 0 || in.InitialUnixTime > now.Unix() || (in.FromAccountId > 0 && in.InitialBalance > 0) {
+		return nil, false, errs.NewIncompleteOrIncorrectSubmissionError(errInvalid("amount is invalid"))
+	}
+
+	settings := in.BoxInput
+	settings.AccountId = 1 // the account does not exist yet; the settings are checked before creating it
+	box, err := buildBox(uid, settings, nil)
+	if err != nil {
+		return nil, false, err
+	}
+
+	var from int64
+	if in.FromAccountId > 0 {
+		if err := s.checkOtherAccount(ctx, uid, &models.Account{Currency: in.Currency}, in.FromAccountId); err != nil {
+			return nil, false, err
+		}
+		source, err := s.Accounts.GetAccount(ctx, uid, in.FromAccountId)
+		if err != nil {
+			return nil, false, err
+		}
+		if !source.Category.IsAsset() {
+			return nil, false, ErrAccountNotAllowed
+		}
+		if source.Balance < in.Amount {
+			return nil, false, ErrNotEnoughMoney
+		}
+		from = in.FromAccountId
+	}
+
+	accountId, err := s.Opener.CreateBoxAccount(ctx, uid, name, in.Currency, now)
+	if err != nil {
+		return nil, false, err
+	}
+
+	var transactionId int64
+	undo := func() {
+		if transactionId != 0 {
+			_ = s.Writer.Delete(ctx, uid, transactionId)
+		}
+		_ = s.Opener.DeleteAccount(ctx, uid, accountId)
+	}
+
+	account, err := s.Accounts.GetAccount(ctx, uid, accountId)
+	if err == nil && from != 0 && in.Amount > 0 {
+		transactionId, err = s.createTransaction(ctx, uid, account, ConfirmInput{Kind: CheckDeposit, OtherAccountId: from}, in.Amount, now.Unix(), now.Location())
+		if errors.Is(err, errs.ErrTransactionCategoryNotFound) {
+			err = ErrTransferCategoryMissing
+		}
+	} else if err == nil && from == 0 && in.InitialBalance > 0 {
+		transactionId, err = s.createOpening(ctx, uid, account, in.BoxInput, now)
+	}
+	if err != nil {
+		undo()
+		return nil, false, err
+	}
+
+	box.AccountId, box.ParentAccountId = accountId, from
+	stored, replayed, err := s.Store.AddBoxKeyed(ctx, box, key)
+	if err != nil {
+		undo()
+		return nil, false, err
+	}
+	if replayed {
+		undo()
+		accountId = stored
+	}
+
+	view, err := s.boxView(ctx, uid, accountId, now)
+	return view, replayed, err
+}
+
+func (s *Service) boxView(ctx context.Context, uid, accountId int64, now time.Time) (*BoxView, error) {
+	box, account, err := s.load(ctx, uid, accountId)
+	if err != nil {
+		return nil, err
 	}
 
 	view, _, err := s.view(ctx, uid, box, account, now)
@@ -381,24 +549,91 @@ func (s *Service) createOpening(ctx context.Context, uid int64, account *models.
 	})
 }
 
-// DeleteBox removes the box settings and checks. The account stays.
-func (s *Service) DeleteBox(ctx context.Context, uid, accountId int64) error {
+// DeleteInput says what happens to the money of a box being deleted. The zero value leaves it on
+// the account.
+type DeleteInput struct {
+	// ToAccountId receives the whole recorded balance as a normal transfer.
+	ToAccountId int64
+	// Balance is the balance the owner saw when choosing to move it.
+	Balance int64
+}
+
+// DeleteBox removes the box settings and checks. The account stays. It returns the amount moved to
+// another account.
+func (s *Service) DeleteBox(ctx context.Context, uid, accountId int64, in DeleteInput, now time.Time) (int64, error) {
 	box, err := s.Store.GetBox(ctx, uid, accountId)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if box == nil {
-		return ErrBoxNotFound
+		return 0, ErrBoxNotFound
+	}
+
+	// The transfer comes first: if it fails, the box is still there and nothing changed.
+	var transferId, moved int64
+	if in.ToAccountId != 0 {
+		transferId, moved, err = s.moveOut(ctx, uid, accountId, in, now)
+		if err != nil {
+			return 0, err
+		}
 	}
 
 	if err := s.Store.DeleteBox(ctx, uid, accountId); err != nil {
-		return err
+		if transferId != 0 {
+			_ = s.Writer.Delete(ctx, uid, transferId)
+		}
+		return 0, err
 	}
+	s.retireAccount(ctx, uid, box)
 	if s.AfterDelete != nil {
-		return s.AfterDelete(ctx, uid, accountId)
+		return moved, s.AfterDelete(ctx, uid, accountId)
 	}
 
-	return nil
+	return moved, nil
+}
+
+// retireAccount tidies the account of a deleted box: an emptied account that was created for the
+// box is hidden (its history stays), and one that keeps its money goes back to the savings
+// accounts. The box is already gone, so a failure here is not reported.
+func (s *Service) retireAccount(ctx context.Context, uid int64, box *Box) {
+	if s.Opener == nil {
+		return
+	}
+
+	account, err := s.Accounts.GetAccount(ctx, uid, box.AccountId)
+	if err != nil || account == nil {
+		return
+	}
+
+	if account.Balance == 0 && box.ParentAccountId != 0 {
+		_ = s.Opener.HideAccount(ctx, uid, box.AccountId)
+	} else if account.Category == models.ACCOUNT_CATEGORY_SAVINGS_BOX {
+		_ = s.Opener.SetCategory(ctx, uid, box.AccountId, models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT)
+	}
+}
+
+func isKeepingCategory(category models.AccountCategory) bool {
+	return category == models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT || category == models.ACCOUNT_CATEGORY_INVESTMENT ||
+		category == models.ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT
+}
+
+// moveOut transfers the whole balance of the box account to another account.
+func (s *Service) moveOut(ctx context.Context, uid, accountId int64, in DeleteInput, now time.Time) (int64, int64, error) {
+	_, account, err := s.load(ctx, uid, accountId)
+	if err != nil {
+		return 0, 0, err
+	}
+	if account.Balance != in.Balance || account.Balance <= 0 {
+		return 0, 0, ErrBalanceChanged
+	}
+
+	amount := account.Balance
+	transactionId, err := s.createTransaction(ctx, uid, account, ConfirmInput{Kind: CheckWithdrawal, OtherAccountId: in.ToAccountId}, amount, now.Unix(), now.Location())
+	if errors.Is(err, errs.ErrTransactionCategoryNotFound) {
+		err = ErrTransferCategoryMissing
+	}
+
+	return transactionId, amount, err
 }
 
 // Check compares a typed value with the box and returns the suggestion. It writes nothing.

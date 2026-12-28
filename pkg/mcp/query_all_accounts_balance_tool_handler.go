@@ -119,7 +119,7 @@ func (h *mcpQueryAllAccountsBalanceToolHandler) createNewMCPQueryAllAccountsBala
 			}
 
 			response.CheckingAccounts = append(response.CheckingAccounts, h.createNewMCPAccountBalanceInfo(account))
-		} else if account.Category == models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT {
+		} else if account.Category == models.ACCOUNT_CATEGORY_SAVINGS_ACCOUNT || account.Category == models.ACCOUNT_CATEGORY_SAVINGS_BOX {
 			if response.SavingsAccounts == nil {
 				response.SavingsAccounts = make([]*MCPAccountBalanceInfo, 0)
 			}

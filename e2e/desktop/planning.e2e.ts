@@ -1,6 +1,6 @@
 // Planning screens: what is typed on one of them must show up on the others.
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount, openNew, choosePlace } from './app.ts';
+import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount, openNew, saveCard, choosePlace } from './app.ts';
 import type { Page } from '@playwright/test';
 
 const CARD = 'Cartão de teste';
@@ -104,13 +104,15 @@ test('a card purchase reaches the statement and can be marked as paid', async ({
     await expect(paid).toBeChecked();
 });
 
-test('a new savings box shows the money already in the account', async ({ page }) => {
+test('a new savings box takes the money from an account and gives it back', async ({ page }) => {
     await open(page, 'finance/goals');
     const form = await openNew(page, 'Nova caixinha');
-    await select(page, form, 'Conta', 'Conta do banco');
+    await form.getByRole('textbox', { name: 'Nome da caixinha' }).fill('Reserva');
+    await typeAmount(form.getByRole('textbox', { name: 'Quanto guardar' }), '600');
+    await expect(form).toContainText(/Saldo em Conta do banco: R\$\s400,00/);
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
-    await expect(page.getByRole('main')).toContainText(/Guardado\s*R\$\s1\.000,00/);
+    await expect(page.getByRole('main')).toContainText(/Guardado\s*R\$\s600,00/);
     // The less used figures stay one click away.
     await expect(page.getByText('CDB, RDB, Tesouro ou parecido')).toHaveCount(0);
     await page.getByRole('button', { name: 'Detalhes' }).click();
@@ -118,13 +120,31 @@ test('a new savings box shows the money already in the account', async ({ page }
 
     // Without the redeem rule the app does not promise the money can leave.
     const main = page.getByRole('main');
-    await expect(main).toContainText(/Líquido estimado.*R\$\s1\.000,00/s);
+    await expect(main).toContainText(/Líquido estimado.*R\$\s600,00/s);
     await expect(main).not.toContainText('Dá para sacar hoje');
     await page.getByRole('button', { name: 'Informar quando posso sacar' }).click();
     await select(page, form, 'Quando o dinheiro pode sair?', 'A qualquer momento');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
-    await expect(main).toContainText(/Dá para sacar hoje.*R\$\s1\.000,00/s);
+    await expect(main).toContainText(/Dá para sacar hoje.*R\$\s600,00/s);
+
+    // It shows up with its purpose and among the accounts, and the money is out of the bank account.
+    await expect(saveCard(page, 'Reserva')).toContainText('Caixinha · Reserva de emergência');
+    await open(page, 'account/list');
+    await expect(main).toContainText('Caixinhas');
+    await expect(main.locator('.account-row').filter({ hasText: 'Conta do banco' })).toContainText(money('400,00'));
+    await expect(main.locator('.account-row').filter({ hasText: 'Reserva' })).toContainText(money('600,00'));
+
+    // Deleting gives it all back.
+    await open(page, 'finance/goals');
+    await saveCard(page, 'Reserva').getByRole('button', { name: /Opções/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir caixinha' }).click();
+    await expect(page.getByRole('dialog')).toContainText(/R\$\s600,00 voltam para Conta do banco/);
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir e devolver' }).click();
+    await expect(page.locator('.save-card')).toHaveCount(0);
+    await open(page, 'account/list');
+    await expect(main.locator('.account-row').filter({ hasText: 'Conta do banco' })).toContainText(money('1.000,00'));
 });
 
 test('a goal shows how much is saved and how much is missing', async ({ page }) => {

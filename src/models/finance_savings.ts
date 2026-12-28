@@ -60,6 +60,8 @@ export interface SavingsBoxResponse {
     // "YYYY-MM-DD", "" when the rule is not maturity.
     readonly maturityDate: string;
     readonly createdUnixTime: number;
+    // Where the money came from and goes back to, "0" when the box has no such account.
+    readonly parentAccountId: string;
     readonly name: string;
     readonly withdrawal: SavingsWithdrawalResponse;
     readonly currency: string;
@@ -138,6 +140,11 @@ export interface SavingsBoxSaveRequest {
     readonly initialBalance?: number;
     /** Unix time of that balance; 0 or omitted means now. */
     readonly initialUnixTime?: number;
+    /** With accountId "0" the box gets its own account, and amount leaves fromAccountId. */
+    readonly name?: string;
+    readonly currency?: string;
+    readonly fromAccountId?: string;
+    readonly amount?: number;
 }
 
 export interface SavingsSuggestionResponse {

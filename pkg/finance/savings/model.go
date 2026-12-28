@@ -81,6 +81,9 @@ type Box struct {
 	MaturityDate    string `xorm:"VARCHAR(10) NOT NULL" json:"maturityDate"`
 	CreatedUnixTime int64  `json:"createdUnixTime"`
 	UpdatedUnixTime int64  `json:"-"`
+	// ParentAccountId is the account the money of the box came out of and goes back to, 0 when
+	// the box has none.
+	ParentAccountId int64 `xorm:"NOT NULL" json:"parentAccountId,string"`
 }
 
 // TableName returns the database table name.

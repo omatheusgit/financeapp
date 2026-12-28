@@ -2,17 +2,19 @@ package savings
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/audit"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 )
 
 // BoxRequest is the body of save.json.
 type BoxRequest struct {
-	AccountId     int64  `json:"accountId,string" binding:"required,min=1"`
+	AccountId     int64  `json:"accountId,string" binding:"min=0"`
 	YieldKind     string `json:"yieldKind" binding:"omitempty,oneof=none cdi_percent fixed_rate"`
 	YieldRateBp   int    `json:"yieldRateBp" binding:"min=0"`
 	TaxKind       string `json:"taxKind" binding:"omitempty,oneof=ir_regressive exempt lci lca"`
@@ -26,11 +28,20 @@ type BoxRequest struct {
 	// InitialBalance (centavos) and InitialUnixTime (0 = now) only apply when the box is created.
 	InitialBalance  int64 `json:"initialBalance" binding:"min=0"`
 	InitialUnixTime int64 `json:"initialUnixTime" binding:"min=0"`
+	// Without AccountId the box gets an account of its own, called Name, and Amount leaves
+	// FromAccountId.
+	Name          string `json:"name"`
+	Currency      string `json:"currency"`
+	FromAccountId int64  `json:"fromAccountId,string" binding:"min=0"`
+	Amount        int64  `json:"amount" binding:"min=0"`
 }
 
-// IdRequest is the body of delete.json.
-type IdRequest struct {
-	AccountId int64 `json:"accountId,string" binding:"required,min=1"`
+// DeleteRequest is the body of delete.json. Without ToAccountId the money stays on the account.
+type DeleteRequest struct {
+	AccountId   int64 `json:"accountId,string" binding:"required,min=1"`
+	ToAccountId int64 `json:"toAccountId,string" binding:"min=0"`
+	// Balance is what the owner saw; only used with ToAccountId.
+	Balance int64 `json:"balance"`
 }
 
 // IdQuery is the query of get.json.
@@ -108,13 +119,7 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	uid := c.GetCurrentUid()
-
-	var before map[string]any
-	if old, getErr := Default.Store.GetBox(c, uid, req.AccountId); getErr == nil && old != nil {
-		before = audit.Snapshot(old)
-	}
-
-	box, err := Default.SaveBox(c, uid, BoxInput{
+	input := BoxInput{
 		AccountId:     req.AccountId,
 		YieldKind:     req.YieldKind,
 		YieldRateBp:   req.YieldRateBp,
@@ -128,7 +133,33 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 
 		InitialBalance:  req.InitialBalance,
 		InitialUnixTime: req.InitialUnixTime,
-	}, time.Now().In(clientLocation(c)))
+	}
+	now := time.Now().In(clientLocation(c))
+
+	if req.AccountId == 0 {
+		box, replayed, err := Default.CreateBox(c, uid, NewBoxInput{BoxInput: input, Name: req.Name, Currency: req.Currency,
+			FromAccountId: req.FromAccountId, Amount: req.Amount}, strings.TrimSpace(c.GetHeader(idempotency.Header)), now)
+		if err != nil {
+			return nil, toApiError(c, "SaveHandler", err)
+		}
+		if !replayed {
+			after := audit.Snapshot(box.Box)
+			if after != nil {
+				after["amount"] = req.Amount
+				after["initialBalance"] = req.InitialBalance
+			}
+			audit.RecordId(c, uid, audit.EntitySavingsBox, box.AccountId, audit.ActionCreate, after)
+		}
+
+		return box, nil
+	}
+
+	var before map[string]any
+	if old, getErr := Default.Store.GetBox(c, uid, req.AccountId); getErr == nil && old != nil {
+		before = audit.Snapshot(old)
+	}
+
+	box, err := Default.SaveBox(c, uid, input, now)
 	if err != nil {
 		return nil, toApiError(c, "SaveHandler", err)
 	}
@@ -150,7 +181,7 @@ func SaveHandler(c *core.WebContext) (any, *errs.Error) {
 
 // DeleteHandler removes the box settings and checks. The account stays.
 func DeleteHandler(c *core.WebContext) (any, *errs.Error) {
-	var req IdRequest
+	var req DeleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
@@ -162,10 +193,15 @@ func DeleteHandler(c *core.WebContext) (any, *errs.Error) {
 		before = audit.Snapshot(old)
 	}
 
-	if err := Default.DeleteBox(c, uid, req.AccountId); err != nil {
+	moved, err := Default.DeleteBox(c, uid, req.AccountId, DeleteInput{ToAccountId: req.ToAccountId, Balance: req.Balance}, time.Now().In(clientLocation(c)))
+	if err != nil {
 		return nil, toApiError(c, "DeleteHandler", err)
 	}
 
+	if moved > 0 && before != nil {
+		before["movedAmount"] = moved
+		before["movedToAccountId"] = audit.IdString(req.ToAccountId)
+	}
 	audit.RecordId(c, uid, audit.EntitySavingsBox, req.AccountId, audit.ActionDelete, before)
 
 	return true, nil

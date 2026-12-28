@@ -2,7 +2,7 @@
 // other screens, so a break anywhere in the chain stops the routine at that step.
 import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { addAccount, addMovement, addTransfer, onboard, open, openStatement, select, selectCategory, setCardDays, signUp, typeAmount, openNew } from './app.ts';
+import { addAccount, addMovement, onboard, open, openStatement, select, selectCategory, setCardDays, signUp, typeAmount, openNew } from './app.ts';
 
 const BANK = 'Conta do banco';
 const CARD = 'Cartão de teste';
@@ -111,15 +111,13 @@ test('a month of use: salary, spending, card, bills, savings and goal', async ({
     });
 
     await test.step('creates a savings box and moves money into it', async () => {
-        await addAccount(page, BOX);
-
         await open(page, 'finance/goals');
         const form = await openNew(page, 'Nova caixinha');
-        await select(page, form, 'Conta', BOX);
+        await form.getByRole('textbox', { name: 'Nome da caixinha' }).fill(BOX);
+        await typeAmount(form.getByRole('textbox', { name: 'Quanto guardar' }), '500');
         await form.getByRole('button', { name: 'Salvar' }).click();
         await expect(form).toBeHidden();
 
-        await addTransfer(page, { amount: '500', from: BANK, fromKind: 'Conta Corrente', to: BOX, toKind: 'Conta Corrente' });
         await expectBankBalance(page, '2.100,00');
         await open(page, 'finance/goals');
         await expect(main(page)).toContainText(/Guardado\s*R\$\s500,00/);

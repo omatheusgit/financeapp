@@ -7,6 +7,7 @@
             </f7-navbar>
             <f7-block class="text-align-center" v-if="loadingDetail"><f7-preloader /></f7-block>
             <template v-else-if="detail">
+                <f7-block class="margin-bottom-half"><strong>{{ purposeLabel(detail) }}</strong></f7-block>
                 <f7-block class="text-color-gray">{{ tt('savingsDepositsHint') }}</f7-block>
                 <f7-list strong inset dividers v-if="detail.lots.length">
                     <f7-list-item :key="lot.transactionId" v-for="lot in detail.lots"
@@ -56,7 +57,7 @@ import { useMobileSaveUi } from './financePageHelpers.ts';
 
 const ui = useMobileSaveUi();
 const { tt, formatCents, formatDate, formatDateString: formatIsoDate } = ui;
-const { opened, loadingDetail, detail, checkKindLabel, iofText, irText, open } = useSaveJarDetail(ui);
+const { opened, loadingDetail, detail, checkKindLabel, purposeLabel, iofText, irText, open } = useSaveJarDetail(ui);
 
 defineExpose({ open });
 </script>
