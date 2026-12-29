@@ -664,8 +664,54 @@ func (s *TransactionService) CreateTransactionWithHook(c core.Context, transacti
 	return s.accountsChanged(c, transaction.Uid, err, transaction.AccountId)
 }
 
+// ReduceExpenseInSession lowers an expense by part inside the caller's database transaction, which must also create an
+// entry of part in the same account, so the account balance and card statement totals do not change. It fails when the
+// amount is no longer oldAmount. A removeTagId above 0 takes that tag off the expense (financeapp: the part of a
+// purchase someone else pays back becomes its own entry, pkg/finance/loans)
+func (s *TransactionService) ReduceExpenseInSession(sess datastore.DatabaseSession, uid int64, transactionId int64, oldAmount int64, part int64, removeTagId int64) error {
+	now := time.Now().Unix()
+	transaction := &models.Transaction{}
+	has, err := sess.ID(transactionId).Where("uid=? AND deleted=? AND type=? AND amount=?", uid, false, models.TRANSACTION_DB_TYPE_EXPENSE, oldAmount).Get(transaction)
+
+	if err != nil {
+		return err
+	} else if !has {
+		return errs.ErrTransactionNotFound
+	}
+
+	updatedRows, err := sess.ID(transactionId).Cols("amount", "updated_unix_time").Where("uid=? AND deleted=? AND amount=?", uid, false, oldAmount).
+		Update(&models.Transaction{Amount: oldAmount - part, UpdatedUnixTime: now})
+
+	if err != nil {
+		return err
+	} else if updatedRows < 1 {
+		return errs.ErrTransactionNotFound
+	}
+
+	if removeTagId > 0 {
+		_, err = sess.Cols("deleted", "deleted_unix_time").Where("uid=? AND deleted=? AND transaction_id=? AND tag_id=?", uid, false, transactionId, removeTagId).
+			Update(&models.TransactionTagIndex{Deleted: true, DeletedUnixTime: now})
+
+		if err != nil {
+			return err
+		}
+	}
+
+	account := &models.Account{AccountId: transaction.AccountId, Uid: uid, UpdatedUnixTime: now}
+	_, err = s.updateAccountBalance(sess, account, part)
+
+	return err
+}
+
 // BatchCreateTransactions saves new transactions to database
 func (s *TransactionService) BatchCreateTransactions(c core.Context, uid int64, transactions []*models.Transaction, allTagIds map[int][]int64, processHandler core.TaskProcessUpdateHandler) error {
+	return s.BatchCreateTransactionsWithHook(c, uid, transactions, allTagIds, processHandler, nil)
+}
+
+// BatchCreateTransactionsWithHook saves new transactions like BatchCreateTransactions. When inTransaction is not nil
+// it runs in the same database transaction after they are saved; if it returns an error everything is rolled back
+// (financeapp: a loan payment or write-off books two entries with its own records, pkg/finance/loans)
+func (s *TransactionService) BatchCreateTransactionsWithHook(c core.Context, uid int64, transactions []*models.Transaction, allTagIds map[int][]int64, processHandler core.TaskProcessUpdateHandler, inTransaction func(sess datastore.DatabaseSession) error) error {
 	now := time.Now().Unix()
 	currentProcess := float64(0)
 	processUpdateStep := int(math.Max(100.0, float64(len(transactions)/100.0)))
@@ -786,6 +832,10 @@ func (s *TransactionService) BatchCreateTransactions(c core.Context, uid int64, 
 				log.Errorf(c, "[transactions.BatchCreateTransactions] failed to create trasaction (datetime: %s, type: %s, amount: %d)", utils.FormatUnixTimeToLongDateTime(transactionUnixTime, transactionTimeZone), transaction.Type, transaction.Amount)
 				return err
 			}
+		}
+
+		if inTransaction != nil {
+			return inTransaction(sess)
 		}
 
 		return nil

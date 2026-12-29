@@ -239,3 +239,19 @@ func (XormStore) PostedEntries(ctx context.Context, uid int64, planId int64) ([]
 
 	return entries, err
 }
+
+// PlanIdsByTransaction maps each transaction posted by an installment plan of uid to its plan,
+// deleted plans included.
+func (XormStore) PlanIdsByTransaction(ctx context.Context, uid int64) (map[int64]int64, error) {
+	var entries []*Entry
+	if err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND transaction_id>?", uid, 0).Find(&entries); err != nil {
+		return nil, err
+	}
+
+	plans := make(map[int64]int64, len(entries))
+	for _, e := range entries {
+		plans[e.TransactionId] = e.PlanId
+	}
+
+	return plans, nil
+}

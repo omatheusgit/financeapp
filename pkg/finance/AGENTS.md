@@ -2,13 +2,14 @@
 
 > All new backend: finance modules on top of ezBookkeeping, one Go package each. Skip for screens (`src/`).
 > Per-module detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
-> Updated 2026-12-27 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023, 0036
+> Updated 2026-12-29 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023, 0036, 0037
 
 ## Modules
 
 | Package | What it does |
 |---|---|
 | `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings` | Main features |
+| `loans` | "Fiado": money owed to the user |
 | `schedules` | Month overrides of base scheduled transactions and the guard for catching up missed ones |
 | `forecast` | Safe to spend, upcoming payments, cash-flow projection |
 | `networth`, `cashbasis`, `recurring`, `trips`, `thirdparty`, `company` | Views and exclusions over the ledger |
@@ -28,6 +29,7 @@
 - Goal money (ADR-0023, owner): never split a place's balance between goals, cut a noted value (except to what a whole box owner showed when its box is deleted), move money when a goal is deleted (a deleted box gives its money back, ADR-0029) or link an existing goal to a box by itself.
 - Meal and food vouchers only buy food (ADR-0036): never add them to money to spend, net worth or goal places.
 - Only saving needs the money (ADR-0030, owner): `savings.CheckFunds` and `CheckBoxOutflow`. Never block an expense or transfer outside a box.
+- Owed money (ADR-0037, owner) never counts as money the user has.
 - `referencecases` holds only tests (`docs/domain/reference-cases.md`): fix the code, never the expected value.
 - A new table with a `uid` goes into `userdata/purge.go`, so "clear all data" erases it.
 - A module that changes data calls `audit.Record*` after success (no passwords, tokens, comments or pictures). A failed audit never fails the request.

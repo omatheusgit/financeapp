@@ -64,3 +64,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0034](adr/0034-pessoal-empresa-ou-tudo-junto.md) | aceita (muda em parte a 0026) | Relatórios: Pessoal, Empresa ou Tudo junto |
 | [0035](adr/0035-lancamento-so-pede-o-dia.md) | aceita | Lançamento pede só o dia |
 | [0036](adr/0036-vale-refeicao-alimentacao.md) | aceita | Vale-refeição/alimentação é um tipo de conta à parte |
+| [0037](adr/0037-fiado-dinheiro-a-receber.md) | aceita | Fiado: o dinheiro que devem ao usuário |

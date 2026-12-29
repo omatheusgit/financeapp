@@ -32,6 +32,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/insights"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/loans"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/loginevents"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/networth"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/recurring"
@@ -551,6 +552,15 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: third-party spending to receive back (issue #181)
 			apiV1Route.GET("/finance/thirdparty/pending.json", bindApi(thirdparty.PendingHandler, config))
+
+			// Finance: money people owe the user, "Fiado"
+			apiV1Route.GET("/finance/loans/summary.json", bindApi(loans.SummaryHandler, config))
+			apiV1Route.POST("/finance/loans/add.json", bindApi(loans.AddHandler, config))
+			apiV1Route.POST("/finance/loans/modify.json", bindApi(loans.ModifyHandler, config))
+			apiV1Route.POST("/finance/loans/delete.json", bindApi(loans.DeleteHandler, config))
+			apiV1Route.POST("/finance/loans/payments/add.json", bindApi(loans.PaymentAddHandler, config))
+			apiV1Route.POST("/finance/loans/interest/add.json", bindApi(loans.InterestAddHandler, config))
+			apiV1Route.POST("/finance/loans/write_off.json", bindApi(loans.WriteOffHandler, config))
 
 			// Finance: net worth, today and by month (issue #169)
 			apiV1Route.GET("/finance/networth/summary.json", bindApi(networth.SummaryHandler, config))
