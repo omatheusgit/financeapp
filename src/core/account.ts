@@ -30,13 +30,19 @@ export class AccountCategory implements TypeAndName {
     public static readonly SavingsAccount = new AccountCategory(8, 3, 'Savings Account', true, false, '100');
     public static readonly SavingsBox = new AccountCategory(10, 4, 'Savings boxes', true, false, '100');
     public static readonly CreditCard = new AccountCategory(3, 5, 'Credit Card', false, true, '100');
-    public static readonly VirtualAccount = new AccountCategory(4, 6, 'Virtual Account', true, false, '500');
-    public static readonly DebtAccount = new AccountCategory(5, 7, 'Debt Account', false, true, '600');
-    public static readonly Receivables = new AccountCategory(6, 8, 'Receivables', true, false, '700');
-    public static readonly CertificateOfDeposit = new AccountCategory(9, 9, 'Certificate of Deposit', true, false, '110');
-    public static readonly InvestmentAccount = new AccountCategory(7, 10, 'Investment Account', true, false, '800');
+    public static readonly MealVoucher = new AccountCategory(11, 6, 'Meal Voucher', true, false, '510');
+    public static readonly VirtualAccount = new AccountCategory(4, 7, 'Virtual Account', true, false, '500');
+    public static readonly DebtAccount = new AccountCategory(5, 8, 'Debt Account', false, true, '600');
+    public static readonly Receivables = new AccountCategory(6, 9, 'Receivables', true, false, '700');
+    public static readonly CertificateOfDeposit = new AccountCategory(9, 10, 'Certificate of Deposit', true, false, '110');
+    public static readonly InvestmentAccount = new AccountCategory(7, 11, 'Investment Account', true, false, '800');
 
     public static readonly Default = AccountCategory.Cash;
+
+    // A voucher only buys food: it is not part of the assets or of the net worth (ADR-0033).
+    public static countsInNetWorth(type: number): boolean {
+        return type !== AccountCategory.MealVoucher.type;
+    }
 
     public readonly type: number;
     public readonly defaultDisplayOrder: number;

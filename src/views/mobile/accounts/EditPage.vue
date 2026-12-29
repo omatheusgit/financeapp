@@ -185,6 +185,7 @@
                 </list-item-selection-popup>
             </f7-list-item>
 
+            <f7-list-item :footer="tt('mealVoucherHint')" v-if="account.category === AccountCategory.MealVoucher.type"></f7-list-item>
             <f7-list-item :footer="tt('cardDaysInBillsHint')" v-if="account.category === AccountCategory.CreditCard.type"></f7-list-item>
 
             <f7-list-item

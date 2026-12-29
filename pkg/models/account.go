@@ -25,6 +25,8 @@ const (
 	ACCOUNT_CATEGORY_SAVINGS_ACCOUNT        AccountCategory = 8
 	ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT AccountCategory = 9
 	ACCOUNT_CATEGORY_SAVINGS_BOX            AccountCategory = 10
+	// finance: meal and food vouchers, prepaid money that only buys food (ADR-0033)
+	ACCOUNT_CATEGORY_MEAL_VOUCHER AccountCategory = 11
 )
 
 var assetAccountCategory = map[AccountCategory]bool{
@@ -38,6 +40,7 @@ var assetAccountCategory = map[AccountCategory]bool{
 	ACCOUNT_CATEGORY_SAVINGS_ACCOUNT:        true,
 	ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT: true,
 	ACCOUNT_CATEGORY_SAVINGS_BOX:            true,
+	ACCOUNT_CATEGORY_MEAL_VOUCHER:           true,
 }
 
 var liabilityAccountCategory = map[AccountCategory]bool{
@@ -51,6 +54,7 @@ var liabilityAccountCategory = map[AccountCategory]bool{
 	ACCOUNT_CATEGORY_SAVINGS_ACCOUNT:        false,
 	ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT: false,
 	ACCOUNT_CATEGORY_SAVINGS_BOX:            false,
+	ACCOUNT_CATEGORY_MEAL_VOUCHER:           false,
 }
 
 // IsAsset returns whether the account category is an asset category

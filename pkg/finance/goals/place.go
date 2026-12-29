@@ -379,7 +379,7 @@ func (st *state) checkPlace(accountId int64) (*models.Account, error) {
 	if a == nil {
 		return nil, errAccountNotFound
 	}
-	if a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || !a.Category.IsAsset() {
+	if a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || !a.Category.IsAsset() || a.Category == models.ACCOUNT_CATEGORY_MEAL_VOUCHER {
 		return nil, ErrPlaceNotAllowed
 	}
 

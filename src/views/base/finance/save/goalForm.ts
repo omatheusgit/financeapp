@@ -1,4 +1,5 @@
 // Shared by the computer and the phone "Guardar" screens.
+import { AccountCategory } from '@/core/account.ts';
 import { ref, computed } from 'vue';
 
 import type { SaveUi } from './ui.ts';
@@ -69,11 +70,11 @@ export function useSaveGoalForm(ui: SaveUi, props: { readonly goals: GoalRespons
     });
 
     const sourceAccounts = computed(() => accountsStore.allVisiblePlainAccounts
-        .filter(account => account.isAsset && account.currency === defaultCurrency.value));
+        .filter(account => account.isAsset && AccountCategory.countsInNetWorth(account.category) && account.currency === defaultCurrency.value));
 
     const placeAccounts = computed(() => {
         const boxIds = new Set(props.boxes.map(box => box.accountId));
-        const accounts = accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && !boxIds.has(account.id));
+        const accounts = accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && AccountCategory.countsInNetWorth(account.category) && !boxIds.has(account.id));
 
         return withLinkedAccount(accounts, accountId.value, accountsStore.allAccountsMap);
     });

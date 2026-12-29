@@ -20,6 +20,7 @@ type MCPQueryAllAccountsResponse struct {
 	DebtAccounts                 []string `json:"debtAccounts,omitempty" jsonschema_description:"List of debt account names"`
 	ReceivableAccounts           []string `json:"receivableAccounts,omitempty" jsonschema_description:"List of receivable account names"`
 	CertificateOfDepositAccounts []string `json:"certificateOfDepositAccounts,omitempty" jsonschema_description:"List of certificate of deposit account names"`
+	MealVoucherAccounts          []string `json:"mealVoucherAccounts,omitempty" jsonschema_description:"List of meal and food voucher account names"`
 	InvestmentAccounts           []string `json:"investmentAccounts,omitempty" jsonschema_description:"List of investment account names"`
 }
 
@@ -138,6 +139,12 @@ func (h *mcpQueryAllAccountsToolHandler) createNewMCPQueryAllAccountsResponse(c 
 			}
 
 			response.ReceivableAccounts = append(response.ReceivableAccounts, account.Name)
+		} else if account.Category == models.ACCOUNT_CATEGORY_MEAL_VOUCHER {
+			if response.MealVoucherAccounts == nil {
+				response.MealVoucherAccounts = make([]string, 0)
+			}
+
+			response.MealVoucherAccounts = append(response.MealVoucherAccounts, account.Name)
 		} else if account.Category == models.ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT {
 			if response.CertificateOfDepositAccounts == nil {
 				response.CertificateOfDepositAccounts = make([]string, 0)

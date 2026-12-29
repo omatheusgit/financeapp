@@ -205,10 +205,23 @@ func (h BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int
 		isCompany = company.ToSet(ids)
 	}
 
+	// Vouchers only buy food: what goes in and out of them is not money (ADR-0033).
+	isVoucher := vouchers(accounts)
+
 	var result MonthTotals
 	for _, t := range totals {
-		if t.Amount == nil || !inCurrency[t.AccountId] || isCompany[t.AccountId] {
+		if t.Amount == nil || !inCurrency[t.AccountId] || isCompany[t.AccountId] || isVoucher[t.AccountId] {
 			continue
+		}
+
+		// A transfer to or from a voucher still changes the money.
+		if isVoucher[t.RelatedAccountId] {
+			switch t.Type {
+			case models.TRANSACTION_DB_TYPE_TRANSFER_IN:
+				result.Adjustment += t.Amount.Int64()
+			case models.TRANSACTION_DB_TYPE_TRANSFER_OUT:
+				result.Adjustment -= t.Amount.Int64()
+			}
 		}
 
 		switch t.Type {
@@ -234,12 +247,23 @@ func (h BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int
 	}
 
 	for _, t := range adjustments {
-		if inCurrency[t.AccountId] && !isCompany[t.AccountId] {
+		if inCurrency[t.AccountId] && !isCompany[t.AccountId] && !isVoucher[t.AccountId] {
 			result.Adjustment += t.RelatedAccountAmount
 		}
 	}
 
 	return result, nil
+}
+
+func vouchers(accounts []*models.Account) map[int64]bool {
+	ids := map[int64]bool{}
+	for _, a := range accounts {
+		if a.Category == models.ACCOUNT_CATEGORY_MEAL_VOUCHER {
+			ids[a.AccountId] = true
+		}
+	}
+
+	return ids
 }
 
 // Projection projects the balance of the next months (the current one included).

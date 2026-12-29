@@ -1,4 +1,5 @@
 // Shared by the computer and the phone "Guardar" screens.
+import { AccountCategory } from '@/core/account.ts';
 import { ref, computed } from 'vue';
 
 import type { SaveUi } from './ui.ts';
@@ -55,8 +56,8 @@ export function useSaveGoalMoney(ui: SaveUi, props: { readonly goals: GoalRespon
     });
 
     const sameCurrency = computed(() => accountsStore.allVisiblePlainAccounts
-        .filter(account => account.isAsset && account.currency === (goal.value?.currency || defaultCurrency.value)));
-    const placeOptions = computed(() => firstPlace.value ? accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset) : sameCurrency.value);
+        .filter(account => account.isAsset && AccountCategory.countsInNetWorth(account.category) && account.currency === (goal.value?.currency || defaultCurrency.value)));
+    const placeOptions = computed(() => firstPlace.value ? accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && AccountCategory.countsInNetWorth(account.category)) : sameCurrency.value);
     const sourceAccounts = computed(() => sameCurrency.value.filter(account => account.id !== placeId.value));
 
     const jarUse = computed(() => getJarUse(props.goals, placeId.value, goal.value?.id ?? ''));

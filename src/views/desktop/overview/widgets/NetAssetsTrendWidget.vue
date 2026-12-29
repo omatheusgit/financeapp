@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { AccountCategory } from '@/core/account.ts';
 import OverviewWidgetHeader from './OverviewWidgetHeader.vue';
 import type { TrendsBarChartClickEvent } from '@/components/base/TrendsChartBase.ts';
 
@@ -107,7 +108,7 @@ const items = computed<TransactionAssetTrendsAnalysisDataItem[]>(() => {
                 balance = exchangedBalance.truncate();
             }
 
-            if (account.isAsset) {
+            if (account.isAsset && AccountCategory.countsInNetWorth(account.category)) {
                 total = total.add(balance);
             } else if (account.isLiability) {
                 total = total.add(balance);

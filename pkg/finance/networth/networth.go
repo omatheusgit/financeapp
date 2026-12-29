@@ -53,7 +53,7 @@ func Totals(accounts []*models.Account, currency string, skipped map[string]bool
 	byCategory := map[int]*Group{}
 
 	for _, a := range accounts {
-		if a.Deleted || a.Hidden || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS {
+		if a.Deleted || a.Hidden || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || a.Category == models.ACCOUNT_CATEGORY_MEAL_VOUCHER {
 			continue
 		}
 

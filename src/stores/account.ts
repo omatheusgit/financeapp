@@ -482,7 +482,7 @@ export const useAccountsStore = defineStore('accounts', () => {
         }
 
         const accountsBalance = getAllFilteredAccountsBalance(allCategorizedAccountsMap.value, settingsStore.appSettings.accountCategoryOrders,
-            account => !(account.type === AccountType.SingleAccount.type && excludedAccountIds[account.id])
+            account => AccountCategory.countsInNetWorth(account.category) && !(account.type === AccountType.SingleAccount.type && excludedAccountIds[account.id])
         );
         let netAssets: BigDecimal = BIG_DECIMAL_ZERO;
         let hasUnCalculatedAmount = false;
@@ -518,7 +518,7 @@ export const useAccountsStore = defineStore('accounts', () => {
         }
 
         const accountsBalance = getAllFilteredAccountsBalance(allCategorizedAccountsMap.value, settingsStore.appSettings.accountCategoryOrders,
-            account => (account.isAsset || false) && !(account.type === AccountType.SingleAccount.type && excludedAccountIds[account.id])
+            account => (account.isAsset || false) && AccountCategory.countsInNetWorth(account.category) && !(account.type === AccountType.SingleAccount.type && excludedAccountIds[account.id])
         );
         let totalAssets: BigDecimal = BIG_DECIMAL_ZERO;
         let hasUnCalculatedAmount = false;

@@ -17,6 +17,10 @@ export function getAccountGroup(account: Pick<Account, 'id' | 'category'>, compa
             return 'To receive';
     }
 
+    if (account.category === AccountCategory.MealVoucher.type) {
+        return 'Voucher';
+    }
+
     if (boxIds.includes(account.id)) {
         return 'Put aside';
     }

@@ -22,6 +22,7 @@ type MCPQueryAllAccountsBalanceResponse struct {
 	DebtAccounts                 []*MCPAccountBalanceInfo `json:"debtAccounts,omitempty" jsonschema_description:"List of debt account outstanding balances"`
 	ReceivableAccounts           []*MCPAccountBalanceInfo `json:"receivableAccounts,omitempty" jsonschema_description:"List of receivable account balances"`
 	CertificateOfDepositAccounts []*MCPAccountBalanceInfo `json:"certificateOfDepositAccounts,omitempty" jsonschema_description:"List of certificate of deposit account balances"`
+	MealVoucherAccounts          []*MCPAccountBalanceInfo `json:"mealVoucherAccounts,omitempty" jsonschema_description:"List of meal and food voucher account balances"`
 	InvestmentAccounts           []*MCPAccountBalanceInfo `json:"investmentAccounts,omitempty" jsonschema_description:"List of investment account balances"`
 }
 
@@ -149,6 +150,12 @@ func (h *mcpQueryAllAccountsBalanceToolHandler) createNewMCPQueryAllAccountsBala
 			}
 
 			response.ReceivableAccounts = append(response.ReceivableAccounts, h.createNewMCPAccountBalanceInfo(account))
+		} else if account.Category == models.ACCOUNT_CATEGORY_MEAL_VOUCHER {
+			if response.MealVoucherAccounts == nil {
+				response.MealVoucherAccounts = make([]*MCPAccountBalanceInfo, 0)
+			}
+
+			response.MealVoucherAccounts = append(response.MealVoucherAccounts, h.createNewMCPAccountBalanceInfo(account))
 		} else if account.Category == models.ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT {
 			if response.CertificateOfDepositAccounts == nil {
 				response.CertificateOfDepositAccounts = make([]*MCPAccountBalanceInfo, 0)

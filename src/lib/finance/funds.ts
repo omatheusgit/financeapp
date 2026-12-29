@@ -22,7 +22,7 @@ interface Source {
  */
 export function transferSource(accounts: readonly Source[], destination: Source): string {
     const candidates = accounts.filter(account => account.id !== destination.id && account.currency === destination.currency
-        && !!account.isAsset && account.category !== AccountCategory.SavingsBox.type && Number(account.balance) > 0);
+        && !!account.isAsset && account.category !== AccountCategory.SavingsBox.type && AccountCategory.countsInNetWorth(account.category) && Number(account.balance) > 0);
 
     return candidates.sort((a, b) => Number(b.balance) - Number(a.balance))[0]?.id ?? '';
 }
