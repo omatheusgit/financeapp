@@ -22,3 +22,8 @@ export function getEntryTimeForDay(pickedTime: number, utcOffsetMinutes: number,
 
     return getDayNumber(pickedTime, utcOffsetMinutes) * SECONDS_PER_DAY + SECONDS_AFTER_MIDNIGHT - utcOffsetMinutes * 60;
 }
+
+// The phone form to add the next entry, on the same day as the one just saved.
+export function getNextEntryUrl(savedTime: number, utcOffsetMinutes: number, now: number): string {
+    return isSameEntryDay(savedTime, now, utcOffsetMinutes) ? '/transaction/add' : `/transaction/add?time=${savedTime}`;
+}

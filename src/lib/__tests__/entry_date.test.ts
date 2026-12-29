@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { getEntryTimeForDay, isSameEntryDay } from '@/lib/entry_date.ts';
+import { getEntryTimeForDay, getNextEntryUrl, isSameEntryDay } from '@/lib/entry_date.ts';
 
 const BRASILIA = -180;
 
@@ -28,5 +28,15 @@ describe('isSameEntryDay', () => {
     test('uses the day of the entry time zone, not the UTC day', () => {
         expect(isSameEntryDay(at('2026-12-27T01:00:00'), at('2026-12-27T23:00:00'), BRASILIA)).toBe(true);
         expect(isSameEntryDay(at('2026-12-27T23:00:00'), at('2026-12-28T00:30:00'), BRASILIA)).toBe(false);
+    });
+});
+
+describe('getNextEntryUrl', () => {
+    test('carries a past day, not today', () => {
+        const now = at('2026-12-29T02:50:00');
+        const past = at('2026-12-27T12:00:01');
+
+        expect(getNextEntryUrl(past, BRASILIA, now)).toBe(`/transaction/add?time=${past}`);
+        expect(getNextEntryUrl(at('2026-12-29T01:00:00'), BRASILIA, now)).toBe('/transaction/add');
     });
 });
