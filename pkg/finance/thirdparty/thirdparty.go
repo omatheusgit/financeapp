@@ -66,11 +66,12 @@ func ExcludeFilter(ctx context.Context, uid int64) ([]*models.TransactionTagFilt
 
 // Entry is one third-party expense. Amount is in centavos.
 type Entry struct {
-	Time       int64  `json:"time"` // unix seconds
-	Amount     int64  `json:"amount"`
-	CategoryId int64  `json:"categoryId"`
-	AccountId  int64  `json:"accountId"`
-	Comment    string `json:"comment"`
+	TransactionId int64  `json:"transactionId,string"`
+	Time          int64  `json:"time"` // unix seconds
+	Amount        int64  `json:"amount"`
+	CategoryId    int64  `json:"categoryId"`
+	AccountId     int64  `json:"accountId"`
+	Comment       string `json:"comment"`
 }
 
 // Pending is the response of pending.json.
@@ -134,11 +135,12 @@ func (BaseSource) Expenses(ctx context.Context, uid int64, from, to time.Time) (
 		}
 
 		entries = append(entries, Entry{
-			Time:       utils.GetUnixTimeFromTransactionTime(t.TransactionTime),
-			Amount:     t.Amount,
-			CategoryId: t.CategoryId,
-			AccountId:  t.AccountId,
-			Comment:    t.Comment,
+			TransactionId: t.TransactionId,
+			Time:          utils.GetUnixTimeFromTransactionTime(t.TransactionTime),
+			Amount:        t.Amount,
+			CategoryId:    t.CategoryId,
+			AccountId:     t.AccountId,
+			Comment:       t.Comment,
 		})
 	}
 

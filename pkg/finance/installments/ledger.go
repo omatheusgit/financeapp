@@ -15,6 +15,11 @@ import (
 // so balances are updated exactly like a manual entry.
 type LedgerCreator struct{}
 
+// PlanTags returns the tags the entries of a plan are created with. The loans module sets it, so a
+// purchase someone else is paying back stays marked in every installment. An error fails the
+// installment, which the next run retries, rather than posting it unmarked.
+var PlanTags func(ctx context.Context, uid int64, planId int64) ([]int64, error)
+
 // CreateInstallmentExpense implements TransactionCreator.
 func (LedgerCreator) CreateInstallmentExpense(ctx context.Context, plan *Plan, number int, amount int64, due time.Time) (int64, error) {
 	c := coreContext(ctx)
@@ -32,7 +37,18 @@ func (LedgerCreator) CreateInstallmentExpense(ctx context.Context, plan *Plan, n
 		ScheduledCreated:  true,
 	}
 
-	if err := services.Transactions.CreateTransaction(c, tx, nil, nil); err != nil {
+	var tagIds []int64
+
+	if PlanTags != nil {
+		ids, err := PlanTags(c, plan.Uid, plan.PlanId)
+		if err != nil {
+			return 0, err
+		}
+
+		tagIds = ids
+	}
+
+	if err := services.Transactions.CreateTransaction(c, tx, tagIds, nil); err != nil {
 		return 0, err
 	}
 

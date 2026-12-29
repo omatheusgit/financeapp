@@ -21,6 +21,10 @@ const (
 	ScopeGoalWithJar      = "goal_with_jar"
 	ScopeGoalContribution = "goal_contribution"
 	ScopeSavingsBox       = "savings_box"
+	ScopeLoan             = "loan"
+	ScopeLoanPayment      = "loan_payment"
+	ScopeLoanInterest     = "loan_interest"
+	ScopeLoanWriteOff     = "loan_write_off"
 )
 
 // Header is the request header that carries the key.

@@ -666,6 +666,13 @@ func (s *TransactionService) CreateTransactionWithHook(c core.Context, transacti
 
 // BatchCreateTransactions saves new transactions to database
 func (s *TransactionService) BatchCreateTransactions(c core.Context, uid int64, transactions []*models.Transaction, allTagIds map[int][]int64, processHandler core.TaskProcessUpdateHandler) error {
+	return s.BatchCreateTransactionsWithHook(c, uid, transactions, allTagIds, processHandler, nil)
+}
+
+// BatchCreateTransactionsWithHook saves new transactions like BatchCreateTransactions. When inTransaction is not nil
+// it runs in the same database transaction after they are saved; if it returns an error everything is rolled back
+// (financeapp: a loan payment or write-off books two entries with its own records, pkg/finance/loans)
+func (s *TransactionService) BatchCreateTransactionsWithHook(c core.Context, uid int64, transactions []*models.Transaction, allTagIds map[int][]int64, processHandler core.TaskProcessUpdateHandler, inTransaction func(sess datastore.DatabaseSession) error) error {
 	now := time.Now().Unix()
 	currentProcess := float64(0)
 	processUpdateStep := int(math.Max(100.0, float64(len(transactions)/100.0)))
@@ -786,6 +793,10 @@ func (s *TransactionService) BatchCreateTransactions(c core.Context, uid int64, 
 				log.Errorf(c, "[transactions.BatchCreateTransactions] failed to create trasaction (datetime: %s, type: %s, amount: %d)", utils.FormatUnixTimeToLongDateTime(transactionUnixTime, transactionTimeZone), transaction.Type, transaction.Amount)
 				return err
 			}
+		}
+
+		if inTransaction != nil {
+			return inTransaction(sess)
 		}
 
 		return nil
