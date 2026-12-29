@@ -46,6 +46,7 @@ import {
     parseDateTimeFromUnixTimeWithBrowserTimezone,
     getCurrentUnixTime
 } from '@/lib/datetime.ts';
+import { isSameEntryDay } from '@/lib/entry_date.ts';
 
 import {
     type SetTransactionOptions,
@@ -476,8 +477,17 @@ export function useTransactionEditPageBase(type: TransactionEditPageType, initMo
 
     function updateTransactionModelByAfterSaveAction(afterSaveAction: AfterSaveAction, initOptions?: SetTransactionOptions): void {
         if (afterSaveAction === AfterSaveAction.StayWithNewTransaction) {
+            const { time, timeZone, utcOffset } = transaction.value;
             transaction.value = createNewTransactionModel(transactionDefaultType);
             setTransactionModel(null, initOptions, true);
+
+            // Several entries of the same past day are typed in a row (ADR-0035).
+            if (!isSameEntryDay(time, transaction.value.time, utcOffset)) {
+                transaction.value.time = time;
+                transaction.value.timeZone = timeZone;
+                transaction.value.utcOffset = utcOffset;
+            }
+
             geoLocationStatus.value = null;
         } else if (afterSaveAction === AfterSaveAction.StayWithCurrentTransaction) {
             transaction.value.clearPictures();
