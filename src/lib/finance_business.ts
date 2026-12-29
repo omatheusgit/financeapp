@@ -113,3 +113,34 @@ export function summarizeBusiness(items: CategoryStatisticItem[], lookup: Busine
 
     return { ...totals, result: totals.revenue - totals.das - totals.otherExpense, hasCompanyAccountEntries };
 }
+
+export interface Withdrawal {
+    readonly categoryId: string;
+    readonly cents: number;
+}
+
+/** What left the company for the user's own accounts (pro-labore, profit), per transfer category, biggest first. */
+export function groupWithdrawals(items: CategoryStatisticItem[], getAccountCurrency: (accountId: string) => string | null,
+    defaultCurrency: string, exchange: ExchangeAmountFunction): Withdrawal[] {
+    const totals = new Map<string, number>();
+
+    for (const item of items) {
+        const currency = getAccountCurrency(item.accountId);
+
+        if (!currency) {
+            continue;
+        }
+
+        let amount: BigDecimal | null = parseBigDecimal(item.amount || '0');
+
+        if (currency !== defaultCurrency) {
+            amount = exchange(amount, currency, defaultCurrency);
+        }
+
+        if (amount) {
+            totals.set(item.categoryId, (totals.get(item.categoryId) ?? 0) + amount.truncate().toSafeIntegerNumber());
+        }
+    }
+
+    return [ ...totals ].map(([ categoryId, cents ]) => ({ categoryId, cents })).sort((a, b) => b.cents - a.cents);
+}

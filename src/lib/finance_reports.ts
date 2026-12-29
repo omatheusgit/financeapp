@@ -289,6 +289,27 @@ export function toPersonalItems(items: CategoryStatisticItem[], isCompanyAccount
     return { own, pay };
 }
 
+/** Whose money Reports shows. The account that moved the money decides it, not the category. */
+export type ReportScope = 'personal' | 'company' | 'all';
+
+/**
+ * The entries of a scope. `pay` is what the company transferred to the user's own accounts: income in
+ * the personal scope, only informed in the company one, and nothing in "all", where it is the same money.
+ */
+export function toScopedItems(items: CategoryStatisticItem[], isCompanyAccount: (accountId: string) => boolean, scope: ReportScope): { own: CategoryStatisticItem[], pay: CategoryStatisticItem[], transferred: CategoryStatisticItem[] } {
+    if (scope === 'all') {
+        return { own: items, pay: [], transferred: [] };
+    }
+
+    const personal = toPersonalItems(items, isCompanyAccount);
+
+    if (scope === 'company') {
+        return { own: items.filter(item => isCompanyAccount(item.accountId)), pay: [], transferred: personal.pay };
+    }
+
+    return { ...personal, transferred: [] };
+}
+
 export interface CategoryLookup {
     /** Id of the top-level category, or null when the category is unknown or is not an expense category. */
     getPrimaryExpenseCategoryId(categoryId: string): string | null;

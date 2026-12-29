@@ -19,6 +19,7 @@
     { "id": "90015", "slug": "original", "name": "Banco Original", "group": "bank", "bg": "#00A651", "label": "O" },
     { "id": "90016", "slug": "safra", "name": "Safra", "group": "bank", "bg": "#0A1E3C", "label": "SF" },
     { "id": "90017", "slug": "willbank", "name": "will bank", "group": "bank", "bg": "#FFE600", "fg": "#1A1A1A", "label": "will" },
+    { "id": "90018", "slug": "cora", "name": "Cora", "group": "bank", "bg": "#FE3E6D", "label": "cora" },
     { "id": "90100", "slug": "btg", "name": "BTG Pactual", "group": "broker", "bg": "#0B1C3D", "label": "BTG" },
     { "id": "90101", "slug": "xp", "name": "XP Investimentos", "group": "broker", "bg": "#000000", "label": "XP" },
     { "id": "90102", "slug": "rico", "name": "Rico", "group": "broker", "bg": "#FF5A00", "label": "rico" },

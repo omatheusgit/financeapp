@@ -25,6 +25,7 @@ import {
     resolveCurrency,
     summarizeDrill
 } from '@/lib/category_drill.ts';
+import type { ReportScope } from '@/lib/finance_reports.ts';
 import logger from '@/lib/logger.ts';
 import services from '@/lib/services.ts';
 
@@ -42,6 +43,8 @@ export interface CategoryDrillRequest {
     /** Unix time in seconds, both ends included. */
     readonly minTime: number;
     readonly maxTime: number;
+    /** Whose entries the totals count; personal when not set. */
+    readonly scope?: ReportScope;
     /** Hide the amounts, as the home page does when the user turned them off. */
     readonly hideAmounts?: boolean;
 }
@@ -88,9 +91,9 @@ export function useCategoryDrillBase() {
         return ids;
     }
 
-    function getListRoute(request: Pick<CategoryDrillRequest, 'categoryId' | 'minTime' | 'maxTime'>): string {
+    function getListRoute(request: Pick<CategoryDrillRequest, 'categoryId' | 'minTime' | 'maxTime' | 'scope'>): string {
         return buildCategoryListRoute(getCategoryIds(request.categoryId), request.minTime, request.maxTime)
-            + financeCompanyStore.getPersonalListQuery(accountsStore.allAccountsMap);
+            + financeCompanyStore.getScopeListQuery(accountsStore.allAccountsMap, request.scope ?? 'personal');
     }
 
     function toEntry(transaction: TransactionInfoResponse): DrillEntry | null {
@@ -139,8 +142,8 @@ export function useCategoryDrillBase() {
             }
 
             for (const transaction of result.items) {
-                // every screen that opens this breakdown shows personal totals
-                if (financeCompanyStore.isCompanyAccount(transaction.sourceAccountId)) {
+                // only the entries the totals of the screen count
+                if (!financeCompanyStore.isAccountInScope(transaction.sourceAccountId, request.scope ?? 'personal')) {
                     continue;
                 }
 
