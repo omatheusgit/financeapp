@@ -289,9 +289,10 @@
                                 </v-col>
                                 <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Transaction">
                                     <date-time-select
+                                        date-only
                                         :readonly="mode === TransactionEditPageMode.View"
                                         :disabled="loading || submitting || recognizing || (mode === TransactionEditPageMode.Edit && transaction.type === TransactionType.ModifyBalance)"
-                                        :label="tt('Transaction Time')"
+                                        :label="tt('Date')"
                                         :timezone-utc-offset="transaction.utcOffset"
                                         :model-value="transaction.time"
                                         @update:model-value="updateTransactionTime"
@@ -305,7 +306,7 @@
                                         v-model:type="transaction.scheduledFrequencyType"
                                         v-model="transaction.scheduledFrequency" />
                                 </v-col>
-                                <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Transaction || (type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type)">
+                                <v-col cols="12" md="6" v-if="showTimezoneSelect">
                                     <v-autocomplete
                                         class="transaction-edit-timezone"
                                         item-title="displayNameWithUtcOffset"
@@ -457,6 +458,11 @@
                 <v-tooltip :disabled="!inputIsEmpty" :text="inputEmptyProblemMessage ? tt(inputEmptyProblemMessage) : ''">
                     <template v-slot:activator="{ props }">
                         <div v-bind="props" class="d-inline-block">
+                            <v-btn class="me-2" variant="tonal" color="primary" :disabled="inputIsEmpty || loading || submitting || recognizing"
+                                   v-if="type === TransactionEditPageType.Transaction && mode === TransactionEditPageMode.Add"
+                                   @click="save(AfterSaveAction.StayWithNewTransaction)">
+                                {{ tt('Save & New') }}
+                            </v-btn>
                             <v-btn-group density="comfortable" v-if="mode === TransactionEditPageMode.Add || mode === TransactionEditPageMode.Edit">
                                 <v-btn data-enter-submit color="primary" :disabled="inputIsEmpty || loading || submitting || recognizing" @click="save(AfterSaveAction.GoBack)">
                                     {{ tt(saveButtonTitle) }}
@@ -709,6 +715,14 @@ const goalOptions = computed(() => [
     { id: '', name: tt('None') },
     ...goals.value.filter(goal => goal.status === 'active').map(goal => ({ id: goal.id, name: goal.name }))
 ]);
+// The time zone only matters when the entry was recorded in another one.
+const showTimezoneSelect = computed<boolean>(() => {
+    if (props.type === TransactionEditPageType.Template) {
+        return transaction.value instanceof TransactionTemplate && transaction.value.templateType === TemplateType.Schedule.type;
+    }
+
+    return transaction.value.utcOffset !== getTimezoneOffsetMinutes(transaction.value.time);
+});
 const showGoalSelect = computed<boolean>(() => props.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add && transaction.value.type !== TransactionType.ModifyBalance && goals.value.some(goal => goal.status === 'active'));
 
 function loadGoals(): void {

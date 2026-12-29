@@ -203,7 +203,7 @@
                                         <template #activator="{ props }">
                                             <div class="d-flex align-center cursor-pointer"
                                                  :class="{ 'readonly': loading, 'text-primary': query.dateType !== DateRange.ThisMonth.type }" v-bind="props">
-                                                <span>{{ tt('Time') }}</span>
+                                                <span>{{ tt('Date') }}</span>
                                                 <v-icon class="menu-toggle-icon" :icon="mdiMenuDown" />
                                             </div>
                                         </template>
@@ -562,7 +562,7 @@
                                     @click="show(transaction)">
                                     <td class="transaction-table-column-time">
                                         <div class="d-flex flex-column">
-                                            <span>{{ getDisplayTime(transaction) }}</span>
+                                            <span>{{ getDisplayShortDate(transaction) }}</span>
                                             <span class="text-body-small text-medium-emphasis" v-if="!isSameAsDefaultTimezoneOffsetMinutes(transaction)">{{ getDisplayTimezone(transaction) }}</span>
                                             <v-tooltip activator="parent" v-if="!isSameAsDefaultTimezoneOffsetMinutes(transaction)">{{ getDisplayTimeInDefaultTimezone(transaction) }}</v-tooltip>
                                         </div>
@@ -917,7 +917,7 @@ const {
     canAddTransaction,
     getDailyTotalAmounts,
     getDisplayMonthTotalAmount,
-    getDisplayTime,
+    getDisplayShortDate,
     getDisplayLongDate,
     getDisplayTimezone,
     getDisplayTimeInDefaultTimezone,

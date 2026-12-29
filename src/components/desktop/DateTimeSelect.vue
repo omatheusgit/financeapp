@@ -9,6 +9,7 @@
         :label="label"
         :menu-props="{ contentClass: 'date-time-select-menu' }"
         v-model="dateTime"
+        v-model:menu="showMenu"
         @paste="onPaste"
     >
         <template #selection>
@@ -16,13 +17,17 @@
         </template>
 
         <template #no-data>
+            <div class="d-flex ga-2 px-4 pt-3" v-if="dateOnly">
+                <v-btn size="small" variant="tonal" @click="selectDaysAgo(0)">{{ tt('Today') }}</v-btn>
+                <v-btn size="small" variant="tonal" @click="selectDaysAgo(1)">{{ tt('Yesterday') }}</v-btn>
+            </div>
             <date-time-picker :is-dark-mode="isDarkMode"
                               :enable-time-picker="false"
                               :vertical="true"
                               :show-alternate-dates="true"
                               v-model="dateTime">
             </date-time-picker>
-            <div class="date-time-select-time-picker-container"
+            <div class="date-time-select-time-picker-container" v-if="!dateOnly"
                  @focusin="onFocused"
                  @click="onFocused"
                  @keydown="onKeyDown">
@@ -74,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useTheme } from 'vuetify';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -92,11 +97,13 @@ import {
     getHourIn12HourFormat,
     getLocalDatetimeFromUnixTime,
     getSameDateTimeWithBrowserTimezone,
+    getCurrentUnixTime,
     parseDateTimeFromUnixTimeWithTimezoneOffset,
     parseDateTimeFromKnownDateTimeFormat,
     getAMOrPM,
     getCombinedDateAndTimeValues
 } from '@/lib/datetime.ts';
+import { getEntryTimeForDay, isSameEntryDay } from '@/lib/entry_date.ts';
 import type { ComponentDensity, InputVariant } from '@/lib/ui/desktop.ts';
 
 const props = defineProps<{
@@ -109,6 +116,8 @@ const props = defineProps<{
     readonly?: boolean;
     clearable?: boolean;
     label?: string;
+    // The day of an entry, with the time hidden (ADR-0035).
+    dateOnly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -125,7 +134,9 @@ const {
     getShortDateFormatOrder,
     parseDateTimeFromLongDateTime,
     parseDateTimeFromShortDateTime,
-    formatDateTimeToLongDateTime
+    formatDateTimeToLongDateTime,
+    formatDateTimeToLongDate,
+    getWeekdayShortName
 } = useI18n();
 
 const {
@@ -146,6 +157,8 @@ const numeralSystem = computed<NumeralSystem>(() => getCurrentNumeralSystemType(
 const longDateFormatOrder = computed<DateFormatOrder>(() => getLongDateFormatOrder());
 const shortDateFormatOrder = computed<DateFormatOrder>(() => getShortDateFormatOrder());
 
+const showMenu = ref<boolean>(false);
+
 const dateTime = computed<Date>({
     get: () => {
         return getLocalDatetimeFromSameDateTimeOfUnixTime(props.modelValue, props.timezoneUtcOffset);
@@ -163,11 +176,32 @@ const dateTime = computed<Date>({
             return;
         }
 
-        emit('update:modelValue', unixTime);
+        if (!props.dateOnly) {
+            emit('update:modelValue', unixTime);
+            return;
+        }
+
+        showMenu.value = false;
+
+        if (!isSameEntryDay(unixTime, props.modelValue, props.timezoneUtcOffset)) {
+            emit('update:modelValue', getEntryTimeForDay(unixTime, props.timezoneUtcOffset, getCurrentUnixTime()));
+        }
     }
 });
 
-const displayTime = computed<string>(() => props.emptyValue ? tt('None') : formatDateTimeToLongDateTime(parseDateTimeFromUnixTimeWithTimezoneOffset(props.modelValue, props.timezoneUtcOffset)));
+const displayTime = computed<string>(() => {
+    if (props.emptyValue) {
+        return tt('None');
+    }
+
+    const value = parseDateTimeFromUnixTimeWithTimezoneOffset(props.modelValue, props.timezoneUtcOffset);
+
+    if (!props.dateOnly) {
+        return formatDateTimeToLongDateTime(value);
+    }
+
+    return `${getWeekdayShortName(value.getWeekDay())}, ${formatDateTimeToLongDate(value)}`;
+});
 
 const hourItems = computed<TimePickerValue[]>(() => generateAllHours(1, isHourTwoDigits.value));
 const minuteItems = computed<TimePickerValue[]>(() => generateAllMinutesOrSeconds(1, isMinuteTwoDigits.value));
@@ -227,6 +261,12 @@ const currentSecond = computed<string>({
         dateTime.value = getCombinedDateAndTimeValues(dateTime.value, numeralSystem.value, currentHour.value, currentMinute.value, value, currentMeridiemIndicator.value, is24Hour.value);
     }
 });
+
+function selectDaysAgo(days: number): void {
+    const date = getLocalDatetimeFromSameDateTimeOfUnixTime(getCurrentUnixTime(), props.timezoneUtcOffset);
+    date.setDate(date.getDate() - days);
+    dateTime.value = date;
+}
 
 function setTimeInputFocus(container: HTMLElement, inputIndex: number): void {
     nextTick(() => {
