@@ -28,6 +28,7 @@ export const BRAND_ACCOUNT_ICONS: Record<string, BrandIconInfo> = {
     '90015': { icon: 'ebk-brand-icon ebk-brand-account-original', slug: 'original', name: 'Banco Original', group: 'bank' },
     '90016': { icon: 'ebk-brand-icon ebk-brand-account-safra', slug: 'safra', name: 'Safra', group: 'bank' },
     '90017': { icon: 'ebk-brand-icon ebk-brand-account-willbank', slug: 'willbank', name: 'will bank', group: 'bank' },
+    '90018': { icon: 'ebk-brand-icon ebk-brand-account-cora', slug: 'cora', name: 'Cora', group: 'bank' },
     '90100': { icon: 'ebk-brand-icon ebk-brand-account-btg', slug: 'btg', name: 'BTG Pactual', group: 'broker' },
     '90101': { icon: 'ebk-brand-icon ebk-brand-account-xp', slug: 'xp', name: 'XP Investimentos', group: 'broker' },
     '90102': { icon: 'ebk-brand-icon ebk-brand-account-rico', slug: 'rico', name: 'Rico', group: 'broker' },
