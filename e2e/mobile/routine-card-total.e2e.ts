@@ -12,8 +12,7 @@ test('phone: inform only the statement total of a card', async ({ page }) => {
         await current.getByText('Categoria da Conta').click();
         await page.locator('.sheet-modal.modal-in').getByText('Cartão de Crédito', { exact: true }).click();
         await current.getByPlaceholder('Nome da sua conta').fill('Cartão de teste');
-        // only the closing day: the days are completed later, in the bills
-        await current.locator('li').filter({ hasText: 'Dia do fechamento' }).locator('input').fill('25');
+        await expect(current.getByText('a fatura deste cartão não aparece')).toBeVisible();
         await current.locator('.navbar a').filter({ hasText: 'checkmark_alt' }).click();
         await expect(page).not.toHaveURL(/account\/add/);
     });
@@ -23,7 +22,7 @@ test('phone: inform only the statement total of a card', async ({ page }) => {
         await openPlanned(page, 'Contas a pagar');
         await current.locator('li').filter({ hasText: 'Definir vencimento' }).locator('a.item-link').click();
         const days = page.locator('.popup.modal-in');
-        await expect(days.locator('input').nth(0)).toHaveValue('25');
+        await days.locator('input').nth(0).fill('25');
         await days.locator('input').nth(1).fill('5');
         await days.getByRole('link', { name: 'Salvar' }).click();
         await expect(days).toBeHidden();

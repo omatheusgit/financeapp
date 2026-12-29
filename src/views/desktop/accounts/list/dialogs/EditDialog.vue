@@ -151,7 +151,7 @@
                                                       :model-value="cardDays.dueDay || ''" @update:model-value="cardDays.dueDay = Number($event)" />
                                     </v-col>
                                     <v-col class="pt-0" cols="12">
-                                        <span class="text-caption text-medium-emphasis">{{ tt(getCardDaysProblem(cardDays) || 'cardDaysFormHint') }}</span>
+                                        <span class="text-caption" :class="cardDaysNotice.level === 'info' ? 'text-medium-emphasis' : (cardDaysNotice.level === 'error' ? 'text-error' : 'text-warning')">{{ tt(cardDaysNotice.key) }}</span>
                                     </v-col>
                                 </template>
                                 <v-col class="pt-0" cols="12" v-if="account.category === AccountCategory.MealVoucher.type">
@@ -243,7 +243,6 @@ import { ref, computed, useTemplateRef, watch } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 import { useAccountEditPageBase } from '@/views/base/accounts/AccountEditPageBase.ts';
 import { useCardDaysForm } from '@/views/base/accounts/cardDays.ts';
-import { getCardDaysProblem } from '@/lib/finance_card_days.ts';
 
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
@@ -317,7 +316,7 @@ const initAccount = ref<Account | null>(null);
 const showAccountTypeChoice = ref<boolean>(false);
 const currentAccountIndex = ref<number>(-1);
 const isCompany = ref<boolean>(false);
-const { cardDays, cardDaysLoaded, resetCardDays, loadCardDays, saveAccountWithCardDays } = useCardDaysForm();
+const { cardDays, cardDaysLoaded, cardDaysNotice, resetCardDays, loadCardDays, saveAccountWithCardDays } = useCardDaysForm();
 // a card with sub-accounts has no days of its own, so it keeps the statement date only
 const isSingleCard = computed<boolean>(() => account.value.category === AccountCategory.CreditCard.type && account.value.type === AccountType.SingleAccount.type);
 
@@ -418,7 +417,7 @@ function open(options?: { id?: string, currentAccount?: Account, category?: numb
 }
 
 function save(): void {
-    const problemMessage = inputEmptyProblemMessage.value || (isSingleCard.value ? getCardDaysProblem(cardDays.value) : '');
+    const problemMessage = inputEmptyProblemMessage.value || (isSingleCard.value && cardDaysNotice.value.level === 'error' ? cardDaysNotice.value.key : '');
 
     if (problemMessage) {
         desktopPageStore.addToast(problemMessage);

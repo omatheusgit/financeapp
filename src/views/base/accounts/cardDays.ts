@@ -1,11 +1,11 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import { useAccountsStore } from '@/stores/account.ts';
 
 import type { Account } from '@/models/account.ts';
 import { KnownErrorCode } from '@/consts/api.ts';
 import services from '@/lib/services.ts';
-import { type CardDays, getInitialCardDays, getStatementDate, shouldSaveCardDays } from '@/lib/finance_card_days.ts';
+import { type CardDays, type CardDaysNotice, getCardDaysNotice, getInitialCardDays, getStatementDate, shouldSaveCardDays } from '@/lib/finance_card_days.ts';
 
 // Closing and due day in the account form, saved as the card settings after the account.
 export function useCardDaysForm() {
@@ -17,6 +17,11 @@ export function useCardDaysForm() {
     let initial: CardDays = { closingDay: 0, dueDay: 0 };
     let configured = false;
     let session = 0;
+
+    // the saved days are only read after cardDays changes, so this stays up to date
+    const cardDaysNotice = computed<CardDaysNotice>(() => cardDaysLoaded.value
+        ? getCardDaysNotice(cardDays.value, initial, configured)
+        : { key: 'cardDaysFormHint', level: 'info' });
 
     function resetCardDays(): void {
         session++;
@@ -83,5 +88,5 @@ export function useCardDaysForm() {
         return saved;
     }
 
-    return { cardDays, cardDaysLoaded, resetCardDays, loadCardDays, saveAccountWithCardDays };
+    return { cardDays, cardDaysLoaded, cardDaysNotice, resetCardDays, loadCardDays, saveAccountWithCardDays };
 }
