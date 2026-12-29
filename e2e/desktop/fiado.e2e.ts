@@ -11,6 +11,8 @@ test('money lent is followed until it comes back', async ({ page }) => {
 
     await page.getByRole('button', { name: 'Novo', exact: true }).click();
     const form = page.getByRole('dialog');
+    // the dialog focuses the name once it has opened; typing earlier gets the focus stolen mid-field
+    await expect(form.getByRole('textbox', { name: 'Quem te deve' })).toBeFocused();
     await form.getByRole('textbox', { name: 'Quem te deve' }).fill('Amigo Teste');
     await form.getByRole('textbox', { name: 'Descrição' }).fill('Viagem');
     await typeAmount(form.getByRole('textbox', { name: 'Valor inicial' }), '300');
@@ -77,6 +79,7 @@ test('a sale on credit is edited, paid whole and deleted', async ({ page }) => {
 
     await page.getByRole('button', { name: 'Novo', exact: true }).click();
     const form = page.getByRole('dialog');
+    await expect(form.getByRole('textbox', { name: 'Quem te deve' })).toBeFocused();
     await form.getByText('Vendi fiado', { exact: true }).click();
     await typeAmount(form.getByRole('textbox', { name: 'Valor inicial' }), '50');
     await form.getByRole('button', { name: 'Salvar' }).click();
