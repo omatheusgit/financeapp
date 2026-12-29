@@ -6,6 +6,38 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 
 Changes not published yet are in [changelog.d/](changelog.d/), one file each. They get a section here after their release.
 
+## [0.8.0] - 2026-12-29
+
+### Added
+- Phone: the assistant reacts at random when tapped (never twice in a row), when held, when dropped and when thrown; five quick taps annoy it. No party while there is a problem, and nothing moves with reduced motion (#567).
+- Reports: with a company account you can choose Personal, Company or Everything together. It opens on Personal. In Everything together, transfers between your accounts are not counted (#575).
+- Company view and the company block show pro-labore and profit transferred to your accounts, and what stayed in the company.
+- Meal and food voucher (VR/VA) account type: the balance stays out of the safe to spend amount and of the net worth, while its purchases count in limits and reports (#576).
+- Cora is now in the bank icons for accounts, on the computer and the phone.
+
+### Changed
+- The new goal and savings box forms ask one thing at a time, on the computer and the phone: each answer only opens what applies to it. Poupança asks nothing about redemption, money that does not yield asks nothing about rate or tax, and the asset class is now an "emergency reserve" checkbox.
+- The 52-week challenge is behind a link, and the box created for a goal no longer counts as emergency reserve unless you mark it.
+- Saving into a goal or savings box needs the money in the source account. When it is short, the app asks how the money got there: set today's balance, add an income or transfer from another account.
+- A savings box can no longer go negative, and an account below zero shows "Negative balance, check it".
+- An account with no category gets the whole basic list the first time it opens, however it was created, on the computer and the phone.
+- The basic list now covers a MEI or ME business (Simples Nacional): a group of its own for business taxes (DAS, INSS and FGTS, others), accountant, payroll, marketing, rent and bank fees, plus sales and services as income, VR/VA under salary, a health plan under health, and new transfer categories, including pro-labore and profit distribution.
+- "Add default categories" adds only what is missing, without duplicating.
+- On the computer, an entry asks only for its date, with Today and Yesterday shortcuts; the time is no longer shown in the form or in the list.
+- "Save & New" is now a button, and it keeps the chosen date for the next entry.
+- On the phone, the date sheet of an entry asks only for the day, with Today and Yesterday; "Add another" keeps the chosen day.
+- The credit card form asks for the closing and due days, the same ones Bills uses, instead of the statement date, on the computer and the phone. A statement date typed before comes filled as the closing day.
+
+### Fixed
+- The "transfer from another account" shortcut now sends the money into the account that is short, on the computer and the phone.
+- On the phone, after adding the missing money the saving form comes back already filled in.
+- "Transfer from another account" is only offered when an account has money, and starts from that account, never from an empty savings box.
+- On the phone, the "i" next to titles and numbers inside a screen is smaller, to match the text beside it.
+- A poupança savings box no longer asks how it yields. Its estimate now uses the official poupança rate of the Central Bank, credited on the anniversary of each deposit, instead of a percent of CDI.
+- Computer: the assistant no longer sits on a strip that covered the bottom of the window. It can be dragged anywhere and stays where you leave it (#569).
+- A new installment purchase starts on the due day of the chosen card instead of day 10, on the computer and the phone. A day you type is kept.
+- A new credit card with only one of the two days asks for the other, and a card with no days says that no statement will show, on the computer and the phone. Old cards without days can still be edited.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added
