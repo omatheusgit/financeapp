@@ -12,7 +12,7 @@ const screens: [string, string | null, string, RegExp][] = [
     ['Contas a pagar', null, 'finance/bills', /Nova conta fixa/],
     ['Contas a pagar', 'Parcelas', 'finance/installments', /Nova compra parcelada/],
     ['Contas a pagar', 'Assinaturas', 'finance/subscriptions', /Assinaturas/],
-    ['Contas a pagar', 'Me devem', 'finance/third-party', /Me devem|receber/i],
+    ['Contas a pagar', 'Fiado', 'finance/third-party', /Empréstimos a conhecidos/],
     ['Limites', null, 'finance/limits', /Novo limite/],
     ['Limites', 'Viagens', 'finance/trips', /Nova viagem/],
     ['Guardar', null, 'finance/goals', /Metas e caixinhas/],
@@ -69,6 +69,8 @@ test('the to-receive page creates the tag it asks for', async ({ page }) => {
     await signUp(page);
     await onboard(page, { accountName: 'Banco Principal', openingBalance: '1000' });
     await open(page, 'finance/third-party');
-    await page.getByRole('button', { name: 'Criar a tag "De terceiros"' }).click();
-    await expect(page.getByText('Nada a receber')).toBeVisible();
+    const create = page.getByRole('button', { name: 'Criar a tag "De terceiros"' });
+    await create.click();
+    await expect(create).toBeHidden();
+    await expect(page.getByText('Ninguém te deve')).toBeVisible();
 });

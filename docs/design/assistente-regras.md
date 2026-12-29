@@ -42,7 +42,7 @@ Frase com nome longo que passe de 60: usar a versão sem nome ("1 limite estoura
 | Conquista achada sem ação (mês fechado, parcela paga pela conta) | só computador, 1 vez | Normal, balão | Conquista nova: {nome}. |
 | Guardou em meta ou caixinha | | curta | Guardado! |
 | Completou a meta | 1ª vez, sem problema | Comemora, cheia | Meta completa! Você juntou o valor. |
-| Entrada ou "Me devem" recebido | sem problema | curta | Entrada anotada. / Recebido. |
+| Entrada ou "Fiado" recebido | sem problema | curta | Entrada anotada. / Recebido. |
 | Resgate de caixinha ou poupança | | Normal, sem festa | Resgate anotado. |
 | Editar, apagar, importar, desfazer | | nada | |
 | Sem internet | | Normal, curta | Anotado. Envio quando a internet voltar. |

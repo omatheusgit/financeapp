@@ -1,7 +1,7 @@
 # Ajuda das telas: "i" e tutorial
 
 > Texto do "i" e passo do tutorial de cada tela ou função nova. Leia ao criar ou mudar uma.
-> Atualizado 2026-12-28 · issues #418 a #422 · atualize o tutorial no mesmo PR da função
+> Atualizado 2026-12-29 · issues #418 a #422 · atualize o tutorial no mesmo PR da função
 
 Toda tela ou função nova traz o "i" (o que é, como funciona, a regra que confunde) e um passo do tutorial guiado, no computador e no celular. No mesmo PR ou em outro com issue própria.
 
@@ -50,3 +50,8 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 - i: o da tela (`explain.screen.reports`). Só aparece com conta da empresa marcada (ADR-0034).
 - Tutorial: passo da tela Relatórios que aponta a escolha (`data-tour="report-scope"`, `tour.step.reportScope`); é pulado sem conta da empresa.
+
+## Fiado (finance/third-party)
+
+- i: na barra do topo, com o título "Fiado - agiotagem" (`explain.screen.fiado`). Diz o que confunde: emprestado não é gasto nem renda; juros e venda fiado são renda; nada entra no "Quanto sobra" nem no patrimônio.
+- Tutorial: no computador aponta "Novo" (`tour.step.fiado`). O celular segue com o texto e a lista antigos até a PR dele.

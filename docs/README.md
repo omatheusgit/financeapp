@@ -65,3 +65,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0035](adr/0035-lancamento-so-pede-o-dia.md) | aceita | Lançamento pede só o dia |
 | [0036](adr/0036-vale-refeicao-alimentacao.md) | aceita | Vale-refeição/alimentação é um tipo de conta à parte |
 | [0037](adr/0037-fiado-dinheiro-a-receber.md) | aceita | Fiado: o dinheiro que devem ao usuário |
+| [0038](adr/0038-fiado-no-lugar-de-me-devem.md) | aceita | "Me devem" vira "Fiado", com a cara do "Guardar" |

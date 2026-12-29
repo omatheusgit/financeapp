@@ -58,6 +58,13 @@ test('months of use: subscriptions, projection, money to receive, net worth and 
         await open(page, 'finance/third-party');
         await expect(main(page)).toContainText('Ingresso do amigo');
         await expect(main(page)).toContainText(money('100,00'));
+        await main(page).getByRole('button', { name: 'Transformar em fiado' }).click();
+        const form = page.getByRole('dialog');
+        await form.getByRole('textbox', { name: 'Quem te deve' }).fill('Amigo Teste');
+        await form.getByRole('button', { name: 'Salvar' }).click();
+        await expect(form).toBeHidden();
+        await expect(page.locator('.fiado-card')).toContainText('Amigo Teste');
+        await expect(main(page)).not.toContainText('Transformar em fiado');
     });
 
     await test.step('sees the net worth after everything', async () => {
