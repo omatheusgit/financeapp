@@ -13,7 +13,7 @@ func CheckFunds(from *models.Account, amount int64) error {
 }
 
 // canKeepMoney tells whether goals and savings can use the money of an account: an asset, except
-// a meal voucher, which only buys food (ADR-0035).
+// a meal voucher, which only buys food (ADR-0036).
 func canKeepMoney(category models.AccountCategory) bool {
 	return category.IsAsset() && category != models.ACCOUNT_CATEGORY_MEAL_VOUCHER
 }

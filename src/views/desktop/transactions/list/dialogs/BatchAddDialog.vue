@@ -118,7 +118,7 @@
                     <tbody>
                     <tr :key="index" v-for="(row, index) in rows">
                         <td>
-                            <date-time-select density="compact" variant="plain"
+                            <date-time-select date-only density="compact" variant="plain"
                                               :disabled="loading || submitting"
                                               :timezone-utc-offset="row.transaction.utcOffset"
                                               :model-value="row.transaction.time"
