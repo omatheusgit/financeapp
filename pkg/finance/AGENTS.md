@@ -47,3 +47,4 @@
 - Hook points stay small: `cmd/{database,webserver}.go`, `pkg/cron/cron_{jobs,container}.go`, `pkg/api/{transactions,accounts,authorizations,model_context_protocols}.go`, `pkg/datastore/database.go`, `pkg/services/transactions.go`, `pkg/mcp/`, `pkg/core/mcp_tool.go`.
 - MCP reaches modules through `pkg/mcp/finance.go`; modules never import `pkg/mcp`. A new tool needs `core.MCP_TOOL_TYPE_*`, `src/consts/mcp.ts` and locale keys.
 - MCP is read-only except adding a transaction in two steps (ADR-0011). No tool edits or deletes.
+- Card closing and due days (`cards` settings) are the only source; the account statement date just copies the closing day (0 past 28). Never ask it apart.

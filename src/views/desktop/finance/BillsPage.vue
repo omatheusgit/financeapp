@@ -1107,7 +1107,7 @@ function openCardDialog(card: CardResponse): void {
         accountId: card.accountId,
         name: card.name,
         configured: card.configured,
-        closingDay: card.configured ? card.closingDay : 0,
+        closingDay: card.configured ? card.closingDay : accountsStore.allAccountsMap[card.accountId]?.creditCardStatementDate ?? 0,
         dueDay: card.configured ? card.dueDay : 0
     };
     showCardDialog.value = true;

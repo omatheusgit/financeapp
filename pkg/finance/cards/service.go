@@ -39,7 +39,12 @@ type Store interface {
 type Accounts interface {
 	GetAccount(ctx context.Context, uid, accountId int64) (*models.Account, error)
 	ListAccounts(ctx context.Context, uid int64) ([]*models.Account, error)
+	// SetStatementDate stores the statement date of a card account, 0 for none.
+	SetStatementDate(ctx context.Context, account *models.Account, day int) error
 }
+
+// maxStatementDate is the last day the account statement date accepts.
+const maxStatementDate = 28
 
 // Ledger reads the base transactions of a card account.
 type Ledger interface {
@@ -155,13 +160,26 @@ func (s *Service) SaveSettings(ctx context.Context, uid, accountId int64, closin
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	if _, e := s.cardAccount(ctx, uid, accountId); e != nil {
+	account, e := s.cardAccount(ctx, uid, accountId)
+	if e != nil {
 		return nil, e
 	}
 
 	settings := &Settings{AccountId: accountId, Uid: uid, ClosingDay: closingDay, DueDay: dueDay}
 	if err := s.Store.SaveSettings(ctx, settings); err != nil {
 		return nil, errs.ErrOperationFailed
+	}
+
+	// The billing-cycle filter of the entries list follows the closing day. Sub-accounts have none.
+	if account.ParentAccountId == models.LevelOneAccountParentId {
+		day := closingDay
+		if day > maxStatementDate {
+			day = 0
+		}
+
+		if err := s.Accounts.SetStatementDate(ctx, account, day); err != nil {
+			return nil, errs.ErrOperationFailed
+		}
 	}
 
 	// Other days may move the expense of an informed total out of its statement.

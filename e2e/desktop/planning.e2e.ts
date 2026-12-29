@@ -16,7 +16,7 @@ async function addCard(page: Page): Promise<void> {
     const form = page.getByRole('dialog');
     await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
     await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
-    await select(page, form, 'Data do Extrato', 'dia 10');
+    await form.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('10');
     await form.getByRole('button', { name: 'Adicionar' }).click();
     await expect(form).toBeHidden();
 }
@@ -208,4 +208,33 @@ test('a new installment purchase starts on the due day of the chosen card', asyn
     await dueDay.fill('20');
     await select(page, form, 'Cartão ou conta', CARD);
     await expect(dueDay).toHaveValue('20');
+});
+
+test('closing and due days typed in the card form are the ones the bills use', async ({ page }) => {
+    await open(page, 'account/list');
+    await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
+    await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
+    await form.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('28');
+    await form.getByRole('spinbutton', { name: 'Dia do vencimento' }).fill('10');
+    await form.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(form).toBeHidden();
+
+    await open(page, 'finance/bills');
+    const days = page.getByRole('main').getByRole('button', { name: 'Fecha dia 28, vence dia 10' });
+    await expect(days).toBeVisible();
+
+    // changing only the due day in the card form is saved too
+    await open(page, 'account/list');
+    await page.getByRole('button', { name: `Ações da conta: ${CARD}` }).click();
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Editar' }).click();
+    const dueDay = form.getByRole('spinbutton', { name: 'Dia do vencimento' });
+    await expect(dueDay).toHaveValue('10');
+    await dueDay.fill('12');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    await open(page, 'finance/bills');
+    await expect(page.getByRole('main').getByRole('button', { name: 'Fecha dia 28, vence dia 12' })).toBeVisible();
 });

@@ -25,6 +25,16 @@ func (BaseAccounts) ListAccounts(ctx context.Context, uid int64) ([]*models.Acco
 	return services.Accounts.GetAllAccountsByUid(coreContext(ctx), uid)
 }
 
+// SetStatementDate implements Accounts.
+func (BaseAccounts) SetStatementDate(ctx context.Context, account *models.Account, day int) error {
+	if account.Extend == nil {
+		account.Extend = &models.AccountExtend{}
+	}
+	account.Extend.CreditCardStatementDate = &day
+
+	return services.Accounts.UpdateAccountExtend(coreContext(ctx), account.Uid, account)
+}
+
 // BaseLedger reads transactions through the base transaction service.
 type BaseLedger struct{}
 
