@@ -21,7 +21,7 @@ export const SCREEN_HELP: Record<string, ScreenHelpText> = {
     '/finance/bills': { title: 'Bills and statements', text: 'explain.screen.bills' },
     '/finance/installments': { title: 'Installments', text: 'explain.screen.installments' },
     '/finance/subscriptions': { title: 'Subscriptions', text: 'explain.screen.subscriptions' },
-    '/finance/third-party': { title: 'To receive back', text: 'explain.screen.thirdParty' },
+    '/finance/third-party': { title: 'fiadoTitle', text: 'explain.screen.fiado' },
     '/finance/limits': { title: 'Limits', text: 'explain.limits' },
     '/finance/trips': { title: 'Trips', text: 'explain.screen.trips' },
     '/finance/goals': { title: 'navSave', text: 'explain.screen.save' },

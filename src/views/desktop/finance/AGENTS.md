@@ -9,6 +9,7 @@
 | Bills | amount still to pay and late ones | box | animate every row, move a row before the save confirms |
 | Limits | over, then near the limit | box | pulse bars or blink red |
 | Guardar (`SavePage.vue`, parts in `save/`) | total in savings boxes, then goals, then boxes | little pig | party each time a done goal is opened |
+| Fiado (`ThirdPartyPage.vue`, parts in `loans/`) | amount still to receive, then open ones | little pig | warn about interest or send messages |
 | Net worth | the total, then by account kind and by month | the card one, shared layer | count up balances; rules in `../accounts/AGENTS.md` |
 | Reports, projection | month summary | note | count up compared numbers, compare the open month with a whole one |
 

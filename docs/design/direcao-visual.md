@@ -295,14 +295,14 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 | Início | Início | sem abas |
 | Movimentações | Movimentações | Lista, Calendário, Comprovantes, Revisar |
 | Contas | **Bancos e cartões** | Saldos, Patrimônio |
-| Contas e faturas | **Contas a pagar** | Do mês, Parcelas, Assinaturas, Me devem |
+| Contas e faturas | **Contas a pagar** | Do mês, Parcelas, Assinaturas, Fiado |
 | Limites | Limites | Do mês, Viagens |
 | Metas e caixinhas | Metas e caixinhas | Metas, Caixinhas |
 | Relatórios | Relatórios | Resumo, Projeção, Gráficos |
 
 - **Metas e caixinhas** (substituído: hoje é a tela única "Guardar", ADR-0022): um item no menu, duas abas. Não empilhei as duas na mesma tela porque são tarefas diferentes: meta é um valor a alcançar, caixinha é dinheiro que já existe e precisa ser conferido com o banco. Empilhadas, a de baixo ficaria escondida.
 - **Viagens fica em Limites:** as duas respondem "quanto posso gastar". Meta responde "quanto quero guardar".
-- **"Me devem"** no lugar de "A receber", que dentro de Contas a pagar se contradizia. São compras suas que outra pessoa vai devolver.
+- **"Fiado"** (antes "Me devem", ADR-0038): quem deve ao usuário, quanto e quando. "A receber" se contradizia dentro de Contas a pagar.
 - "Conta" continua no formulário de lançamento, com o sentido de conta do banco.
 - Os endereços das telas não mudam. Lista, Calendário e Comprovantes usam o `pageType` 0, 1 e 2 que já existe. O menu lateral mantém ícones, grupos e ordem.
 - O celular lê os mesmos nomes de `src/lib/menu_sections.ts`: a troca aparece lá também. Conferir se cabem em 360 px.
@@ -321,7 +321,7 @@ Estados da aba: normal em cor secundária, peso 500; ao passar o mouse, cor de t
 | Contas a pagar | Do mês | vê e paga faturas e contas fixas |
 | | Parcelas | vê o que ainda falta pagar de cada compra |
 | | Assinaturas | vê o que se repete e o que subiu de preço |
-| | Me devem | vê o que outras pessoas vão devolver |
+| | Fiado | anota quem te deve e acompanha o que já voltou |
 | Limites | Do mês | define e acompanha quanto gastar por categoria |
 | | Viagens | define o orçamento de uma viagem |
 | Metas e caixinhas | Metas | define quanto juntar e até quando |

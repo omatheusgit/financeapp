@@ -299,6 +299,14 @@ import type {
 } from '@/models/finance_trip.ts';
 import type { CashBasisResponse } from '@/models/finance_cashbasis.ts';
 import type { ThirdPartyPendingResponse } from '@/models/finance_thirdparty.ts';
+import type {
+    Loan,
+    LoanAddRequest,
+    LoanModifyRequest,
+    LoanPaymentRequest,
+    LoanSummaryResponse,
+    LoanWriteOffRequest
+} from '@/models/finance_loans.ts';
 import type { NetWorthResponse } from '@/models/finance_networth.ts';
 import type { ProjectionResponse, SafeToSpendResponse, UpcomingResponse } from '@/models/finance_forecast.ts';
 import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
@@ -989,6 +997,27 @@ export default {
     },
     getThirdPartyPending: (): ApiResponsePromise<ThirdPartyPendingResponse> => {
         return axios.get<ApiResponse<ThirdPartyPendingResponse>>('v1/finance/thirdparty/pending.json');
+    },
+    getLoanSummary: (): ApiResponsePromise<LoanSummaryResponse> => {
+        return axios.get<ApiResponse<LoanSummaryResponse>>('v1/finance/loans/summary.json');
+    },
+    addLoan: (req: LoanAddRequest, idempotencyKey?: string): ApiResponsePromise<Loan> => {
+        return axios.post<ApiResponse<Loan>>('v1/finance/loans/add.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    modifyLoan: (req: LoanModifyRequest): ApiResponsePromise<Loan> => {
+        return axios.post<ApiResponse<Loan>>('v1/finance/loans/modify.json', req);
+    },
+    deleteLoan: (id: string): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/loans/delete.json', { id });
+    },
+    addLoanPayment: (req: LoanPaymentRequest, idempotencyKey?: string): ApiResponsePromise<Loan> => {
+        return axios.post<ApiResponse<Loan>>('v1/finance/loans/payments/add.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    addLoanInterest: (req: { id: string, amount: number }, idempotencyKey?: string): ApiResponsePromise<Loan> => {
+        return axios.post<ApiResponse<Loan>>('v1/finance/loans/interest/add.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    writeOffLoan: (req: LoanWriteOffRequest, idempotencyKey?: string): ApiResponsePromise<Loan> => {
+        return axios.post<ApiResponse<Loan>>('v1/finance/loans/write_off.json', req, idempotencyHeaders(idempotencyKey));
     },
     getCashBasis: (months: number): ApiResponsePromise<CashBasisResponse> => {
         return axios.get<ApiResponse<CashBasisResponse>>(`v1/finance/cashbasis/compare.json?months=${months}`);

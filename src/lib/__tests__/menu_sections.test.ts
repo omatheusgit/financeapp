@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { BILLS_SECTION, GOALS_SECTION, MENU_SECTIONS, TRANSACTIONS_SECTION, findMenuSection, getMobileTabs, isActiveTab } from '@/lib/menu_sections.ts';
+import ptBR from '@/locales/pt_BR.json';
 
 describe('findMenuSection', () => {
     test('finds the section of any of its screens', () => {
@@ -12,6 +13,13 @@ describe('findMenuSection', () => {
         const paths = MENU_SECTIONS.flatMap(section => section.tabs.map(tab => `${tab.path} ${tab.pageType ?? ''}`));
 
         expect(new Set(paths).size).toBe(paths.length);
+    });
+});
+
+describe('owner decisions', () => {
+    test('"To receive back" is called Fiado (ADR-0038)', () => {
+        expect(BILLS_SECTION.tabs.map(tab => tab.title)).toContain('To receive back');
+        expect(ptBR['To receive back']).toBe('Fiado');
     });
 });
 

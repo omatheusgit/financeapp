@@ -188,7 +188,7 @@ Cada item vale para celular e computador, salvo indicação.
 |---|---|---|---|---|
 | Parcelas | quanto falta pagar | Cartão | barra de parcelas pagas | animar a lista de compras |
 | Assinaturas | total por mês e o que subiu | Caixinha; atenção se algo subiu | cartões entrando | piscar o que subiu |
-| Me devem | total a receber | Caixinha | comemoração curta ao receber | festa cheia |
+| Fiado | falta receber | Porquinho no cartão | aviso "Recebido." ao receber | festa cheia |
 | Viagens | quanto resta do orçamento | Porquinho | barra enchendo | animar gastos da viagem |
 | Projeção | saldo dos próximos meses | Nota; atenção se ficar negativo | linha desenhada uma vez | contagem nos meses |
 | Revisar | o próximo cartão | Nota | cartão sai para o lado; cheia ao zerar | festa a cada cartão |

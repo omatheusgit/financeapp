@@ -101,7 +101,7 @@ export async function swipeLeft(page: Page, row: Locator): Promise<void> {
 const TABS: Record<string, string> = {
     'Parcelas': 'Contas a pagar',
     'Assinaturas': 'Contas a pagar',
-    'Me devem': 'Contas a pagar',
+    'Fiado': 'Contas a pagar',
     'Viagens': 'Limites',
     'Patrimônio': 'Bancos e cartões',
     'Projeção': 'Relatórios'

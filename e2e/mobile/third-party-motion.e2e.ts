@@ -12,7 +12,7 @@ test('phone: what others owe holds its place while it loads', async ({ page }) =
 
     await signUp(page);
     await onboard(page, 'Banco de teste', '1000');
-    await openPlanned(page, 'Me devem');
+    await openPlanned(page, 'Fiado');
 
     await expect(current.locator('.third-party-skeleton')).toHaveCount(3);
     release();
