@@ -45,3 +45,12 @@ export function getPurchaseFromInstallment(installmentCents: number, count: numb
         remaining: count - nextNumber + 1
     };
 }
+
+// Used when the chosen account is not a card with its days set.
+export const DEFAULT_INSTALLMENT_DUE_DAY = 10;
+
+/** The due day a new purchase starts with: the card's own day, or the default. */
+export function getDefaultInstallmentDueDay(accountId: string, cards: readonly { accountId: string, configured: boolean, dueDay: number }[]): number {
+    const card = cards.find(item => item.accountId === accountId);
+    return card && card.configured && card.dueDay > 0 ? card.dueDay : DEFAULT_INSTALLMENT_DUE_DAY;
+}

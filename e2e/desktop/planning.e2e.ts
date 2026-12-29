@@ -1,6 +1,6 @@
 // Planning screens: what is typed on one of them must show up on the others.
 import { expect, money, test } from '../fixtures.ts';
-import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount, openNew, saveCard, choosePlace } from './app.ts';
+import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount, openNew, saveCard, choosePlace, setCardDays } from './app.ts';
 import type { Page } from '@playwright/test';
 
 const CARD = 'Cartão de teste';
@@ -188,4 +188,24 @@ test('paying a fixed bill takes the money from the account and unmarking gives i
     await expect(paid).not.toBeChecked();
     await open(page, '');
     await expect(page.getByRole('main')).toContainText(money('1.000,00'));
+});
+
+test('a new installment purchase starts on the due day of the chosen card', async ({ page }) => {
+    await addCard(page);
+    await setCardDays(page, '5', '12');
+    await open(page, 'finance/installments');
+    await page.getByRole('button', { name: 'Nova compra parcelada' }).click();
+    const form = page.getByRole('dialog');
+    const dueDay = form.getByRole('spinbutton', { name: 'Dia do vencimento' });
+    await expect(dueDay).toHaveValue('10');
+
+    await select(page, form, 'Cartão ou conta', CARD);
+    await expect(dueDay).toHaveValue('12');
+    await select(page, form, 'Cartão ou conta', 'Conta do banco');
+    await expect(dueDay).toHaveValue('10');
+
+    // a typed day is kept when the card changes
+    await dueDay.fill('20');
+    await select(page, form, 'Cartão ou conta', CARD);
+    await expect(dueDay).toHaveValue('20');
 });

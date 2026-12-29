@@ -156,7 +156,7 @@
                     <f7-list-input type="month" :label="tt('Next due date')" :disabled="locked"
                                    :value="form.nextDueMonth" @input="form.nextDueMonth = $event.target.value" />
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Due day')" min="1" max="31"
-                                   :value="form.dueDay" @input="form.dueDay = Number($event.target.value)" />
+                                   :value="form.dueDay" @input="form.dueDay = Number($event.target.value); dueDayTyped = true" />
                 </f7-list>
                 <f7-block class="text-color-orange margin-bottom-half" v-if="!locked && !form.categoryId">{{ tt('Choose a category to save.') }}</f7-block>
                 <f7-block class="text-color-gray" v-if="locked">{{ tt('installmentsLockedHint') }}</f7-block>
@@ -171,7 +171,7 @@ import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
@@ -188,13 +188,15 @@ import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse, InstallmentOutlookResponse, InstallmentOutlookMonth } from '@/models/finance_installment.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
+import type { CardResponse } from '@/models/finance_bills.ts';
+
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getTransactionPrimaryCategoryName, getTransactionSecondaryCategoryName } from '@/lib/category.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 import { useI18n } from '@/locales/helpers.ts';
-import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
+import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH, DEFAULT_INSTALLMENT_DUE_DAY, getDefaultInstallmentDueDay } from '@/lib/finance/installments.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import { useGrownOnce } from '@/lib/grown_once.ts';
@@ -235,6 +237,9 @@ const plans = ref<InstallmentPlanResponse[]>([]);
 const grown = useGrownOnce(() => plans.value.length > 0);
 const outlook = ref<InstallmentOutlookResponse | null>(null);
 const goals = ref<GoalResponse[]>([]);
+const cards = ref<CardResponse[]>([]);
+// a day the person typed is never replaced by the card's day
+const dueDayTyped = ref<boolean>(false);
 const activeGoals = computed<GoalResponse[]>(() => goals.value.filter(goal => goal.status === 'active'));
 const showForm = ref<boolean>(false);
 const showCategorySheet = ref<boolean>(false);
@@ -318,9 +323,16 @@ function emptyForm(): InstallmentForm {
         categoryId: '',
         goalId: '',
         nextDueMonth: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`,
-        dueDay: 10
+        dueDay: DEFAULT_INSTALLMENT_DUE_DAY
     };
 }
+
+// a new purchase follows the due day of the chosen card; an existing one keeps its own
+watch([() => form.value.accountId, cards], () => {
+    if (!editing.value && !dueDayTyped.value) {
+        form.value.dueDay = getDefaultInstallmentDueDay(form.value.accountId, cards.value);
+    }
+});
 
 // one key per form session: a retried or double submit creates the plan once (issue #175)
 let idempotencyKey = generateRandomUUID();
@@ -328,6 +340,7 @@ let idempotencyKey = generateRandomUUID();
 function openForm(): void {
     idempotencyKey = generateRandomUUID();
     editing.value = null;
+    dueDayTyped.value = false;
     form.value = emptyForm();
     showForm.value = true;
 }
@@ -438,11 +451,14 @@ function reload(done?: () => void): Promise<void> {
         categoriesStore.loadAllCategories({ force: false }),
         services.getAllInstallmentPlans(),
         services.getAllGoals(),
-        services.getInstallmentOutlook(12)
-    ]).then(([, , response, goalsResponse, outlookResponse]) => {
+        services.getInstallmentOutlook(12),
+        // only to suggest the due day: the page works without it
+        services.getFinanceCards({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 }).catch(() => null)
+    ]).then(([, , response, goalsResponse, outlookResponse, cardsResponse]) => {
         plans.value = response.data?.result ?? [];
         outlook.value = outlookResponse.data?.result ?? null;
         goals.value = goalsResponse.data?.result ?? [];
+        cards.value = cardsResponse?.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve installment purchases');
     }).finally(() => {
