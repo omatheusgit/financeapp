@@ -48,4 +48,13 @@ test('phone: inform only the statement total of a card', async ({ page }) => {
         await expect(form).toBeHidden();
         await expect(current.getByText(money('1.000,00')).first()).toBeVisible();
     });
+
+    await test.step('a new installment purchase starts on the card due day', async () => {
+        await page.goto('/mobile');
+        await openPlanned(page, 'Parcelas');
+        await current.locator('.navbar a').filter({ hasText: 'plus' }).click();
+        const form = page.locator('.popup.modal-in');
+        await form.locator('li').filter({ hasText: 'Cartão ou conta' }).locator('select').selectOption({ label: 'Cartão de teste' });
+        await expect(form.locator('li').filter({ hasText: 'Dia do vencimento' }).locator('input')).toHaveValue('5');
+    });
 });

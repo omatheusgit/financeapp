@@ -165,7 +165,7 @@
                                     <v-text-field :label="tt('Next due date')" type="month" :disabled="locked" v-model="form.nextDueMonth" />
                                 </v-col>
                                 <v-col cols="6">
-                                    <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="form.dueDay" />
+                                    <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="form.dueDay" @update:model-value="dueDayTyped = true" />
                                 </v-col>
                             </v-row>
                         </v-form>
@@ -186,7 +186,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
-import { ref, computed, onMounted, useTemplateRef } from 'vue';
+import { ref, computed, watch, onMounted, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -205,12 +205,14 @@ import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import type { InstallmentPlanResponse, InstallmentPlanCreateRequest, InstallmentOutlookResponse, InstallmentOutlookMonth } from '@/models/finance_installment.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
+import type { CardResponse } from '@/models/finance_bills.ts';
+
 import services from '@/lib/services.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 import { useGrownOnce } from '@/lib/grown_once.ts';
-import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH } from '@/lib/finance/installments.ts';
+import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH, DEFAULT_INSTALLMENT_DUE_DAY, getDefaultInstallmentDueDay } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh, mdiTarget, mdiPencilOutline, mdiDeleteOutline } from '@mdi/js';
 
@@ -246,6 +248,9 @@ const submitting = ref<boolean>(false);
 const plans = ref<InstallmentPlanResponse[]>([]);
 const outlook = ref<InstallmentOutlookResponse | null>(null);
 const goals = ref<GoalResponse[]>([]);
+const cards = ref<CardResponse[]>([]);
+// a day the person typed is never replaced by the card's day
+const dueDayTyped = ref<boolean>(false);
 const showAddDialog = ref<boolean>(false);
 const editing = ref<InstallmentPlanResponse | null>(null);
 const confirmDialog = useTemplateRef<InstanceType<typeof ConfirmDialog>>('confirmDialog');
@@ -351,7 +356,7 @@ function emptyForm(): InstallmentForm {
         categoryId: '',
         goalId: '',
         nextDueMonth: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`,
-        dueDay: 10
+        dueDay: DEFAULT_INSTALLMENT_DUE_DAY
     };
 }
 
@@ -418,11 +423,14 @@ function reload(): Promise<void> {
         categoriesStore.loadAllCategories({ force: false }),
         services.getAllInstallmentPlans(),
         services.getAllGoals(),
-        services.getInstallmentOutlook(12)
-    ]).then(([, , response, goalsResponse, outlookResponse]) => {
+        services.getInstallmentOutlook(12),
+        // only to suggest the due day: the page works without it
+        services.getFinanceCards({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 }).catch(() => null)
+    ]).then(([, , response, goalsResponse, outlookResponse, cardsResponse]) => {
         plans.value = response.data?.result ?? [];
         outlook.value = outlookResponse.data?.result ?? null;
         goals.value = goalsResponse.data?.result ?? [];
+        cards.value = cardsResponse?.data?.result ?? [];
     }).catch(error => {
         handleError(error, 'Unable to retrieve installment purchases');
     }).finally(() => {
@@ -430,12 +438,20 @@ function reload(): Promise<void> {
     });
 }
 
+// a new purchase follows the due day of the chosen card; an existing one keeps its own
+watch([() => form.value.accountId, cards], () => {
+    if (!editing.value && !dueDayTyped.value) {
+        form.value.dueDay = getDefaultInstallmentDueDay(form.value.accountId, cards.value);
+    }
+});
+
 // one key per form session: a retried or double submit creates the plan once (issue #175)
 let idempotencyKey = generateRandomUUID();
 
 function openAddDialog(): void {
     idempotencyKey = generateRandomUUID();
     editing.value = null;
+    dueDayTyped.value = false;
     form.value = emptyForm();
     showAddDialog.value = true;
 }
