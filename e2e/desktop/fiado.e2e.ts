@@ -31,8 +31,10 @@ test('money lent is followed until it comes back', async ({ page }) => {
     await card.getByRole('button', { name: 'Cobrar' }).click();
     const charge = page.getByRole('dialog');
     await expect(charge.getByRole('textbox', { name: 'Mensagem' })).toHaveValue(/Oi, Amigo Teste! Passando pra lembrar da parcela 1 de 3 \(R\$\s130,00\)\./);
-    await charge.getByRole('button', { name: 'Fechar' }).click();
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await charge.getByRole('button', { name: 'Copiar' }).click();
     await expect(charge).toBeHidden();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Oi, Amigo Teste!');
 
     await card.getByRole('button', { name: 'Recebi' }).click();
     const receive = page.getByRole('dialog');

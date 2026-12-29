@@ -8,15 +8,18 @@
                 <v-textarea auto-grow rows="3" :label="tt('loan.message')" v-model="message" />
             </v-card-text>
             <v-card-actions class="justify-end">
-                <v-btn variant="text" @click="opened = false">{{ tt('Close') }}</v-btn>
-                <v-btn color="primary" variant="flat" :prepend-icon="mdiContentCopy" @click="copy">{{ tt('Copy') }}</v-btn>
+                <!-- the copy helper needs a container inside the dialog, which traps focus -->
+                <div ref="actions">
+                    <v-btn variant="text" @click="opened = false">{{ tt('Close') }}</v-btn>
+                    <v-btn color="primary" variant="flat" :prepend-icon="mdiContentCopy" @click="copy">{{ tt('Copy') }}</v-btn>
+                </div>
             </v-card-actions>
         </v-card>
     </v-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 
 import { useLoanUi } from './ui.ts';
 
@@ -30,6 +33,7 @@ const { tt, formatCents, formatDueDate, showToast } = useLoanUi();
 
 const opened = ref<boolean>(false);
 const message = ref<string>('');
+const actions = useTemplateRef<HTMLElement>('actions');
 
 function open(loan: Loan): void {
     const next = getNextInstallment(loan);
@@ -45,7 +49,7 @@ function open(loan: Loan): void {
 }
 
 function copy(): void {
-    copyTextToClipboard(message.value);
+    copyTextToClipboard(message.value, actions.value);
     showToast(tt('loan.copied'));
     opened.value = false;
 }
