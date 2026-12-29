@@ -3,6 +3,8 @@
 
 import { ref, computed } from 'vue';
 
+import { useI18n } from '@/locales/helpers.ts';
+
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
@@ -22,11 +24,14 @@ import {
     isOnboardingDone,
     markOnboardingDone,
     shouldShowOnboarding,
+    needsStarterCategories,
     shouldOfferCategoryStep,
     buildStarterCategoryRequest,
     buildStarterIncomeAndTransferRequest,
     getStarterExpenseCategories
 } from '@/lib/onboarding.ts';
+import { categorizedArrayToPlainArray } from '@/lib/common.ts';
+import { localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories } from '@/lib/category.ts';
 import { getDefaultOpeningBalanceTime } from '@/lib/finance/opening_balance.ts';
 
 export type OnboardingStepId = 'account' | 'categories' | 'targets';
@@ -38,6 +43,7 @@ export const ONBOARDING_ACCOUNT_CATEGORIES: AccountCategory[] = [
 ];
 
 export function useOnboardingWizard(onDataCreated?: () => void) {
+    const { getCurrentLanguageTag, getAllTransactionDefaultCategories } = useI18n();
     const userStore = useUserStore();
     const accountsStore = useAccountsStore();
     const categoriesStore = useTransactionCategoriesStore();
@@ -91,6 +97,23 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         return getCurrentUserInfo()?.username ?? null;
     }
 
+    async function addStarterCategories(userId: string, categories: Record<number, TransactionCategory[]>): Promise<Record<number, TransactionCategory[]>> {
+        const count = Object.values(categories).reduce((total, list) => total + list.length, 0);
+
+        if (!needsStarterCategories(localStorage, userId, count)) {
+            return categories;
+        }
+
+        try {
+            const preset = categorizedArrayToPlainArray(getAllTransactionDefaultCategories(0, getCurrentLanguageTag()));
+            await categoriesStore.addCategories({ categories: localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories(preset) });
+            return await categoriesStore.loadAllCategories({ force: true });
+        } catch {
+            // The wizard's category step is the fallback.
+            return categories;
+        }
+    }
+
     // Decides if the wizard opens. Never throws: a failed check just leaves the wizard closed.
     async function checkAndOpen(): Promise<boolean> {
         const userId = getUserId();
@@ -100,12 +123,14 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         }
 
         try {
-            const [, categories, limits, goals] = await Promise.all([
+            const [, loadedCategories, limits, goals] = await Promise.all([
                 accountsStore.loadAllAccounts({ force: false }),
                 categoriesStore.loadAllCategories({ force: false }),
                 services.getAllCategoryLimits(),
                 services.getAllGoals()
             ]);
+
+            const categories = await addStarterCategories(userId, loadedCategories);
 
             const show = shouldShowOnboarding(false, {
                 accountCount: accountsStore.allPlainAccounts.length,

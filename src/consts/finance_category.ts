@@ -62,7 +62,8 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
             { name: 'Farmácia', categoryIconId: '862', color: '27306b' },
             { name: 'Consultas', categoryIconId: '840', color: '27306b' },
             { name: 'Academia', categoryIconId: '510', color: '27306b' },
-            { name: 'Salão e cosméticos', categoryIconId: '190', color: '27306b' }
+            { name: 'Salão e cosméticos', categoryIconId: '190', color: '27306b' },
+            { name: 'Higiene pessoal', categoryIconId: '210', color: '27306b' }
         ]
     },
     {
@@ -142,8 +143,17 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         color: '2f4cc0',
         subCategories: [
             { name: 'DAS (MEI/Simples)', categoryIconId: '290', color: '2f4cc0' },
+            { name: 'INSS e FGTS', categoryIconId: '950', color: '2f4cc0' },
+            { name: 'Outros impostos', categoryIconId: '970', color: '2f4cc0' },
+            { name: 'Taxas e licenças', categoryIconId: '930', color: '2f4cc0' },
+            { name: 'Contador', categoryIconId: '920', color: '2f4cc0' },
+            { name: 'Salários', categoryIconId: '2010', color: '2f4cc0' },
+            { name: 'Convênio médico', categoryIconId: '840', color: '2f4cc0' },
             { name: 'Fornecedores', categoryIconId: '471', color: '2f4cc0' },
-            { name: 'Ferramentas e sistemas', categoryIconId: '1021', color: '2f4cc0' }
+            { name: 'Ferramentas e sistemas', categoryIconId: '1021', color: '2f4cc0' },
+            { name: 'Marketing', categoryIconId: '5030', color: '2f4cc0' },
+            { name: 'Aluguel e estrutura', categoryIconId: '201', color: '2f4cc0' },
+            { name: 'Tarifas bancárias', categoryIconId: '900', color: '2f4cc0' }
         ]
     },
     {
@@ -163,7 +173,8 @@ export const FINANCEAPP_INCOME_CATEGORIES: PresetCategory[] = [
         categoryIconId: '2010',
         color: '2f4cc0',
         subCategories: [
-            { name: 'Salário', categoryIconId: '2010', color: '2f4cc0' }
+            { name: 'Salário', categoryIconId: '2010', color: '2f4cc0' },
+            { name: 'VR/VA', categoryIconId: '1', color: '2f4cc0' }
         ]
     },
     {
@@ -179,7 +190,8 @@ export const FINANCEAPP_INCOME_CATEGORIES: PresetCategory[] = [
         categoryIconId: '2000',
         color: '2f4cc0',
         subCategories: [
-            { name: 'Faturamento', categoryIconId: '2000', color: '2f4cc0' }
+            { name: 'Vendas', categoryIconId: '201', color: '2f4cc0' },
+            { name: 'Serviços', categoryIconId: '252', color: '2f4cc0' }
         ]
     },
     {
@@ -204,6 +216,22 @@ export const FINANCEAPP_INCOME_CATEGORIES: PresetCategory[] = [
         color: 'f2b134',
         subCategories: [
             { name: 'Outras entradas', categoryIconId: '3010', color: 'f2b134' }
+        ]
+    }
+];
+
+export const FINANCEAPP_TRANSFER_CATEGORIES: PresetCategory[] = [
+    {
+        name: 'Transferências',
+        categoryIconId: '900',
+        color: '8e8e93',
+        subCategories: [
+            { name: 'Entre contas', categoryIconId: '900', color: '8e8e93' },
+            { name: 'Pagamento de fatura', categoryIconId: '980', color: '8e8e93' },
+            { name: 'Guardar dinheiro', categoryIconId: '981', color: '8e8e93' },
+            { name: 'Pró-labore', categoryIconId: '2000', color: '8e8e93' },
+            { name: 'Distribuição de lucros', categoryIconId: '2101', color: '8e8e93' },
+            { name: 'Empréstimos', categoryIconId: '910', color: '8e8e93' }
         ]
     }
 ];

@@ -40,6 +40,9 @@
                             <v-icon :icon="mdiDotsVertical" />
                             <v-menu activator="parent">
                                 <v-list>
+                                    <v-list-item :prepend-icon="mdiPlaylistPlus"
+                                                 :title="tt('Add Default Categories')"
+                                                 @click="showPresetDialog = true"></v-list-item>
                                     <v-list-item :prepend-icon="mdiEyeOutline"
                                                  :title="tt('Show Hidden Transaction Categories')"
                                                  v-if="!showHidden" @click="showHidden = true"></v-list-item>
@@ -200,6 +203,7 @@ import {
     mdiEyeOutline,
     mdiDeleteOutline,
     mdiDrag,
+    mdiPlaylistPlus,
     mdiDotsVertical
 } from '@mdi/js';
 

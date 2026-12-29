@@ -4,7 +4,7 @@ import { type PresetCategory, CategoryType } from '@/core/category.ts';
 import { ALL_CATEGORY_ICONS } from '@/consts/icon.ts';
 import { ALL_CATEGORY_COLORS } from '@/consts/color.ts';
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '@/consts/category.ts';
-import { FINANCEAPP_EXPENSE_CATEGORIES, FINANCEAPP_INCOME_CATEGORIES } from '@/consts/finance_category.ts';
+import { FINANCEAPP_EXPENSE_CATEGORIES, FINANCEAPP_INCOME_CATEGORIES, FINANCEAPP_TRANSFER_CATEGORIES } from '@/consts/finance_category.ts';
 import { findCategoryByName, getFinanceAppPresetCategories } from '@/lib/finance_category.ts';
 
 // Greens and green-like tones from ALL_CATEGORY_COLORS (green, teal, lime).
@@ -12,7 +12,8 @@ const GREEN_COLORS = ['4cd964', '009688', 'cddc39'];
 
 const presets: [string, PresetCategory[]][] = [
     ['expense', FINANCEAPP_EXPENSE_CATEGORIES],
-    ['income', FINANCEAPP_INCOME_CATEGORIES]
+    ['income', FINANCEAPP_INCOME_CATEGORIES],
+    ['transfer', FINANCEAPP_TRANSFER_CATEGORIES]
 ];
 
 function allColors(categories: PresetCategory[]): string[] {
@@ -71,7 +72,8 @@ describe('financeapp expense preset content', () => {
 
         for (const category of FINANCEAPP_EXPENSE_CATEGORIES) {
             expect(category.subCategories.length, category.name).toBeGreaterThanOrEqual(2);
-            expect(category.subCategories.length, category.name).toBeLessThanOrEqual(5);
+            // The business group holds every MEI/ME cost, so it is longer (ADR-0033).
+            expect(category.subCategories.length, category.name).toBeLessThanOrEqual(category.name === 'Empresa' ? 12 : 5);
         }
     });
 
@@ -90,7 +92,7 @@ describe('financeapp expense preset content', () => {
 
     it('offers a Empresa category with DAS, suppliers and tools', () => {
         const names = find('Empresa')?.subCategories.map(s => s.name) ?? [];
-        expect(names).toEqual(expect.arrayContaining(['DAS (MEI/Simples)', 'Fornecedores', 'Ferramentas e sistemas']));
+        expect(names).toEqual(expect.arrayContaining(['DAS (MEI/Simples)', 'INSS e FGTS', 'Outros impostos', 'Taxas e licenças', 'Contador', 'Fornecedores', 'Ferramentas e sistemas']));
     });
 });
 
@@ -98,7 +100,7 @@ describe('getFinanceAppPresetCategories', () => {
     const cases: { locale: string; type: CategoryType; expected: PresetCategory[] | null }[] = [
         { locale: 'pt-BR', type: CategoryType.Expense, expected: FINANCEAPP_EXPENSE_CATEGORIES },
         { locale: 'pt-BR', type: CategoryType.Income, expected: FINANCEAPP_INCOME_CATEGORIES },
-        { locale: 'pt-BR', type: CategoryType.Transfer, expected: null },
+        { locale: 'pt-BR', type: CategoryType.Transfer, expected: FINANCEAPP_TRANSFER_CATEGORIES },
         { locale: 'en', type: CategoryType.Expense, expected: null },
         { locale: 'pt', type: CategoryType.Income, expected: null }
     ];

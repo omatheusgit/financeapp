@@ -148,9 +148,7 @@ function save(): void {
     const presetCategoriesArray = categorizedArrayToPlainArray(allPresetCategories.value);
     const submitCategories = localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories(presetCategoriesArray);
 
-    transactionCategoriesStore.addPresetCategories({
-        categories: submitCategories
-    }).then(() => {
+    transactionCategoriesStore.addMissingPresetCategories(submitCategories).then(() => {
         submitting.value = false;
         hideLoading();
 

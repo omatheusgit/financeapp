@@ -43,7 +43,7 @@ test('a category created by typing its name does not get the food icon', async (
 });
 
 test('business revenue and DAS show in the business summary of the reports', async ({ page }) => {
-    for (const [type, amount, subcategory] of [['Entrada', '3000', 'Faturamento'], ['Saída', '76', 'DAS (MEI/Simples)']] as const) {
+    for (const [type, amount, subcategory] of [['Entrada', '3000', 'Vendas'], ['Saída', '76', 'DAS (MEI/Simples)']] as const) {
         await open(page, '');
         await page.getByRole('button', { name: 'Adicionar gasto' }).click();
         const form = page.getByRole('dialog');
