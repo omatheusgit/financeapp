@@ -2,7 +2,7 @@
     <main-page-layout no-navbar>
         <template #page-actions>
             <v-btn density="compact" color="default" variant="text" class="ms-2"
-                   :aria-label="tt('Refresh')" :icon="true" :loading="loading" :disabled="loading" @click="reload">
+                   :aria-label="tt('Refresh')" :icon="true" :loading="loading" :disabled="loading" @click="reload()">
                 <template #loader>
                     <v-progress-circular indeterminate size="20"/>
                 </template>
@@ -70,12 +70,12 @@
                 </div>
             </template>
 
-            <loan-form-dialog ref="form" :unlinked="data?.unlinked ?? []" @changed="reload" />
-            <loan-receive-dialog ref="receiveDialog" @changed="reload" />
+            <loan-form-dialog ref="form" :unlinked="data?.unlinked ?? []" @changed="reload()" />
+            <loan-receive-dialog ref="receiveDialog" @changed="reload()" />
             <loan-charge-dialog ref="chargeDialog" />
-            <loan-interest-dialog ref="interestDialog" @changed="reload" />
+            <loan-interest-dialog ref="interestDialog" @changed="reload()" />
             <loan-history-dialog ref="historyDialog" />
-            <loan-write-off-dialog ref="writeOffDialog" @changed="reload" />
+            <loan-write-off-dialog ref="writeOffDialog" @changed="reload()" />
         </template>
     </main-page-layout>
 </template>
@@ -89,32 +89,16 @@ import LoanChargeDialog from './loans/LoanChargeDialog.vue';
 import LoanInterestDialog from './loans/LoanInterestDialog.vue';
 import LoanHistoryDialog from './loans/LoanHistoryDialog.vue';
 import LoanWriteOffDialog from './loans/LoanWriteOffDialog.vue';
-import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import { onMounted, useTemplateRef } from 'vue';
 
 import { useLoanUi } from './loans/ui.ts';
-import { useAccountsStore } from '@/stores/account.ts';
-import { useDesktopPageStore } from '@/stores/desktopPage.ts';
-import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
-
-import { isLoanClosed, sortLoans } from '@/lib/finance/loans.ts';
-import services from '@/lib/services.ts';
-import { TransactionTag } from '@/models/transaction_tag.ts';
-import type { Loan, LoanSummaryResponse } from '@/models/finance_loans.ts';
+import { useLoanList } from '@/views/base/finance/loans/loanList.ts';
 
 import { mdiPlus, mdiRefresh } from '@mdi/js';
 
 const ui = useLoanUi();
 const { tt, formatCents, formatDate } = ui;
-const accountsStore = useAccountsStore();
-const desktopPageStore = useDesktopPageStore();
-const tagsStore = useTransactionTagsStore();
-
-const loading = ref<boolean>(true);
-const data = ref<LoanSummaryResponse | null>(null);
-const tab = ref<'open' | 'closed'>('open');
-// the name of the tag, only while it does not exist
-const tagName = ref<string>('');
-const creatingTag = ref<boolean>(false);
+const { loading, data, tab, tagName, creatingTag, shown, reload, createTag } = useLoanList(ui);
 
 const form = useTemplateRef<InstanceType<typeof LoanFormDialog>>('form');
 const receiveDialog = useTemplateRef<InstanceType<typeof LoanReceiveDialog>>('receiveDialog');
@@ -122,35 +106,6 @@ const chargeDialog = useTemplateRef<InstanceType<typeof LoanChargeDialog>>('char
 const interestDialog = useTemplateRef<InstanceType<typeof LoanInterestDialog>>('interestDialog');
 const historyDialog = useTemplateRef<InstanceType<typeof LoanHistoryDialog>>('historyDialog');
 const writeOffDialog = useTemplateRef<InstanceType<typeof LoanWriteOffDialog>>('writeOffDialog');
-
-const shown = computed<Loan[]>(() => sortLoans((data.value?.loans ?? []).filter(loan => isLoanClosed(loan) === (tab.value === 'closed'))));
-
-function reload(): void {
-    loading.value = true;
-
-    Promise.all([services.getLoanSummary(), services.getThirdPartyPending(), accountsStore.loadAllAccounts({ force: false })]).then(([response, pending]) => {
-        data.value = response.data?.result ?? null;
-        tagName.value = pending.data?.result && !pending.data.result.tagFound ? pending.data.result.tagName : '';
-    }).catch(error => {
-        ui.handleError(error, 'Unable to retrieve the loans');
-    }).finally(() => {
-        loading.value = false;
-    });
-}
-
-function createTag(): void {
-    creatingTag.value = true;
-
-    tagsStore.saveTag({ tag: TransactionTag.createNewTag(tagName.value) }).then(() => {
-        reload();
-    }).catch(error => {
-        if (!error.processed) {
-            desktopPageStore.addErrorToast(error);
-        }
-    }).finally(() => {
-        creatingTag.value = false;
-    });
-}
 
 onMounted(() => {
     reload();

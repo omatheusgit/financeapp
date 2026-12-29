@@ -204,7 +204,7 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
         {
             key: 'third-party', title: 'To receive back', path: '/finance/third-party',
             steps: [
-                { targets: ['page-hint'], text: 'tour.step.thirdParty' }
+                { targets: ['new'], text: 'tour.step.fiado' }
             ]
         },
         {

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
     formatRateBp, getAmountUpTo, getInstallmentAmount, getLoanInterest, getNextInstallment, getNextMonth,
-    getUnlinkedValue, parseMonth, parseRateToBp, sortLoans
+    getPaymentTime, getTodayDate, getUnlinkedValue, parseMonth, parseRateToBp, refreshUnlinkedPrincipal, sortLoans
 } from '../loans.ts';
 import type { Loan, LoanInstallment } from '@/models/finance_loans.ts';
 
@@ -64,5 +64,27 @@ describe('loan lists', () => {
 
         expect(getUnlinkedValue(entry, [{ id: '7', totalAmount: 1000 }])).toBe(1000);
         expect(getUnlinkedValue({ ...entry, planId: '0' }, [{ id: '7', totalAmount: 1000 }])).toBe(100);
+    });
+});
+
+describe('loan dates', () => {
+    const now = Date.UTC(2026, 11, 29, 15) / 1000;
+
+    test('today asks the server for the current time, another day is stored after noon', () => {
+        const today = getTodayDate(now);
+
+        expect(getPaymentTime(today, now)).toBe(0);
+        expect(getTodayDate(getPaymentTime('2026-12-20', now))).toBe('2026-12-20');
+        expect(getPaymentTime('not a date', now)).toBe(0);
+    });
+});
+
+describe('expense turned into a loan', () => {
+    const entry = { transactionId: '1', time: 0, amount: 10000, comment: '', planId: '7' };
+    const plans = [{ id: '7', totalAmount: 30000 }];
+
+    test('plans that arrive late replace only the value filled in by itself', () => {
+        expect(refreshUnlinkedPrincipal(10000, 10000, entry, plans)).toBe(30000);
+        expect(refreshUnlinkedPrincipal(5000, 10000, entry, plans)).toBe(5000);
     });
 });
