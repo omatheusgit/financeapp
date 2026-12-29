@@ -92,7 +92,7 @@ const { closed, name, kind, chip, terms, progress, showNext, nextText } = useLoa
 }
 
 .dark .fiado-state-warning {
-    color: #f2b134;
+    color: var(--ebk-dark-amber);
 }
 
 .fiado-values {
