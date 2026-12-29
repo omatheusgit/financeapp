@@ -644,8 +644,8 @@ func (s *Service) moveOut(ctx context.Context, uid, accountId int64, in DeleteIn
 		return 0, 0, ErrBalanceChanged
 	}
 
-	// The goals of the box follow the money, and a goal cannot sit on a card or a debt.
-	if other, err := s.Accounts.GetAccount(ctx, uid, in.ToAccountId); err == nil && other != nil && !other.Category.IsAsset() {
+	// The goals of the box follow the money, and a goal cannot sit on a card, a debt or a voucher.
+	if other, err := s.Accounts.GetAccount(ctx, uid, in.ToAccountId); err == nil && other != nil && !canKeepMoney(other.Category) {
 		return 0, 0, ErrAccountNotAllowed
 	}
 

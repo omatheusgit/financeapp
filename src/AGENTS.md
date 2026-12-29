@@ -2,7 +2,7 @@
 
 > Vue 3 + TypeScript frontend (Vuetify on the computer, Framework7 on the phone). Skip for backend work.
 > Next: screens in `views/`, shared pieces in `components/`, logic in `lib/`, colors and fonts in `styles/` and `consts/`.
-> Updated 2026-12-28 · ADR-0002, 0012 to 0016, 0019, 0020, 0021, 0022, 0025, 0033, 0034
+> Updated 2026-12-28 · ADR-0002, 0012 to 0016, 0019, 0020, 0021, 0022, 0025, 0033, 0034, 0035
 
 ## Forbidden without a new decision from the owner
 
@@ -19,6 +19,7 @@ A small change must keep all of the above. If a request seems to need one of the
 - Reports summary keeps its block order and the guided "Build your own" (`docs/adr/0025-relatorios-monte-o-seu.md`).
 - A new account starts with the basic categories; "Add default categories" only adds what is missing (`docs/adr/0033-categorias-basicas-em-toda-conta.md`).
 - Reports opens on Personal; Company and Everything together follow the account used, never the category (`docs/adr/0034-pessoal-empresa-ou-tudo-junto.md`).
+- Meal vouchers stay out of assets and goal places (`docs/adr/0035-vale-refeicao-alimentacao.md`).
 - Every menu screen and home block has its "i" (`docs/adr/0019-i-em-toda-tela.md`): add its line in `lib/screen_help.ts`; a test fails without it.
 - User text is pt-BR: add keys to `locales/en.json` and `locales/pt_BR.json`, never hard-code it.
 - Every screen works on the computer and on an iPhone-sized viewport.

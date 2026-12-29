@@ -856,6 +856,12 @@ func TestDeleteBoxKeepsOrMovesTheMoney(t *testing.T) {
 			t.Fatalf("%+v: got %v want %v", c.in, err, c.want)
 		}
 	}
+	voucher := *bank.accounts[checking]
+	voucher.AccountId, voucher.Category = 700, models.ACCOUNT_CATEGORY_MEAL_VOUCHER
+	bank.accounts[700] = &voucher
+	if _, err := s.DeleteBox(ctx, alice, boxId, DeleteInput{ToAccountId: 700, Balance: 5000}, now); !errors.Is(err, ErrAccountNotAllowed) {
+		t.Fatalf("voucher destination: %v", err)
+	}
 	if store.boxes[boxId] == nil || len(bank.created) != 0 {
 		t.Fatal("refused move changed data")
 	}
