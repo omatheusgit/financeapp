@@ -39,7 +39,7 @@ export class AccountCategory implements TypeAndName {
 
     public static readonly Default = AccountCategory.Cash;
 
-    // A voucher only buys food: it is not part of the assets or of the net worth (ADR-0033).
+    // A voucher only buys food: it is not part of the assets or of the net worth (ADR-0034).
     public static countsInNetWorth(type: number): boolean {
         return type !== AccountCategory.MealVoucher.type;
     }

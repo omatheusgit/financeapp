@@ -9,7 +9,7 @@ import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTourStore } from '@/stores/tour.ts';
 
 import { AccountCategory } from '@/core/account.ts';
-import { CategoryType } from '@/core/category.ts';
+import { CategoryType, type LocalizedPresetCategory } from '@/core/category.ts';
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { Account } from '@/models/account.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
@@ -22,11 +22,13 @@ import {
     isOnboardingDone,
     markOnboardingDone,
     shouldShowOnboarding,
+    needsStarterCategories,
     shouldOfferCategoryStep,
     buildStarterCategoryRequest,
     buildStarterIncomeAndTransferRequest,
     getStarterExpenseCategories
 } from '@/lib/onboarding.ts';
+import { localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories } from '@/lib/category.ts';
 import { getDefaultOpeningBalanceTime } from '@/lib/finance/opening_balance.ts';
 
 export type OnboardingStepId = 'account' | 'categories' | 'targets';
@@ -37,7 +39,8 @@ export const ONBOARDING_ACCOUNT_CATEGORIES: AccountCategory[] = [
     AccountCategory.SavingsAccount
 ];
 
-export function useOnboardingWizard(onDataCreated?: () => void) {
+// presetCategories comes from the view, because translating the preset needs a component.
+export function useOnboardingWizard(onDataCreated?: () => void, presetCategories?: () => LocalizedPresetCategory[]) {
     const userStore = useUserStore();
     const accountsStore = useAccountsStore();
     const categoriesStore = useTransactionCategoriesStore();
@@ -91,6 +94,22 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         return getCurrentUserInfo()?.username ?? null;
     }
 
+    async function addStarterCategories(userId: string, categories: Record<number, TransactionCategory[]>): Promise<Record<number, TransactionCategory[]>> {
+        const count = Object.values(categories).reduce((total, list) => total + list.length, 0);
+
+        if (!presetCategories || !needsStarterCategories(localStorage, userId, count)) {
+            return categories;
+        }
+
+        try {
+            await categoriesStore.addCategories({ categories: localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories(presetCategories()) });
+            return await categoriesStore.loadAllCategories({ force: true });
+        } catch {
+            // The wizard's category step is the fallback.
+            return categories;
+        }
+    }
+
     // Decides if the wizard opens. Never throws: a failed check just leaves the wizard closed.
     async function checkAndOpen(): Promise<boolean> {
         const userId = getUserId();
@@ -100,12 +119,14 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
         }
 
         try {
-            const [, categories, limits, goals] = await Promise.all([
+            const [, loadedCategories, limits, goals] = await Promise.all([
                 accountsStore.loadAllAccounts({ force: false }),
                 categoriesStore.loadAllCategories({ force: false }),
                 services.getAllCategoryLimits(),
                 services.getAllGoals()
             ]);
+
+            const categories = await addStarterCategories(userId, loadedCategories);
 
             const show = shouldShowOnboarding(false, {
                 accountCount: accountsStore.allPlainAccounts.length,

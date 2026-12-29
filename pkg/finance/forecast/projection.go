@@ -205,7 +205,7 @@ func (h BaseHistory) MonthTotals(ctx context.Context, uid int64, year, month int
 		isCompany = company.ToSet(ids)
 	}
 
-	// Vouchers only buy food: what goes in and out of them is not money (ADR-0033).
+	// Vouchers only buy food: what goes in and out of them is not money (ADR-0034).
 	isVoucher := vouchers(accounts)
 
 	var result MonthTotals

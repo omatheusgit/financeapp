@@ -1,4 +1,4 @@
-# ADR-0033: Vale-refeição/alimentação é um tipo de conta à parte
+# ADR-0034: Vale-refeição/alimentação é um tipo de conta à parte
 
 - **Status:** aceita
 - **Data:** 2026-12-29T02:19-03:00 (ISO 8601, horário de Brasília)
