@@ -11,6 +11,8 @@ import {
     getStarterExpenseCategories,
     buildStarterCategoryRequest,
     buildStarterIncomeAndTransferRequest,
+    needsStarterCategories,
+    declineStarterCategories,
     ONBOARDING_STARTER_CATEGORY_NAMES
 } from '@/lib/onboarding.ts';
 
@@ -102,5 +104,18 @@ describe('onboarding income and transfer categories', () => {
 
     it('creates nothing when the user already has them', () => {
         expect(buildStarterIncomeAndTransferRequest(1, 1)).toEqual([]);
+    });
+});
+
+describe('automatic starter categories', () => {
+    it('only for a user with no category who did not switch them off', () => {
+        const storage = memoryStorage();
+
+        expect(needsStarterCategories(storage, '1', 0)).toBe(true);
+        expect(needsStarterCategories(storage, '1', 1)).toBe(false);
+
+        declineStarterCategories(storage, '1');
+        expect(needsStarterCategories(storage, '1', 0)).toBe(false);
+        expect(needsStarterCategories(storage, '2', 0)).toBe(true);
     });
 });

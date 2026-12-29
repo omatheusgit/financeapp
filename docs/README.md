@@ -60,4 +60,5 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0030](adr/0030-so-guardar-exige-saldo.md) | aceita | Só guardar exige saldo |
 | [0031](adr/0031-poupanca-rende-pela-lei.md) | aceita | Poupança rende pela regra da lei, sem perguntas |
 | [0032](adr/0032-assistente-arrastavel-no-computador.md) | aceita (revisa a 0024) | Assistente livre e arrastável no computador |
-| [0033](adr/0033-pessoal-empresa-ou-tudo-junto.md) | aceita (muda em parte a 0026) | Relatórios: Pessoal, Empresa ou Tudo junto |
+| [0033](adr/0033-categorias-basicas-em-toda-conta.md) | aceita | Toda conta nasce com as categorias básicas |
+| [0034](adr/0034-pessoal-empresa-ou-tudo-junto.md) | aceita (muda em parte a 0026) | Relatórios: Pessoal, Empresa ou Tudo junto |

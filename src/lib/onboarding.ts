@@ -5,7 +5,7 @@
 import { CategoryType, type PresetCategory } from '@/core/category.ts';
 import { IconType } from '@/core/icon.ts';
 import type { TransactionCategoryCreateWithSubCategories } from '@/models/transaction_category.ts';
-import { FINANCEAPP_EXPENSE_CATEGORIES, FINANCEAPP_INCOME_CATEGORIES } from '@/consts/finance_category.ts';
+import { FINANCEAPP_EXPENSE_CATEGORIES, FINANCEAPP_INCOME_CATEGORIES, FINANCEAPP_TRANSFER_CATEGORIES } from '@/consts/finance_category.ts';
 
 export const ONBOARDING_STORAGE_KEY_PREFIX: string = 'financeapp_onboarding_done_';
 
@@ -57,7 +57,27 @@ export function shouldShowOnboarding(done: boolean, data: OnboardingUserData): b
     return !done && !hasAnyFinanceData(data);
 }
 
-// Step 2 is skipped when the user already has expense categories (the pt-BR signup preset adds them).
+// Who switched the preset off on the signup screen keeps an empty list (ADR-0033).
+export const NO_STARTER_CATEGORIES_STORAGE_KEY_PREFIX: string = 'financeapp_no_starter_categories_';
+
+export function declineStarterCategories(storage: Pick<Storage, 'setItem'>, userKey: string): void {
+    try {
+        storage.setItem(`${NO_STARTER_CATEGORIES_STORAGE_KEY_PREFIX}${userKey}`, '1');
+    } catch {
+        // Storage can be unavailable (private mode).
+    }
+}
+
+// An account without any category, of any type, gets the whole preset at first run.
+export function needsStarterCategories(storage: Pick<Storage, 'getItem'>, userKey: string, categoryCount: number): boolean {
+    try {
+        return categoryCount < 1 && !storage.getItem(`${NO_STARTER_CATEGORIES_STORAGE_KEY_PREFIX}${userKey}`);
+    } catch {
+        return categoryCount < 1;
+    }
+}
+
+// Step 2 is skipped when the user already has expense categories.
 export function shouldOfferCategoryStep(expenseCategoryCount: number): boolean {
     return expenseCategoryCount < 1;
 }
@@ -84,21 +104,11 @@ export function buildStarterCategoryRequest(selectedNames: readonly string[]): T
         .map(category => toCreateRequest(category, CategoryType.Expense));
 }
 
-const STARTER_TRANSFER_CATEGORY: PresetCategory = {
-    name: 'Transferências',
-    categoryIconId: '900',
-    color: '8e8e93',
-    subCategories: [
-        { name: 'Entre contas', categoryIconId: '900', color: '8e8e93' },
-        { name: 'Pagamento de fatura', categoryIconId: '900', color: '8e8e93' }
-    ]
-};
-
 // The wizard only asks about expenses, but without income and transfer categories a new user cannot
 // record a salary or pay a card, so the missing ones are created along with the chosen expenses.
 export function buildStarterIncomeAndTransferRequest(incomeCount: number, transferCount: number): TransactionCategoryCreateWithSubCategories[] {
     const income = incomeCount < 1 ? FINANCEAPP_INCOME_CATEGORIES.map(category => toCreateRequest(category, CategoryType.Income)) : [];
-    const transfer = transferCount < 1 ? [toCreateRequest(STARTER_TRANSFER_CATEGORY, CategoryType.Transfer)] : [];
+    const transfer = transferCount < 1 ? FINANCEAPP_TRANSFER_CATEGORIES.map(category => toCreateRequest(category, CategoryType.Transfer)) : [];
 
     return [...income, ...transfer];
 }

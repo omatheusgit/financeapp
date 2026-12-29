@@ -1,4 +1,4 @@
-# ADR-0033: Relatórios com Pessoal, Empresa ou Tudo junto
+# ADR-0034: Relatórios com Pessoal, Empresa ou Tudo junto
 
 - **Status:** aceita
 - **Data:** 2026-12-29T02:30-03:00 (ISO 8601, horário de Brasília)

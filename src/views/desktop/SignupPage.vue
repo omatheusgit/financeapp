@@ -262,6 +262,7 @@ import { type LocalizedPresetCategory } from '@/core/category.ts';
 import { APPLICATION_LOGO_PATH } from '@/consts/asset.ts';
 
 import { getCategoryTone } from '@/lib/tone.ts';
+import { declineStarterCategories } from '@/lib/onboarding.ts';
 import { categorizedArrayToPlainArray } from '@/lib/common.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { isUserLogined } from '@/lib/userstate.ts';
@@ -369,6 +370,10 @@ function submit(): void {
 
     if (usePresetCategories.value) {
         presetCategories = categorizedArrayToPlainArray(allPresetCategories.value);
+    }
+
+    if (!usePresetCategories.value) {
+        declineStarterCategories(localStorage, user.value.username.trim());
     }
 
     rootStore.register({
