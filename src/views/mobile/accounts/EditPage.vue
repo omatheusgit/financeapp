@@ -169,7 +169,7 @@
                 class="list-item-with-header-and-title list-item-no-item-after"
                 :header="tt('Statement Date')"
                 :title="getAccountCreditCardStatementDate(account.creditCardStatementDate)"
-                v-if="account.category === AccountCategory.CreditCard.type"
+                v-if="account.category === AccountCategory.CreditCard.type && !isSingleCard"
                 @click="accountContext.showCreditCardStatementDatePopup = true"
             >
                 <list-item-selection-popup value-type="item"
@@ -186,7 +186,13 @@
             </f7-list-item>
 
             <f7-list-item :footer="tt('mealVoucherHint')" v-if="account.category === AccountCategory.MealVoucher.type"></f7-list-item>
-            <f7-list-item :footer="tt('cardDaysInBillsHint')" v-if="account.category === AccountCategory.CreditCard.type"></f7-list-item>
+            <f7-list-input type="number" inputmode="numeric" min="1" max="31" :label="tt('Closing day')"
+                           :disabled="!cardDaysLoaded" v-if="isSingleCard"
+                           :value="cardDays.closingDay || ''" @input="cardDays.closingDay = Number($event.target.value)" />
+            <f7-list-input type="number" inputmode="numeric" min="1" max="31" :label="tt('Due day')"
+                           :disabled="!cardDaysLoaded" v-if="isSingleCard"
+                           :value="cardDays.dueDay || ''" @input="cardDays.dueDay = Number($event.target.value)" />
+            <f7-list-item :footer="tt(getCardDaysProblem(cardDays) || 'cardDaysFormHint')" v-if="isSingleCard"></f7-list-item>
 
             <f7-list-item
                 link="#" no-chevron
@@ -595,6 +601,8 @@ import type { Router } from 'framework7/types';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, showLoading, hideLoading } from '@/lib/ui/mobile.ts';
 import { useAccountEditPageBase } from '@/views/base/accounts/AccountEditPageBase.ts';
+import { useCardDaysForm } from '@/views/base/accounts/cardDays.ts';
+import { getCardDaysProblem } from '@/lib/finance_card_days.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
@@ -720,6 +728,9 @@ function formatTime(unixTime?: number): string {
 }
 
 const isCompany = ref<boolean>(false);
+const { cardDays, cardDaysLoaded, resetCardDays, loadCardDays, saveAccountWithCardDays } = useCardDaysForm();
+// a card with sub-accounts has no days of its own, so it keeps the statement date only
+const isSingleCard = computed<boolean>(() => account.value.category === AccountCategory.CreditCard.type && account.value.type === AccountType.SingleAccount.type);
 
 function init(): void {
     const query = props.f7route.query;
@@ -729,6 +740,7 @@ function init(): void {
         loading.value = true;
 
         editAccountId.value = query['id'];
+        cardDaysLoaded.value = false;
 
         const openedAccountId = query['id'];
         financeCompanyStore.loadCompanyAccounts().then(() => {
@@ -739,6 +751,7 @@ function init(): void {
             accountId: editAccountId.value
         }).then(response => {
             setAccount(response);
+            loadCardDays(response.id, response.creditCardStatementDate);
             subAccountContexts.value = [];
 
             for (let i = 0; i < subAccounts.value.length; i++) {
@@ -755,13 +768,14 @@ function init(): void {
             }
         });
     } else {
+        resetCardDays();
         loading.value = false;
     }
 }
 
 function save(): void {
     const router = props.f7router;
-    const problemMessage = inputEmptyProblemMessage.value;
+    const problemMessage = inputEmptyProblemMessage.value || (isSingleCard.value ? getCardDaysProblem(cardDays.value) : '');
 
     if (problemMessage) {
         showAlert(problemMessage);
@@ -771,12 +785,12 @@ function save(): void {
     submitting.value = true;
     showLoading(() => submitting.value);
 
-    accountsStore.saveAccount({
+    saveAccountWithCardDays(account.value, isSingleCard.value, !!editAccountId.value, () => accountsStore.saveAccount({
         account: account.value,
         subAccounts: subAccounts.value,
         isEdit: !!editAccountId.value,
         clientSessionId: clientSessionId.value
-    }).then(savedAccount => {
+    })).then(savedAccount => {
         if (isCompany.value === financeCompanyStore.isCompanyAccount(savedAccount.id)) {
             return;
         }

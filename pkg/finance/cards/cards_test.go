@@ -283,6 +283,11 @@ func (f fakeAccounts) ListAccounts(_ context.Context, uid int64) ([]*models.Acco
 	return out, nil
 }
 
+func (f fakeAccounts) SetStatementDate(_ context.Context, account *models.Account, day int) error {
+	account.Extend = &models.AccountExtend{CreditCardStatementDate: &day}
+	return nil
+}
+
 type fakeTx struct {
 	uid, accountId int64
 	at             time.Time
@@ -361,6 +366,23 @@ func newService() (*Service, *fakeStore) {
 	ledger.transfers = &fakeTransfers{created: map[int64]PaymentTransfer{}, categoryId: 300}
 
 	return &Service{Store: store, Accounts: accounts, Ledger: ledger, Transfers: ledger.transfers}, store
+}
+
+func TestSaveSettingsKeepsStatementDateOnClosingDay(t *testing.T) {
+	svc, _ := newService()
+	// the statement date stops at 28: a later closing day leaves it unset
+	for _, c := range []struct{ closing, want int }{{3, 3}, {28, 28}, {30, 0}} {
+		if _, e := svc.SaveSettings(context.Background(), userA, cardA, c.closing, 10); e != nil {
+			t.Fatal(e)
+		}
+		account, err := svc.Accounts.GetAccount(context.Background(), userA, cardA)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := *account.Extend.CreditCardStatementDate; got != c.want {
+			t.Errorf("closing %d: statement date = %d, want %d", c.closing, got, c.want)
+		}
+	}
 }
 
 func TestStatementPeriodBoundaries(t *testing.T) {

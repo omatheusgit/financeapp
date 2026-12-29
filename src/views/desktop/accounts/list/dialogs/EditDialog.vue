@@ -125,7 +125,7 @@
                                                   :model-value="getAccountCreditCardCreditLimitDisplayValue(account.numericCreditCardLimit, account.currency)"
                                                   v-else-if="!account.currency || account.currency === ACCOUNT_CURRENCY_NOT_SET_VALUE" />
                                 </v-col>
-                                <v-col cols="12" md="6" v-if="currentAccountIndex < 0 && account.category === AccountCategory.CreditCard.type">
+                                <v-col cols="12" md="6" v-if="currentAccountIndex < 0 && account.category === AccountCategory.CreditCard.type && !isSingleCard">
                                     <v-autocomplete
                                         item-title="displayName"
                                         item-value="type"
@@ -139,9 +139,21 @@
                                         v-model="account.creditCardStatementDate"
                                     ></v-autocomplete>
                                 </v-col>
-                                <v-col class="pt-0" cols="12" v-if="currentAccountIndex < 0 && account.category === AccountCategory.CreditCard.type">
-                                    <span class="text-caption text-medium-emphasis">{{ tt('cardDaysInBillsHint') }}</span>
-                                </v-col>
+                                <template v-if="currentAccountIndex < 0 && isSingleCard">
+                                    <v-col cols="6" md="3">
+                                        <v-text-field type="number" min="1" max="31" :label="tt('Closing day')"
+                                                      :disabled="loading || submitting || !cardDaysLoaded"
+                                                      :model-value="cardDays.closingDay || ''" @update:model-value="cardDays.closingDay = Number($event)" />
+                                    </v-col>
+                                    <v-col cols="6" md="3">
+                                        <v-text-field type="number" min="1" max="31" :label="tt('Due day')"
+                                                      :disabled="loading || submitting || !cardDaysLoaded"
+                                                      :model-value="cardDays.dueDay || ''" @update:model-value="cardDays.dueDay = Number($event)" />
+                                    </v-col>
+                                    <v-col class="pt-0" cols="12">
+                                        <span class="text-caption text-medium-emphasis">{{ tt(getCardDaysProblem(cardDays) || 'cardDaysFormHint') }}</span>
+                                    </v-col>
+                                </template>
                                 <v-col class="pt-0" cols="12" v-if="account.category === AccountCategory.MealVoucher.type">
                                     <span class="text-caption text-medium-emphasis">{{ tt('mealVoucherHint') }}</span>
                                 </v-col>
@@ -230,6 +242,8 @@ import { ref, computed, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useAccountEditPageBase } from '@/views/base/accounts/AccountEditPageBase.ts';
+import { useCardDaysForm } from '@/views/base/accounts/cardDays.ts';
+import { getCardDaysProblem } from '@/lib/finance_card_days.ts';
 
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
@@ -303,6 +317,9 @@ const initAccount = ref<Account | null>(null);
 const showAccountTypeChoice = ref<boolean>(false);
 const currentAccountIndex = ref<number>(-1);
 const isCompany = ref<boolean>(false);
+const { cardDays, cardDaysLoaded, resetCardDays, loadCardDays, saveAccountWithCardDays } = useCardDaysForm();
+// a card with sub-accounts has no days of its own, so it keeps the statement date only
+const isSingleCard = computed<boolean>(() => account.value.category === AccountCategory.CreditCard.type && account.value.type === AccountType.SingleAccount.type);
 
 const canShowBalanceTime = computed<boolean>(() => (!editAccountId.value || isNewAccount(selectedAccount.value)) && (account.value.type === AccountType.SingleAccount.type || currentAccountIndex.value >= 0));
 const canShowLastReconciledTime = computed<boolean>(() => useLastReconciledTime.value && !!editAccountId.value && !isNewAccount(selectedAccount.value) && (account.value.type === AccountType.SingleAccount.type || currentAccountIndex.value >= 0));
@@ -347,6 +364,7 @@ function open(options?: { id?: string, currentAccount?: Account, category?: numb
     currentAccountIndex.value = -1;
     clientSessionId.value = generateRandomUUID();
     isCompany.value = false;
+    resetCardDays();
 
     const openedAccountId = options?.id;
 
@@ -362,11 +380,13 @@ function open(options?: { id?: string, currentAccount?: Account, category?: numb
         }
 
         editAccountId.value = options.id;
+        cardDaysLoaded.value = false;
         accountsStore.getAccount({
             accountId: editAccountId.value
         }).then(response => {
             setAccount(response);
             initAccount.value = Account.of(response);
+            loadCardDays(response.id, response.creditCardStatementDate);
             loading.value = false;
         }).catch(error => {
             loading.value = false;
@@ -398,7 +418,7 @@ function open(options?: { id?: string, currentAccount?: Account, category?: numb
 }
 
 function save(): void {
-    const problemMessage = inputEmptyProblemMessage.value;
+    const problemMessage = inputEmptyProblemMessage.value || (isSingleCard.value ? getCardDaysProblem(cardDays.value) : '');
 
     if (problemMessage) {
         desktopPageStore.addToast(problemMessage);
@@ -407,12 +427,12 @@ function save(): void {
 
     submitting.value = true;
 
-    accountsStore.saveAccount({
+    saveAccountWithCardDays(account.value, isSingleCard.value, !!editAccountId.value, () => accountsStore.saveAccount({
         account: account.value,
         subAccounts: subAccounts.value,
         isEdit: !!editAccountId.value,
         clientSessionId: clientSessionId.value
-    }).then(savedAccount => {
+    })).then(savedAccount => {
         if (isCompany.value === financeCompanyStore.isCompanyAccount(savedAccount.id)) {
             return;
         }
