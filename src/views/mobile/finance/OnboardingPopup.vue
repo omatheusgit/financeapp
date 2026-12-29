@@ -74,13 +74,15 @@ import { computed, onMounted } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import { categorizedArrayToPlainArray } from '@/lib/common.ts';
 import { useOnboardingWizard, ONBOARDING_ACCOUNT_CATEGORIES } from '@/views/base/finance/OnboardingWizardBase.ts';
 
-const { tt } = useI18n();
+const { tt, getCurrentLanguageTag, getAllTransactionDefaultCategories } = useI18n();
 
 const emit = defineEmits<{ (e: 'done'): void }>();
 
-const wizard = useOnboardingWizard(() => emit('done'));
+
+const wizard = useOnboardingWizard(() => emit('done'), () => categorizedArrayToPlainArray(getAllTransactionDefaultCategories(0, getCurrentLanguageTag())));
 const errorText = wizard.errorText;
 
 const accountTypes = computed(() => ONBOARDING_ACCOUNT_CATEGORIES.map(category => ({ type: category.type, title: tt(category.name) })));

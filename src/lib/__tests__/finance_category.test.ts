@@ -68,12 +68,12 @@ describe('financeapp expense preset content', () => {
     const find = (name: string) => FINANCEAPP_EXPENSE_CATEGORIES.find(c => c.name === name);
 
     it('keeps a compact list of primary categories with 2 to 5 subcategories each', () => {
-        expect(FINANCEAPP_EXPENSE_CATEGORIES.length).toBeLessThanOrEqual(14);
+        expect(FINANCEAPP_EXPENSE_CATEGORIES.length).toBeLessThanOrEqual(15);
 
         for (const category of FINANCEAPP_EXPENSE_CATEGORIES) {
             expect(category.subCategories.length, category.name).toBeGreaterThanOrEqual(2);
-            // The business group holds every MEI/ME cost, so it is longer (ADR-0033).
-            expect(category.subCategories.length, category.name).toBeLessThanOrEqual(category.name === 'Empresa' ? 12 : 5);
+            // Business costs and health (with the health plan) are longer (ADR-0033).
+            expect(category.subCategories.length, category.name).toBeLessThanOrEqual(category.name === 'Empresa' ? 7 : category.name === 'Saúde e beleza' ? 6 : 5);
         }
     });
 
@@ -90,9 +90,10 @@ describe('financeapp expense preset content', () => {
         expect(names).toContain('Móveis e decoração');
     });
 
-    it('offers a Empresa category with DAS, suppliers and tools', () => {
-        const names = find('Empresa')?.subCategories.map(s => s.name) ?? [];
-        expect(names).toEqual(expect.arrayContaining(['DAS (MEI/Simples)', 'INSS e FGTS', 'Outros impostos', 'Taxas e licenças', 'Contador', 'Fornecedores', 'Ferramentas e sistemas']));
+    it('keeps business taxes apart from the other business costs', () => {
+        const names = (primary: string) => find(primary)?.subCategories.map(s => s.name) ?? [];
+        expect(names('Impostos da empresa')).toEqual(['DAS (MEI/Simples)', 'INSS e FGTS', 'Outros impostos', 'Taxas e licenças']);
+        expect(names('Empresa')).toEqual(expect.arrayContaining(['Contador', 'Fornecedores', 'Ferramentas e sistemas']));
     });
 });
 

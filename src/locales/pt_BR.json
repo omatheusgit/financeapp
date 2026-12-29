@@ -3660,7 +3660,7 @@
     "Other business expenses": "Outras despesas da empresa",
     "Business result": "Resultado da empresa",
     "Pro-labore received": "Pró-labore recebido",
-    "Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers are left out.": "Soma a conta da empresa e as categorias “Empresa”, DAS e pró-labore. Transferências ficam de fora.",
+    "Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers are left out.": "Soma a conta da empresa e as categorias “Empresa”, “Impostos da empresa”, DAS e pró-labore. Transferências ficam de fora.",
     "Could not load the business summary.": "Não foi possível carregar o resumo da empresa.",
     "Month by month": "Mês a mês",
     "Export CSV": "Exportar CSV",

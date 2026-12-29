@@ -12,7 +12,7 @@ Só a conta criada pela tela de cadastro, em português, recebia a lista. As dem
 ## Decisão
 
 1. Conta sem nenhuma categoria recebe a lista inteira no primeiro acesso do navegador. Quem desliga a opção no cadastro continua sem (vale naquele navegador).
-2. A lista cobre a vida pessoal e a empresa MEI ou ME do Simples Nacional, no mesmo login: grupo "Empresa".
+2. A lista cobre a vida pessoal e a empresa MEI ou ME do Simples Nacional, no mesmo login: grupos "Empresa" e "Impostos da empresa", para ignorar imposto ao olhar o custo de vida. Convênio médico fica em "Saúde e beleza": quem separa pessoal de empresa é a conta que pagou.
 3. "Adicionar categorias padrão" cria só o que falta, por nome dentro do tipo. Nada existente muda; grupo oculto fica como está.
 
 ## Consequências

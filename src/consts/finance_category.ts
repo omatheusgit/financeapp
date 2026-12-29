@@ -61,6 +61,7 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         subCategories: [
             { name: 'Farmácia', categoryIconId: '862', color: '27306b' },
             { name: 'Consultas', categoryIconId: '840', color: '27306b' },
+            { name: 'Convênio médico', categoryIconId: '860', color: '27306b' },
             { name: 'Academia', categoryIconId: '510', color: '27306b' },
             { name: 'Salão e cosméticos', categoryIconId: '190', color: '27306b' },
             { name: 'Higiene pessoal', categoryIconId: '210', color: '27306b' }
@@ -138,17 +139,23 @@ export const FINANCEAPP_EXPENSE_CATEGORIES: PresetCategory[] = [
         ]
     },
     {
+        name: 'Impostos da empresa',
+        categoryIconId: '970',
+        color: '27306b',
+        subCategories: [
+            { name: 'DAS (MEI/Simples)', categoryIconId: '290', color: '27306b' },
+            { name: 'INSS e FGTS', categoryIconId: '950', color: '27306b' },
+            { name: 'Outros impostos', categoryIconId: '970', color: '27306b' },
+            { name: 'Taxas e licenças', categoryIconId: '930', color: '27306b' }
+        ]
+    },
+    {
         name: 'Empresa',
         categoryIconId: '2000',
         color: '2f4cc0',
         subCategories: [
-            { name: 'DAS (MEI/Simples)', categoryIconId: '290', color: '2f4cc0' },
-            { name: 'INSS e FGTS', categoryIconId: '950', color: '2f4cc0' },
-            { name: 'Outros impostos', categoryIconId: '970', color: '2f4cc0' },
-            { name: 'Taxas e licenças', categoryIconId: '930', color: '2f4cc0' },
             { name: 'Contador', categoryIconId: '920', color: '2f4cc0' },
             { name: 'Salários', categoryIconId: '2010', color: '2f4cc0' },
-            { name: 'Convênio médico', categoryIconId: '840', color: '2f4cc0' },
             { name: 'Fornecedores', categoryIconId: '471', color: '2f4cc0' },
             { name: 'Ferramentas e sistemas', categoryIconId: '1021', color: '2f4cc0' },
             { name: 'Marketing', categoryIconId: '5030', color: '2f4cc0' },

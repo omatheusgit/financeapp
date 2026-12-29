@@ -3,15 +3,13 @@
 
 import { ref, computed } from 'vue';
 
-import { useI18n } from '@/locales/helpers.ts';
-
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTourStore } from '@/stores/tour.ts';
 
 import { AccountCategory } from '@/core/account.ts';
-import { CategoryType } from '@/core/category.ts';
+import { CategoryType, type LocalizedPresetCategory } from '@/core/category.ts';
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import { Account } from '@/models/account.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
@@ -30,7 +28,6 @@ import {
     buildStarterIncomeAndTransferRequest,
     getStarterExpenseCategories
 } from '@/lib/onboarding.ts';
-import { categorizedArrayToPlainArray } from '@/lib/common.ts';
 import { localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories } from '@/lib/category.ts';
 import { getDefaultOpeningBalanceTime } from '@/lib/finance/opening_balance.ts';
 
@@ -42,8 +39,8 @@ export const ONBOARDING_ACCOUNT_CATEGORIES: AccountCategory[] = [
     AccountCategory.SavingsAccount
 ];
 
-export function useOnboardingWizard(onDataCreated?: () => void) {
-    const { getCurrentLanguageTag, getAllTransactionDefaultCategories } = useI18n();
+// presetCategories comes from the view, because translating the preset needs a component.
+export function useOnboardingWizard(onDataCreated?: () => void, presetCategories?: () => LocalizedPresetCategory[]) {
     const userStore = useUserStore();
     const accountsStore = useAccountsStore();
     const categoriesStore = useTransactionCategoriesStore();
@@ -100,13 +97,12 @@ export function useOnboardingWizard(onDataCreated?: () => void) {
     async function addStarterCategories(userId: string, categories: Record<number, TransactionCategory[]>): Promise<Record<number, TransactionCategory[]>> {
         const count = Object.values(categories).reduce((total, list) => total + list.length, 0);
 
-        if (!needsStarterCategories(localStorage, userId, count)) {
+        if (!presetCategories || !needsStarterCategories(localStorage, userId, count)) {
             return categories;
         }
 
         try {
-            const preset = categorizedArrayToPlainArray(getAllTransactionDefaultCategories(0, getCurrentLanguageTag()));
-            await categoriesStore.addCategories({ categories: localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories(preset) });
+            await categoriesStore.addCategories({ categories: localizedPresetCategoriesToTransactionCategoryCreateWithSubCategories(presetCategories()) });
             return await categoriesStore.loadAllCategories({ force: true });
         } catch {
             // The wizard's category step is the fallback.
