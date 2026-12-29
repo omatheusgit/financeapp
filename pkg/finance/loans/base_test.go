@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/duplicatechecker"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/migrations"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -496,11 +498,125 @@ func TestPartOfAPurchaseInInstallments(t *testing.T) {
 	if _, err := Default.Delete(b.c, b.uid, added.View.LoanId, at(2027, 3, 15)); err != nil {
 		t.Fatal(err)
 	}
-	want(t, "parts show as unlinked", len(b.summary(at(2027, 3, 15)).Unlinked), 3)
-	if _, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 50000, SourcePlanId: plan.PlanId}, "", at(2027, 3, 15)); err != nil {
+	unlinked := b.summary(at(2027, 3, 15)).Unlinked
+	want(t, "parts show as unlinked parts of the purchase", len(unlinked), unlinked[0].PlanId, unlinked[2].PlanId, 3, plan.PlanId, plan.PlanId)
+	// linking one of the parts takes the whole purchase
+	relinked, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 50000, SourceTransactionId: unlinked[0].TransactionId}, "", at(2027, 3, 15))
+	if err != nil {
 		t.Fatal(err)
 	}
+	want(t, "whole purchase", relinked.View.SourcePlanId, plan.PlanId)
+	_, err = Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, SourceTransactionId: unlinked[1].TransactionId}, "", at(2027, 3, 15))
+	want(t, "another part is not a second loan", errors.Is(err, ErrSourceAlreadyUsed), true)
 	_, expense = b.own()
 	want(t, "not split twice", expense, b.cardTotal(), int64(50000), int64(100000))
 	want(t, "linked again", len(b.summary(at(2027, 3, 15)).Unlinked), 0)
+}
+
+func TestASavingsBoxCannotLendWhatItDoesNotHave(t *testing.T) {
+	b := startBase(t)
+	now := at(2027, 3, 10)
+
+	box := &models.Account{Uid: b.uid, Name: "Caixinha", Category: models.ACCOUNT_CATEGORY_SAVINGS_BOX, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT,
+		Icon: 1, Color: "000000", Currency: "BRL", Balance: 10000}
+	if err := services.Accounts.CreateAccounts(b.c, box, at(2026, 1, 5).Unix(), nil, nil, brt); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 10001, SourceAccountId: box.AccountId}, "", now)
+	want(t, "more than the box has", errors.Is(err, savings.ErrNotEnoughMoney), true)
+
+	added, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 10000, SourceAccountId: box.AccountId}, "", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// giving up from the emptied box nets to zero, so it is allowed
+	if _, err := Default.WriteOff(b.c, b.uid, WriteOffRequest{Id: added.View.LoanId}, "", now); err != nil {
+		t.Fatal(err)
+	}
+	want(t, "box", b.balance(box), int64(0))
+}
+
+func TestAWrittenOffLoanKeepsItsTerms(t *testing.T) {
+	b := startBase(t)
+	now := at(2027, 3, 10)
+
+	added, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindSale, PrincipalAmount: 10000, Terms: Terms{InterestMode: InterestTotal, TotalAmount: 11000, Count: 2}}, "", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := added.View.LoanId
+	if _, err := Default.WriteOff(b.c, b.uid, WriteOffRequest{Id: id}, "", now); err != nil {
+		t.Fatal(err)
+	}
+
+	same := Terms{Person: "Pessoa Teste", InterestMode: InterestTotal, TotalAmount: 11000, Count: 2}
+	if _, _, err := Default.Modify(b.c, b.uid, ModifyRequest{Id: id, Terms: same}, now); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, req := range map[string]ModifyRequest{
+		"principal": {Id: id, PrincipalAmount: 9000, Terms: same},
+		"interest":  {Id: id, Terms: Terms{Count: 2}},
+		"count":     {Id: id, Terms: Terms{InterestMode: InterestTotal, TotalAmount: 11000, Count: 3}},
+		"due day":   {Id: id, Terms: Terms{InterestMode: InterestTotal, TotalAmount: 11000, Count: 2, DueDay: 5, FirstDueYear: 2027, FirstDueMonth: 4}},
+	} {
+		_, _, err := Default.Modify(b.c, b.uid, req, now)
+		want(t, name, errors.Is(err, ErrLoanWrittenOff), true)
+	}
+}
+
+// race sends a request whose copy, with the same key, commits after it passed its checks.
+func race(t *testing.T, what string, send func() (*Change, error)) {
+	t.Helper()
+
+	var winner *Change
+	beforeCommit = func() {
+		beforeCommit = nil
+		var err error
+		if winner, err = send(); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+	}
+	defer func() { beforeCommit = nil }()
+
+	loser, err := send()
+	if err != nil {
+		t.Fatalf("%s: the copy that lost got %v", what, err)
+	}
+	want(t, what, winner.Replayed, loser.Replayed, loser.View.LoanId, false, true, winner.View.LoanId)
+}
+
+func TestConcurrentCopiesOfARequestAreReplayed(t *testing.T) {
+	b := startBase(t)
+	now := at(2027, 3, 10)
+
+	for name, req := range map[string]AddRequest{
+		"part of an entry": {Kind: KindLoan, PrincipalAmount: 400, SourceTransactionId: b.expense(b.checking.AccountId, 1000, now)},
+		"whole entry":      {Kind: KindLoan, SourceTransactionId: b.expense(b.checking.AccountId, 1000, now)},
+		"new expense":      {Kind: KindLoan, PrincipalAmount: 500, SourceAccountId: b.checking.AccountId},
+	} {
+		race(t, name, func() (*Change, error) {
+			return Default.Add(b.c, b.uid, req, "race-"+strings.ReplaceAll(name, " ", "-"), now)
+		})
+	}
+	want(t, "one loan each", len(b.summary(now).Loans), 3)
+
+	added, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 1000, SourceAccountId: b.checking.AccountId}, "", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := added.View.LoanId
+	balance := b.balance(b.checking)
+
+	race(t, "interest", func() (*Change, error) {
+		return Default.AddInterest(b.c, b.uid, InterestRequest{Id: id, Amount: 100}, "race-interest", now)
+	})
+	race(t, "payment", func() (*Change, error) {
+		return Default.AddPayment(b.c, b.uid, PaymentRequest{Id: id, Amount: 600, AccountId: b.checking.AccountId}, "race-payment", now)
+	})
+	race(t, "write off", func() (*Change, error) {
+		return Default.WriteOff(b.c, b.uid, WriteOffRequest{Id: id}, "race-write-off", now)
+	})
+	want(t, "booked once", b.balance(b.checking), balance+600)
 }

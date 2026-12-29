@@ -12,6 +12,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -268,8 +269,27 @@ func label(loan *Loan) string {
 	return ""
 }
 
+// replayIfStored answers a request that failed with the loan its key already created something for:
+// a concurrent copy of it committed first, so this one saw the changed state (already used, nothing
+// left, loan changed). It must only be used when this request committed nothing.
+func (s *Service) replayIfStored(ctx context.Context, uid int64, scope, key string, now time.Time, change **Change, err *error) {
+	loanId, found, lookupErr := lookupKey(coreContext(ctx), uid, scope, key)
+	if lookupErr != nil || !found {
+		return
+	}
+
+	*change, *err = s.replay(ctx, uid, loanId, now)
+}
+
 // Add creates a loan. now carries the client's time zone.
-func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string, now time.Time) (*Change, error) {
+func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string, now time.Time) (change *Change, err error) {
+	committed := false
+	defer func() {
+		if err != nil && !committed {
+			s.replayIfStored(ctx, uid, idempotency.ScopeLoan, key, now, &change, &err)
+		}
+	}()
+
 	// a replay is answered before validation: the source now belongs to the loan it created
 	if loanId, found, err := lookupKey(coreContext(ctx), uid, idempotency.ScopeLoan, key); err != nil {
 		return nil, err
@@ -328,7 +348,12 @@ func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string
 	}
 
 	if req.SourceAccountId > 0 {
-		if _, err := account(ctx, uid, req.SourceAccountId, false); err != nil {
+		source, err := account(ctx, uid, req.SourceAccountId, false)
+		if err != nil {
+			return nil, err
+		}
+		// lending is an outflow, and a savings box never goes negative (ADR-0030)
+		if err := savings.CheckBoxOutflow(source, loan.PrincipalAmount); err != nil {
 			return nil, err
 		}
 
@@ -362,6 +387,7 @@ func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string
 	if replayed {
 		return s.replay(ctx, uid, storedId, now)
 	}
+	committed = true
 
 	parts, lowered, err := s.markSource(ctx, loan)
 	if err != nil {
@@ -400,7 +426,19 @@ func (s *Service) linkSource(ctx context.Context, loan *Loan, req AddRequest) (*
 			return nil, err
 		}
 
-		if id := plans[t.TransactionId]; id > 0 {
+		// a part split off an installment stands for the whole purchase, like the entry it came from
+		splits, err := listSplits(ctx, loan.Uid)
+		if err != nil {
+			return nil, err
+		}
+		originalId := t.TransactionId
+		for _, split := range splits {
+			if split.PartTransactionId == t.TransactionId {
+				originalId = split.TransactionId
+			}
+		}
+
+		if id := plans[originalId]; id > 0 {
 			active, err := s.activePlan(ctx, loan.Uid, id)
 			if err != nil {
 				return nil, err
@@ -685,6 +723,9 @@ func (s *Service) Summary(ctx context.Context, uid int64, now time.Time) (*Summa
 		if active[split.LoanId] {
 			linkedEntries[split.PartTransactionId] = true
 		}
+		if id := planOf[split.TransactionId]; id > 0 {
+			planOf[split.PartTransactionId] = id
+		}
 	}
 
 	for _, e := range pending.Entries {
@@ -708,6 +749,23 @@ func (s *Service) Modify(ctx context.Context, uid int64, req ModifyRequest, now 
 	}
 
 	before = *loan
+
+	// given up: only who and what may still be corrected
+	if loan.Status == StatusWrittenOff {
+		terms := *loan
+		if req.PrincipalAmount != 0 {
+			terms.PrincipalAmount = req.PrincipalAmount
+		}
+		if err := req.Terms.apply(&terms); err != nil {
+			return before, nil, err
+		}
+
+		kept := terms
+		kept.Person, kept.Description = loan.Person, loan.Description
+		if kept != *loan {
+			return before, nil, ErrLoanWrittenOff
+		}
+	}
 
 	if req.PrincipalAmount != 0 && req.PrincipalAmount != loan.PrincipalAmount {
 		// the ledger already holds the old amount, and payments were split between it and interest
@@ -800,7 +858,14 @@ func (s *Service) finish(ctx context.Context, uid, loanId int64, replayed bool, 
 
 // AddPayment records money received. For a loan the principal comes back as a tagged income and
 // the interest as an ordinary one; a sale is ordinary income.
-func (s *Service) AddPayment(ctx context.Context, uid int64, req PaymentRequest, key string, now time.Time) (*Change, error) {
+func (s *Service) AddPayment(ctx context.Context, uid int64, req PaymentRequest, key string, now time.Time) (change *Change, err error) {
+	committed := false
+	defer func() {
+		if err != nil && !committed {
+			s.replayIfStored(ctx, uid, idempotency.ScopeLoanPayment, key, now, &change, &err)
+		}
+	}()
+
 	if loanId, found, err := lookupKey(coreContext(ctx), uid, idempotency.ScopeLoanPayment, key); err != nil {
 		return nil, err
 	} else if found {
@@ -880,11 +945,20 @@ func (s *Service) AddPayment(ctx context.Context, uid int64, req PaymentRequest,
 		return nil, err
 	}
 
+	committed = true
+
 	return s.finish(ctx, uid, storedId, replayed, event, transactions, now)
 }
 
 // AddInterest raises what is owed. It moves no money.
-func (s *Service) AddInterest(ctx context.Context, uid int64, req InterestRequest, key string, now time.Time) (*Change, error) {
+func (s *Service) AddInterest(ctx context.Context, uid int64, req InterestRequest, key string, now time.Time) (change *Change, err error) {
+	committed := false
+	defer func() {
+		if err != nil && !committed {
+			s.replayIfStored(ctx, uid, idempotency.ScopeLoanInterest, key, now, &change, &err)
+		}
+	}()
+
 	if loanId, found, err := lookupKey(coreContext(ctx), uid, idempotency.ScopeLoanInterest, key); err != nil {
 		return nil, err
 	} else if found {
@@ -920,6 +994,8 @@ func (s *Service) AddInterest(ctx context.Context, uid int64, req InterestReques
 		return nil, err
 	}
 
+	committed = true
+
 	return s.finish(ctx, uid, storedId, replayed, event, nil, now)
 }
 
@@ -927,7 +1003,14 @@ func (s *Service) AddInterest(ctx context.Context, uid int64, req InterestReques
 // expense or purchase), the unrecovered principal becomes the user's own spending: an ordinary
 // expense and a tagged income of the same amount, so no balance changes. Unreceived interest just
 // disappears.
-func (s *Service) WriteOff(ctx context.Context, uid int64, req WriteOffRequest, key string, now time.Time) (*Change, error) {
+func (s *Service) WriteOff(ctx context.Context, uid int64, req WriteOffRequest, key string, now time.Time) (change *Change, err error) {
+	committed := false
+	defer func() {
+		if err != nil && !committed {
+			s.replayIfStored(ctx, uid, idempotency.ScopeLoanWriteOff, key, now, &change, &err)
+		}
+	}()
+
 	if loanId, found, err := lookupKey(coreContext(ctx), uid, idempotency.ScopeLoanWriteOff, key); err != nil {
 		return nil, err
 	} else if found {
@@ -961,8 +1044,9 @@ func (s *Service) WriteOff(ctx context.Context, uid int64, req WriteOffRequest, 
 		}
 
 		transactions, tagIds, err = buildEntries(ctx, uid, eventTime(req.Time, now), []entry{
-			{amount: lost, accountId: accountId, categoryId: req.ExpenseCategoryId, comment: "Calote" + label(loan)},
+			// the income goes first, so a savings box never dips below zero in between
 			{income: true, tagged: true, amount: lost, accountId: accountId, categoryId: req.IncomeCategoryId, comment: "Calote" + label(loan)},
+			{amount: lost, accountId: accountId, categoryId: req.ExpenseCategoryId, comment: "Calote" + label(loan)},
 		})
 		if err != nil {
 			return nil, err
@@ -980,6 +1064,8 @@ func (s *Service) WriteOff(ctx context.Context, uid int64, req WriteOffRequest, 
 	if err != nil {
 		return nil, err
 	}
+
+	committed = true
 
 	return s.finish(ctx, uid, storedId, replayed, nil, transactions, now)
 }

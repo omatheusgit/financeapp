@@ -280,12 +280,19 @@ func recordSplit(sess datastore.DatabaseSession, loan *Loan, original, part *mod
 	return err
 }
 
+// beforeCommit lets tests run a competing request between the checks of one and its commit.
+var beforeCommit func()
+
 // commit saves the ledger entries, the module's rows and the idempotency key in one database
 // transaction. write runs after the entries have their ids.
 func commit(ctx context.Context, uid int64, scope, key string, loanId int64, transactions []*models.Transaction,
 	tagIds map[int][]int64, write func(sess datastore.DatabaseSession) error) (storedLoanId int64, replayed bool, err error) {
 	c := coreContext(ctx)
 	resourceId := strconv.FormatInt(loanId, 10)
+
+	if beforeCommit != nil {
+		beforeCommit()
+	}
 
 	if len(transactions) == 0 {
 		stored, replayed, err := idempotency.Run(c, uid, scope, key, func(sess datastore.DatabaseSession) (string, error) {
