@@ -54,7 +54,7 @@
             <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow" header="Category" title="Category Names" v-if="transaction.type !== TransactionType.ModifyBalance"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title" header="Account" title="Account Name"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title" header="Destination Account" title="Account Name" v-if="transaction.type === TransactionType.Transfer"></f7-list-item>
-            <f7-list-item class="list-item-with-header-and-title" header="Transaction Time" title="YYYY/MM/DD HH:mm:ss" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"></f7-list-item>
+            <f7-list-item class="list-item-with-header-and-title" header="Date" title="YYYY/MM/DD" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title" header="Scheduled Transaction Frequency" title="Every XXXXX" v-if="pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow list-item-no-item-after" header="Transaction Timezone" title="(UTC XX:XX) System Default" link="#" :no-chevron="mode === TransactionEditPageMode.View" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction || (pageTypeAndMode?.type === TransactionEditPageType.Template && transaction instanceof TransactionTemplate && transaction.templateType === TemplateType.Schedule.type)"></f7-list-item>
             <f7-list-item class="list-item-with-header-and-title list-item-title-hide-overflow" header="Geographic Location" title="No Location" v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"></f7-list-item>
@@ -86,7 +86,7 @@
                      @source-account="showSourceAccountSheet = true"
                      @destination-account="showDestinationAccountSheet = true"
                      @destination-amount="showDestinationAmountSheet = true"
-                     @date="showDateTimeDialog('date')"
+                     @date="showDateTimeDialog"
                      @details="showDetails = true" />
 
         <template v-if="isQuickEntry && !loading">
@@ -304,17 +304,12 @@
                 class="transaction-edit-datetime list-item-with-header-and-title quick-order-time"
                 link="#" no-chevron
                 :class="{ 'disabled': mode === TransactionEditPageMode.Edit && transaction.type === TransactionType.ModifyBalance, 'readonly': mode === TransactionEditPageMode.View && transaction.utcOffset === currentTimezoneOffsetMinutes }"
+                :header="tt('Date')"
+                :title="transactionDisplayDate"
+                @click="showDateTimeDialog"
                 v-if="pageTypeAndMode?.type === TransactionEditPageType.Transaction"
             >
-                <template #header>
-                    <div class="transaction-edit-datetime-header" @click="showDateTimeDialog('time')">{{ tt('Transaction Time') }}</div>
-                </template>
-                <template #title>
-                    <div class="transaction-edit-datetime-title">
-                        <div @click="showDateTimeDialog('date')">{{ transactionDisplayDate }}</div>&nbsp;<div class="transaction-edit-datetime-time" @click="showDateTimeDialog('time')">{{ transactionDisplayTime }}</div>
-                    </div>
-                </template>
-                <date-time-selection-sheet :init-mode="transactionDateTimeSheetMode"
+                <date-time-selection-sheet date-only
                                            :timezone-utc-offset="transaction.utcOffset"
                                            :model-value="transaction.time"
                                            v-model:show="showTransactionDateTimeSheet"
@@ -649,10 +644,11 @@ import type { GoalResponse } from '@/models/finance_goal.ts';
 import { isDefined } from '@/lib/common.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import {
-    getTimezoneOffset,
+    getCurrentUnixTime,
     getTimezoneOffsetMinutes,
     parseDateTimeFromUnixTimeWithTimezoneOffset
 } from '@/lib/datetime.ts';
+import { getNextEntryUrl } from '@/lib/entry_date.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { quickCreatePrimaryCategory, quickCreateSubCategory } from '@/lib/quick_category.ts';
 import services from '@/lib/services.ts';
@@ -684,7 +680,6 @@ const {
     getMultiWeekdayLongNames,
     formatDateTimeToLongDate,
     formatDateTimeToShortDate,
-    formatDateTimeToLongTime,
     formatGregorianTextualYearMonthDayToLongDate,
     parseAmountFromLocalizedNumerals,
     formatAmountToLocalizedNumeralsWithCurrency,
@@ -707,7 +702,6 @@ const {
     geoLocationStatus,
     setGeoLocationByClickMap,
     transaction,
-    numeralSystem,
     currentTimezoneOffsetMinutes,
     defaultCurrency,
     firstDayOfWeek,
@@ -775,6 +769,12 @@ const quickEntryDate = computed<string>(() => {
 
     if (date.getGregorianCalendarYear() === today.getFullYear() && date.getGregorianCalendarMonth() === today.getMonth() + 1 && date.getGregorianCalendarDay() === today.getDate()) {
         return tt('Today');
+    }
+
+    today.setDate(today.getDate() - 1);
+
+    if (date.getGregorianCalendarYear() === today.getFullYear() && date.getGregorianCalendarMonth() === today.getMonth() + 1 && date.getGregorianCalendarDay() === today.getDate()) {
+        return tt('Yesterday');
     }
 
     return formatDateTimeToShortDate(date);
@@ -849,7 +849,6 @@ const pictureInput = useTemplateRef<HTMLInputElement>('pictureInput');
 const loadingError = ref<unknown | null>(null);
 const removingPictureId = ref<string | null>(null);
 const pastedText = ref<string>('');
-const transactionDateTimeSheetMode = ref<string>('time');
 const showTimeInDefaultTimezone = ref<boolean>(false);
 const showQuickSavePopover = ref<boolean>(false);
 const showTimezonePopup = ref<boolean>(false);
@@ -936,17 +935,6 @@ const transactionDisplayDate = computed<string>(() => {
 
     const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, getTimezoneOffsetMinutes(transaction.value.time));
     return formatDateTimeToLongDate(dateTime);
-});
-
-const transactionDisplayTime = computed<string>(() => {
-    if (mode.value !== TransactionEditPageMode.View || !showTimeInDefaultTimezone.value) {
-        const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, transaction.value.utcOffset);
-        return formatDateTimeToLongTime(dateTime);
-    }
-
-    const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.value.time, getTimezoneOffsetMinutes(transaction.value.time));
-    const utcOffset = numeralSystem.value.replaceWesternArabicDigitsToLocalizedDigits(getTimezoneOffset(transaction.value.time));
-    return `${formatDateTimeToLongTime(dateTime)} (UTC${utcOffset})`;
 });
 
 const transactionDisplayTimezoneName = computed<string>(() => {
@@ -1337,7 +1325,7 @@ function save(afterAction: AfterSaveAction): void {
                         transaction: savedTransaction,
                         queued: offlineQueueStore.isQueued(savedTransaction),
                         goalId: goalId.value,
-                        onAddAnother: !isStaying && isQuickEntry.value ? () => f7.views.main.router.navigate('/transaction/add') : undefined
+                        onAddAnother: !isStaying && isQuickEntry.value ? () => addAnother(savedTransaction) : undefined
                     });
 
                     if (offlineQueueStore.isQueued(savedTransaction)) {
@@ -1362,7 +1350,7 @@ function save(afterAction: AfterSaveAction): void {
                     clientSessionId.value = generateRandomUUID();
                 } else {
                     if (mode.value === TransactionEditPageMode.Add && isQuickEntry.value && !announced) {
-                        showSavedToast(offlineQueueStore.isQueued(savedTransaction) ? addedMessage : savedMessage(savedTransaction.type));
+                        showSavedToast(offlineQueueStore.isQueued(savedTransaction) ? addedMessage : savedMessage(savedTransaction.type), savedTransaction);
                     } else if (mode.value === TransactionEditPageMode.Add && !announced) {
                         showToast(addedMessage);
                     } else if (mode.value === TransactionEditPageMode.Edit) {
@@ -1448,7 +1436,11 @@ function savedMessage(type: TransactionType): string {
     return type === TransactionType.Income ? 'Income saved' : 'Transfer saved';
 }
 
-function showSavedToast(message: string): void {
+function addAnother(saved: Transaction): void {
+    f7.views.main.router.navigate(getNextEntryUrl(saved.time, saved.utcOffset, getCurrentUnixTime()));
+}
+
+function showSavedToast(message: string, saved: Transaction): void {
     f7.toast.create({
         text: tt(message),
         position: 'center',
@@ -1457,7 +1449,7 @@ function showSavedToast(message: string): void {
         closeButtonText: tt('Add another'),
         cssClass: 'quick-entry-toast',
         on: {
-            closeButtonClick: () => f7.views.main.router.navigate('/transaction/add')
+            closeButtonClick: () => addAnother(saved)
         }
     }).open();
 }
@@ -1611,11 +1603,10 @@ function clearGeoLocation(): void {
     transaction.value.removeGeoLocation();
 }
 
-function showDateTimeDialog(sheetMode: string): void {
+function showDateTimeDialog(): void {
     if (mode.value === TransactionEditPageMode.View) {
         showTimeInDefaultTimezone.value = !showTimeInDefaultTimezone.value;
     } else {
-        transactionDateTimeSheetMode.value = sheetMode;
         showTransactionDateTimeSheet.value = true;
     }
 }
@@ -1755,6 +1746,10 @@ init();
 </script>
 
 <style>
+.transaction-edit-datetime .item-title {
+    width: 100%;
+}
+
 .category-separate-icon.icon {
     margin-inline-start: 5px;
     margin-inline-end: 5px;
@@ -1773,26 +1768,6 @@ init();
 
 .transaction-edit-amount .item-header {
     padding-top: calc(var(--f7-typography-padding) / 2);
-}
-
-.transaction-edit-datetime .item-title {
-    width: 100%;
-}
-
-.transaction-edit-datetime .item-title > .item-header > .transaction-edit-datetime-header {
-    display: block;
-    width: 100%;
-}
-
-.transaction-edit-datetime .item-title > .transaction-edit-datetime-title {
-    display: flex;
-    width: 100%;
-}
-
-.transaction-edit-datetime .item-title > .transaction-edit-datetime-title > .transaction-edit-datetime-time {
-    flex-grow: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .transaction-edit-timezone-name {

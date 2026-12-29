@@ -5,11 +5,15 @@
             <div class="swipe-handler"></div>
             <div class="left">
                 <f7-link :text="tt('Clear')" @click="clear" v-if="clearable"></f7-link>
-                <f7-link :text="tt('Now')" @click="setCurrentTime" v-if="!clearable"></f7-link>
+                <f7-link :text="tt('Now')" @click="setCurrentTime" v-if="!clearable && !dateOnly"></f7-link>
+                <template v-if="dateOnly">
+                    <f7-link :text="tt('Today')" @click="selectDaysAgo(0)"></f7-link>
+                    <f7-link :text="tt('Yesterday')" @click="selectDaysAgo(1)"></f7-link>
+                </template>
             </div>
             <div class="right">
                 <f7-link :aria-label="mode === 'time' ? tt('Date') : tt('Time')"
-                         :icon-f7="mode === 'time' ? 'calendar' : 'clock'" @click="switchMode"></f7-link>
+                         :icon-f7="mode === 'time' ? 'calendar' : 'clock'" @click="switchMode" v-if="!dateOnly"></f7-link>
                 <f7-button round fill icon-f7="checkmark_alt" :aria-label="tt('Apply')" @click="confirm"></f7-button>
             </div>
         </f7-toolbar>
@@ -117,6 +121,7 @@ import {
     getAMOrPM,
     getCombinedDateAndTimeValues
 } from '@/lib/datetime.ts';
+import { getEntryTimeForDay, isSameEntryDay } from '@/lib/entry_date.ts';
 
 type DateTimePickerType = InstanceType<typeof DateTimePicker>;
 
@@ -125,6 +130,8 @@ const props = defineProps<{
     timezoneUtcOffset: number;
     initMode?: string;
     clearable?: boolean;
+    // The day of an entry, with the time hidden (ADR-0035).
+    dateOnly?: boolean;
     show: boolean;
 }>();
 
@@ -164,7 +171,7 @@ let resetTimePickerItemPositionItemClass: string | undefined = undefined;
 let resetTimePickerItemPositionItemsLastOffsetTop: number | undefined = undefined;
 let resetTimePickerItemPositionCheckedFrames: number | undefined = undefined;
 
-const mode = ref<string>(props.initMode || 'time');
+const mode = ref<string>(props.dateOnly ? 'date' : (props.initMode || 'time'));
 const dateTime = ref<Date>(getLocalDatetimeFromSameDateTimeOfUnixTime(props.modelValue || getCurrentUnixTime(), props.timezoneUtcOffset));
 const timePickerContainerHeight = ref<number | undefined>(undefined);
 const timePickerItemHeight = ref<number | undefined>(undefined);
@@ -242,8 +249,20 @@ function confirm(): void {
         return;
     }
 
-    emit('update:modelValue', unixTime);
+    if (!props.dateOnly) {
+        emit('update:modelValue', unixTime);
+    } else if (!isSameEntryDay(unixTime, props.modelValue, props.timezoneUtcOffset)) {
+        emit('update:modelValue', getEntryTimeForDay(unixTime, props.timezoneUtcOffset, getCurrentUnixTime()));
+    }
+
     emit('update:show', false);
+}
+
+function selectDaysAgo(days: number): void {
+    const date = getLocalDatetimeFromSameDateTimeOfUnixTime(getCurrentUnixTime(), props.timezoneUtcOffset);
+    date.setDate(date.getDate() - days);
+    dateTime.value = date;
+    confirm();
 }
 
 function getTimerPickerItemStyle(textualValue: string, textualCurrentValue: string, itemsIndex: number, values: TimePickerValue[]): string {
@@ -427,7 +446,7 @@ function delayCheckAndResetTimePickerItemPosition(): void {
 }
 
 function onSheetOpen(): void {
-    mode.value = props.initMode || 'time';
+    mode.value = props.dateOnly ? 'date' : (props.initMode || 'time');
 
     if (props.modelValue) {
         dateTime.value = getLocalDatetimeFromSameDateTimeOfUnixTime(props.modelValue, props.timezoneUtcOffset);
