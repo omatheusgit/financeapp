@@ -29,3 +29,16 @@ test('phone: the assistant is loose and stays where it is dragged', async ({ pag
     expect(await spot()).toBe(saved);
     await expect.poll(async () => Math.abs((await pet.boundingBox())!.y - dropped.y)).toBeLessThan(5);
 });
+
+test('phone: a tap draws a reaction', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, 'Banco de teste', '1000');
+
+    const pet = page.locator('.finance-companion__pet');
+    await expect(pet).toBeVisible({ timeout: 15_000 });
+    await pet.click();
+
+    // only reactions run through the Web Animations API, so CSS idle motion is left out
+    await expect.poll(() => pet.evaluate(element => element.getAnimations({ subtree: true })
+        .filter(animation => !(animation instanceof CSSAnimation) && !(animation instanceof CSSTransition)).length)).toBeGreaterThan(0);
+});

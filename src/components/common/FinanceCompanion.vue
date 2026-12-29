@@ -11,8 +11,8 @@
         <button type="button" class="finance-companion__tab" :aria-label="tt('companion.bringBack')" @click="stash(false)" v-if="stashed"></button>
         <button type="button" class="finance-companion__pet" :aria-label="label" :style="{ transform: `translateX(${walk}px)` }"
                 @click="onTap" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp"
-                @pointercancel="onPointerCancel" v-else>
-            <finance-assistant ref="pet" :key="area.character" :character="area.character" :mood="alert ? 'attention' : 'normal'" :size="size" />
+                @pointercancel="onPointerCancel" @contextmenu.prevent v-else>
+            <finance-assistant ref="pet" :key="area.character" :character="area.character" :mood="napping ? 'empty' : alert ? 'attention' : 'normal'" :size="size" />
         </button>
     </div>
 </template>
@@ -32,6 +32,7 @@ import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 import { getAchievementNews, getNewsText } from '@/lib/announce_rules.ts';
 import { setAnnounceTranslator } from '@/lib/announce_saved.ts';
 import { getCompanionAlert, getCompanionArea, placeSpot, type CompanionArea, type Spot } from '@/lib/companion.ts';
+import { drawReaction, playReaction, DROP_REACTIONS, TAP_REACTIONS, type Reaction } from '@/lib/companion_reactions.ts';
 import { getMoodTextKey, getReasonTextKey } from '@/lib/finance/insights.ts';
 import logger from '@/lib/logger.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
@@ -96,6 +97,7 @@ const open = ref<boolean>(false);
 // what it says when it is not the reason of the day, such as a new achievement
 const notice = ref<string>('');
 const walk = ref<number>(0);
+const napping = ref<boolean>(false);
 
 let poll = 0;
 let scrollTimer = 0;
@@ -108,6 +110,13 @@ let grabX = 0;
 let grabY = 0;
 let pressed = false;
 let dragged = false;
+let running: Animation[] = [];
+let lastReaction: Reaction | undefined;
+let taps: number[] = [];
+let holdTimer = 0;
+let napTimer = 0;
+// the last moments of a drag, to tell a throw from a drop
+let trail: { at: number, x: number, y: number }[] = [];
 
 const place = computed(() => placeSpot(spot.value, screen.value, size));
 const side = computed<'left' | 'right'>(() => {
@@ -212,6 +221,7 @@ function update(): void {
         area.value = path ? getCompanionArea(path) : null;
         open.value = false;
         walk.value = 0;
+        stopReaction();
 
         if (area.value && !insightsStore.loaded) {
             insightsStore.loadDailyInsights();
@@ -267,6 +277,32 @@ function stash(value: boolean): void {
     localStorage.setItem(STASH_KEY, value ? '1' : '0');
 }
 
+function stopReaction(): void {
+    window.clearTimeout(napTimer);
+    napping.value = false;
+    running.forEach(animation => animation.cancel());
+    running = [];
+}
+
+// Phone only: it answers being tapped, held, dragged and thrown.
+function react(name: Reaction): void {
+    const host = pet.value?.$el.parentElement as HTMLElement | null | undefined;
+
+    stopReaction();
+
+    if (!host || !canMove()) {
+        return;
+    }
+
+    lastReaction = name;
+    running = playReaction(name, { host, size });
+
+    if (name === 'nap') {
+        napping.value = true;
+        napTimer = window.setTimeout(() => react('startle'), 2200);
+    }
+}
+
 function onPointerDown(event: PointerEvent): void {
     const target = event.currentTarget as HTMLElement;
     const box = target.getBoundingClientRect();
@@ -278,6 +314,17 @@ function onPointerDown(event: PointerEvent): void {
     pressed = true;
     dragged = false;
     target.setPointerCapture(event.pointerId);
+    trail = [];
+    window.clearTimeout(holdTimer);
+
+    if (props.mobile) {
+        holdTimer = window.setTimeout(() => {
+            if (pressed && !dragged) {
+                dragged = true; // so that letting go is not a tap
+                react('pet');
+            }
+        }, 550);
+    }
 }
 
 // On the phone it follows the finger.
@@ -286,10 +333,16 @@ function onPointerMove(event: PointerEvent): void {
         return;
     }
 
+    if (!dragging.value) {
+        window.clearTimeout(holdTimer);
+        react('held');
+    }
+
     dragging.value = true;
     dragged = true;
     open.value = false;
     walk.value = 0;
+    trail = [...trail, { at: performance.now(), x: event.clientX, y: event.clientY }].slice(-6);
 
     const { height, bar } = screen.value;
     spot.value = { x: event.clientX - grabX, lift: height - bar - (event.clientY - grabY) - size };
@@ -301,6 +354,7 @@ function onPointerUp(event: PointerEvent): void {
 
     pressed = false;
     dragging.value = false;
+    window.clearTimeout(holdTimer);
 
     if (!moved) {
         return;
@@ -315,9 +369,13 @@ function onPointerUp(event: PointerEvent): void {
     }
 
     if (off) {
+        stopReaction();
         stash(true);
     } else if (props.mobile) {
-        pet.value?.poke();
+        const [first, last] = [trail[0], trail[trail.length - 1]];
+        const thrown = !!first && !!last && last.at > first.at && performance.now() - last.at < 80
+            && Math.hypot(last.x - first.x, last.y - first.y) / (last.at - first.at) > 1.1;
+        react(thrown ? 'dizzy' : drawReaction(DROP_REACTIONS, lastReaction, !!alert.value));
     } else {
         corner.value = event.clientX < window.innerWidth / 2 ? 'left' : 'right';
         localStorage.setItem(SIDE_KEY, corner.value);
@@ -326,8 +384,10 @@ function onPointerUp(event: PointerEvent): void {
 
 function onPointerCancel(): void {
     pressed = false;
+    window.clearTimeout(holdTimer);
 
     if (dragging.value) {
+        stopReaction();
         dragging.value = false;
         keepSpot();
     }
@@ -346,7 +406,19 @@ function onTap(): void {
         return;
     }
 
-    pet.value?.poke();
+    if (props.mobile) {
+        const now = performance.now();
+        taps = [...taps.filter(at => now - at < 1800), now];
+
+        if (taps.length >= 5) {
+            taps = [];
+            react('enough');
+        } else {
+            react(drawReaction(TAP_REACTIONS, lastReaction, !!alert.value));
+        }
+    } else {
+        pet.value?.poke();
+    }
 
     const count = achievementsStore.data?.count ?? 0;
 
@@ -381,6 +453,8 @@ onBeforeUnmount(() => {
     window.clearInterval(poll);
     window.clearTimeout(walkTimer);
     window.clearTimeout(scrollTimer);
+    window.clearTimeout(holdTimer);
+    stopReaction();
     pauseClose();
     document.removeEventListener('scroll', onScroll, true);
     document.removeEventListener('keydown', onKeydown);
@@ -440,6 +514,18 @@ onBeforeUnmount(() => {
 
 .finance-companion--mobile .finance-companion__balloon {
     max-width: min(310px, calc(100vw - var(--companion-inset, 8px) - 8px));
+}
+
+.finance-companion__bit {
+    position: absolute;
+    left: calc(50% - 6px);
+    font-size: 9px;
+    font-weight: 800;
+    pointer-events: none;
+}
+
+.finance-companion--mobile .finance-companion__pet {
+    position: relative;
 }
 
 .finance-companion--dragging .finance-companion__pet {
