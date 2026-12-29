@@ -15,7 +15,11 @@
         </template>
 
         <f7-block class="margin-vertical-half reports-company-note" v-if="hasCompanyAccount">
-            <small>{{ tt('The company account is left out of these numbers. What it pays you counts as inflow.') }}</small>
+            <f7-segmented strong round data-tour="report-scope" :aria-label="tt('Whose money')">
+                <f7-button round :key="option.value" v-for="option in scopeOptions" :active="scope === option.value"
+                           :aria-pressed="scope === option.value" @click="chooseScope(option.value)">{{ option.name }}</f7-button>
+            </f7-segmented>
+            <small>{{ scopeNote }}</small>
         </f7-block>
 
         <f7-block-title>{{ tt('Inflows and outflows') }}</f7-block-title>
@@ -46,6 +50,16 @@
             <div>
                 <small>{{ tt('Left over') }}</small>
                 <b :class="{ 'text-color-red': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</b>
+            </div>
+            <div class="reports-withdrawals" v-if="scope === 'company' && monthWithdrawals.length">
+                <div :key="item.categoryId" v-for="item in monthWithdrawals">
+                    <span>{{ getWithdrawalName(item.categoryId) }}</span>
+                    <b>{{ formatCentavos(item.cents) }}</b>
+                </div>
+                <div>
+                    <span>{{ tt('Stayed in the company') }}</span>
+                    <b :class="{ 'text-color-red': monthKept < 0 }">{{ formatCentavos(monthKept) }}</b>
+                </div>
             </div>
             <p class="reports-sentence" v-if="arrived && !flowFailed">{{ spendingSentence }}</p>
             <f7-link class="reports-to-builder" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</f7-link>
@@ -142,10 +156,13 @@
                 <f7-list-item class="list-item-with-header-and-title" :header="tt('Business result')">
                     <template #title><span>{{ formatCentavos(business.result) }}</span></template>
                 </f7-list-item>
+                <f7-list-item :title="getWithdrawalName(item.categoryId)" :after="formatCentavos(item.cents)"
+                              :key="item.categoryId" v-for="item in businessWithdrawals" />
+                <f7-list-item :title="tt('Stayed in the company')" :after="formatCentavos(businessKept)" v-if="businessWithdrawals.length" />
                 <f7-list-item class="list-item-with-header-and-title" :header="tt('Pro-labore received')"
                               :title="formatCentavos(business.proLabore)" v-if="business.proLabore" />
             </f7-list>
-            <f7-block class="margin-vertical-half"><small>{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers are left out.') }}</small></f7-block>
+            <f7-block class="margin-vertical-half"><small>{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers to your accounts are shown apart.') }}</small></f7-block>
         </template>
 
         <f7-list strong inset dividers accordion-list class="margin-vertical">
@@ -207,6 +224,7 @@ import { useReportBuilder } from '@/views/base/finance/ReportBuilderBase.ts';
 
 import { useEnvironmentsStore } from '@/stores/environment.ts';
 
+import type { ReportScope } from '@/lib/finance_reports.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getMonthDeltaOfSwipe } from '@/lib/category_drill.ts';
 import { useSwipeCard } from '@/lib/swipe_card.ts';
@@ -220,6 +238,16 @@ const environmentsStore = useEnvironmentsStore();
 const {
     loading,
     hasCompanyAccount,
+    scope,
+    scopeNote,
+    scopeOptions,
+    setScope,
+    getScopeAmountsFilter,
+    monthWithdrawals,
+    monthKept,
+    businessWithdrawals,
+    businessKept,
+    getWithdrawalName,
     today,
     minDate,
     firstDate,
@@ -265,7 +293,7 @@ const {
     loadData
 } = useReportsPageBase(() => environmentsStore.framework7DarkMode || false);
 
-const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate });
+const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate, getScopeAmountsFilter });
 const builderBlock = useTemplateRef<ComponentPublicInstance>('builderBlock');
 
 const showFlowMonthPopup = ref<boolean>(false);
@@ -381,6 +409,14 @@ function changeClass(percent: number | null): string {
 
     // more spending is bad, less spending is good
     return percent > 0 ? 'text-color-red' : 'text-color-green';
+}
+
+function chooseScope(value: ReportScope): void {
+    setScope(value).catch(error => {
+        if (!error.processed) {
+            showToast(error.message || error);
+        }
+    });
 }
 
 function reload(done?: () => void): void {
@@ -512,6 +548,23 @@ reload();
 .reports-totals > div {
     display: flex;
     flex-direction: column;
+}
+
+.reports-company-note small {
+    display: block;
+    margin-top: 8px;
+}
+
+.reports-totals > .reports-withdrawals {
+    width: 100%;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.reports-withdrawals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .reports-sentence {

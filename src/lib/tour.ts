@@ -120,6 +120,7 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             key: 'reports', title: 'Reports', path: '/finance/reports',
             steps: [
                 { targets: ['page-title'], text: 'tour.step.reports' },
+                { targets: ['report-scope'], text: 'tour.step.reportScope' },
                 { targets: ['report-builder'], text: 'tour.step.reportBuilder' },
                 { targets: ['compare'], text: 'tour.step.compare' }
             ]
@@ -234,6 +235,7 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             key: 'reports', title: 'Reports', path: '/finance/reports',
             steps: [
                 { targets: ['totals'], text: 'tour.step.reports' },
+                { targets: ['report-scope'], text: 'tour.step.reportScope' },
                 { targets: ['report-builder'], text: 'tour.step.reportBuilder' }
             ]
         },

@@ -29,8 +29,9 @@ import {
     type CategoryStatisticItem,
     type DatedTotals,
     type MonthTotals,
+    type ReportScope,
     COMPANY_PAY_ID,
-    toPersonalItems,
+    toScopedItems,
     addDays,
     addMonths,
     compareCategories,
@@ -62,6 +63,8 @@ import { buildMonthlyCsv } from '@/lib/finance/reportCsv.ts';
 import {
     type BusinessCategoryLookup,
     type BusinessSummary,
+    type Withdrawal,
+    groupWithdrawals,
     getBusinessKind,
     summarizeBusiness
 } from '@/lib/finance_business.ts';
@@ -101,8 +104,18 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const transactionCategoriesStore = useTransactionCategoriesStore();
     const financeCompanyStore = useFinanceCompanyStore();
 
-    // what the company spends and holds is not the user's; only the "Empresa" block counts it
-    const toPersonal = (items: CategoryStatisticItem[]) => toPersonalItems(items, financeCompanyStore.isCompanyAccount);
+    // personal (the page opens on it), company or both; only offered with a company account
+    const scope = ref<ReportScope>('personal');
+    const toScoped = (items: CategoryStatisticItem[]) => toScopedItems(items, financeCompanyStore.isCompanyAccount, scope.value);
+
+    // the totals of the server, narrowed to the scope; the accounts must be loaded for the company one
+    function getScopeAmountsFilter(): { personalView: boolean, excludeAccountIds: string[] } {
+        return {
+            personalView: scope.value === 'personal',
+            excludeAccountIds: scope.value !== 'company' ? [] : Object.keys(accountsStore.allAccountsMap)
+                .filter(id => !financeCompanyStore.isCompanyAccount(id))
+        };
+    }
 
     const today = getCurrentDateTime().getGregorianCalendarYearDashMonthDashDay() as string;
     const minDate = addMonths(today.substring(0, 7), -(REPORTS_HISTORY_MONTHS - 1)) + '-01';
@@ -221,8 +234,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
             const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
             categoryRows.value = compareCategories(
-                getExpenseByPrimaryCategory(toPersonal(firstItems).own, categoryLookup, defaultCurrency.value, convert),
-                getExpenseByPrimaryCategory(toPersonal(secondItems).own, categoryLookup, defaultCurrency.value, convert)
+                getExpenseByPrimaryCategory(toScoped(firstItems).own, categoryLookup, defaultCurrency.value, convert),
+                getExpenseByPrimaryCategory(toScoped(secondItems).own, categoryLookup, defaultCurrency.value, convert)
             );
         }).catch(error => {
             logger.error('failed to load category comparison', error);
@@ -335,8 +348,20 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         });
     }
 
-    function toPersonalFlowEntries(items: CategoryStatisticItem[]): FlowEntry[] {
-        const { own, pay } = toPersonal(items);
+    // what the shown month moved from the company to the user's accounts (company scope only)
+    const monthWithdrawals = ref<Withdrawal[]>([]);
+    // the same over the period of the "Empresa" block, whatever the scope
+    const businessWithdrawals = ref<Withdrawal[]>([]);
+
+    function toWithdrawals(items: CategoryStatisticItem[]): Withdrawal[] {
+        return groupWithdrawals(items, accountId => accountsStore.allAccountsMap[accountId]?.currency ?? null,
+            defaultCurrency.value, (amount, from, to) => exchangeRatesStore.getExchangedAmount(amount, from, to));
+    }
+
+    const sumWithdrawals = (withdrawals: Withdrawal[]): number => withdrawals.reduce((total, item) => total + item.cents, 0);
+
+    function toScopedFlowEntries(items: CategoryStatisticItem[]): FlowEntry[] {
+        const { own, pay } = toScoped(items);
         const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
         const payLookup: FlowCategoryLookup = {
             getPrimaryCategory: () => ({ id: COMPANY_PAY_ID, kind: 'income' }),
@@ -378,8 +403,9 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 return;
             }
 
-            flowEntries.value = toPersonalFlowEntries(items);
-            previousFlowEntries.value = toPersonalFlowEntries(previousItems);
+            flowEntries.value = toScopedFlowEntries(items);
+            previousFlowEntries.value = toScopedFlowEntries(previousItems);
+            monthWithdrawals.value = toWithdrawals(toScoped(items).transferred);
             flowFailed.value = false;
         }).catch(error => {
             logger.error('failed to load the month flow', error);
@@ -416,7 +442,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             }
         }
 
-        return `/transaction/list?type=${target.transactionType}&categoryIds=${categoryIds.join(',')}&dateType=${DateRange.Custom.type}&minTime=${first.minTime}&maxTime=${last.maxTime}${financeCompanyStore.getPersonalListQuery(accountsStore.allAccountsMap)}`;
+        return `/transaction/list?type=${target.transactionType}&categoryIds=${categoryIds.join(',')}&dateType=${DateRange.Custom.type}&minTime=${first.minTime}&maxTime=${last.maxTime}${financeCompanyStore.getScopeListQuery(accountsStore.allAccountsMap, scope.value)}`;
     }
 
     /** Request of the category breakdown for a click on the flow, or null when it is not an expense category. */
@@ -435,6 +461,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             categoryCents: node.cents,
             baseCents: flow.value.expenseTotal,
             shareOf: 'period',
+            scope: scope.value,
             minTime: first.minTime,
             maxTime: last.maxTime
         };
@@ -525,10 +552,11 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             }
 
             const convert = (amount: BigDecimal, from: string, to: string) => exchangeRatesStore.getExchangedAmount(amount, from, to);
-            topCategoryIds.value = [ ...getExpenseByPrimaryCategory(toPersonal(response.data.result.items).own, categoryLookup, defaultCurrency.value, convert) ]
+            topCategoryIds.value = [ ...getExpenseByPrimaryCategory(toScoped(response.data.result.items).own, categoryLookup, defaultCurrency.value, convert) ]
                 .filter(([ , amount ]) => amount.isPositive())
                 .sort((a, b) => b[1].compareTo(a[1]))
                 .map(([ id ]) => id);
+            businessWithdrawals.value = toWithdrawals(toScopedItems(response.data.result.items, financeCompanyStore.isCompanyAccount, 'company').transferred);
             business.value = summarizeBusiness(response.data.result.items, businessLookup, defaultCurrency.value, convert);
             businessFailed.value = false;
         }).catch(error => {
@@ -595,7 +623,11 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         startDownloadFile(`finance-month-by-month-${today}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     }
 
+    // a newer load (another scope) makes the answer of an older one useless
+    let dataRequestId = 0;
+
     function loadData(): Promise<void> {
+        const requestId = ++dataRequestId;
         const startRange = getDateUnixTimeRange(minDate);
 
         loading.value = true;
@@ -613,15 +645,25 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             unconfiguredCardPurchases.value = 0;
         });
 
-        return services.getTransactionDailyAmounts({
-            startTime: startRange ? startRange.minTime : 0,
-            endTime: getTodayLastUnixTime(),
-            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
-            excludeAccountIds: [],
-            excludeCategoryIds: [],
-            tagFilter: '',
-            personalView: true
+        return Promise.all([ accountsPromise, financeCompanyStore.loadCompanyAccounts() ]).then(() => {
+            // without a company account there is nothing to choose
+            if (!financeCompanyStore.accountIds.length) {
+                scope.value = 'personal';
+            }
+
+            return services.getTransactionDailyAmounts({
+                startTime: startRange ? startRange.minTime : 0,
+                endTime: getTodayLastUnixTime(),
+                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
+                excludeCategoryIds: [],
+                tagFilter: '',
+                ...getScopeAmountsFilter()
+            });
         }).then(response => {
+            if (requestId !== dataRequestId) {
+                return;
+            }
+
             const data = response.data;
 
             if (!data || !data.success || !data.result) {
@@ -632,7 +674,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             loadCategoryComparison();
             loadFlow();
             loadBusiness();
-            return Promise.all([ accountsPromise, cashBasisPromise ]);
+            return cashBasisPromise;
         }).then(() => undefined).catch(error => {
             logger.error('failed to load reports data', error);
 
@@ -642,9 +684,41 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
             throw error;
         }).finally(() => {
-            loading.value = false;
+            if (requestId === dataRequestId) {
+                loading.value = false;
+            }
         });
     }
+
+    function setScope(value: ReportScope): Promise<void> {
+        if (value === scope.value) {
+            return Promise.resolve();
+        }
+
+        scope.value = value;
+        showPaymentMonth.value = false; // the server counts payment months for the personal scope only
+        flowLoading.value = true; // the numbers on screen are still the ones of the other scope
+
+        return loadData().catch(error => {
+            flowLoading.value = false;
+            flowEntries.value = [];
+            previousFlowEntries.value = [];
+            flowFailed.value = true;
+            throw error;
+        });
+    }
+
+    const scopeNote = computed<string>(() => {
+        if (scope.value === 'company') {
+            return tt('Only the company account. What you transfer to yourself is not an outflow.');
+        }
+
+        if (scope.value === 'all') {
+            return tt('Personal and company together. Transfers between your accounts, such as pro-labore and profit, are not counted.');
+        }
+
+        return tt('The company account is left out of these numbers. What it pays you counts as inflow.');
+    });
 
     watch([ firstDate, secondDate ], () => {
         loadCategoryComparison();
@@ -653,6 +727,20 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     return {
         // states
         hasCompanyAccount: computed<boolean>(() => financeCompanyStore.accountIds.length > 0),
+        scope,
+        scopeNote,
+        scopeOptions: computed<{ value: ReportScope, name: string }[]>(() => [
+            { value: 'personal', name: tt('Personal') },
+            { value: 'company', name: tt('Company') },
+            { value: 'all', name: tt('Everything together') }
+        ]),
+        setScope,
+        getScopeAmountsFilter,
+        monthWithdrawals,
+        monthKept: computed<number>(() => flow.value.incomeTotal - flow.value.expenseTotal - sumWithdrawals(monthWithdrawals.value)),
+        businessWithdrawals,
+        businessKept: computed<number>(() => (business.value?.result ?? 0) - sumWithdrawals(businessWithdrawals.value)),
+        getWithdrawalName: (categoryId: string): string => transactionCategoriesStore.allTransactionCategoriesMap[categoryId]?.name ?? tt('Transferred to your accounts'),
         loading,
         today,
         minDate,
@@ -667,7 +755,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         dayAgainstDayText,
         monthlyTotals,
         runningMonthHint,
-        hasPaymentMonths: computed<boolean>(() => cashBasisMonths.value.length > 0),
+        hasPaymentMonths: computed<boolean>(() => scope.value === 'personal' && cashBasisMonths.value.length > 0),
         showPaymentMonth,
         unconfiguredCardPurchases,
         getPaymentMonthAmount,

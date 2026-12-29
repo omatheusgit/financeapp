@@ -3,7 +3,11 @@
         <template #content>
             <v-row class="match-height">
                 <v-col cols="12" class="pb-0" v-if="hasCompanyAccount">
-                    <p class="text-body-small reports-company-note">{{ tt('The company account is left out of these numbers. What it pays you counts as inflow.') }}</p>
+                    <v-btn-toggle mandatory density="comfortable" variant="outlined" color="primary" divided data-tour="report-scope"
+                                  :aria-label="tt('Whose money')" :model-value="scope" @update:model-value="chooseScope">
+                        <v-btn :value="option.value" :key="option.value" v-for="option in scopeOptions">{{ option.name }}</v-btn>
+                    </v-btn-toggle>
+                    <p class="text-body-small reports-company-note mt-2">{{ scopeNote }}</p>
                 </v-col>
                 <v-col cols="12">
                     <v-card>
@@ -59,6 +63,16 @@
                                     </v-col>
                                 </v-row>
 
+                                <div class="reports-withdrawals mt-4" v-if="scope === 'company' && monthWithdrawals.length">
+                                    <div class="d-flex justify-space-between" :key="item.categoryId" v-for="item in monthWithdrawals">
+                                        <span>{{ getWithdrawalName(item.categoryId) }}</span>
+                                        <b>{{ formatCentavos(item.cents) }}</b>
+                                    </div>
+                                    <div class="d-flex justify-space-between">
+                                        <span>{{ tt('Stayed in the company') }}</span>
+                                        <b :class="{ 'text-error': monthKept < 0 }">{{ formatCentavos(monthKept) }}</b>
+                                    </div>
+                                </div>
                                 <p class="text-body-large font-weight-medium mt-4" v-if="!flowFailed">{{ spendingSentence }}</p>
                                 <v-btn class="px-0 mt-1" variant="text" color="primary" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</v-btn>
                             </div>
@@ -204,8 +218,18 @@
                                     </div>
                                 </v-col>
                                 </v-row>
+                                <div class="reports-withdrawals mt-4" v-if="businessWithdrawals.length">
+                                    <div class="d-flex justify-space-between" :key="item.categoryId" v-for="item in businessWithdrawals">
+                                        <span>{{ getWithdrawalName(item.categoryId) }}</span>
+                                        <b>{{ formatCentavos(item.cents) }}</b>
+                                    </div>
+                                    <div class="d-flex justify-space-between">
+                                        <span>{{ tt('Stayed in the company') }}</span>
+                                        <b :class="{ 'text-error': businessKept < 0 }">{{ formatCentavos(businessKept) }}</b>
+                                    </div>
+                                </div>
                                 <p class="text-body-medium mt-4" v-if="business.proLabore">{{ tt('Pro-labore received') }}: <b>{{ formatCentavos(business.proLabore) }}</b></p>
-                                <p class="text-body-small mt-2">{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers are left out.') }}</p>
+                                <p class="text-body-small mt-2">{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers to your accounts are shown apart.') }}</p>
                             </template>
                         </v-card-text>
                     </v-card>
@@ -308,6 +332,7 @@ import { useReportBuilder } from '@/views/base/finance/ReportBuilderBase.ts';
 import { ThemeType } from '@/core/theme.ts';
 import { TrendChartType } from '@/core/statistics.ts';
 import { TransactionType } from '@/core/transaction.ts';
+import type { ReportScope } from '@/lib/finance_reports.ts';
 import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
 import { getCategoryTone } from '@/lib/tone.ts';
@@ -336,6 +361,16 @@ const { tt } = useI18n();
 const {
     loading,
     hasCompanyAccount,
+    scope,
+    scopeNote,
+    scopeOptions,
+    setScope,
+    getScopeAmountsFilter,
+    monthWithdrawals,
+    monthKept,
+    businessWithdrawals,
+    businessKept,
+    getWithdrawalName,
     today,
     minDate,
     firstDate,
@@ -382,7 +417,7 @@ const {
     loadData
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
 
-const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate });
+const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate, getScopeAmountsFilter });
 const builderBlock = useTemplateRef<{ $el: HTMLElement }>('builderBlock');
 
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
@@ -467,6 +502,14 @@ function onFlowKeydown(event: KeyboardEvent): void {
     }
 }
 
+function chooseScope(value: ReportScope): void {
+    setScope(value).catch(error => {
+        if (!error.processed) {
+            snackbar.value?.showError(error);
+        }
+    });
+}
+
 function reload(): void {
     loadData().catch(error => {
         if (!error.processed) {
@@ -481,6 +524,10 @@ reload();
 <style>
 .reports-period-select {
     max-width: 200px;
+}
+
+.reports-withdrawals {
+    max-width: 420px;
 }
 
 .reports-tile {
