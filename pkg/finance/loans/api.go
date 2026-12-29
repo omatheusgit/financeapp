@@ -52,6 +52,11 @@ func auditEntries(c *core.WebContext, uid int64, change *Change) {
 		audit.RecordId(c, uid, audit.EntityTransaction, t.TransactionId, audit.ActionCreate,
 			map[string]any{"type": t.Type, "amount": t.Amount, "accountId": audit.IdString(t.AccountId), "source": "loan", "loanId": audit.IdString(change.View.LoanId)})
 	}
+
+	for _, r := range change.Reduced {
+		audit.RecordId(c, uid, audit.EntityTransaction, r.TransactionId, audit.ActionUpdate,
+			map[string]any{"amount": [2]any{r.Before, r.After}, "source": "loan", "loanId": audit.IdString(change.View.LoanId)})
+	}
 }
 
 // SummaryHandler returns the loans, the reminders and the unlinked tagged entries.

@@ -1436,6 +1436,8 @@
         "choose a category for this loan entry": "Choose a category for this entry",
         "loan changed, try again": "It changed meanwhile, try again",
         "there is nothing left to receive": "There is nothing left to receive",
+        "amount is above the expense, charge the difference as interest": "The amount is above the expense; charge the difference as interest",
+        "the lent amount cannot change on this loan": "The lent amount cannot be changed on this record",
         "category limit already exists for this month": "This category already has a limit starting in this month",
         "transaction category type is invalid": "Transaction category type is invalid",
         "parent transaction category not found": "Parent transaction category is not found",

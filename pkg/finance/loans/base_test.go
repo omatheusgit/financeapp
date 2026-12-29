@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -355,7 +356,7 @@ func TestCardPurchaseInInstallmentsIsMarkedWhole(t *testing.T) {
 	}
 	s := b.summary(at(2027, 3, 15))
 	want(t, "unlinked", len(s.Unlinked), s.Unlinked[0].PlanId, 3, plan.PlanId)
-	if tags, err := Default.PlanTags(b.c, b.uid, plan.PlanId); err != nil || tags != nil {
+	if tags, err := Default.PlanShare(b.c, plan, 3, 30000); err != nil || tags.Amount != 0 {
 		t.Fatalf("deleted by mistake: %v %v", tags, err)
 	}
 
@@ -364,4 +365,142 @@ func TestCardPurchaseInInstallmentsIsMarkedWhole(t *testing.T) {
 		t.Fatal(err)
 	}
 	want(t, "whole purchase again", again.View.SourcePlanId, again.View.PrincipalAmount, plan.PlanId, int64(90000))
+}
+
+// tagged reports whether an entry carries the third-party tag.
+func (b *base) tagged(transactionId int64) bool {
+	filter, err := thirdparty.ExcludeFilter(b.c, b.uid)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	ids, err := services.TransactionTags.GetAllTagIdsOfTransactions(b.c, b.uid, []int64{transactionId})
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return len(filter) > 0 && slices.Contains(ids[transactionId], filter[0].TagIds[0])
+}
+
+func (b *base) amount(transactionId int64) int64 {
+	tx, err := services.Transactions.GetTransactionByTransactionId(b.c, b.uid, transactionId)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return tx.Amount
+}
+
+// cardTotal is everything charged to the card, tagged or not, as a statement adds it.
+func (b *base) cardTotal() (total int64) {
+	_, out, err := services.Transactions.GetAccountsTotalIncomeAndExpense(b.c, b.uid, at(2027, 1, 1).Unix(), at(2027, 12, 31).Unix(), nil, nil, nil, brt, false)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	for id, v := range out {
+		if id == b.card.AccountId {
+			total += v.Int64()
+		}
+	}
+	return total
+}
+
+func TestOnlyTheLentPartOfAnExpenseIsMarked(t *testing.T) {
+	b := startBase(t)
+	now := at(2027, 3, 10)
+	entryId := b.expense(b.card.AccountId, 100000, now)
+	// marked whole on the entry form, then told that the friend owes only part of it
+	if err := tagExisting(b.c, b.uid, []int64{entryId}); err != nil {
+		t.Fatal(err)
+	}
+	card := b.balance(b.card)
+
+	_, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 100001, SourceTransactionId: entryId}, "", now)
+	want(t, "above the expense", errors.Is(err, ErrPrincipalAboveExpense), true)
+
+	req := AddRequest{Kind: KindLoan, PrincipalAmount: 40000, SourceTransactionId: entryId}
+	added, err := Default.Add(b.c, b.uid, req, "part-key-01", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Default.Add(b.c, b.uid, req, "part-key-01", now); err != nil {
+		t.Fatal(err)
+	}
+
+	part := added.View.SourceTransactionId
+	want(t, "split", part != entryId, b.amount(entryId), b.amount(part), true, int64(60000), int64(40000))
+	want(t, "only the part is marked", b.tagged(entryId), b.tagged(part), false, true)
+	want(t, "balance and statement unchanged", b.balance(b.card), b.cardTotal(), card, int64(100000))
+	_, expense := b.own()
+	want(t, "the rest is the user's spending", expense, int64(60000))
+	want(t, "no unlinked", len(b.summary(now).Unlinked), 0)
+
+	_, err = Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, SourceTransactionId: part}, "", now)
+	want(t, "the part is taken", errors.Is(err, ErrSourceAlreadyUsed), true)
+
+	// a second person owes another part of the same expense
+	if _, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 20000, SourceTransactionId: entryId}, "", now); err != nil {
+		t.Fatal(err)
+	}
+	_, expense = b.own()
+	want(t, "two people", expense, b.cardTotal(), int64(40000), int64(100000))
+
+	_, _, err = Default.Modify(b.c, b.uid, ModifyRequest{Id: added.View.LoanId, PrincipalAmount: 30000}, now)
+	want(t, "locked", errors.Is(err, ErrPrincipalLocked), true)
+
+	// the same amount may be sent back, and a loan without entries or payments can change
+	reminder, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 100}, "", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, changed, err := Default.Modify(b.c, b.uid, ModifyRequest{Id: reminder.View.LoanId, PrincipalAmount: 300}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want(t, "changed", changed.View.PrincipalAmount, int64(300))
+}
+
+func TestPartOfAPurchaseInInstallments(t *testing.T) {
+	b := startBase(t)
+
+	plan := &installments.Plan{Uid: b.uid, Description: "Viagem", TotalAmount: 100000, Count: 3, AccountId: b.card.AccountId,
+		CategoryId: b.expenseCategory, NextDueYear: 2027, NextDueMonth: 1, DueDay: 10, TimezoneUtcOffset: -180}
+	if err := (installments.XormStore{}).AddPlan(b.c, plan); err != nil {
+		t.Fatal(err)
+	}
+	generate := func(now time.Time) {
+		res, err := installments.Default.GenerateDue(b.c, b.uid, now)
+		if err != nil || res.Failed != 0 || len(res.Errors) != 0 {
+			t.Fatalf("generate: %+v %v", res, err)
+		}
+	}
+	generate(at(2027, 1, 15))
+
+	_, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 100001, SourcePlanId: plan.PlanId}, "", at(2027, 1, 15))
+	want(t, "above the purchase", errors.Is(err, ErrPrincipalAboveExpense), true)
+
+	card := b.balance(b.card)
+	added, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 50000, SourcePlanId: plan.PlanId}, "plan-key-1", at(2027, 1, 15))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want(t, "posted one split", b.balance(b.card), b.cardTotal(), card, int64(33334))
+	if _, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan}, "plan-key-1", at(2027, 1, 15)); err != nil {
+		t.Fatal(err)
+	}
+
+	generate(at(2027, 3, 15))
+	want(t, "statement total is the purchase", b.cardTotal(), int64(100000))
+	_, expense := b.own()
+	want(t, "the user's half", expense, int64(50000))
+	want(t, "no unlinked", len(b.summary(at(2027, 3, 15)).Unlinked), 0)
+
+	// deleted by mistake and linked again: nothing is split twice, and the parts are linked again
+	if _, err := Default.Delete(b.c, b.uid, added.View.LoanId, at(2027, 3, 15)); err != nil {
+		t.Fatal(err)
+	}
+	want(t, "parts show as unlinked", len(b.summary(at(2027, 3, 15)).Unlinked), 3)
+	if _, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 50000, SourcePlanId: plan.PlanId}, "", at(2027, 3, 15)); err != nil {
+		t.Fatal(err)
+	}
+	_, expense = b.own()
+	want(t, "not split twice", expense, b.cardTotal(), int64(50000), int64(100000))
+	want(t, "linked again", len(b.summary(at(2027, 3, 15)).Unlinked), 0)
 }

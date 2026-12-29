@@ -195,6 +195,91 @@ func buildEntries(ctx context.Context, uid int64, at time.Time, entries []entry)
 	return transactions, tagIds, nil
 }
 
+// partOf builds the tagged entry that takes amount out of an expense: same account, day, category,
+// description and tags. removeTagId is the third-party tag when the expense carries it, to be taken
+// off what stays with the user.
+func partOf(ctx context.Context, original *models.Transaction, amount int64) (part *models.Transaction, tagIds []int64, removeTagId int64, err error) {
+	c := coreContext(ctx)
+
+	tagId, err := ensureTag(ctx, original.Uid)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+
+	current, err := services.TransactionTags.GetAllTagIdsOfTransactions(c, original.Uid, []int64{original.TransactionId})
+	if err != nil {
+		return nil, nil, 0, err
+	}
+
+	tags, err := services.TransactionTags.GetAllTagsByUid(c, original.Uid)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+
+	hidden := map[int64]bool{}
+	for _, t := range tags {
+		hidden[t.TagId] = t.Hidden
+	}
+
+	tagIds = []int64{tagId}
+	for _, id := range current[original.TransactionId] {
+		if id == tagId {
+			removeTagId = tagId
+		} else if !hidden[id] {
+			tagIds = append(tagIds, id)
+		}
+	}
+
+	part = &models.Transaction{
+		Uid:               original.Uid,
+		Type:              models.TRANSACTION_DB_TYPE_EXPENSE,
+		CategoryId:        original.CategoryId,
+		AccountId:         original.AccountId,
+		TransactionTime:   utils.GetMinTransactionTimeFromUnixTime(utils.GetUnixTimeFromTransactionTime(original.TransactionTime)),
+		TimezoneUtcOffset: original.TimezoneUtcOffset,
+		Amount:            amount,
+		Comment:           original.Comment,
+		GeoLongitude:      original.GeoLongitude,
+		GeoLatitude:       original.GeoLatitude,
+		CreatedIp:         c.ClientIP(),
+	}
+
+	return part, tagIds, removeTagId, nil
+}
+
+// reduction is an expense that lost a part to a new tagged entry, for the audit trail.
+type reduction struct {
+	TransactionId int64
+	Before, After int64
+}
+
+// splitPosted takes amount out of an expense already in the ledger, atomically.
+func splitPosted(ctx context.Context, loan *Loan, original *models.Transaction, amount int64) (*models.Transaction, error) {
+	part, tagIds, removeTagId, err := partOf(ctx, original, amount)
+	if err != nil {
+		return nil, err
+	}
+
+	err = services.Transactions.BatchCreateTransactionsWithHook(coreContext(ctx), loan.Uid, []*models.Transaction{part},
+		map[int][]int64{0: tagIds}, nil, func(sess datastore.DatabaseSession) error {
+			return recordSplit(sess, loan, original, part, removeTagId)
+		})
+
+	return part, err
+}
+
+// recordSplit lowers the original by the part and remembers the pair.
+func recordSplit(sess datastore.DatabaseSession, loan *Loan, original, part *models.Transaction, removeTagId int64) error {
+	if err := services.Transactions.ReduceExpenseInSession(sess, loan.Uid, original.TransactionId, original.Amount, part.Amount, removeTagId); err != nil {
+		return err
+	}
+
+	_, err := sess.Insert(&Split{PartTransactionId: part.TransactionId, Uid: loan.Uid, TransactionId: original.TransactionId,
+		LoanId: loan.LoanId, CreatedUnixTime: time.Now().Unix()})
+
+	return err
+}
+
 // commit saves the ledger entries, the module's rows and the idempotency key in one database
 // transaction. write runs after the entries have their ids.
 func commit(ctx context.Context, uid int64, scope, key string, loanId int64, transactions []*models.Transaction,

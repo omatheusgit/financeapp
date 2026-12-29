@@ -90,3 +90,16 @@ type Event struct {
 
 // TableName returns the database table name.
 func (Event) TableName() string { return "finance_loan_event" }
+
+// Split is the part of an expense that became its own tagged entry, because only that part is
+// someone else's. TransactionId keeps the user's share.
+type Split struct {
+	PartTransactionId int64 `xorm:"PK"`
+	Uid               int64 `xorm:"NOT NULL"`
+	TransactionId     int64 `xorm:"NOT NULL"`
+	LoanId            int64 `xorm:"NOT NULL"`
+	CreatedUnixTime   int64
+}
+
+// TableName returns the database table name.
+func (Split) TableName() string { return "finance_loan_split" }

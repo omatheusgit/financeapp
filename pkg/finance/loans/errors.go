@@ -22,4 +22,7 @@ var (
 	ErrCategoryRequired   = errs.NewNormalError(errorSubcategory, 9, http.StatusBadRequest, "choose a category for this loan entry")
 	ErrLoanChanged        = errs.NewNormalError(errorSubcategory, 10, http.StatusBadRequest, "loan changed, try again")
 	ErrNothingToReceive   = errs.NewNormalError(errorSubcategory, 11, http.StatusBadRequest, "there is nothing left to receive")
+
+	ErrPrincipalAboveExpense = errs.NewNormalError(errorSubcategory, 12, http.StatusBadRequest, "amount is above the expense, charge the difference as interest")
+	ErrPrincipalLocked       = errs.NewNormalError(errorSubcategory, 13, http.StatusBadRequest, "the lent amount cannot change on this loan")
 )

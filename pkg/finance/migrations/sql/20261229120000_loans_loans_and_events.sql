@@ -51,6 +51,19 @@ CREATE TABLE finance_loan_event (
 
 CREATE INDEX idx_finance_loan_event_uid_loan ON finance_loan_event (uid, loan_id);
 
+-- A part of an expense split off because someone else pays it back. The part is the tagged entry; the
+-- transaction keeps the owner's share.
+CREATE TABLE finance_loan_split (
+    part_transaction_id BIGINT NOT NULL PRIMARY KEY,
+    uid                 BIGINT NOT NULL,
+    transaction_id      BIGINT NOT NULL,
+    loan_id             BIGINT NOT NULL,
+    created_unix_time   BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_finance_loan_split_uid_transaction ON finance_loan_split (uid, transaction_id);
+
 -- +goose Down
+DROP TABLE finance_loan_split;
 DROP TABLE finance_loan_event;
 DROP TABLE finance_loan;

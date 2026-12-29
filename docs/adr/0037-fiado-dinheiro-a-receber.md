@@ -19,6 +19,7 @@ A etiqueta "De terceiros" só separava o gasto: não dizia quem deve, quando cob
 5. Desistir ("calote"): se o dinheiro saiu de uma conta, o principal não recebido vira gasto do mês, sem mudar saldos. Juros não recebidos somem.
 6. Apagar o registro nunca apaga lançamentos.
 7. O que devem não entra no "Quanto sobra" nem no patrimônio.
+8. Se devem só parte de um gasto, só essa parte é "De terceiros": o lançamento é dividido em dois (mesma conta, dia e categoria), e o resto continua gasto do usuário. Na compra parcelada, cada parcela é dividida na mesma proporção. Saldo e fatura não mudam. O valor emprestado não pode passar o do gasto: a diferença é juros.
 
 ## Alternativas consideradas
 
@@ -29,4 +30,5 @@ A etiqueta "De terceiros" só separava o gasto: não dizia quem deve, quando cob
 ## Consequências
 
 - Compra parcelada no cartão ligada a um fiado marca também as parcelas futuras.
-- O lançamento ligado fica inteiro fora dos gastos, mesmo se o principal for menor que ele.
+- A fatura do banco traz uma linha e o app passa a ter duas; a conferência de fatura não casa as duas.
+- Depois de ligado ao lançamento, o valor emprestado não muda.

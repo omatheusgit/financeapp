@@ -123,3 +123,29 @@ func TestSplitPayment(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallmentShare(t *testing.T) {
+	for _, tc := range []struct {
+		principal, total int64
+		count            int
+		want             string
+	}{
+		{50000, 100000, 3, "[16667 16666 16667]"},
+		{100000, 100000, 3, "[33334 33333 33333]"},
+		{1, 100, 3, "[0 0 1]"},
+		{200, 100, 2, "[50 50]"},
+		{MaxAmount - 1, MaxAmount, 1, "[99999999998]"},
+	} {
+		var shares []int64
+		for n := 1; n <= tc.count; n++ {
+			share, err := InstallmentShare(tc.principal, tc.total, tc.count, n)
+			if err != nil {
+				t.Fatal(err)
+			}
+			shares = append(shares, share)
+		}
+		if got := fmt.Sprint(shares); got != tc.want {
+			t.Errorf("%+v: got %s", tc, got)
+		}
+	}
+}

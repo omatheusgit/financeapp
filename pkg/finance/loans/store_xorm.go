@@ -67,6 +67,12 @@ func loansOfPlan(ctx context.Context, uid, planId int64) ([]*Loan, error) {
 	return loans, err
 }
 
+func listSplits(ctx context.Context, uid int64) ([]*Split, error) {
+	var splits []*Split
+	err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=?", uid).Find(&splits)
+	return splits, err
+}
+
 // updateLoan writes columns of a loan only if nobody changed it since it was read, so two payments
 // sent at once cannot both pass the check of what is left.
 func updateLoan(sess datastore.DatabaseSession, loan *Loan, columns ...string) error {

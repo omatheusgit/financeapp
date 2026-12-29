@@ -2,6 +2,7 @@ package loans
 
 import (
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
@@ -190,6 +191,23 @@ func loanState(loan *Loan, totals Totals, list []Installment) string {
 	}
 
 	return state
+}
+
+// InstallmentShare is how much of installment number of a purchase of total in count parts
+// belongs to a loan of principal. The shares are pro rata and add up to exactly principal.
+func InstallmentShare(principal, total int64, count, number int) (int64, error) {
+	parts, err := installments.Split(total, count)
+	if err != nil || number < 1 || number > count {
+		return 0, ErrLoanValues
+	}
+
+	principal = min(principal, total)
+	upTo := func(n int) int64 {
+		product := new(big.Int).Mul(big.NewInt(principal), big.NewInt(installments.SumFirst(parts, n)))
+		return product.Quo(product, big.NewInt(total)).Int64()
+	}
+
+	return upTo(number) - upTo(number-1), nil
 }
 
 // SplitPayment divides a payment into principal and interest: the principal is paid back first.

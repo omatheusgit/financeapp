@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -48,6 +49,8 @@ type AddRequest struct {
 // ModifyRequest is the body of modify.json. It replaces every editable field.
 type ModifyRequest struct {
 	Id int64 `json:"id,string" binding:"required,min=1"`
+	// PrincipalAmount 0 keeps it. It only changes on a loan that has no payment and no ledger entry.
+	PrincipalAmount int64 `json:"principalAmount"`
 	Terms
 }
 
@@ -121,6 +124,7 @@ type Change struct {
 	Replayed bool
 	Event    *Event
 	Entries  []*models.Transaction // ledger entries created
+	Reduced  []reduction           // expenses that lost a part to one of them
 }
 
 // Service implements the module on the base ledger.
@@ -133,16 +137,26 @@ type Service struct {
 var Default = &Service{Pending: thirdparty.Default}
 
 func init() {
-	installments.PlanTags = Default.PlanTags
+	installments.PlanShare = Default.PlanShare
 }
 
-// PlanTags returns the tag of the installments of a purchase someone is paying back. A deleted loan
-// stops marking new installments only when nothing had happened to it (it was a mistake).
-func (s *Service) PlanTags(ctx context.Context, uid, planId int64) ([]int64, error) {
+// planLoan returns the loan that splits the installments of a purchase. A deleted loan stops doing
+// it only when nothing had happened to it (it was a mistake).
+func planLoan(ctx context.Context, uid, planId int64) (*Loan, error) {
 	loans, err := loansOfPlan(ctx, uid, planId)
 	if err != nil {
 		return nil, err
 	}
+
+	slices.SortStableFunc(loans, func(a, b *Loan) int {
+		if a.Deleted == b.Deleted {
+			return 0
+		}
+		if a.Deleted {
+			return 1
+		}
+		return -1
+	})
 
 	for _, loan := range loans {
 		if loan.Deleted && loan.Status != StatusWrittenOff {
@@ -155,15 +169,39 @@ func (s *Service) PlanTags(ctx context.Context, uid, planId int64) ([]int64, err
 			}
 		}
 
-		tagId, err := ensureTag(ctx, uid)
-		if err != nil {
-			return nil, err
-		}
-
-		return []int64{tagId}, nil
+		return loan, nil
 	}
 
 	return nil, nil
+}
+
+// PlanShare implements installments.PlanShare for the installments posted after the loan was made.
+func (s *Service) PlanShare(ctx context.Context, plan *installments.Plan, number int, amount int64) (installments.Share, error) {
+	var share installments.Share
+
+	loan, err := planLoan(ctx, plan.Uid, plan.PlanId)
+	if err != nil || loan == nil {
+		return share, err
+	}
+
+	part, err := InstallmentShare(loan.PrincipalAmount, plan.TotalAmount, plan.Count, number)
+	if err != nil || part == 0 {
+		return share, err
+	}
+
+	tagId, err := ensureTag(ctx, plan.Uid)
+	if err != nil {
+		return share, err
+	}
+
+	share.TagId, share.Amount = tagId, min(part, amount)
+	share.Record = func(sess datastore.DatabaseSession, ownId, partId int64) error {
+		_, err := sess.Insert(&Split{PartTransactionId: partId, Uid: plan.Uid, TransactionId: ownId, LoanId: loan.LoanId,
+			CreatedUnixTime: time.Now().Unix()})
+		return err
+	}
+
+	return share, nil
 }
 
 // apply validates the terms and copies them into the loan.
@@ -264,7 +302,8 @@ func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string
 	loan := &Loan{LoanId: loanId, Uid: uid, Kind: req.Kind, PrincipalAmount: req.PrincipalAmount, Status: StatusOpen,
 		CreatedUnixTime: now.Unix(), UpdatedUnixTime: now.Unix()}
 
-	if err := s.linkSource(ctx, loan, req); err != nil {
+	original, err := s.linkSource(ctx, loan, req)
+	if err != nil {
 		return nil, err
 	}
 
@@ -274,6 +313,19 @@ func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string
 
 	var transactions []*models.Transaction
 	var tagIds map[int][]int64
+	var removeTagId int64
+	var reduced []reduction
+
+	// only part of the linked entry is someone else's: that part becomes its own tagged entry
+	if original != nil {
+		part, ids, remove, err := partOf(ctx, original, loan.PrincipalAmount)
+		if err != nil {
+			return nil, err
+		}
+
+		transactions, tagIds, removeTagId = []*models.Transaction{part}, map[int][]int64{0: ids}, remove
+		reduced = []reduction{{original.TransactionId, original.Amount, original.Amount - part.Amount}}
+	}
 
 	if req.SourceAccountId > 0 {
 		if _, err := account(ctx, uid, req.SourceAccountId, false); err != nil {
@@ -295,6 +347,12 @@ func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string
 			loan.SourceTransactionId = transactions[0].TransactionId
 		}
 
+		if original != nil {
+			if err := recordSplit(sess, loan, original, transactions[0], removeTagId); err != nil {
+				return err
+			}
+		}
+
 		_, err := sess.Insert(loan)
 		return err
 	})
@@ -305,43 +363,47 @@ func (s *Service) Add(ctx context.Context, uid int64, req AddRequest, key string
 		return s.replay(ctx, uid, storedId, now)
 	}
 
-	if err := s.tagSource(ctx, loan); err != nil {
+	parts, lowered, err := s.markSource(ctx, loan)
+	if err != nil {
 		return nil, err
 	}
 
 	view, err := s.view(ctx, loan, now)
 
-	return &Change{View: view, Entries: transactions}, err
+	return &Change{View: view, Entries: append(transactions, parts...), Reduced: append(reduced, lowered...)}, err
 }
 
-// linkSource fills the source and the default principal of a loan linked to the ledger.
-func (s *Service) linkSource(ctx context.Context, loan *Loan, req AddRequest) error {
+// linkSource fills the source and the default principal of a loan linked to the ledger. It returns
+// the entry to split when only part of it is lent.
+func (s *Service) linkSource(ctx context.Context, loan *Loan, req AddRequest) (*models.Transaction, error) {
 	c := coreContext(ctx)
 	planId := req.SourcePlanId
+	var original *models.Transaction
+	var linkedId int64
 
 	if req.SourceTransactionId > 0 {
 		t, err := services.Transactions.GetTransactionByTransactionId(c, loan.Uid, req.SourceTransactionId)
 		if errors.Is(err, errs.ErrTransactionNotFound) {
-			return ErrSourceNotAllowed
+			return nil, ErrSourceNotAllowed
 		} else if err != nil {
-			return err
+			return nil, err
 		}
-		if t.Type != models.TRANSACTION_DB_TYPE_EXPENSE {
-			return ErrSourceNotAllowed
+		if t.Type != models.TRANSACTION_DB_TYPE_EXPENSE || t.Amount <= 0 {
+			return nil, ErrSourceNotAllowed
 		}
 		if _, err := account(ctx, loan.Uid, t.AccountId, false); err != nil {
-			return err
+			return nil, err
 		}
 
 		plans, err := s.Plans.PlanIdsByTransaction(ctx, loan.Uid)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		if id := plans[t.TransactionId]; id > 0 {
 			active, err := s.activePlan(ctx, loan.Uid, id)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			if active != nil {
 				planId = id
@@ -349,9 +411,17 @@ func (s *Service) linkSource(ctx context.Context, loan *Loan, req AddRequest) er
 		}
 
 		if planId == 0 {
-			loan.SourceTransactionId, loan.SourceAccountId = t.TransactionId, t.AccountId
+			linkedId, loan.SourceAccountId = t.TransactionId, t.AccountId
 			if loan.PrincipalAmount == 0 {
 				loan.PrincipalAmount = t.Amount
+			}
+			if loan.PrincipalAmount > t.Amount {
+				return nil, ErrPrincipalAboveExpense
+			}
+			if loan.PrincipalAmount > 0 && loan.PrincipalAmount < t.Amount {
+				original = t // the loan will point to the new part
+			} else {
+				loan.SourceTransactionId = t.TransactionId
 			}
 		}
 	}
@@ -359,38 +429,41 @@ func (s *Service) linkSource(ctx context.Context, loan *Loan, req AddRequest) er
 	if planId > 0 {
 		plan, err := s.activePlan(ctx, loan.Uid, planId)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if plan == nil {
-			return ErrSourceNotAllowed
+			return nil, ErrSourceNotAllowed
 		}
 		if _, err := account(ctx, loan.Uid, plan.AccountId, false); err != nil {
-			return err
+			return nil, err
 		}
 
 		loan.SourcePlanId, loan.SourceAccountId = plan.PlanId, plan.AccountId
 		if loan.PrincipalAmount == 0 {
 			loan.PrincipalAmount = plan.TotalAmount
 		}
+		if loan.PrincipalAmount > plan.TotalAmount {
+			return nil, ErrPrincipalAboveExpense
+		}
 	}
 
-	if loan.SourceTransactionId == 0 && loan.SourcePlanId == 0 {
-		return nil
+	if linkedId == 0 && loan.SourcePlanId == 0 {
+		return nil, nil
 	}
 
 	existing, err := listLoans(ctx, loan.Uid)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	for _, other := range existing {
 		if (loan.SourcePlanId > 0 && other.SourcePlanId == loan.SourcePlanId) ||
-			(loan.SourceTransactionId > 0 && other.SourceTransactionId == loan.SourceTransactionId) {
-			return ErrSourceAlreadyUsed
+			(linkedId > 0 && other.SourceTransactionId == linkedId) {
+			return nil, ErrSourceAlreadyUsed
 		}
 	}
 
-	return nil
+	return original, nil
 }
 
 func (s *Service) activePlan(ctx context.Context, uid, planId int64) (*installments.Plan, error) {
@@ -408,41 +481,92 @@ func (s *Service) activePlan(ctx context.Context, uid, planId int64) (*installme
 	return nil, nil
 }
 
-// tagSource marks the linked entry, or the installments already posted; later ones are marked when
-// they are created (PlanTags). It is safe to run again.
-func (s *Service) tagSource(ctx context.Context, loan *Loan) error {
-	var ids []int64
-
-	if loan.SourceTransactionId > 0 {
-		ids = []int64{loan.SourceTransactionId}
-	}
-
-	if loan.SourcePlanId > 0 {
-		entries, err := s.Plans.PostedEntries(ctx, loan.Uid, loan.SourcePlanId)
-		if err != nil {
-			return err
+// markSource marks what belongs to the loan in the entries already posted: the linked entry, or the
+// share of each installment (later ones are split when they are created, see PlanShare). It is safe
+// to run again: a share already split off is not split twice.
+func (s *Service) markSource(ctx context.Context, loan *Loan) (parts []*models.Transaction, reduced []reduction, err error) {
+	if loan.SourcePlanId == 0 {
+		if loan.SourceTransactionId == 0 {
+			return nil, nil, nil
 		}
-		for _, e := range entries {
-			ids = append(ids, e.TransactionId)
+
+		found, err := services.Transactions.GetTransactionsByTransactionIds(coreContext(ctx), loan.Uid, []int64{loan.SourceTransactionId})
+		if err != nil || len(found) == 0 {
+			return nil, nil, err // deleted from the ledger since
 		}
+
+		return nil, nil, tagExisting(ctx, loan.Uid, []int64{loan.SourceTransactionId})
 	}
 
-	if len(ids) == 0 {
-		return nil
-	}
-
-	// entries deleted from the ledger since are not returned, so they are skipped
-	transactions, err := services.Transactions.GetTransactionsByTransactionIds(coreContext(ctx), loan.Uid, ids)
+	plan, err := s.Plans.GetPlanByStoredId(ctx, loan.Uid, strconv.FormatInt(loan.SourcePlanId, 10))
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
-	existing := make([]int64, 0, len(transactions))
-	for _, t := range transactions {
-		existing = append(existing, t.TransactionId)
+	entries, err := s.Plans.PostedEntries(ctx, loan.Uid, loan.SourcePlanId)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	return tagExisting(ctx, loan.Uid, existing)
+	splits, err := listSplits(ctx, loan.Uid)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var whole []int64
+
+	for _, e := range entries {
+		// entries deleted from the ledger since are not returned, so they are skipped
+		found, err := services.Transactions.GetTransactionsByTransactionIds(coreContext(ctx), loan.Uid, []int64{e.TransactionId})
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(found) == 0 {
+			continue
+		}
+		t := found[0]
+
+		share, err := InstallmentShare(loan.PrincipalAmount, plan.TotalAmount, plan.Count, e.Number)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		// parts split off before (by a loan deleted since) count for this one and are now its own
+		for _, split := range splits {
+			if split.TransactionId != t.TransactionId {
+				continue
+			}
+
+			old, err := services.Transactions.GetTransactionsByTransactionIds(coreContext(ctx), loan.Uid, []int64{split.PartTransactionId})
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(old) > 0 {
+				share -= old[0].Amount
+			}
+			if split.LoanId != loan.LoanId {
+				split.LoanId = loan.LoanId
+				if _, err := userDB(loan.Uid).NewSession(coreContext(ctx)).ID(split.PartTransactionId).Cols("loan_id").Update(split); err != nil {
+					return nil, nil, err
+				}
+			}
+		}
+
+		switch {
+		case share <= 0:
+		case share >= t.Amount:
+			whole = append(whole, t.TransactionId)
+		default:
+			part, err := splitPosted(ctx, loan, t, share)
+			if err != nil {
+				return nil, nil, err
+			}
+			parts = append(parts, part)
+			reduced = append(reduced, reduction{t.TransactionId, t.Amount, t.Amount - share})
+		}
+	}
+
+	return parts, reduced, tagExisting(ctx, loan.Uid, whole)
 }
 
 // replay answers a repeated request with the loan as it is now, finishing the marking in case the
@@ -453,7 +577,7 @@ func (s *Service) replay(ctx context.Context, uid, loanId int64, now time.Time) 
 		return nil, err
 	}
 
-	if err := s.tagSource(ctx, loan); err != nil {
+	if _, _, err := s.markSource(ctx, loan); err != nil {
 		return nil, err
 	}
 
@@ -548,6 +672,21 @@ func (s *Service) Summary(ctx context.Context, uid int64, now time.Time) (*Summa
 
 	slices.SortStableFunc(result.Reminders, func(a, b Reminder) int { return strings.Compare(a.DueDate, b.DueDate) })
 
+	splits, err := listSplits(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	active := map[int64]bool{}
+	for _, loan := range loans {
+		active[loan.LoanId] = true
+	}
+	for _, split := range splits {
+		if active[split.LoanId] {
+			linkedEntries[split.PartTransactionId] = true
+		}
+	}
+
 	for _, e := range pending.Entries {
 		planId := planOf[e.TransactionId]
 		if linkedEntries[e.TransactionId] || (planId > 0 && linkedPlans[planId]) {
@@ -570,6 +709,19 @@ func (s *Service) Modify(ctx context.Context, uid int64, req ModifyRequest, now 
 
 	before = *loan
 
+	if req.PrincipalAmount != 0 && req.PrincipalAmount != loan.PrincipalAmount {
+		// the ledger already holds the old amount, and payments were split between it and interest
+		events, err := listEvents(ctx, uid, loan.LoanId)
+		if err != nil {
+			return before, nil, err
+		}
+		if loan.SourceTransactionId > 0 || loan.SourcePlanId > 0 ||
+			slices.ContainsFunc(events, func(e *Event) bool { return e.Kind == EventPayment }) {
+			return before, nil, ErrPrincipalLocked
+		}
+		loan.PrincipalAmount = req.PrincipalAmount
+	}
+
 	if err := req.Terms.apply(loan); err != nil {
 		return before, nil, err
 	}
@@ -585,7 +737,7 @@ func (s *Service) Modify(ctx context.Context, uid int64, req ModifyRequest, now 
 	}
 
 	err = userDB(uid).DoTransaction(coreContext(ctx), func(sess datastore.DatabaseSession) error {
-		return updateLoan(sess, loan, "person", "description", "interest_amount", "interest_mode", "interest_rate_bp",
+		return updateLoan(sess, loan, "person", "description", "principal_amount", "interest_amount", "interest_mode", "interest_rate_bp",
 			"installment_count", "due_day", "first_due_year", "first_due_month")
 	})
 

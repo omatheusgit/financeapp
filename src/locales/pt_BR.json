@@ -1436,6 +1436,8 @@
         "choose a category for this loan entry": "Escolha uma categoria para este lançamento",
         "loan changed, try again": "O fiado mudou nesse meio tempo, tente de novo",
         "there is nothing left to receive": "Não há mais nada a receber",
+        "amount is above the expense, charge the difference as interest": "O valor passa o do gasto; cobre a diferença como juros",
+        "the lent amount cannot change on this loan": "O valor emprestado não pode ser alterado neste fiado",
         "category limit already exists for this month": "Esta categoria já tem um limite que começa neste mês",
         "transaction category type is invalid": "Tipo de categoria de movimentação é inválido",
         "parent transaction category not found": "Categoria de movimentação pai não encontrada",

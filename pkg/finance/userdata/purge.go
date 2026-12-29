@@ -24,6 +24,7 @@ var tables = []string{
 	"finance_installment_plan",
 	"finance_loan",
 	"finance_loan_event",
+	"finance_loan_split",
 	"finance_recurring_bill",
 	"finance_recurring_bill_occurrence",
 	"finance_saving_target",

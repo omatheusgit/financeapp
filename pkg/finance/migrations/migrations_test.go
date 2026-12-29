@@ -84,6 +84,7 @@ var expectedTables = []string{
 	"finance_company_account",
 	"finance_loan",
 	"finance_loan_event",
+	"finance_loan_split",
 	"finance_data_repair",
 	"finance_idempotency_key",
 }
