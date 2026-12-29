@@ -5,11 +5,17 @@ import "github.com/mayswind/ezbookkeeping/pkg/models"
 // CheckFunds refuses to save money an account does not have. Saving is the only move that is
 // blocked: an expense or a transfer records what already happened at the bank.
 func CheckFunds(from *models.Account, amount int64) error {
-	if !from.Category.IsAsset() || from.Balance < amount {
+	if !canKeepMoney(from.Category) || from.Balance < amount {
 		return ErrNotEnoughMoney
 	}
 
 	return nil
+}
+
+// canKeepMoney tells whether goals and savings can use the money of an account: an asset, except
+// a meal voucher, which only buys food (ADR-0036).
+func canKeepMoney(category models.AccountCategory) bool {
+	return category.IsAsset() && category != models.ACCOUNT_CATEGORY_MEAL_VOUCHER
 }
 
 // CheckBoxOutflow keeps a savings box from going negative: it has no overdraft.

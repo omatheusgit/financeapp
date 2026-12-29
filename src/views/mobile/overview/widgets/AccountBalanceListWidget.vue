@@ -66,7 +66,7 @@ services.getAllSavingsBoxes().then(response => {
     logger.warn('failed to load the savings boxes for the account list', error);
 });
 
-const GROUP_ORDER = ['For spending', 'Put aside', 'Company', 'Card'];
+const GROUP_ORDER = ['For spending', 'Voucher', 'Put aside', 'Company', 'Card'];
 
 function groupRank(account: Account): number {
     const rank = GROUP_ORDER.indexOf(getAccountGroup(account, companyStore.accountIds, boxIds.value));

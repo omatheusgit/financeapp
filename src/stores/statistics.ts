@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue';
+import { AccountCategory } from '@/core/account.ts';
 import { defineStore } from 'pinia';
 
 import { useSettingsStore } from './setting.ts';
@@ -552,7 +553,7 @@ export const useStatisticsStore = defineStore('statistics', () => {
 
         for (const account of accountsStore.allPlainAccounts) {
             if (transactionStatisticsFilter.value.chartDataType === ChartDataType.AccountTotalAssets.type) {
-                if (!account.isAsset) {
+                if (!account.isAsset || !AccountCategory.countsInNetWorth(account.category)) {
                     continue;
                 }
             } else if (transactionStatisticsFilter.value.chartDataType === ChartDataType.AccountTotalLiabilities.type) {
@@ -628,7 +629,7 @@ export const useStatisticsStore = defineStore('statistics', () => {
 
         for (const account of accountsStore.allPlainAccounts) {
             if (transactionStatisticsFilter.value.chartDataType === ChartDataType.TotalAssetsByCurrency.type) {
-                if (!account.isAsset) {
+                if (!account.isAsset || !AccountCategory.countsInNetWorth(account.category)) {
                     continue;
                 }
             } else if (transactionStatisticsFilter.value.chartDataType === ChartDataType.TotalLiabilitiesByCurrency.type) {
@@ -991,7 +992,7 @@ export const useStatisticsStore = defineStore('statistics', () => {
                 }
 
                 if (transactionStatisticsFilter.value.chartDataType === ChartDataType.AccountTotalAssets.type) {
-                    if (!item.account.isAsset) {
+                    if (!item.account.isAsset || !AccountCategory.countsInNetWorth(item.account.category)) {
                         continue;
                     }
                 } else if (transactionStatisticsFilter.value.chartDataType === ChartDataType.AccountTotalLiabilities.type) {
@@ -1041,6 +1042,10 @@ export const useStatisticsStore = defineStore('statistics', () => {
                     };
                     data.items.push(amountItem);
                     combinedDataMap[item.account.id] = data;
+                }
+
+                if (!AccountCategory.countsInNetWorth(item.account.category)) {
+                    continue;
                 }
 
                 if (item.account.isAsset) {
@@ -1926,7 +1931,7 @@ export const useStatisticsStore = defineStore('statistics', () => {
                     continue;
                 }
 
-                if (transactionStatisticsFilter.value.chartDataType === ChartDataType.TotalAssetsByCurrency.type && !account.isAsset) {
+                if (transactionStatisticsFilter.value.chartDataType === ChartDataType.TotalAssetsByCurrency.type && (!account.isAsset || !AccountCategory.countsInNetWorth(account.category))) {
                     continue;
                 } else if (transactionStatisticsFilter.value.chartDataType === ChartDataType.TotalLiabilitiesByCurrency.type && !account.isLiability) {
                     continue;

@@ -49,7 +49,7 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
     const moveOptions = computed(() => {
         const currency = accountsStore.allAccountsMap[accountId.value]?.currency;
 
-        return accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && account.id !== accountId.value && account.currency === currency);
+        return accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && AccountCategory.countsInNetWorth(account.category) && account.id !== accountId.value && account.currency === currency);
     });
     // The account the box came from, when the money can still go back to it.
     const parent = computed(() => moveOptions.value.find(account => account.id === boxOf.value?.parentAccountId));
@@ -57,7 +57,7 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
     const freeAccounts = computed(() => {
         const used = new Set(props.boxes.map(box => box.accountId));
 
-        return accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && !used.has(account.id));
+        return accountsStore.allVisiblePlainAccounts.filter(account => account.isAsset && AccountCategory.countsInNetWorth(account.category) && !used.has(account.id));
     });
     // Accounts that already are money put aside can become the box themselves.
     const accountOptions = computed(() => editing.value ? accountsStore.allPlainAccounts

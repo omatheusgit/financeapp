@@ -99,3 +99,14 @@ func TestTrimEmptyStart(t *testing.T) {
 		t.Fatalf("got %+v want %+v", got, want)
 	}
 }
+
+func TestTotalsLeavesMealVouchersOut(t *testing.T) {
+	assets, liabilities, groups := Totals([]*models.Account{
+		{AccountId: 1, Category: models.ACCOUNT_CATEGORY_CASH, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT, Currency: "BRL", Balance: 100},
+		{AccountId: 2, Category: models.ACCOUNT_CATEGORY_MEAL_VOUCHER, Type: models.ACCOUNT_TYPE_SINGLE_ACCOUNT, Currency: "BRL", Balance: 600},
+	}, "BRL", map[string]bool{})
+
+	if assets != 100 || liabilities != 0 || len(groups) != 1 {
+		t.Fatalf("assets %d, liabilities %d, groups %v", assets, liabilities, groups)
+	}
+}

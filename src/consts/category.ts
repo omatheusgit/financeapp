@@ -302,6 +302,11 @@ export const DEFAULT_INCOME_CATEGORIES: PresetCategory[] = [
                 color: 'ff6b22'
             },
             {
+                name: 'Meal Voucher Income',
+                categoryIconId: '2010',
+                color: 'ff6b22'
+            },
+            {
                 name: 'Bonus Income',
                 categoryIconId: '2020',
                 color: 'ff6b22'

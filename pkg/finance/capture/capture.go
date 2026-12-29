@@ -58,7 +58,7 @@ func PickAccount(accounts []*models.Account, wanted int64, currency string) int6
 			checking = a.AccountId
 		}
 
-		if anyAsset == 0 && a.Category.IsAsset() {
+		if anyAsset == 0 && a.Category.IsAsset() && a.Category != models.ACCOUNT_CATEGORY_MEAL_VOUCHER {
 			anyAsset = a.AccountId
 		}
 	}

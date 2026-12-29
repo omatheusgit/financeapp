@@ -12,6 +12,7 @@ Ainda tem pouca coisa por aqui, é um projeto em construção. Pra saber mais so
 
 - Entradas, saídas e transferências no computador e no celular, também sem internet.
 - Cartões e faturas, parcelas, contas a pagar e assinaturas.
+- Vale-refeição e alimentação à parte do dinheiro livre.
 - Limites por categoria, metas, caixinhas com rendimento estimado e viagens.
 - "Quanto sobra" no mês, projeção, patrimônio e relatórios.
 - Visual com tema claro e escuro, animações e uma turma de assistentes.
