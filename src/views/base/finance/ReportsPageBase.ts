@@ -63,6 +63,8 @@ import { buildMonthlyCsv } from '@/lib/finance/reportCsv.ts';
 import {
     type BusinessCategoryLookup,
     type BusinessSummary,
+    type Withdrawal,
+    groupWithdrawals,
     getBusinessKind,
     summarizeBusiness
 } from '@/lib/finance_business.ts';
@@ -347,26 +349,16 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     }
 
     // what the shown month moved from the company to the user's accounts (company scope only)
-    const transferredToOwn = ref<number>(0);
+    const monthWithdrawals = ref<Withdrawal[]>([]);
+    // the same over the period of the "Empresa" block, whatever the scope
+    const businessWithdrawals = ref<Withdrawal[]>([]);
 
-    function sumItems(items: CategoryStatisticItem[]): number {
-        let total = 0;
-
-        for (const item of items) {
-            const currency = accountsStore.allAccountsMap[item.accountId]?.currency;
-            let amount: BigDecimal | null = parseBigDecimal(item.amount || '0');
-
-            if (currency && currency !== defaultCurrency.value) {
-                amount = exchangeRatesStore.getExchangedAmount(amount, currency, defaultCurrency.value);
-            }
-
-            if (currency && amount) {
-                total += amount.truncate().toSafeIntegerNumber();
-            }
-        }
-
-        return total;
+    function toWithdrawals(items: CategoryStatisticItem[]): Withdrawal[] {
+        return groupWithdrawals(items, accountId => accountsStore.allAccountsMap[accountId]?.currency ?? null,
+            defaultCurrency.value, (amount, from, to) => exchangeRatesStore.getExchangedAmount(amount, from, to));
     }
+
+    const sumWithdrawals = (withdrawals: Withdrawal[]): number => withdrawals.reduce((total, item) => total + item.cents, 0);
 
     function toScopedFlowEntries(items: CategoryStatisticItem[]): FlowEntry[] {
         const { own, pay } = toScoped(items);
@@ -413,7 +405,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
 
             flowEntries.value = toScopedFlowEntries(items);
             previousFlowEntries.value = toScopedFlowEntries(previousItems);
-            transferredToOwn.value = sumItems(toScoped(items).transferred);
+            monthWithdrawals.value = toWithdrawals(toScoped(items).transferred);
             flowFailed.value = false;
         }).catch(error => {
             logger.error('failed to load the month flow', error);
@@ -564,6 +556,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 .filter(([ , amount ]) => amount.isPositive())
                 .sort((a, b) => b[1].compareTo(a[1]))
                 .map(([ id ]) => id);
+            businessWithdrawals.value = toWithdrawals(toScopedItems(response.data.result.items, financeCompanyStore.isCompanyAccount, 'company').transferred);
             business.value = summarizeBusiness(response.data.result.items, businessLookup, defaultCurrency.value, convert);
             businessFailed.value = false;
         }).catch(error => {
@@ -743,7 +736,11 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         ]),
         setScope,
         getScopeAmountsFilter,
-        transferredToOwn,
+        monthWithdrawals,
+        monthKept: computed<number>(() => flow.value.incomeTotal - flow.value.expenseTotal - sumWithdrawals(monthWithdrawals.value)),
+        businessWithdrawals,
+        businessKept: computed<number>(() => (business.value?.result ?? 0) - sumWithdrawals(businessWithdrawals.value)),
+        getWithdrawalName: (categoryId: string): string => transactionCategoriesStore.allTransactionCategoriesMap[categoryId]?.name ?? tt('Transferred to your accounts'),
         loading,
         today,
         minDate,

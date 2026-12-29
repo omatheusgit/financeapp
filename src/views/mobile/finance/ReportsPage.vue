@@ -51,7 +51,16 @@
                 <small>{{ tt('Left over') }}</small>
                 <b :class="{ 'text-color-red': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</b>
             </div>
-            <p class="reports-transferred" v-if="scope === 'company' && transferredToOwn">{{ tt('Transferred to your accounts') }}: <b>{{ formatCentavos(transferredToOwn) }}</b></p>
+            <div class="reports-withdrawals" v-if="scope === 'company' && monthWithdrawals.length">
+                <div :key="item.categoryId" v-for="item in monthWithdrawals">
+                    <span>{{ getWithdrawalName(item.categoryId) }}</span>
+                    <b>{{ formatCentavos(item.cents) }}</b>
+                </div>
+                <div>
+                    <span>{{ tt('Stayed in the company') }}</span>
+                    <b :class="{ 'text-color-red': monthKept < 0 }">{{ formatCentavos(monthKept) }}</b>
+                </div>
+            </div>
             <p class="reports-sentence" v-if="arrived && !flowFailed">{{ spendingSentence }}</p>
             <f7-link class="reports-to-builder" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</f7-link>
         </f7-block>
@@ -147,10 +156,13 @@
                 <f7-list-item class="list-item-with-header-and-title" :header="tt('Business result')">
                     <template #title><span>{{ formatCentavos(business.result) }}</span></template>
                 </f7-list-item>
+                <f7-list-item :title="getWithdrawalName(item.categoryId)" :after="formatCentavos(item.cents)"
+                              :key="item.categoryId" v-for="item in businessWithdrawals" />
+                <f7-list-item :title="tt('Stayed in the company')" :after="formatCentavos(businessKept)" v-if="businessWithdrawals.length" />
                 <f7-list-item class="list-item-with-header-and-title" :header="tt('Pro-labore received')"
                               :title="formatCentavos(business.proLabore)" v-if="business.proLabore" />
             </f7-list>
-            <f7-block class="margin-vertical-half"><small>{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers are left out.') }}</small></f7-block>
+            <f7-block class="margin-vertical-half"><small>{{ tt('Counts the company account and the “Empresa”, DAS and pro-labore categories. Transfers to your accounts are shown apart.') }}</small></f7-block>
         </template>
 
         <f7-list strong inset dividers accordion-list class="margin-vertical">
@@ -231,7 +243,11 @@ const {
     scopeOptions,
     setScope,
     getScopeAmountsFilter,
-    transferredToOwn,
+    monthWithdrawals,
+    monthKept,
+    businessWithdrawals,
+    businessKept,
+    getWithdrawalName,
     today,
     minDate,
     firstDate,
@@ -539,9 +555,16 @@ reload();
     margin-top: 8px;
 }
 
-.reports-transferred {
+.reports-totals > .reports-withdrawals {
     width: 100%;
-    margin: 4px 0 0;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.reports-withdrawals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .reports-sentence {

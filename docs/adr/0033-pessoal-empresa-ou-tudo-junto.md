@@ -15,7 +15,7 @@ Um gasto do dono pago pelo CNPJ (convênio médico) faz parte do custo de vida, 
 Com uma conta da empresa marcada, Relatórios oferece:
 
 - **Pessoal** (abre sempre aqui): como na ADR-0026.
-- **Empresa:** só as contas da empresa. O que foi transferido para contas pessoais não é saída; aparece à parte no mês.
+- **Empresa:** só as contas da empresa. O que foi transferido para contas pessoais (pró-labore, lucro) não é saída; aparece à parte, por categoria da transferência, com quanto ficou na empresa (no mês e no bloco Empresa).
 - **Tudo junto:** os dois somados. Transferências entre eles (pró-labore, lucro) não são entrada nem saída.
 
-A conta usada define o lado, não a categoria. A escolha não é gravada. "Ver pelo mês do pagamento" só existe em Pessoal. O bloco Empresa não muda. Início, limites, sobra e Gráficos não mudam.
+A conta usada define o lado, não a categoria. A escolha não é gravada. "Ver pelo mês do pagamento" só existe em Pessoal. O bloco Empresa ganha essas retiradas. Início, limites, sobra e Gráficos não mudam.
