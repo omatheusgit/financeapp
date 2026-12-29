@@ -59,3 +59,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0029](adr/0029-caixinha-com-conta-propria.md) | aceita | Caixinha tem conta própria, ligada à conta de origem |
 | [0030](adr/0030-so-guardar-exige-saldo.md) | aceita | Só guardar exige saldo |
 | [0031](adr/0031-poupanca-rende-pela-lei.md) | aceita | Poupança rende pela regra da lei, sem perguntas |
+| [0032](adr/0032-assistente-arrastavel-no-computador.md) | aceita (revisa a 0024) | Assistente livre e arrastável no computador |

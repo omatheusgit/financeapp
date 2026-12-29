@@ -45,7 +45,6 @@ const props = defineProps<{
 }>();
 
 const STASH_KEY = 'ebk_companion_stashed';
-const SIDE_KEY = 'ebk_companion_side';
 const SPOT_KEY = 'ebk_companion_spot';
 const SAID_KEY = 'ebk_companion_said';
 
@@ -70,7 +69,7 @@ const pet = useTemplateRef<InstanceType<typeof FinanceAssistant>>('pet');
 const size = props.mobile ? 48 : 56;
 const step = props.mobile ? 40 : 120;
 
-function loadSpot(): Spot {
+function loadSpot(): Spot | null {
     try {
         const saved = JSON.parse(localStorage.getItem(SPOT_KEY) ?? '') as Partial<Spot>;
 
@@ -81,13 +80,12 @@ function loadSpot(): Spot {
         // nothing saved yet
     }
 
-    return { x: 8, lift: 8 };
+    return null;
 }
 
 const area = ref<CompanionArea | null>(null);
-// the computer keeps it in one of the two bottom corners; on the phone it is left wherever it is dragged
-const corner = ref<'left' | 'right'>((localStorage.getItem(SIDE_KEY) as 'left' | 'right' | null) ?? 'right');
-const spot = ref<Spot>(loadSpot());
+// it is left wherever it is dragged; until then, in a bottom corner
+const spot = ref<Spot | null>(loadSpot());
 const screen = ref({ width: window.innerWidth, height: window.innerHeight, bar: 0 });
 const dragging = ref<boolean>(false);
 const stashed = ref<boolean>(localStorage.getItem(STASH_KEY) === '1' || window.innerHeight < 500);
@@ -118,24 +116,14 @@ let napTimer = 0;
 // the last moments of a drag, to tell a throw from a drop
 let trail: { at: number, x: number, y: number }[] = [];
 
-const place = computed(() => placeSpot(spot.value, screen.value, size));
-const side = computed<'left' | 'right'>(() => {
-    if (!props.mobile) {
-        return corner.value;
-    }
-
-    return place.value.x + size / 2 < screen.value.width / 2 ? 'left' : 'right';
-});
+// the phone starts it on the left, away from the values; the computer on the right
+const place = computed(() => placeSpot(spot.value ?? (props.mobile ? { x: 8, lift: 8 } : { x: screen.value.width - size - 24, lift: 24 }), screen.value, size));
+const side = computed<'left' | 'right'>(() => place.value.x + size / 2 < screen.value.width / 2 ? 'left' : 'right');
 // near the top there is no room for the balloon above it
-const below = computed<boolean>(() => !!props.mobile && !stashed.value && screen.value.height - place.value.bottom - size < 150);
+const below = computed<boolean>(() => !stashed.value && screen.value.height - place.value.bottom - size < 150);
 const position = computed<Record<string, string>>(() => {
-    if (!props.mobile) {
-        return { bottom: '24px' };
-    }
-
     const { x, bottom } = place.value;
     const inset = stashed.value ? 0 : side.value === 'left' ? x : screen.value.width - x - size;
-
     const style: Record<string, string> = { [side.value]: `${inset}px`, '--companion-inset': `${inset}px` };
 
     if (below.value) {
@@ -236,10 +224,8 @@ function update(): void {
     const focused = !!document.activeElement?.matches(TYPING);
     busy.value = focused || !!document.querySelector(BUSY);
 
-    if (props.mobile) {
-        const bar = document.querySelector<HTMLElement>('.page-current > .toolbar-bottom');
-        screen.value = { width: window.innerWidth, height: window.innerHeight, bar: bar?.offsetHeight ?? 0 };
-    }
+    const bar = props.mobile ? document.querySelector<HTMLElement>('.page-current > .toolbar-bottom') : null;
+    screen.value = { width: window.innerWidth, height: window.innerHeight, bar: bar?.offsetHeight ?? 0 };
 
     // The computer home fits the window without scrolling: a corridor there would hide its bottom
     // row, so the home layout has to make room for it first.
@@ -329,13 +315,16 @@ function onPointerDown(event: PointerEvent): void {
 
 // On the phone it follows the finger.
 function onPointerMove(event: PointerEvent): void {
-    if (!props.mobile || !pressed || (!dragging.value && Math.hypot(event.clientX - downX, event.clientY - downY) < 8)) {
+    if (!pressed || (!dragging.value && Math.hypot(event.clientX - downX, event.clientY - downY) < 8)) {
         return;
     }
 
     if (!dragging.value) {
         window.clearTimeout(holdTimer);
-        react('held');
+
+        if (props.mobile) {
+            react('held');
+        }
     }
 
     dragging.value = true;
@@ -348,9 +337,9 @@ function onPointerMove(event: PointerEvent): void {
     spot.value = { x: event.clientX - grabX, lift: height - bar - (event.clientY - grabY) - size };
 }
 
-// Let go on the side edge and it is put away; on the computer, dragging moves it to the other corner.
+// Let go on the side edge and it is put away.
 function onPointerUp(event: PointerEvent): void {
-    const moved = props.mobile ? dragging.value : Math.abs(event.clientX - downX) >= 40;
+    const moved = dragging.value;
 
     pressed = false;
     dragging.value = false;
@@ -364,9 +353,7 @@ function onPointerUp(event: PointerEvent): void {
 
     const off = event.clientX < 12 || event.clientX > window.innerWidth - 12;
 
-    if (props.mobile) {
-        keepSpot();
-    }
+    keepSpot();
 
     if (off) {
         stopReaction();
@@ -377,8 +364,7 @@ function onPointerUp(event: PointerEvent): void {
             && Math.hypot(last.x - first.x, last.y - first.y) / (last.at - first.at) > 1.1;
         react(thrown ? 'dizzy' : drawReaction(DROP_REACTIONS, lastReaction, !!alert.value));
     } else {
-        corner.value = event.clientX < window.innerWidth / 2 ? 'left' : 'right';
-        localStorage.setItem(SIDE_KEY, corner.value);
+        pet.value?.poke();
     }
 }
 
@@ -499,20 +485,20 @@ onBeforeUnmount(() => {
     transition: transform 160ms ease, visibility 0s 160ms;
 }
 
-/* loose anywhere on the phone, so it fades out instead of dropping */
-.finance-companion--mobile.finance-companion--away {
+/* loose anywhere, so it fades out instead of dropping */
+.finance-companion.finance-companion--away {
     transform: none;
     opacity: 0;
     transition: opacity 160ms ease, visibility 0s 160ms;
 }
 
-.finance-companion--mobile .finance-companion__pet {
+.finance-companion .finance-companion__pet {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
 }
 
-.finance-companion--mobile .finance-companion__balloon {
+.finance-companion .finance-companion__balloon {
     max-width: min(310px, calc(100vw - var(--companion-inset, 8px) - 8px));
 }
 
@@ -643,17 +629,6 @@ body:has(.v-theme--dark) .finance-companion .finance-companion__keep {
 
 .has-companion .v-main {
     padding-bottom: 90px !important;
-}
-
-.has-companion .v-main::after {
-    content: '';
-    position: fixed;
-    z-index: 900;
-    bottom: 0;
-    left: var(--v-layout-left);
-    right: 0;
-    height: 90px;
-    background: rgb(var(--v-theme-background));
 }
 
 @media (prefers-reduced-motion: reduce) {
