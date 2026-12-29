@@ -16,7 +16,6 @@ async function addCard(page: Page): Promise<void> {
     const form = page.getByRole('dialog');
     await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
     await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
-    await form.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('10');
     await form.getByRole('button', { name: 'Adicionar' }).click();
     await expect(form).toBeHidden();
 }
@@ -237,4 +236,22 @@ test('closing and due days typed in the card form are the ones the bills use', a
 
     await open(page, 'finance/bills');
     await expect(page.getByRole('main').getByRole('button', { name: 'Fecha dia 28, vence dia 12' })).toBeVisible();
+});
+
+test('a card with only one day asks for the other, and with none says there is no statement', async ({ page }) => {
+    await open(page, 'account/list');
+    await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Nome da Conta' }).fill(CARD);
+    await select(page, form, 'Categoria da Conta', 'Cartão de Crédito');
+    await expect(form.getByText('a fatura deste cartão não aparece')).toBeVisible();
+
+    await form.getByRole('spinbutton', { name: 'Dia do fechamento' }).fill('28');
+    await expect(form.getByText('Informe também o dia do vencimento')).toBeVisible();
+    await form.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(form).toBeVisible();
+
+    await form.getByRole('spinbutton', { name: 'Dia do vencimento' }).fill('10');
+    await form.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(form).toBeHidden();
 });

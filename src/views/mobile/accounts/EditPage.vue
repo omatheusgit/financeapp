@@ -192,7 +192,8 @@
             <f7-list-input type="number" inputmode="numeric" min="1" max="31" :label="tt('Due day')"
                            :disabled="!cardDaysLoaded" v-if="isSingleCard"
                            :value="cardDays.dueDay || ''" @input="cardDays.dueDay = Number($event.target.value)" />
-            <f7-list-item :footer="tt(getCardDaysProblem(cardDays) || 'cardDaysFormHint')" v-if="isSingleCard"></f7-list-item>
+            <f7-list-item :class="{ 'text-color-red': cardDaysNotice.level === 'error', 'text-color-orange': cardDaysNotice.level === 'warning' }"
+                          :footer="tt(cardDaysNotice.key)" v-if="isSingleCard"></f7-list-item>
 
             <f7-list-item
                 link="#" no-chevron
@@ -602,7 +603,6 @@ import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, showLoading, hideLoading } from '@/lib/ui/mobile.ts';
 import { useAccountEditPageBase } from '@/views/base/accounts/AccountEditPageBase.ts';
 import { useCardDaysForm } from '@/views/base/accounts/cardDays.ts';
-import { getCardDaysProblem } from '@/lib/finance_card_days.ts';
 
 import { useAccountsStore } from '@/stores/account.ts';
 import { useFinanceCompanyStore } from '@/stores/financeCompany.ts';
@@ -728,7 +728,7 @@ function formatTime(unixTime?: number): string {
 }
 
 const isCompany = ref<boolean>(false);
-const { cardDays, cardDaysLoaded, resetCardDays, loadCardDays, saveAccountWithCardDays } = useCardDaysForm();
+const { cardDays, cardDaysLoaded, cardDaysNotice, resetCardDays, loadCardDays, saveAccountWithCardDays } = useCardDaysForm();
 // a card with sub-accounts has no days of its own, so it keeps the statement date only
 const isSingleCard = computed<boolean>(() => account.value.category === AccountCategory.CreditCard.type && account.value.type === AccountType.SingleAccount.type);
 
@@ -775,7 +775,7 @@ function init(): void {
 
 function save(): void {
     const router = props.f7router;
-    const problemMessage = inputEmptyProblemMessage.value || (isSingleCard.value ? getCardDaysProblem(cardDays.value) : '');
+    const problemMessage = inputEmptyProblemMessage.value || (isSingleCard.value && cardDaysNotice.value.level === 'error' ? cardDaysNotice.value.key : '');
 
     if (problemMessage) {
         showAlert(problemMessage);

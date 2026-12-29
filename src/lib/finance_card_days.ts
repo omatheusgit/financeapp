@@ -24,14 +24,43 @@ export function areCardDaysComplete(days: CardDays): boolean {
     return canSaveCardForm({ accountId: '', name: '', configured: false, ...days });
 }
 
-export function getCardDaysProblem(days: CardDays): string {
+export interface CardDaysNotice {
+    key: string; // text under the two fields
+    level: 'info' | 'warning' | 'error'; // an error stops the save
+}
+
+/**
+ * Statements need both days. A new card may have none (with a warning), never only one. A card
+ * saved without days stays editable while its days are not touched.
+ */
+export function getCardDaysNotice(days: CardDays, initial: CardDays, configured: boolean): CardDaysNotice {
     const outOfRange = [days.closingDay, days.dueDay].some(day => day !== 0 && !(Number.isInteger(day) && day >= 1 && day <= 31));
 
     if (outOfRange) {
-        return 'Closing and due days go from 1 to 31';
+        return { key: 'Closing and due days go from 1 to 31', level: 'error' };
     }
 
-    return days.closingDay > 0 && days.closingDay === days.dueDay ? 'Closing day and due day must be different' : '';
+    if (days.closingDay > 0 && days.closingDay === days.dueDay) {
+        return { key: 'Closing day and due day must be different', level: 'error' };
+    }
+
+    if (areCardDaysComplete(days)) {
+        return { key: 'cardDaysFormHint', level: 'info' };
+    }
+
+    if (configured) {
+        // the saved days stay until they are removed in Bills, so empty fields would mislead
+        return { key: 'cardDaysKeepBothHint', level: 'error' };
+    }
+
+    const empty = !days.closingDay && !days.dueDay;
+    const changed = days.closingDay !== initial.closingDay || days.dueDay !== initial.dueDay;
+
+    if (!empty && changed) {
+        return { key: days.closingDay ? 'cardDaysNeedDueHint' : 'cardDaysNeedClosingHint', level: 'error' };
+    }
+
+    return { key: 'cardDaysMissingHint', level: 'warning' };
 }
 
 export function getStatementDate(days: CardDays, current: number | undefined): number | undefined {
