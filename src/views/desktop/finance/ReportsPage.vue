@@ -3,7 +3,11 @@
         <template #content>
             <v-row class="match-height">
                 <v-col cols="12" class="pb-0" v-if="hasCompanyAccount">
-                    <p class="text-body-small reports-company-note">{{ tt('The company account is left out of these numbers. What it pays you counts as inflow.') }}</p>
+                    <v-btn-toggle mandatory density="comfortable" variant="outlined" color="primary" divided data-tour="report-scope"
+                                  :aria-label="tt('Whose money')" :model-value="scope" @update:model-value="chooseScope">
+                        <v-btn :value="option.value" :key="option.value" v-for="option in scopeOptions">{{ option.name }}</v-btn>
+                    </v-btn-toggle>
+                    <p class="text-body-small reports-company-note mt-2">{{ scopeNote }}</p>
                 </v-col>
                 <v-col cols="12">
                     <v-card>
@@ -59,6 +63,7 @@
                                     </v-col>
                                 </v-row>
 
+                                <p class="text-body-medium mt-4" v-if="scope === 'company' && transferredToOwn">{{ tt('Transferred to your accounts') }}: <b>{{ formatCentavos(transferredToOwn) }}</b></p>
                                 <p class="text-body-large font-weight-medium mt-4" v-if="!flowFailed">{{ spendingSentence }}</p>
                                 <v-btn class="px-0 mt-1" variant="text" color="primary" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</v-btn>
                             </div>
@@ -308,6 +313,7 @@ import { useReportBuilder } from '@/views/base/finance/ReportBuilderBase.ts';
 import { ThemeType } from '@/core/theme.ts';
 import { TrendChartType } from '@/core/statistics.ts';
 import { TransactionType } from '@/core/transaction.ts';
+import type { ReportScope } from '@/lib/finance_reports.ts';
 import type { TransactionMonthlyIncomeAndExpenseData } from '@/models/transaction.ts';
 
 import { getCategoryTone } from '@/lib/tone.ts';
@@ -336,6 +342,12 @@ const { tt } = useI18n();
 const {
     loading,
     hasCompanyAccount,
+    scope,
+    scopeNote,
+    scopeOptions,
+    setScope,
+    getScopeAmountsFilter,
+    transferredToOwn,
     today,
     minDate,
     firstDate,
@@ -382,7 +394,7 @@ const {
     loadData
 } = useReportsPageBase(() => theme.global.name.value === ThemeType.Dark);
 
-const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate });
+const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate, getScopeAmountsFilter });
 const builderBlock = useTemplateRef<{ $el: HTMLElement }>('builderBlock');
 
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
@@ -465,6 +477,14 @@ function onFlowKeydown(event: KeyboardEvent): void {
     if (delta && !event.altKey && !event.ctrlKey && !event.metaKey && shiftFlowMonth(delta)) {
         event.preventDefault();
     }
+}
+
+function chooseScope(value: ReportScope): void {
+    setScope(value).catch(error => {
+        if (!error.processed) {
+            snackbar.value?.showError(error);
+        }
+    });
 }
 
 function reload(): void {

@@ -41,6 +41,8 @@ export interface ReportBuilderSource {
     formatAmount(value: BigDecimal): string;
     formatMonth(month: string): string;
     formatDate(date: string): string;
+    /** Accounts of the scope the page shows. */
+    getScopeAmountsFilter(): { personalView: boolean, excludeAccountIds: string[] };
 }
 
 export interface BuilderBar {
@@ -151,10 +153,9 @@ export function useReportBuilder(source: ReportBuilderSource) {
             startTime: first ? first.getUnixTime() : 0,
             endTime: getTodayLastUnixTime(),
             useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
-            excludeAccountIds: [],
             excludeCategoryIds: excludedIds.split(','),
             tagFilter: '',
-            personalView: true
+            ...source.getScopeAmountsFilter()
         }).then(response => {
             if (!response.data || !response.data.success || !response.data.result) {
                 throw new Error('Unable to retrieve daily amounts');

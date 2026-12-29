@@ -45,3 +45,8 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 - i: no título do bloco (`explain.reportBuilder`): média por dia do calendário, sem hoje; cartão no dia da compra.
 - Tutorial: segundo passo da tela Relatórios, aponta o título do bloco (`data-tour="report-builder"`, `tour.step.reportBuilder`).
+
+## Relatórios: Pessoal, Empresa ou Tudo junto
+
+- i: o da tela (`explain.screen.reports`). Só aparece com conta da empresa marcada (ADR-0033).
+- Tutorial: passo da tela Relatórios que aponta a escolha (`data-tour="report-scope"`, `tour.step.reportScope`); é pulado sem conta da empresa.

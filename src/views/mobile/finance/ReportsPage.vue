@@ -15,7 +15,11 @@
         </template>
 
         <f7-block class="margin-vertical-half reports-company-note" v-if="hasCompanyAccount">
-            <small>{{ tt('The company account is left out of these numbers. What it pays you counts as inflow.') }}</small>
+            <f7-segmented strong round data-tour="report-scope" :aria-label="tt('Whose money')">
+                <f7-button round :key="option.value" v-for="option in scopeOptions" :active="scope === option.value"
+                           :aria-pressed="scope === option.value" @click="chooseScope(option.value)">{{ option.name }}</f7-button>
+            </f7-segmented>
+            <small>{{ scopeNote }}</small>
         </f7-block>
 
         <f7-block-title>{{ tt('Inflows and outflows') }}</f7-block-title>
@@ -47,6 +51,7 @@
                 <small>{{ tt('Left over') }}</small>
                 <b :class="{ 'text-color-red': flow.incomeTotal < flow.expenseTotal }">{{ formatCentavos(flow.incomeTotal - flow.expenseTotal) }}</b>
             </div>
+            <p class="reports-transferred" v-if="scope === 'company' && transferredToOwn">{{ tt('Transferred to your accounts') }}: <b>{{ formatCentavos(transferredToOwn) }}</b></p>
             <p class="reports-sentence" v-if="arrived && !flowFailed">{{ spendingSentence }}</p>
             <f7-link class="reports-to-builder" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</f7-link>
         </f7-block>
@@ -207,6 +212,7 @@ import { useReportBuilder } from '@/views/base/finance/ReportBuilderBase.ts';
 
 import { useEnvironmentsStore } from '@/stores/environment.ts';
 
+import type { ReportScope } from '@/lib/finance_reports.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getMonthDeltaOfSwipe } from '@/lib/category_drill.ts';
 import { useSwipeCard } from '@/lib/swipe_card.ts';
@@ -220,6 +226,12 @@ const environmentsStore = useEnvironmentsStore();
 const {
     loading,
     hasCompanyAccount,
+    scope,
+    scopeNote,
+    scopeOptions,
+    setScope,
+    getScopeAmountsFilter,
+    transferredToOwn,
     today,
     minDate,
     firstDate,
@@ -265,7 +277,7 @@ const {
     loadData
 } = useReportsPageBase(() => environmentsStore.framework7DarkMode || false);
 
-const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate });
+const builder = useReportBuilder({ today, minDate, dailyTotals, topCategoryIds, formatAmount, formatMonth, formatDate, getScopeAmountsFilter });
 const builderBlock = useTemplateRef<ComponentPublicInstance>('builderBlock');
 
 const showFlowMonthPopup = ref<boolean>(false);
@@ -381,6 +393,14 @@ function changeClass(percent: number | null): string {
 
     // more spending is bad, less spending is good
     return percent > 0 ? 'text-color-red' : 'text-color-green';
+}
+
+function chooseScope(value: ReportScope): void {
+    setScope(value).catch(error => {
+        if (!error.processed) {
+            showToast(error.message || error);
+        }
+    });
 }
 
 function reload(done?: () => void): void {
@@ -512,6 +532,16 @@ reload();
 .reports-totals > div {
     display: flex;
     flex-direction: column;
+}
+
+.reports-company-note small {
+    display: block;
+    margin-top: 8px;
+}
+
+.reports-transferred {
+    width: 100%;
+    margin: 4px 0 0;
 }
 
 .reports-sentence {
