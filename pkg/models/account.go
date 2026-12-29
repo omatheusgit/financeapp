@@ -25,7 +25,7 @@ const (
 	ACCOUNT_CATEGORY_SAVINGS_ACCOUNT        AccountCategory = 8
 	ACCOUNT_CATEGORY_CERTIFICATE_OF_DEPOSIT AccountCategory = 9
 	ACCOUNT_CATEGORY_SAVINGS_BOX            AccountCategory = 10
-	// finance: meal and food vouchers, prepaid money that only buys food (ADR-0034)
+	// finance: meal and food vouchers, prepaid money that only buys food (ADR-0035)
 	ACCOUNT_CATEGORY_MEAL_VOUCHER AccountCategory = 11
 )
 

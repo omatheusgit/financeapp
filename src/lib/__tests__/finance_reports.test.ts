@@ -21,8 +21,9 @@ import {
     isValidDate,
     trimLeadingEmptyMonths
 } from '@/lib/finance_reports.ts';
-import { toPersonalItems } from '@/lib/finance_reports.ts';
+import { toPersonalItems, toScopedItems } from '@/lib/finance_reports.ts';
 import { TransactionRelatedAccountType } from '@/core/transaction.ts';
+import { groupWithdrawals } from '@/lib/finance_business.ts';
 
 // Fictitious data only. Amounts are centavos.
 const USD_TO_BRL = 5;
@@ -284,5 +285,41 @@ describe('personal view of the statistics', () => {
 
         expect(own.map(item => item.categoryId)).toEqual([ '2', '3' ]);
         expect(pay.map(item => item.categoryId)).toEqual([ '3' ]);
+    });
+});
+
+describe('groupWithdrawals', () => {
+    test('adds what left the company per transfer category, biggest first', () => {
+        const items = [
+            { categoryId: 'proLabore', accountId: 'checking', amount: '100000' },
+            { categoryId: 'profit', accountId: 'checking', amount: '300000' },
+            { categoryId: 'profit', accountId: 'savings', amount: '50000' },
+            { categoryId: 'profit', accountId: 'unknown', amount: '1' }
+        ];
+
+        expect(groupWithdrawals(items, id => id === 'unknown' ? null : 'BRL', 'BRL', () => null)).toEqual([
+            { categoryId: 'profit', cents: 350000 },
+            { categoryId: 'proLabore', cents: 100000 }
+        ]);
+    });
+});
+
+describe('toScopedItems', () => {
+    const isCompany = (id: string): boolean => id === 'company';
+    const expense = { categoryId: 'health', accountId: 'company', amount: '20000' };
+    const own = { categoryId: 'food', accountId: 'checking', amount: '3000' };
+    const pay = { categoryId: 'transfer', accountId: 'checking', amount: '500000', relatedAccountId: 'company', relatedAccountType: TransactionRelatedAccountType.TransferFrom };
+    const items = [ expense, own, pay ];
+
+    test('keeps the company out of the personal scope and counts its pay', () => {
+        expect(toScopedItems(items, isCompany, 'personal')).toEqual({ own: [ own, pay ], pay: [ pay ], transferred: [] });
+    });
+
+    test('keeps only the company account in the company scope and only informs what it transferred', () => {
+        expect(toScopedItems(items, isCompany, 'company')).toEqual({ own: [ expense ], pay: [], transferred: [ pay ] });
+    });
+
+    test('adds both sides without counting the pay as income', () => {
+        expect(toScopedItems(items, isCompany, 'all')).toEqual({ own: items, pay: [], transferred: [] });
     });
 });

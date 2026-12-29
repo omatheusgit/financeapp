@@ -7,6 +7,7 @@ import services from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
 import { getFinalAccountIdsByFilteredAccountIds } from '@/lib/account.ts';
 import type { Account } from '@/models/account.ts';
+import type { ReportScope } from '@/lib/finance_reports.ts';
 
 // Accounts of the user's company: left out of the personal numbers (see pkg/finance/company).
 export const useFinanceCompanyStore = defineStore('financeCompany', () => {
@@ -16,14 +17,24 @@ export const useFinanceCompanyStore = defineStore('financeCompany', () => {
         return accountIds.value.includes(accountId);
     }
 
-    /** Filter for the transaction list so it matches personal totals; empty without a company account. */
-    function getPersonalListQuery(allAccountsMap: Record<string, Account>): string {
-        if (!accountIds.value.length) {
+    function isAccountInScope(accountId: string, scope: ReportScope): boolean {
+        return scope === 'all' || isCompanyAccount(accountId) === (scope === 'company');
+    }
+
+    /** Filter for the transaction list so it matches the totals of a scope; empty when nothing is left out. */
+    function getScopeListQuery(allAccountsMap: Record<string, Account>, scope: ReportScope): string {
+        if (!accountIds.value.length || scope === 'all') {
             return '';
         }
 
-        const excluded: Record<string, boolean> = Object.fromEntries(accountIds.value.map(id => [ id, true ]));
+        const excluded: Record<string, boolean> = Object.fromEntries(Object.keys(allAccountsMap)
+            .filter(id => !isAccountInScope(id, scope)).map(id => [ id, true ]));
         return `&accountIds=${getFinalAccountIdsByFilteredAccountIds(allAccountsMap, excluded)}`;
+    }
+
+    /** Filter for the transaction list so it matches personal totals. */
+    function getPersonalListQuery(allAccountsMap: Record<string, Account>): string {
+        return getScopeListQuery(allAccountsMap, 'personal');
     }
 
     function loadCompanyAccounts(): Promise<string[]> {
@@ -51,6 +62,8 @@ export const useFinanceCompanyStore = defineStore('financeCompany', () => {
         accountIds,
         isCompanyAccount,
         getPersonalListQuery,
+        getScopeListQuery,
+        isAccountInScope,
         loadCompanyAccounts,
         setCompanyAccount,
         resetCompanyAccounts
