@@ -61,3 +61,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0031](adr/0031-poupanca-rende-pela-lei.md) | aceita | Poupança rende pela regra da lei, sem perguntas |
 | [0032](adr/0032-assistente-arrastavel-no-computador.md) | aceita (revisa a 0024) | Assistente livre e arrastável no computador |
 | [0033](adr/0033-categorias-basicas-em-toda-conta.md) | aceita | Toda conta nasce com as categorias básicas |
+| [0035](adr/0035-lancamento-so-pede-o-dia.md) | aceita | Lançamento pede só o dia |

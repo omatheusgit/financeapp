@@ -96,6 +96,7 @@ export function useTransactionListPageBase() {
         formatDateTimeToLongDateTime,
         formatDateTimeToLongDate,
         formatDateTimeToShortTime,
+        formatDateTimeToShortDate,
         formatDateTimeToGregorianLikeLongYearMonth,
         formatDateRange,
         formatAmountToLocalizedNumeralsWithCurrency
@@ -424,6 +425,11 @@ export function useTransactionListPageBase() {
         return formatDateTimeToShortTime(dateTime);
     }
 
+    function getDisplayShortDate(transaction: Transaction): string {
+        const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
+        return formatDateTimeToShortDate(dateTime);
+    }
+
     function getDisplayLongDate(transaction: Transaction): string {
         const dateTime = parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
         return formatDateTimeToLongDate(dateTime);
@@ -581,6 +587,7 @@ export function useTransactionListPageBase() {
         getDailyTotalAmounts,
         getDisplayMonthTotalAmount,
         getDisplayTime,
+        getDisplayShortDate,
         getDisplayLongDate,
         getDisplayLongYearMonth,
         getDisplayTimezone,
