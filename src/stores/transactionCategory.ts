@@ -9,6 +9,7 @@ import { CategoryType } from '@/core/category.ts';
 import {
     type TransactionCategoryInfoResponse,
     type TransactionCategoryCreateBatchRequest,
+    type TransactionCategoryCreateWithSubCategories,
     type TransactionCategoryNewDisplayOrderRequest,
     TransactionCategory,
 } from '@/models/transaction_category.ts';
@@ -16,6 +17,8 @@ import {
 import { isEquals } from '@/lib/common.ts';
 import { getFirstVisibleCategoryId } from '@/lib/category.ts';
 import { isServerUnreachable } from '@/lib/offline_queue.ts';
+import { planMissingCategories } from '@/lib/category_preset.ts';
+import { generateRandomUUID } from '@/lib/misc.ts';
 import services, { type ApiResponsePromise } from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
 
@@ -437,6 +440,29 @@ export const useTransactionCategoriesStore = defineStore('transactionCategories'
         });
     }
 
+    // Adds the preset categories the user does not have yet and resolves with how many were added.
+    async function addMissingPresetCategories(preset: TransactionCategoryCreateWithSubCategories[]): Promise<number> {
+        // Not "force": that rejects when the list is already up to date.
+        updateTransactionCategoryListInvalidState(true);
+        const plan = planMissingCategories(preset, await loadAllCategories({ force: false }));
+
+        if (plan.categories.length) {
+            await addPresetCategories({ categories: plan.categories });
+        }
+
+        for (const subCategory of plan.subCategories) {
+            const response = await services.addTransactionCategory({ ...subCategory, clientSessionId: generateRandomUUID() });
+
+            if (!response.data?.success) {
+                throw { message: 'Unable to add preset categories' };
+            }
+        }
+
+        updateTransactionCategoryListInvalidState(true);
+
+        return plan.categories.reduce((total, category) => total + 1 + category.subCategories.length, plan.subCategories.length);
+    }
+
     function changeCategoryDisplayOrder({ categoryId, from, to }: { categoryId: string, from: number, to: number }): Promise<void> {
         const category = allTransactionCategoriesMap.value[categoryId];
 
@@ -616,6 +642,7 @@ export const useTransactionCategoriesStore = defineStore('transactionCategories'
         saveCategory,
         addCategories,
         addPresetCategories,
+        addMissingPresetCategories,
         changeCategoryDisplayOrder,
         updateCategoryDisplayOrders,
         hideCategory,

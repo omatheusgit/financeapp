@@ -59,7 +59,7 @@ export function getBusinessKind(category: BusinessCategory): BusinessKind | null
             return 'das';
         }
 
-        return primaryName === 'empresa' ? 'otherExpense' : null;
+        return primaryName === 'empresa' || primaryName === 'impostos da empresa' ? 'otherExpense' : null;
     }
 
     return null;

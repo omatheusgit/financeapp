@@ -27,7 +27,7 @@ The owner records his own company's entries in his personal login; there is no s
 | Need | How, with the base as is |
 |---|---|
 | Keep company money apart | Company accounts in their own account group (PJ checking, PJ card) |
-| Classify company spending | Expense category tree "Empresa" (DAS, pró-labore, fornecedores, ferramentas) |
+| Classify company spending | Preset groups "Empresa" (accountant, payroll, suppliers, tools) and "Impostos da empresa" (DAS, INSS e FGTS, other taxes, licences); ADR-0033, `src/consts/finance_category.ts`) |
 | Report personal vs company | "Empresa" section of the Reports page (12 months: revenue, DAS, other expenses, pro-labore; company account entries of any category count, transfers do not; `src/lib/finance_business.ts`), or statistics filtered by account or category |
 | Pró-labore to personal | Transfer from the PJ account to the personal account |
 

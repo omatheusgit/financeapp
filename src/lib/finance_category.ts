@@ -2,12 +2,12 @@ import { type PresetCategory, CategoryType } from '@/core/category.ts';
 import {
     FINANCEAPP_PRESET_CATEGORIES_LANGUAGE_TAG,
     FINANCEAPP_EXPENSE_CATEGORIES,
-    FINANCEAPP_INCOME_CATEGORIES
+    FINANCEAPP_INCOME_CATEGORIES,
+    FINANCEAPP_TRANSFER_CATEGORIES
 } from '@/consts/finance_category.ts';
 
 // Returns the financeapp preset for the given category type when the locale
-// uses it, or null when the upstream (translated) preset applies. Transfer
-// categories always use the upstream preset.
+// uses it, or null when the upstream (translated) preset applies.
 export function getFinanceAppPresetCategories(categoryType: CategoryType, locale: string): PresetCategory[] | null {
     if (locale !== FINANCEAPP_PRESET_CATEGORIES_LANGUAGE_TAG) {
         return null;
@@ -17,6 +17,8 @@ export function getFinanceAppPresetCategories(categoryType: CategoryType, locale
         return FINANCEAPP_EXPENSE_CATEGORIES;
     } else if (categoryType === CategoryType.Income) {
         return FINANCEAPP_INCOME_CATEGORIES;
+    } else if (categoryType === CategoryType.Transfer) {
+        return FINANCEAPP_TRANSFER_CATEGORIES;
     }
 
     return null;

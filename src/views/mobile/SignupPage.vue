@@ -270,6 +270,7 @@ import { getCategoryIconType } from '@/lib/icon.ts';
 import { isUserLogined } from '@/lib/userstate.ts';
 import logger from '@/lib/logger.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
+import { declineStarterCategories } from '@/lib/onboarding.ts';
 
 const props = defineProps<{
     f7router: Router.Router;
@@ -330,6 +331,10 @@ function submit(): void {
 
     if (usePresetCategories.value) {
         presetCategories = categorizedArrayToPlainArray(allPresetCategories.value);
+    }
+
+    if (!usePresetCategories.value) {
+        declineStarterCategories(localStorage, user.value.username.trim());
     }
 
     rootStore.register({
