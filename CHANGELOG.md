@@ -6,6 +6,26 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 
 Changes not published yet are in [changelog.d/](changelog.d/), one file each. They get a section here after their release.
 
+## [0.9.0] - 2026-12-30
+
+### Added
+- Backend for "Fiado", the money people owe you: loans and sales to receive, with simple interest, installments, partial payments, reminders and giving up. Money lent and received back stays out of your spending and income. The screens come later.
+- Computer: the "Fiado" screen ("Fiado - agiotagem") follows who owes you, in cards like the savings ones: lend money or sell on credit, with simple interest and installments, record what you receive, add interest, copy a reminder message, see the history, give up, and turn an expense tagged "De terceiros" into a record.
+- Phone: the "Fiado" screen ("Fiado - agiotagem") is the same as on the computer, in cards like the savings ones: lend money or sell on credit, with simple interest and installments, record what you receive, add interest, copy a reminder message, see the history, give up, and turn an expense tagged "De terceiros" into a record.
+- "É fiado" on the expense and installment purchase forms, on the computer and the phone: mark it, optionally say who, and the record appears in "Fiado" linked to the entry. Not shown without a connection.
+- Home reminds you of "Fiado" installments due today or late, with "Recebi" and "Cobrar" right on the card, on the computer and the phone.
+
+### Changed
+- "Me devem" is now called "Fiado" in the menu, on the computer and the phone.
+- Money you lent and marked "De terceiros" no longer counts as spending on the home screen and in Reports, and what comes back of it no longer counts as income. Interest still counts as income. Balances, statements and transaction lists are the same as before.
+- Reports show "A receber", what is still open in "Fiado" today, with a link to that screen.
+
+### Fixed
+- Fiado: turning an installment of a purchase into a loan keeps the value you typed and waits for the whole purchase before saving.
+- Fiado: the day of a payment follows the time zone set in the app, not the one of the device.
+- Cancelling a deletion on the computer (loan, goal or savings box) no longer raises an error in the background.
+- Editing an installment purchase marked "É fiado" no longer accepts a total below the amount lent; the app says how much that is and what to do.
+
 ## [0.8.0] - 2026-12-29
 
 ### Added
