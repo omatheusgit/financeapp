@@ -66,3 +66,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0036](adr/0036-vale-refeicao-alimentacao.md) | aceita | Vale-refeição/alimentação é um tipo de conta à parte |
 | [0037](adr/0037-fiado-dinheiro-a-receber.md) | aceita | Fiado: o dinheiro que devem ao usuário |
 | [0038](adr/0038-fiado-no-lugar-de-me-devem.md) | aceita | "Me devem" vira "Fiado", com a cara do "Guardar" |
+| [0039](adr/0039-marcar-fiado-no-lancamento.md) | aceita | "É fiado" no lançamento: só a chave e o nome |

@@ -4238,7 +4238,7 @@
             "charts": "Gráficos por categoria ou pela evolução no tempo.",
             "settings": "Neste menu você ajusta categorias, tags, segurança e preferências.",
             "reportBuilder": "Faça sua própria pergunta aqui: o quê, quando e em quais dias.",
-            "fiado": "Use \"Novo\" para anotar quem te deve. Cada cartão mostra o que já voltou e o que falta."
+            "fiado": "Use \"Novo\" para anotar quem te deve, ou marque \"É fiado\" ao anotar um gasto. Cada cartão mostra o que já voltou e o que falta."
         },
         "end": "Pronto! Clique no \"i\" para entender cada número.",
         "endMobile": "Pronto! Toque no \"i\" para entender cada número.",
@@ -4350,6 +4350,12 @@
     "Some amounts are left out because there is no exchange rate for their currency.": "Alguns valores ficaram de fora por falta de cotação da moeda.",
     "explain.reportBuilder": "Faça uma pergunta sobre seus gastos em dois cliques: escolha uma pergunta pronta ou o quê, quando, em quais dias da semana e como ver.\n\nPor dia da semana mostra a média por dia do calendário: dias sem gasto contam como zero e hoje fica de fora.\n\nCompras no cartão contam no dia da compra. Parcelas contam na data em que cada uma foi lançada.",
     "negativeBalanceHint": "Saldo negativo, conferir",
+    "fiadoMark": {
+        "switch": "É fiado",
+        "person": "Quem? (pode deixar em branco)",
+        "hint": "Dia de cobrar, parcelas e juros você completa em Fiado.",
+        "failed": "O gasto foi salvo, mas o fiado não foi criado. Não lance o gasto de novo: abra Fiado, toque em \"Novo\" e escolha \"Só lembrete (não mexe no saldo)\"."
+    },
     "loan": {
         "subtitle": "Empréstimos a conhecidos",
         "toReceive": "Falta receber",
@@ -4440,5 +4446,5 @@
     "fiadoTitle": "Fiado - agiotagem",
     "Unable to retrieve the loans": "Não foi possível carregar os fiados",
     "Unable to save the loan": "Não foi possível salvar o fiado",
-    "explain.screen.fiado": "Quem te deve e quanto falta. O fiado fica aqui até você receber tudo, com parcelas próprias e juros simples. Dinheiro emprestado sai da conta, e o que volta não é gasto nem renda; juros e vendas fiado são renda. O que te devem não entra no \"Quanto sobra\" nem no patrimônio."
+    "explain.screen.fiado": "Quem te deve e quanto falta. O fiado fica aqui até você receber tudo, com parcelas próprias e juros simples. Dinheiro emprestado sai da conta, e o que volta não é gasto nem renda; juros e vendas fiado são renda. O que te devem não entra no \"Quanto sobra\" nem no patrimônio. Dá para marcar \"É fiado\" já ao anotar um gasto ou uma compra parcelada."
 }

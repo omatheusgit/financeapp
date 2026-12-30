@@ -158,6 +158,9 @@
                     <f7-list-input type="number" inputmode="numeric" :label="tt('Due day')" min="1" max="31"
                                    :value="form.dueDay" @input="form.dueDay = Number($event.target.value); dueDayTyped = true" />
                 </f7-list>
+                <f7-block class="margin-vertical-half" v-if="fiadoAvailable">
+                    <fiado-mark-fields v-model="fiadoMarked" v-model:person="fiadoPerson" />
+                </f7-block>
                 <f7-block class="text-color-orange margin-bottom-half" v-if="!locked && !form.categoryId">{{ tt('Choose a category to save.') }}</f7-block>
                 <f7-block class="text-color-gray" v-if="locked">{{ tt('installmentsLockedHint') }}</f7-block>
                 <f7-block class="text-color-gray" v-else-if="previewText">{{ previewText }}</f7-block>
@@ -171,6 +174,7 @@ import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import FiadoMarkFields from '@/components/mobile/FiadoMarkFields.vue';
 import { ref, computed, watch } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
@@ -200,6 +204,7 @@ import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmount
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import { useGrownOnce } from '@/lib/grown_once.ts';
+import { useFiadoMark } from '@/views/base/finance/loans/fiadoMark.ts';
 
 interface InstallmentForm {
     description: string;
@@ -226,7 +231,7 @@ const statisticsStore = useStatisticsStore();
 const loading = ref<boolean>(true);
 const submitting = ref<boolean>(false);
 const { formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
-const { showConfirm } = useI18nUIComponents();
+const { showAlert, showConfirm } = useI18nUIComponents();
 const showActions = ref<boolean>(false);
 const actionPlan = ref<InstallmentPlanResponse | null>(null);
 const editing = ref<InstallmentPlanResponse | null>(null);
@@ -334,6 +339,10 @@ watch([() => form.value.accountId, cards], () => {
     }
 });
 
+const { marked: fiadoMarked, person: fiadoPerson, available: fiadoAvailable, reset: resetFiado, take: takeFiado, record: recordFiado } = useFiadoMark(
+    () => ({ eligible: !editing.value, accountId: form.value.accountId }),
+    message => showAlert(message));
+
 // one key per form session: a retried or double submit creates the plan once (issue #175)
 let idempotencyKey = generateRandomUUID();
 
@@ -342,6 +351,7 @@ function openForm(): void {
     editing.value = null;
     dueDayTyped.value = false;
     form.value = emptyForm();
+    resetFiado();
     showForm.value = true;
 }
 
@@ -420,7 +430,12 @@ function submit(): void {
     };
     const save = plan ? services.modifyInstallmentPlan({ ...req, id: plan.id }) : services.addInstallmentPlan(req, idempotencyKey);
 
-    save.then(() => {
+    save.then(response => {
+        const fiado = takeFiado();
+        const created = response.data?.result;
+
+        return fiado && created ? recordFiado(fiado, { sourcePlanId: created.id }, req.totalAmount, req.description) : undefined;
+    }).then(() => {
         showForm.value = false;
         showToast('Installment purchase saved');
         return reload();

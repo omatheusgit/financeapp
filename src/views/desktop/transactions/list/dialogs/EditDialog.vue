@@ -287,6 +287,10 @@
                                         :items="goalOptions"
                                         v-model="goalId" />
                                 </v-col>
+                                <v-col cols="12" v-if="fiadoAvailable">
+                                    <fiado-mark-fields :disabled="loading || submitting || recognizing"
+                                                       v-model="fiadoMarked" v-model:person="fiadoPerson" />
+                                </v-col>
                                 <v-col cols="12" md="6" v-if="type === TransactionEditPageType.Transaction">
                                     <date-time-select
                                         date-only
@@ -539,6 +543,7 @@
 import MapView from '@/components/common/MapView.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
 import SnackBar from '@/components/desktop/SnackBar.vue';
+import FiadoMarkFields from '@/components/desktop/FiadoMarkFields.vue';
 
 import { ref, computed, useTemplateRef, watch, nextTick } from 'vue';
 
@@ -550,6 +555,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { useFiadoMark } from '@/views/base/finance/loans/fiadoMark.ts';
 import { announceTransactionSaved } from '@/lib/announce_saved.ts';
 import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
@@ -725,6 +731,11 @@ const showTimezoneSelect = computed<boolean>(() => {
 });
 const showGoalSelect = computed<boolean>(() => props.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add && transaction.value.type !== TransactionType.ModifyBalance && goals.value.some(goal => goal.status === 'active'));
 
+const { marked: fiadoMarked, person: fiadoPerson, available: fiadoAvailable, reset: resetFiado, take: takeFiado, record: recordFiado } = useFiadoMark(() => ({
+    eligible: props.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add && transaction.value.type === TransactionType.Expense,
+    accountId: transaction.value.sourceAccountId
+}), message => desktopPageStore.addErrorToast({ message }));
+
 function loadGoals(): void {
     services.getAllGoals().then(response => {
         goals.value = response.data?.result ?? [];
@@ -843,6 +854,7 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
     originalTransactionEditable.value = false;
     noTransactionDraft.value = options.noTransactionDraft || false;
     goalId.value = '';
+    resetFiado();
 
     if (props.type === TransactionEditPageType.Transaction && !options.id) {
         loadGoals();
@@ -1021,8 +1033,23 @@ function save(afterAction: AfterSaveAction): void {
                 isEdit: mode.value === TransactionEditPageMode.Edit,
                 clientSessionId: clientSessionId.value
             }).then(savedTransaction => {
-                submitting.value = false;
+                // from here on the entry exists: leaving the form must not keep it as a draft
                 submitted.value = true;
+                const fiado = takeFiado();
+
+                if (!fiado) {
+                    return savedTransaction;
+                }
+
+                if (offlineQueueStore.isQueued(savedTransaction)) {
+                    desktopPageStore.addErrorToast({ message: 'fiadoMark.failed' });
+                    return savedTransaction;
+                }
+
+                return recordFiado(fiado, { sourceTransactionId: savedTransaction.id }, savedTransaction.sourceAmount, savedTransaction.comment)
+                    .then(() => savedTransaction);
+            }).then(savedTransaction => {
+                submitting.value = false;
                 const addedMessage = offlineQueueStore.isQueued(savedTransaction) ? 'Saved on this device. It will be sent when the connection is back' : 'You have added a new transaction';
 
                 // true: the celebration tells it was saved, so the dialog does not say it again

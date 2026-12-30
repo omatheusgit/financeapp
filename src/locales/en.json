@@ -4238,7 +4238,7 @@
             "charts": "Charts by category or over time.",
             "settings": "In this menu you set categories, tags, security and preferences.",
             "reportBuilder": "Ask your own question here: what, when and which days.",
-            "fiado": "Use \"New\" to record who owes you. Each card shows what was received and what is left."
+            "fiado": "Use \"New\" to record who owes you, or turn on \"It's on credit\" when recording an expense. Each card shows what was received and what is left."
         },
         "end": "Done! Click the \"i\" to understand each number.",
         "endMobile": "Done! Tap the \"i\" to understand each number.",
@@ -4350,6 +4350,12 @@
     "Some amounts are left out because there is no exchange rate for their currency.": "Some amounts are left out because there is no exchange rate for their currency.",
     "explain.reportBuilder": "Ask a question about your spending in two clicks: pick a ready question or choose what, when, which days of the week and how to see it.\n\nBy day of the week shows the average per calendar day: days without spending count as zero and today is left out.\n\nCard purchases count on the day of the purchase. Installments count on the date each one was entered.",
     "negativeBalanceHint": "Negative balance, check it",
+    "fiadoMark": {
+        "switch": "It's on credit (\"fiado\")",
+        "person": "Who? (may be left blank)",
+        "hint": "You fill in the collection day, installments and interest in \"Fiado\".",
+        "failed": "The expense was saved, but it was not recorded in \"Fiado\". Do not enter the expense again: open \"Fiado\", tap \"New\" and choose \"Reminder only\"."
+    },
     "loan": {
         "subtitle": "Money lent to people you know",
         "toReceive": "Still to receive",
@@ -4440,5 +4446,5 @@
     "fiadoTitle": "Fiado - loan shark",
     "Unable to retrieve the loans": "Unable to retrieve the loans",
     "Unable to save the loan": "Unable to save the loan",
-    "explain.screen.fiado": "Who owes you and how much is left. \"Fiado\" counts until you are paid in full, with its own installments and simple interest. Money lent leaves your account and coming back is neither spending nor income; interest and sales on credit are income. What is owed to you is not part of \"Safe to spend\" or net worth."
+    "explain.screen.fiado": "Who owes you and how much is left. \"Fiado\" counts until you are paid in full, with its own installments and simple interest. Money lent leaves your account and coming back is neither spending nor income; interest and sales on credit are income. What is owed to you is not part of \"Safe to spend\" or net worth. You can also turn on \"It's on credit\" while recording an expense or an installment purchase."
 }

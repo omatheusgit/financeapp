@@ -87,7 +87,11 @@
                      @destination-account="showDestinationAccountSheet = true"
                      @destination-amount="showDestinationAmountSheet = true"
                      @date="showDateTimeDialog"
-                     @details="showDetails = true" />
+                     @details="showDetails = true">
+            <template #note>
+                <fiado-mark-fields v-model="fiadoMarked" v-model:person="fiadoPerson" v-if="fiadoAvailable" />
+            </template>
+        </quick-entry>
 
         <template v-if="isQuickEntry && !loading">
             <account-picker-sheet :title="tt(getEntryAccountLabel(transaction.type, false, accountsStore.allAccountsMap[transaction.sourceAccountId]))"
@@ -593,6 +597,7 @@
 <script setup lang="ts">
 import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import QuickEntry from '@/components/mobile/QuickEntry.vue';
+import FiadoMarkFields from '@/components/mobile/FiadoMarkFields.vue';
 import AccountPickerSheet from '@/components/mobile/AccountPickerSheet.vue';
 import { ref, computed, useTemplateRef, nextTick, watch } from 'vue';
 import { f7 } from 'framework7-vue';
@@ -608,6 +613,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { useFiadoMark } from '@/views/base/finance/loans/fiadoMark.ts';
 import { getEntryAccountBalance, getEntryAccountLabel } from '@/lib/finance_entry_account.ts';
 import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
@@ -818,6 +824,15 @@ watch(activeGoals, goalsToPick => {
         goalId.value = '';
     }
 });
+
+// A failure is a dialog, as a toast would be missed behind the screen that opens next. It is shown once
+// the loading is gone, which would otherwise take the dialog with it.
+let fiadoWarning = '';
+const { marked: fiadoMarked, person: fiadoPerson, available: fiadoAvailable, take: takeFiado, record: recordFiado } = useFiadoMark(() => ({
+    eligible: pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add
+        && transaction.value.type === TransactionType.Expense,
+    accountId: transaction.value.sourceAccountId
+}), message => fiadoWarning = message);
 
 function loadGoals(): void {
     services.getAllGoals().then(response => {
@@ -1310,8 +1325,23 @@ function save(afterAction: AfterSaveAction): void {
                 isEdit: mode.value === TransactionEditPageMode.Edit,
                 clientSessionId: clientSessionId.value
             }).then(savedTransaction => {
-                submitting.value = false;
+                // from here on the entry exists: leaving the form must not keep it as a draft
                 submitted.value = true;
+                const fiado = takeFiado();
+
+                if (!fiado) {
+                    return savedTransaction;
+                }
+
+                if (offlineQueueStore.isQueued(savedTransaction)) {
+                    fiadoWarning = 'fiadoMark.failed';
+                    return savedTransaction;
+                }
+
+                return recordFiado(fiado, { sourceTransactionId: savedTransaction.id }, savedTransaction.sourceAmount, savedTransaction.comment)
+                    .then(() => savedTransaction);
+            }).then(savedTransaction => {
+                submitting.value = false;
                 const addedMessage = offlineQueueStore.isQueued(savedTransaction) ? 'Saved on this device. It will be sent when the connection is back' : 'You have added a new transaction';
                 hideLoading();
 
@@ -1358,6 +1388,11 @@ function save(afterAction: AfterSaveAction): void {
                     }
 
                     router.back();
+                }
+
+                if (fiadoWarning) {
+                    showAlert(fiadoWarning);
+                    fiadoWarning = '';
                 }
             }).catch(error => {
                 submitting.value = false;

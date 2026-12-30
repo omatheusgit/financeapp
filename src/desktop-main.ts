@@ -644,8 +644,11 @@ app.component('SwitchToMobileDialog', SwitchToMobileDialog);
 app.directive('TextFieldAutoWidth', TextFieldAutoWidth);
 
 import { startAutoLock } from '@/lib/autolock.ts';
+import { initOfflineTracking } from '@/lib/offline.ts';
 
 startAutoLock();
+// the forms hide what cannot be recorded without connection
+initOfflineTracking();
 
 app.mount('#app');
 
