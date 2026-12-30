@@ -227,9 +227,15 @@ test('phone: an expense and an installment purchase are marked "É fiado" where 
     await current(page).locator('.quick-entry-category').filter({ hasText: 'Mercado' }).first().click();
     await mark.locator('.toggle').click();
     await context.setOffline(true);
+    let asked = 0;
+    const count = (request: { url(): string }) => { if (request.url().includes('finance/loans/add.json')) asked++; };
+    page.on('request', count);
     await current(page).locator('.quick-entry-save').click();
     await expect(warning).toContainText('O gasto foi salvo, mas o fiado não foi criado.');
     await warning.getByText('OK').click();
+    await expect(page.locator('.offline-queue-chip')).toContainText('1');
+    expect(asked).toBe(0);
+    page.off('request', count);
     await context.setOffline(false);
     await page.goto('/mobile');
 

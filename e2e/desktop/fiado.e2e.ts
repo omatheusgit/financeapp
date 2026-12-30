@@ -172,6 +172,9 @@ test('an expense and an installment purchase are marked "É fiado" where they ar
     await expect(form).toBeHidden();
     await expect(page.getByText('O gasto foi salvo, mas o fiado não foi criado.')).toBeVisible();
     await page.unroute('**/finance/loans/add.json');
+    // close that warning, so the next check cannot pass against it
+    await page.getByRole('button', { name: 'Fechar' }).click();
+    await expect(page.getByText('O gasto foi salvo, mas o fiado não foi criado.')).toBeHidden();
 
     // connection gone after marking: the expense waits on the device and the person is told
     await open(page, '');
@@ -180,9 +183,15 @@ test('an expense and an installment purchase are marked "É fiado" where they ar
     await form.getByRole('textbox', { name: 'Descrição' }).fill('Ônibus');
     await mark.check();
     await context.setOffline(true);
+    let asked = 0;
+    const count = (request: { url(): string }) => { if (request.url().includes('finance/loans/add.json')) asked++; };
+    page.on('request', count);
     await form.getByRole('button', { name: 'Adicionar', exact: true }).click();
     await expect(form).toBeHidden();
     await expect(page.getByText('O gasto foi salvo, mas o fiado não foi criado.')).toBeVisible();
+    await expect(page.locator('.offline-queue-chip')).toContainText('1');
+    expect(asked).toBe(0);
+    page.off('request', count);
     await context.setOffline(false);
 
     await open(page, 'finance/installments');
