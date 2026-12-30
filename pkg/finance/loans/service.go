@@ -161,20 +161,30 @@ func planLoan(ctx context.Context, uid, planId int64) (*Loan, error) {
 	})
 
 	for _, loan := range loans {
-		if loan.Deleted && loan.Status != StatusWrittenOff {
-			events, err := listEvents(ctx, uid, loan.LoanId)
-			if err != nil {
-				return nil, err
-			}
-			if !slices.ContainsFunc(events, func(e *Event) bool { return e.Kind == EventPayment }) {
-				continue
-			}
+		splits, err := stillSplits(ctx, loan)
+		if err != nil {
+			return nil, err
 		}
-
-		return loan, nil
+		if splits {
+			return loan, nil
+		}
 	}
 
 	return nil, nil
+}
+
+// stillSplits reports whether the loan still marks the installments of its purchase as lent.
+func stillSplits(ctx context.Context, loan *Loan) (bool, error) {
+	if !loan.Deleted || loan.Status == StatusWrittenOff {
+		return true, nil
+	}
+
+	events, err := listEvents(ctx, loan.Uid, loan.LoanId)
+	if err != nil {
+		return false, err
+	}
+
+	return slices.ContainsFunc(events, func(e *Event) bool { return e.Kind == EventPayment }), nil
 }
 
 // PlanShare implements installments.PlanShare for the installments posted after the loan was made.
@@ -208,7 +218,7 @@ func (s *Service) PlanShare(ctx context.Context, plan *installments.Plan, number
 
 // CheckPurchaseTotal implements installments.CheckLoweredTotal: the amount lent out of a purchase
 // cannot be above its total (ADR-0037). The error carries that amount for the screen. A deleted
-// loan does not hold the total.
+// loan holds the total only while it still splits the installments.
 func (s *Service) CheckPurchaseTotal(ctx context.Context, uid, planId, total int64) error {
 	loans, err := loansOfPlan(ctx, uid, planId)
 	if err != nil {
@@ -217,7 +227,11 @@ func (s *Service) CheckPurchaseTotal(ctx context.Context, uid, planId, total int
 
 	var lent int64
 	for _, loan := range loans {
-		if !loan.Deleted {
+		splits, err := stillSplits(ctx, loan)
+		if err != nil {
+			return err
+		}
+		if splits {
 			lent += loan.PrincipalAmount
 		}
 	}
