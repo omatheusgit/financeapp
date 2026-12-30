@@ -825,12 +825,14 @@ watch(activeGoals, goalsToPick => {
     }
 });
 
-// a failure is a dialog: a toast would be missed behind the screen that opens next
+// A failure is a dialog, as a toast would be missed behind the screen that opens next. It is shown once
+// the loading is gone, which would otherwise take the dialog with it.
+let fiadoWarning = '';
 const { marked: fiadoMarked, person: fiadoPerson, available: fiadoAvailable, take: takeFiado, record: recordFiado } = useFiadoMark(() => ({
     eligible: pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add
         && transaction.value.type === TransactionType.Expense,
     accountId: transaction.value.sourceAccountId
-}), message => showAlert(message));
+}), message => fiadoWarning = message);
 
 function loadGoals(): void {
     services.getAllGoals().then(response => {
@@ -1323,23 +1325,28 @@ function save(afterAction: AfterSaveAction): void {
                 isEdit: mode.value === TransactionEditPageMode.Edit,
                 clientSessionId: clientSessionId.value
             }).then(savedTransaction => {
-                submitting.value = false;
+                // from here on the entry exists: leaving the form must not keep it as a draft
                 submitted.value = true;
+                const fiado = takeFiado();
+
+                if (!fiado) {
+                    return savedTransaction;
+                }
+
+                if (offlineQueueStore.isQueued(savedTransaction)) {
+                    fiadoWarning = 'fiadoMark.failed';
+                    return savedTransaction;
+                }
+
+                return recordFiado(fiado, { sourceTransactionId: savedTransaction.id }, savedTransaction.sourceAmount, savedTransaction.comment)
+                    .then(() => savedTransaction);
+            }).then(savedTransaction => {
+                submitting.value = false;
                 const addedMessage = offlineQueueStore.isQueued(savedTransaction) ? 'Saved on this device. It will be sent when the connection is back' : 'You have added a new transaction';
                 hideLoading();
 
                 // true: the celebration tells it was saved, so the page does not say it again
                 let announced = false;
-
-                const fiado = takeFiado();
-
-                if (fiado) {
-                    if (offlineQueueStore.isQueued(savedTransaction)) {
-                        showAlert('fiadoMark.failed');
-                    } else {
-                        recordFiado(fiado, { sourceTransactionId: savedTransaction.id }, savedTransaction.sourceAmount, savedTransaction.comment);
-                    }
-                }
 
                 if (mode.value === TransactionEditPageMode.Add) {
                     const isStaying = afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction;
@@ -1381,6 +1388,11 @@ function save(afterAction: AfterSaveAction): void {
                     }
 
                     router.back();
+                }
+
+                if (fiadoWarning) {
+                    showAlert(fiadoWarning);
+                    fiadoWarning = '';
                 }
             }).catch(error => {
                 submitting.value = false;

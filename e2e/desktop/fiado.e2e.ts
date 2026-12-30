@@ -131,8 +131,19 @@ test('an expense and an installment purchase are marked "É fiado" where they ar
     await mark.check();
     await expect(form).toContainText('Dia de cobrar, parcelas e juros você completa em Fiado.');
     await who.fill('Amigo Teste');
+    // the screen behind reloads once the form closes: it stays busy until the fiado is recorded
+    let release = () => {};
+    const held = new Promise<void>(resolve => release = resolve);
+    await page.route('**/finance/loans/add.json', async route => {
+        await held;
+        await route.continue();
+    });
     const recorded = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
-    await form.getByRole('button', { name: 'Salvar e novo' }).click();
+    const saveAndNew = form.getByRole('button', { name: 'Salvar e novo' });
+    await saveAndNew.click();
+    await expect(saveAndNew).toBeDisabled();
+    await expect(mark).toBeChecked();
+    release();
     expect((await recorded).ok()).toBe(true);
     // the next entry starts unmarked
     await expect(mark).not.toBeChecked();

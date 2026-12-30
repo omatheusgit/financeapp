@@ -535,10 +535,8 @@ function submit(): void {
         const fiado = takeFiado();
         const created = response.data?.result;
 
-        if (fiado && created) {
-            recordFiado(fiado, { sourcePlanId: created.id }, req.totalAmount, req.description);
-        }
-
+        return fiado && created ? recordFiado(fiado, { sourcePlanId: created.id }, req.totalAmount, req.description) : undefined;
+    }).then(() => {
         showAddDialog.value = false;
         desktopPageStore.addToast('Installment purchase saved');
         return reload();

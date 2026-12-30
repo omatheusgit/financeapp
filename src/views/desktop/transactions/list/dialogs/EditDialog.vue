@@ -1033,22 +1033,27 @@ function save(afterAction: AfterSaveAction): void {
                 isEdit: mode.value === TransactionEditPageMode.Edit,
                 clientSessionId: clientSessionId.value
             }).then(savedTransaction => {
-                submitting.value = false;
+                // from here on the entry exists: leaving the form must not keep it as a draft
                 submitted.value = true;
+                const fiado = takeFiado();
+
+                if (!fiado) {
+                    return savedTransaction;
+                }
+
+                if (offlineQueueStore.isQueued(savedTransaction)) {
+                    desktopPageStore.addErrorToast({ message: 'fiadoMark.failed' });
+                    return savedTransaction;
+                }
+
+                return recordFiado(fiado, { sourceTransactionId: savedTransaction.id }, savedTransaction.sourceAmount, savedTransaction.comment)
+                    .then(() => savedTransaction);
+            }).then(savedTransaction => {
+                submitting.value = false;
                 const addedMessage = offlineQueueStore.isQueued(savedTransaction) ? 'Saved on this device. It will be sent when the connection is back' : 'You have added a new transaction';
 
                 // true: the celebration tells it was saved, so the dialog does not say it again
                 let announced = false;
-
-                const fiado = takeFiado();
-
-                if (fiado) {
-                    if (offlineQueueStore.isQueued(savedTransaction)) {
-                        desktopPageStore.addErrorToast({ message: 'fiadoMark.failed' });
-                    } else {
-                        recordFiado(fiado, { sourceTransactionId: savedTransaction.id }, savedTransaction.sourceAmount, savedTransaction.comment);
-                    }
-                }
 
                 if (mode.value === TransactionEditPageMode.Add) {
                     announced = announceTransactionSaved({

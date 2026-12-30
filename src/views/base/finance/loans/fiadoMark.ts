@@ -58,8 +58,10 @@ export function useFiadoMark(entry: () => FiadoEntry, notify: (message: string) 
         return taken;
     }
 
-    function record(taken: { person: string }, source: FiadoSource, amount: number, description: string): void {
-        services.addLoan({
+    // Never rejects. The forms wait for it before closing: the screen behind reloads at once, and would
+    // count the expense as the person's own if the server had not tagged it yet.
+    function record(taken: { person: string }, source: FiadoSource, amount: number, description: string): Promise<void> {
+        return services.addLoan({
             ...source,
             kind: 'loan',
             principalAmount: amount,

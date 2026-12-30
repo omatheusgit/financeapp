@@ -177,9 +177,22 @@ test('phone: an expense and an installment purchase are marked "É fiado" where 
     await mark.locator('.toggle').click();
     await expect(mark).toContainText('Dia de cobrar, parcelas e juros você completa em Fiado.');
     await who.fill('Amigo Teste');
+    // the screen behind reloads once the form closes: it stays until the fiado is recorded
+    let release = () => {};
+    const held = new Promise<void>(resolve => release = resolve);
+    await page.route('**/finance/loans/add.json', async route => {
+        await held;
+        await route.continue();
+    });
+    const requested = page.waitForRequest('**/finance/loans/add.json');
     const recorded = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
-    await saveMovement(page);
+    await current(page).locator('.quick-entry-save').click();
+    await requested;
+    await expect(page).toHaveURL(/transaction\/add/);
+    await expect(current(page).locator('.quick-entry-save')).toHaveClass(/disabled/);
+    release();
     expect((await recorded).ok()).toBe(true);
+    await expect(page).not.toHaveURL(/transaction\/add/);
 
     // the next entry starts unmarked
     await page.locator('.finance-celebration, .quick-entry-toast').getByText('Lançar outro').click();
