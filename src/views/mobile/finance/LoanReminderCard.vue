@@ -89,6 +89,10 @@ defineExpose({ reload });
     color: var(--f7-color-red);
 }
 
+.dark .fiado-reminder .fiado-reminder-icon-late {
+    color: var(--ebk-dark-expense);
+}
+
 .dark .fiado-reminder .fiado-reminder-icon-due_today {
     color: var(--ebk-dark-amber);
 }

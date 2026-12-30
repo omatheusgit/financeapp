@@ -18,7 +18,7 @@ const PAGE_CHROME_HEIGHT: number = 168;
  */
 export function getOverviewRowHeight(viewportHeight: number, reservedHeight: number = 0): number {
     const height = Math.floor((viewportHeight - PAGE_CHROME_HEIGHT - reservedHeight) / 2);
-    const minHeight = reservedHeight && height >= OVERVIEW_ROW_MIN_HEIGHT - OVERVIEW_ROW_MAX_SHRINK ? height : OVERVIEW_ROW_MIN_HEIGHT;
+    const minHeight = reservedHeight && height >= OVERVIEW_ROW_MIN_HEIGHT - OVERVIEW_ROW_MAX_SHRINK ? Math.min(OVERVIEW_ROW_MIN_HEIGHT, height) : OVERVIEW_ROW_MIN_HEIGHT;
     return Math.max(minHeight, Math.min(OVERVIEW_ROW_MAX_HEIGHT, height));
 }
 

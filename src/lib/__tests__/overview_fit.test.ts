@@ -11,6 +11,7 @@ describe('overview fit', () => {
     });
 
     it('takes what is above the grid off the two rows, a little under the minimum if it keeps them on screen', () => {
+        expect(getOverviewRowHeight(1400, 72)).toBe(420);
         expect(getOverviewRowHeight(900, 72)).toBe(330);
         expect(getOverviewRowHeight(768, 72)).toBe(264);
         // too short to fit both rows either way: they keep the minimum and the page scrolls
