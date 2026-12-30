@@ -12,6 +12,7 @@ export interface ErrorResponse {
         readonly email?: string;
         readonly hasValidEmailVerifyToken?: boolean;
         readonly recordId?: string;
+        readonly lentAmount?: number; // a purchase total below what was lent out of it
         readonly originalData?: unknown;
         readonly importedCount?: number;
         readonly totalCount?: number;

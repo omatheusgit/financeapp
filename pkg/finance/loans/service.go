@@ -139,6 +139,7 @@ var Default = &Service{Pending: thirdparty.Default}
 
 func init() {
 	installments.PlanShare = Default.PlanShare
+	installments.CheckLoweredTotal = Default.CheckPurchaseTotal
 }
 
 // planLoan returns the loan that splits the installments of a purchase. A deleted loan stops doing
@@ -203,6 +204,29 @@ func (s *Service) PlanShare(ctx context.Context, plan *installments.Plan, number
 	}
 
 	return share, nil
+}
+
+// CheckPurchaseTotal implements installments.CheckLoweredTotal: the amount lent out of a purchase
+// cannot be above its total (ADR-0037). The error carries that amount for the screen. A deleted
+// loan does not hold the total.
+func (s *Service) CheckPurchaseTotal(ctx context.Context, uid, planId, total int64) error {
+	loans, err := loansOfPlan(ctx, uid, planId)
+	if err != nil {
+		return err
+	}
+
+	var lent int64
+	for _, loan := range loans {
+		if !loan.Deleted {
+			lent += loan.PrincipalAmount
+		}
+	}
+
+	if total < lent {
+		return errs.NewErrorWithContext(ErrPurchaseBelowLent, map[string]any{"lentAmount": lent})
+	}
+
+	return nil
 }
 
 // apply validates the terms and copies them into the loan.

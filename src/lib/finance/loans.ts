@@ -1,5 +1,6 @@
 // Rules of the "Fiado" screen (ADR-0037). The preview repeats what pkg/finance/loans computes, so
 // the person sees the same numbers before saving.
+import type { ErrorResponse } from '@/core/api.ts';
 import type { Loan, LoanInstallment, LoanInterestMode, LoanReminder, UnlinkedExpense } from '@/models/finance_loans.ts';
 import { parseDateTimeFromString, parseDateTimeFromUnixTime, getCurrentUnixTime, getTimezoneOffsetMinutes } from '@/lib/datetime.ts';
 import { getEntryTimeForDay, isSameEntryDay } from '@/lib/entry_date.ts';
@@ -135,4 +136,11 @@ export function getPaymentTime(date: string, now: number = getCurrentUnixTime())
 export function refreshUnlinkedPrincipal(current: number, filled: number, entry: UnlinkedExpense,
                                          plans: readonly { id: string, totalAmount: number }[]): number {
     return current === filled ? getUnlinkedValue(entry, plans) : current;
+}
+
+// The amount lent out of a purchase, when the server refused a total below it.
+export function getLentAboveTotal(error: unknown): number | null {
+    const data = (error as { response?: { data?: Partial<ErrorResponse> } } | undefined)?.response?.data;
+
+    return data?.errorMessage === 'purchase total is below the amount lent' ? data.context?.lentAmount ?? null : null;
 }

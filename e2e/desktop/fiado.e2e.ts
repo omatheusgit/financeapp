@@ -332,3 +332,60 @@ test('the Home reminds of a fiado due, until it is received', async ({ page }) =
     await expect(month).toBeVisible();
     await expect(reminder).toHaveCount(0);
 });
+
+test('a purchase marked "É fiado" cannot be lowered below what was lent', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, 'finance/installments');
+
+    const form = page.getByRole('dialog').filter({ hasText: 'compra parcelada' });
+    const total = form.getByRole('textbox', { name: 'Valor total' });
+    const card = page.getByRole('main').locator('.installment-card');
+
+    async function buy(value: string): Promise<void> {
+        await page.getByRole('button', { name: 'Nova compra parcelada' }).click();
+        await form.getByRole('textbox', { name: 'O que você comprou?' }).fill('Geladeira de teste');
+        await typeAmount(total, value);
+        await select(page, form, 'Cartão ou conta', 'Conta do banco');
+        await selectCategory(page, form, 'Categoria', 'Moradia', 'Manutenção');
+        await form.getByRole('checkbox', { name: 'É fiado' }).check();
+        const linked = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
+        await form.getByRole('button', { name: 'Salvar' }).click();
+        expect((await linked).ok()).toBe(true);
+        await expect(form).toBeHidden();
+    }
+
+    async function changeTotal(value: string): Promise<void> {
+        await card.getByRole('button', { name: 'Editar' }).click();
+        await typeAmount(total, value);
+        await form.getByRole('button', { name: 'Salvar' }).click();
+    }
+
+    await buy('1200');
+    await changeTotal('900');
+    await expect(form.getByRole('alert')).toContainText(/O valor emprestado em Fiado é R\$\s1\.200,00\..*apague o registro em Fiado e esta compra parcelada/);
+    // equal to what was lent is allowed, and above it too
+    await typeAmount(total, '1200');
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+    await changeTotal('1500');
+    await expect(form).toBeHidden();
+    await expect(card).toContainText(money('1.500,00'));
+
+    // the advice of the message
+    await open(page, 'finance/third-party');
+    await page.locator('.fiado-card').getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
+    await page.getByRole('dialog').filter({ hasText: 'Apagar este registro?' }).getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('main')).toContainText('Ninguém te deve');
+
+    await open(page, 'finance/installments');
+    await card.getByRole('button', { name: 'Excluir' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
+    await expect(card).toHaveCount(0);
+    await buy('900');
+
+    await open(page, 'finance/third-party');
+    await expect(page.locator('.fiado-card')).toHaveCount(1);
+    await expect(page.locator('.fiado-card')).toContainText(money('900,00'));
+});

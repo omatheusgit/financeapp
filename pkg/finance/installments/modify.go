@@ -76,8 +76,25 @@ func (XormStore) HasEntries(ctx context.Context, uid int64, planId int64) (bool,
 	return userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND plan_id=?", uid, planId).Exist(&Entry{})
 }
 
+// CheckLoweredTotal refuses a total a plan may not be lowered to. The loans module sets it, so a
+// purchase is never worth less than what was lent out of it.
+var CheckLoweredTotal func(ctx context.Context, uid int64, planId int64, total int64) error
+
 // UpdatePlan saves the editable fields of an active plan.
-func (XormStore) UpdatePlan(ctx context.Context, plan *Plan) error {
+func (s XormStore) UpdatePlan(ctx context.Context, plan *Plan) error {
+	if CheckLoweredTotal != nil {
+		stored, err := s.GetPlan(ctx, plan.Uid, plan.PlanId)
+		if err != nil {
+			return err
+		}
+
+		if stored != nil && plan.TotalAmount < stored.TotalAmount {
+			if err := CheckLoweredTotal(ctx, plan.Uid, plan.PlanId, plan.TotalAmount); err != nil {
+				return err
+			}
+		}
+	}
+
 	plan.UpdatedUnixTime = time.Now().Unix()
 	_, err := userDB(plan.Uid).NewSession(coreContext(ctx)).
 		Where("uid=? AND plan_id=? AND deleted=?", plan.Uid, plan.PlanId, false).
@@ -144,6 +161,11 @@ func ModifyHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	if err := store.UpdatePlan(c, changed); err != nil {
+		var apiErr *errs.Error
+		if errors.As(err, &apiErr) {
+			return nil, apiErr
+		}
+
 		log.Errorf(c, "[installments.ModifyHandler] failed to update plan, because %s", err.Error())
 		return nil, errs.ErrOperationFailed
 	}

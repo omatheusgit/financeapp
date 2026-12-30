@@ -205,6 +205,7 @@ import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { getCategoryTone } from '@/lib/tone.ts';
 import { useGrownOnce } from '@/lib/grown_once.ts';
 import { useFiadoMark } from '@/views/base/finance/loans/fiadoMark.ts';
+import { getLentAboveTotal } from '@/lib/finance/loans.ts';
 
 interface InstallmentForm {
     description: string;
@@ -440,7 +441,14 @@ function submit(): void {
         showToast('Installment purchase saved');
         return reload();
     }).catch(error => {
-        handleError(error, 'Unable to save installment purchase');
+        const lent = getLentAboveTotal(error);
+
+        if (lent !== null) {
+            // an alert, not a toast: it says what to do and stays until read
+            showAlert(tt('format.misc.loanAbovePurchaseTotal', { amount: formatCents(lent) }));
+        } else {
+            handleError(error, 'Unable to save installment purchase');
+        }
     }).finally(() => {
         submitting.value = false;
     });

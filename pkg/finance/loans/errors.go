@@ -25,4 +25,5 @@ var (
 
 	ErrPrincipalAboveExpense = errs.NewNormalError(errorSubcategory, 12, http.StatusBadRequest, "amount is above the expense, charge the difference as interest")
 	ErrPrincipalLocked       = errs.NewNormalError(errorSubcategory, 13, http.StatusBadRequest, "the lent amount cannot change on this loan")
+	ErrPurchaseBelowLent     = errs.NewNormalError(errorSubcategory, 14, http.StatusBadRequest, "purchase total is below the amount lent")
 )
