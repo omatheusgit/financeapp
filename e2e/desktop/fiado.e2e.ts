@@ -1,6 +1,19 @@
 // "Fiado": money lent and sales on credit (ADR-0037, ADR-0038).
+import type { Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
 import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
+
+// The day in the time zone of the tests (playwright.config.ts).
+function today(): { year: number, month: number, day: number } {
+    const [year, month, day] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).split('-').map(Number);
+    return { year: year!, month: month!, day: day! };
+}
+
+// As <input type="month"> takes it.
+function monthBefore(months: number): string {
+    const { year, month } = today();
+    return new Date(Date.UTC(year, month - 1 - months, 1)).toISOString().slice(0, 7);
+}
 
 test('money lent is followed until it comes back', async ({ page }) => {
     await signUp(page);
@@ -231,4 +244,70 @@ test('money lent and returned stays out of the Home and Reports totals', async (
     await summary;
     await expect(totals).toContainText(/Entradas\s*R\$\s30,00\s*Saídas\s*R\$\s50,00/);
     await expect(owed).toHaveCount(0);
+});
+
+// The home reminder: one sale on credit late and one due today, both relative to today.
+async function addSale(page: Page, person: string, amount: string, monthsAgo: number, day: number): Promise<void> {
+    await page.getByRole('button', { name: 'Novo', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await expect(form.getByRole('textbox', { name: 'Quem te deve' })).toBeFocused();
+    await form.getByText('Vendi fiado', { exact: true }).click();
+    await form.getByRole('textbox', { name: 'Quem te deve' }).fill(person);
+    await typeAmount(form.getByRole('textbox', { name: 'Valor inicial' }), amount);
+    await form.getByRole('spinbutton', { name: 'Dia de cobrar (opcional)' }).fill(String(day));
+    await form.getByLabel('Primeiro mês').fill(monthBefore(monthsAgo));
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+}
+
+test('the Home reminds of a fiado due, until it is received', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, '');
+    const reminder = page.locator('.fiado-reminder');
+    await expect(page.locator('.overview-dashboard .month-widget')).toBeVisible();
+    await expect(reminder).toHaveCount(0);
+
+    await open(page, 'finance/third-party');
+    await addSale(page, 'Amiga Teste', '50', 0, today().day);
+    await addSale(page, 'Cliente Teste', '70', 2, 1);
+    await expect(page.locator('.fiado-card')).toHaveCount(2);
+
+    await open(page, '');
+    const late = reminder.locator('.fiado-reminder__item').first();
+    const dueToday = reminder.locator('.fiado-reminder__item').last();
+    await expect(late).toContainText(/Pagamento de Cliente Teste atrasado desde \d/);
+    await expect(late).toContainText(money('70,00'));
+    await expect(dueToday).toContainText('Hoje é dia de Amiga Teste te pagar');
+    await expect(reminder.getByRole('link', { name: 'ver todos' })).toBeVisible();
+
+    await late.getByRole('button', { name: 'Cobrar' }).click();
+    const charge = page.getByRole('dialog');
+    await expect(charge.getByRole('textbox', { name: 'Mensagem' })).toHaveValue(/Oi, Cliente Teste!.*R\$\s70,00/);
+    await charge.getByRole('button', { name: 'Fechar' }).click();
+    await expect(charge).toBeHidden();
+
+    const month = page.locator('.overview-dashboard .month-widget');
+
+    for (const [item, amount] of [[late, '70,00'], [dueToday, '50,00']] as const) {
+        await item.getByRole('button', { name: 'Recebi' }).click();
+        const receive = page.getByRole('dialog');
+        await expect(receive).toContainText(money(amount));
+        const paid = page.waitForResponse(response => response.url().includes('finance/loans/payments/add.json'));
+        const reloaded = page.waitForResponse(response => response.url().includes('finance/loans/summary.json'));
+        await receive.getByRole('button', { name: 'Salvar' }).click();
+        expect((await paid).ok()).toBe(true);
+        await reloaded;
+        await expect(receive).toBeHidden();
+        await expect(reminder.getByText(money(amount))).toHaveCount(0);
+    }
+
+    await expect(reminder).toHaveCount(0);
+    // a sale paid is income: the totals of the home followed
+    await expect(month).toContainText(money('120,00'));
+
+    await page.route('**/finance/loans/summary.json', route => route.abort());
+    await page.reload();
+    await expect(month).toBeVisible();
+    await expect(reminder).toHaveCount(0);
 });

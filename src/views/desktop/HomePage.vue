@@ -3,7 +3,9 @@
         <template #content>
             <new-login-banner in-flow @error="desktopPageStore.addErrorToast" />
             <daily-strip class="home-strip" @add-expense="addExpense" />
-            <overview-dashboard :layout="layout" :loading="loadingOverview" @refresh="reload($event)" />
+            <loan-reminder-card ref="loanReminder" @received="reload(false)" @resize="reminderHeight = $event" />
+            <overview-dashboard :layout="layout" :loading="loadingOverview" :reserved-height="reminderHeight"
+                                @refresh="reload($event)" />
         </template>
     </main-page-layout>
 
@@ -17,6 +19,7 @@ import OverviewDashboard from './overview/OverviewDashboard.vue';
 import DailyStrip from './overview/DailyStrip.vue';
 import OnboardingDialog from './finance/OnboardingDialog.vue';
 import EditDialog from './transactions/list/dialogs/EditDialog.vue';
+import LoanReminderCard from './finance/loans/LoanReminderCard.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
 
@@ -74,6 +77,9 @@ const editDialog = useTemplateRef<EditDialogType>('editDialog');
 
 const loadingOverview = ref<boolean>(true);
 
+const loanReminder = useTemplateRef<InstanceType<typeof LoanReminderCard>>('loanReminder');
+const reminderHeight = ref<number>(0);
+
 const layout = computed<DesktopOverviewLayout>(() => {
     try {
         return parseDesktopOverviewLayout(settingsStore.appSettings.desktopOverviewPageLayout);
@@ -105,6 +111,8 @@ function announceLimitAlerts(): void {
 
 function reload(force: boolean, announce?: boolean): void {
     loadingOverview.value = true;
+    // not in the list below: it loads on its own when mounted and a failure only hides it
+    loanReminder.value?.reload();
 
     const requirements: PartialRecord<OverviewWidgetDataRequirement, boolean> = getOverviewDataRequirements(layout.value, DESKTOP_OVERVIEW_WIDGET_DEFINITIONS);
     const promises: Promise<unknown>[] = [

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
     formatRateBp, getAmountUpTo, getInstallmentAmount, getLoanInterest, getNextInstallment, getNextMonth,
-    getPaymentTime, getTodayDate, getUnlinkedValue, parseMonth, parseRateToBp, refreshUnlinkedPrincipal, sortLoans
+    getPaymentTime, getReminderItems, getTodayDate, getUnlinkedValue, parseMonth, parseRateToBp, refreshUnlinkedPrincipal, sortLoans
 } from '../loans.ts';
 import type { Loan, LoanInstallment } from '@/models/finance_loans.ts';
 
@@ -86,5 +86,21 @@ describe('expense turned into a loan', () => {
     test('plans that arrive late replace only the value filled in by itself', () => {
         expect(refreshUnlinkedPrincipal(10000, 10000, entry, plans)).toBe(30000);
         expect(refreshUnlinkedPrincipal(5000, 10000, entry, plans)).toBe(5000);
+    });
+});
+
+describe('home reminder', () => {
+    const loans = [{ id: '1' }, { id: '2' }] as Loan[];
+    const due = (loanId: string, number: number, dueDate: string, state: 'late' | 'due_today' = 'late') =>
+        ({ loanId, person: 'Pessoa Teste', description: '', number, count: 3, dueDate, amount: 100, state });
+
+    test('one line per loan, with its oldest installment, the most urgent loan first', () => {
+        const items = getReminderItems(loans, [due('2', 1, '2026-12-30', 'due_today'), due('1', 2, '2026-11-10'), due('1', 1, '2026-10-10')]);
+
+        expect(items.map(item => [item.loan.id, item.number, item.state])).toEqual([['1', 1, 'late'], ['2', 1, 'due_today']]);
+    });
+
+    test('a reminder without its loan is left out', () => {
+        expect(getReminderItems(loans, [due('9', 1, '2026-10-10')])).toEqual([]);
     });
 });
