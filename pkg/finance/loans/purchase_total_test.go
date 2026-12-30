@@ -67,6 +67,13 @@ func TestAPurchaseIsNeverWorthLessThanWhatWasLent(t *testing.T) {
 	}
 	want(t, "a deleted record with history still splits, so it holds", lentAbove(t, b.editTotal(stored, 30000)), int64(60000))
 
+	// a new record on the same purchase takes the deleted one's place: only its amount counts
+	if _, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, PrincipalAmount: 50000, SourcePlanId: plan.PlanId}, "", now); err != nil {
+		t.Fatal(err)
+	}
+	want(t, "replaced", lentAbove(t, b.editTotal(stored, 49999)), int64(50000))
+	want(t, "replaced, equal", b.editTotal(stored, 50000), nil)
+
 	// a record deleted before anything happened was a mistake and holds nothing
 	mistake := b.purchase(90000)
 	wrong, err := Default.Add(b.c, b.uid, AddRequest{Kind: KindLoan, SourcePlanId: mistake.PlanId}, "", now)

@@ -217,27 +217,16 @@ func (s *Service) PlanShare(ctx context.Context, plan *installments.Plan, number
 }
 
 // CheckPurchaseTotal implements installments.CheckLoweredTotal: the amount lent out of a purchase
-// cannot be above its total (ADR-0037). The error carries that amount for the screen. A deleted
-// loan holds the total only while it still splits the installments.
+// cannot be above its total (ADR-0037). The error carries that amount for the screen. Only the
+// loan that splits the installments (planLoan) holds the total.
 func (s *Service) CheckPurchaseTotal(ctx context.Context, uid, planId, total int64) error {
-	loans, err := loansOfPlan(ctx, uid, planId)
-	if err != nil {
+	loan, err := planLoan(ctx, uid, planId)
+	if err != nil || loan == nil {
 		return err
 	}
 
-	var lent int64
-	for _, loan := range loans {
-		splits, err := stillSplits(ctx, loan)
-		if err != nil {
-			return err
-		}
-		if splits {
-			lent += loan.PrincipalAmount
-		}
-	}
-
-	if total < lent {
-		return errs.NewErrorWithContext(ErrPurchaseBelowLent, map[string]any{"lentAmount": lent})
+	if total < loan.PrincipalAmount {
+		return errs.NewErrorWithContext(ErrPurchaseBelowLent, map[string]any{"lentAmount": loan.PrincipalAmount})
 	}
 
 	return nil
