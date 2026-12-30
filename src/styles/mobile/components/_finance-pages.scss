@@ -80,3 +80,122 @@
         text-align: center;
     }
 }
+
+// The cards of "Guardar" and "Fiado".
+.navbar .save-title {
+    align-items: center;
+}
+
+.save-subtitle {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    opacity: 0.7;
+}
+
+.save-new.button {
+    min-height: 44px;
+    padding-inline: 16px;
+}
+
+.save-total,
+.save-card {
+    line-height: 1.45;
+}
+
+.save-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.save-head-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.save-name {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.save-values {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.save-value {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.save-bar.progressbar {
+    height: 6px;
+    border-radius: 3px;
+    margin-block: 8px;
+}
+
+.save-place {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    margin-block: 10px 4px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    text-align: start;
+    color: var(--f7-theme-color);
+    background: rgba(var(--f7-theme-color-rgb), 0.08);
+}
+
+.save-place-pending {
+    color: var(--f7-text-color);
+    background: none;
+    border: 1px dashed rgba(128, 128, 128, 0.6);
+}
+
+.save-place-shared {
+    display: block;
+    font-size: 13px;
+}
+
+.save-main.button {
+    margin-top: 12px;
+}
+
+.save-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.save-actions .button {
+    height: auto;
+    min-height: 44px;
+    line-height: 1.2;
+    white-space: normal;
+    text-transform: none;
+}
+
+.save-place-sheet {
+    height: auto;
+    max-height: 80vh;
+}
+
+.save-add.button {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+}

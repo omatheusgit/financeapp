@@ -4,6 +4,7 @@ import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents } from '@/lib/ui/mobile.ts';
+import { type LoanUi, useLoanUiFrom } from '@/views/base/finance/loans/ui.ts';
 
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
@@ -93,4 +94,9 @@ export function useMobileSaveUi() {
     const { showConfirm } = useI18nUIComponents();
 
     return { ...useMobileFinancePage(), showConfirm };
+}
+
+// What the shared "Fiado" logic asks of the phone.
+export function useMobileLoanUi(): LoanUi {
+    return useLoanUiFrom(useMobileSaveUi());
 }

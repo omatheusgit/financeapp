@@ -18,22 +18,22 @@
         </v-card-item>
 
         <v-card-text class="flex-grow-1">
-            <v-chip size="small" class="mb-2" :color="chip.color">{{ chip.text }}</v-chip>
+            <v-chip size="small" class="mb-2" :color="chip.tone">{{ chip.text }}</v-chip>
             <div class="d-flex align-baseline flex-wrap ga-2">
-                <span class="save-value">{{ money(loan.totalAmount) }}</span>
+                <span class="save-value">{{ formatCents(loan.totalAmount) }}</span>
                 <span class="text-caption text-medium-emphasis">{{ tt('loan.totalValue') }}</span>
             </div>
             <div class="text-medium-emphasis">{{ terms }}</div>
             <v-progress-linear height="6" rounded class="ebk-bar my-2" color="primary"
-                               :aria-label="tt('loan.progress')" :model-value="loan.totalAmount ? loan.receivedAmount * 100 / loan.totalAmount : 0" />
+                               :aria-label="tt('loan.progress')" :model-value="progress" />
             <div class="text-medium-emphasis">
-                {{ tt('format.misc.loanReceived', { received: money(loan.receivedAmount), remaining: money(loan.remainingAmount) }) }}
+                {{ tt('format.misc.loanReceived', { received: formatCents(loan.receivedAmount), remaining: formatCents(loan.remainingAmount) }) }}
             </div>
             <div class="text-error mt-1" v-if="loan.state === 'written_off'">
-                {{ tt('format.misc.loanWrittenOff', { amount: money(loan.writtenOffAmount) }) }}
+                {{ tt('format.misc.loanWrittenOff', { amount: formatCents(loan.writtenOffAmount) }) }}
             </div>
             <v-btn block class="fiado-next mt-3 justify-space-between" variant="tonal" color="primary" height="auto"
-                   :append-icon="mdiChevronRight" @click="emit('receive')" v-if="next && !closed && (loan.count > 1 || next.dueDate)">
+                   :append-icon="mdiChevronRight" @click="emit('receive')" v-if="showNext">
                 <span class="text-start py-2">{{ nextText }}</span>
             </v-btn>
             <button type="button" class="fiado-incomplete d-block w-100 text-start mt-3 pa-3" @click="emit('edit')" v-if="loan.incomplete && !closed">
@@ -55,11 +55,10 @@
 
 <script setup lang="ts">
 import FinanceAssistant from '@/components/common/FinanceAssistant.vue';
-import { computed } from 'vue';
 
 import { useLoanUi } from './ui.ts';
+import { useLoanCard } from '@/views/base/finance/loans/loanCard.ts';
 
-import { getNextInstallment, isLoanClosed } from '@/lib/finance/loans.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 import type { Loan } from '@/models/finance_loans.ts';
 
@@ -68,49 +67,9 @@ import { mdiPlus, mdiCashPlus, mdiChevronRight, mdiHandCoin, mdiStorefront } fro
 const props = defineProps<{ loan: Loan }>();
 const emit = defineEmits<{ receive: [], charge: [], interest: [], history: [], edit: [], writeOff: [] }>();
 
-const { tt, formatCents, formatDueDate } = useLoanUi();
-
-const money = (cents: number): string => formatCents(cents);
-const closed = computed<boolean>(() => isLoanClosed(props.loan));
-const next = computed(() => getNextInstallment(props.loan));
-const name = computed<string>(() => props.loan.person || tt('loan.noName'));
-const kind = computed<string>(() => {
-    const text = tt(props.loan.kind === 'loan' ? 'loan.kindLoan' : 'loan.kindSale');
-
-    return props.loan.description ? `${text} · ${props.loan.description}` : text;
-});
-const chip = computed<{ text: string, color: string }>(() => {
-    switch (props.loan.state) {
-        case 'late': return { text: tt('loan.state.late'), color: 'error' };
-        case 'due_today': return { text: tt('loan.state.dueToday'), color: 'warning' };
-        case 'received': return { text: tt('loan.state.received'), color: 'primary' };
-        case 'written_off': return { text: tt('loan.writeOff'), color: 'error' };
-        default: return { text: tt('loan.state.open'), color: 'primary' };
-    }
-});
-const terms = computed<string>(() => {
-    const count = props.loan.count > 1 ? `${props.loan.count}x` : tt('loan.atOnce');
-
-    return tt('format.misc.loanTerms', {
-        principal: money(props.loan.principalAmount),
-        interest: money(props.loan.interestAmount + props.loan.extraInterestAmount),
-        count
-    });
-});
-const nextText = computed<string>(() => {
-    const item = next.value;
-
-    if (!item) {
-        return '';
-    }
-
-    const amount = money(item.amount - item.paidAmount);
-    const label = props.loan.count > 1
-        ? tt('format.misc.loanInstallment', { number: item.number, count: props.loan.count, amount })
-        : tt('format.misc.loanSingle', { amount });
-
-    return item.dueDate ? tt('format.misc.loanOn', { label, date: formatDueDate(item.dueDate) }) : label;
-});
+const ui = useLoanUi();
+const { tt, formatCents } = ui;
+const { closed, name, kind, chip, terms, progress, showNext, nextText } = useLoanCard(ui, props);
 </script>
 
 <style>

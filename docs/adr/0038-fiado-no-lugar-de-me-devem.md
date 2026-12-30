@@ -12,7 +12,7 @@ A tela "Me devem" só listava gastos com a etiqueta "De terceiros". A ADR-0037 p
 
 ## Decisão
 
-1. A aba de "Contas a pagar" se chama "Fiado". O título da tela no computador é "Fiado - agiotagem", com o subtítulo "Empréstimos a conhecidos".
+1. A aba de "Contas a pagar" se chama "Fiado". O título da tela, no computador e no celular, é "Fiado - agiotagem", com o subtítulo "Empréstimos a conhecidos".
 2. A tela usa os cartões do "Guardar": mesmo cartão, selo, barra e assistente, para manter a identidade.
 3. Sem aviso legal sobre juros. "Cobrar" só monta um texto para copiar.
 
@@ -24,4 +24,4 @@ A tela "Me devem" só listava gastos com a etiqueta "De terceiros". A ADR-0037 p
 
 ## Consequências
 
-O nome vem da mesma chave no computador e no celular, então o celular já mostra "Fiado"; a tela do celular segue a lista antiga até a sua PR.
+O nome vem da mesma chave no computador e no celular. As duas telas usam a mesma lógica, em `src/views/base/finance/loans/`.

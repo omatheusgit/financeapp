@@ -39,38 +39,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-
 import { useLoanUi } from './ui.ts';
+import { useLoanHistory } from '@/views/base/finance/loans/loanHistory.ts';
 
-import type { Loan } from '@/models/finance_loans.ts';
-
-const { tt, formatCents, formatDate, formatDateString, getAccountName } = useLoanUi();
-
-const opened = ref<boolean>(false);
-const loan = ref<Loan | null>(null);
-
-const rows = computed<{ title: string, subtitle: string, amount: number }[]>(() => {
-    const value = loan.value;
-
-    if (!value) {
-        return [];
-    }
-
-    return [
-        { title: tt('loan.start'), subtitle: formatDate(value.createdUnixTime), amount: value.principalAmount + value.interestAmount },
-        ...value.events.map(event => ({
-            title: tt(event.kind === 'payment' ? 'loan.payment' : 'loan.interestAdded'),
-            subtitle: [formatDate(event.time), event.kind === 'payment' ? getAccountName(event.accountId) : ''].filter(Boolean).join(' · '),
-            amount: event.amount
-        }))
-    ];
-});
-
-function open(target: Loan): void {
-    loan.value = target;
-    opened.value = true;
-}
+const ui = useLoanUi();
+const { tt, formatCents, formatDateString } = ui;
+const { opened, loan, rows, open } = useLoanHistory(ui);
 
 defineExpose({ open });
 </script>

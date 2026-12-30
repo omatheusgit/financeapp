@@ -5,10 +5,10 @@
             <template #subtitle>{{ loan.person || tt('loan.noName') }}</template>
             <v-card-text>
                 <amount-input :label="tt('loan.interestValue')" :currency="ui.defaultCurrency.value" :show-currency="true"
-                              :persistent-placeholder="true" v-model="amount" />
+                              :persistent-placeholder="true" v-model="cents" />
                 <div class="d-flex flex-wrap ga-2 my-3">
-                    <v-btn variant="tonal" color="primary" rounded="pill" :key="percent" v-for="percent in [5, 10]"
-                           @click="amount = Math.round(loan.remainingAmount * percent / 100)">{{ tt('format.misc.loanPlusPercent', { percent }) }}</v-btn>
+                    <v-btn variant="tonal" color="primary" rounded="pill" :key="percent" v-for="percent in LOAN_INTEREST_SHORTCUTS"
+                           @click="addPercent(percent)">{{ tt('format.misc.loanPlusPercent', { percent }) }}</v-btn>
                 </div>
                 <div class="text-medium-emphasis">{{ tt('loan.newTotal') }}</div>
                 <div class="save-value">{{ formatCents(loan.totalAmount + amount) }}</div>
@@ -22,47 +22,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-
 import { useLoanUi } from './ui.ts';
-
-import { generateRandomUUID } from '@/lib/misc.ts';
-import services from '@/lib/services.ts';
-import type { Loan } from '@/models/finance_loans.ts';
+import { useCentsModel } from '../save/ui.ts';
+import { LOAN_INTEREST_SHORTCUTS, useLoanInterest } from '@/views/base/finance/loans/loanInterest.ts';
 
 const emit = defineEmits<{ changed: [] }>();
 
 const ui = useLoanUi();
 const { tt, formatCents } = ui;
-
-const opened = ref<boolean>(false);
-const submitting = ref<boolean>(false);
-const loan = ref<Loan | null>(null);
-const amount = ref<number>(0);
-let requestKey = '';
-
-function open(target: Loan): void {
-    loan.value = target;
-    amount.value = 0;
-    requestKey = generateRandomUUID();
-    opened.value = true;
-}
-
-function submit(): void {
-    if (!loan.value || amount.value <= 0 || submitting.value) {
-        return;
-    }
-
-    submitting.value = true;
-    services.addLoanInterest({ id: loan.value.id, amount: amount.value }, requestKey).then(() => {
-        opened.value = false;
-        emit('changed');
-    }).catch(error => {
-        ui.handleError(error, 'Unable to save the loan');
-    }).finally(() => {
-        submitting.value = false;
-    });
-}
+const { opened, submitting, loan, amountText, amount, open, addPercent, submit } = useLoanInterest(ui, emit);
+const cents = useCentsModel(amountText);
 
 defineExpose({ open });
 </script>

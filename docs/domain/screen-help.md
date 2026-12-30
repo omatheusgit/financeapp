@@ -54,4 +54,4 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 ## Fiado (finance/third-party)
 
 - i: na barra do topo, com o título "Fiado - agiotagem" (`explain.screen.fiado`). Diz o que confunde: emprestado não é gasto nem renda; juros e venda fiado são renda; nada entra no "Quanto sobra" nem no patrimônio.
-- Tutorial: no computador aponta "Novo" (`tour.step.fiado`). O celular segue com o texto e a lista antigos até a PR dele.
+- Tutorial: no computador e no celular aponta "Novo" (`tour.step.fiado`).

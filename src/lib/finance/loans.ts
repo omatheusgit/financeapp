@@ -1,6 +1,8 @@
 // Rules of the "Fiado" screen (ADR-0037). The preview repeats what pkg/finance/loans computes, so
 // the person sees the same numbers before saving.
 import type { Loan, LoanInstallment, LoanInterestMode, UnlinkedExpense } from '@/models/finance_loans.ts';
+import { parseDateTimeFromString, parseDateTimeFromUnixTime, getCurrentUnixTime, getTimezoneOffsetMinutes } from '@/lib/datetime.ts';
+import { getEntryTimeForDay, isSameEntryDay } from '@/lib/entry_date.ts';
 
 export const LOAN_MAX_COUNT = 60;
 
@@ -88,4 +90,29 @@ export function parseMonth(value: string): { year: number, month: number } | und
 // An installment of a purchase stands for the whole purchase; anything else for its own value.
 export function getUnlinkedValue(entry: UnlinkedExpense, plans: readonly { id: string, totalAmount: number }[]): number {
     return plans.find(plan => plan.id === entry.planId)?.totalAmount ?? entry.amount;
+}
+
+// Today as <input type="date"> takes it, in the time zone of the app, not of the browser.
+export function getTodayDate(now: number = getCurrentUnixTime()): string {
+    return parseDateTimeFromUnixTime(now).getGregorianCalendarYearDashMonthDashDay();
+}
+
+// The time to send for the chosen day (ADR-0035): 0 lets the server use the current time.
+export function getPaymentTime(date: string, now: number = getCurrentUnixTime()): number {
+    const parsed = parseDateTimeFromString(date, 'YYYY-MM-DD');
+
+    if (!parsed) {
+        return 0;
+    }
+
+    const noon = parsed.getUnixTime() + 12 * 3600;
+    const offset = getTimezoneOffsetMinutes(noon);
+
+    return isSameEntryDay(noon, now, offset) ? 0 : getEntryTimeForDay(noon, offset, now);
+}
+
+// The value once the installment purchases arrive: it only replaces what was filled in by itself.
+export function refreshUnlinkedPrincipal(current: number, filled: number, entry: UnlinkedExpense,
+                                         plans: readonly { id: string, totalAmount: number }[]): number {
+    return current === filled ? getUnlinkedValue(entry, plans) : current;
 }

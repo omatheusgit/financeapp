@@ -26,7 +26,8 @@ export function useDesktopSaveUi(confirmDialog?: Readonly<ShallowRef<InstanceTyp
         defaultCurrency,
         showToast: message => desktopPageStore.addToast(message),
         showConfirm: (message, confirmed) => {
-            confirmDialog?.value?.open(message).then(confirmed);
+            // cancelling rejects the promise, which is not a failure
+            confirmDialog?.value?.open(message).then(confirmed, () => {});
         },
         handleError: (error, fallback) => {
             const e = error as { response?: { data?: { errorMessage?: string } }, processed?: boolean, isUpToDate?: boolean };

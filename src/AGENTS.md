@@ -21,7 +21,7 @@ A small change must keep all of the above. If a request seems to need one of the
 - Reports opens on Personal; Company and Everything together follow the account used, never the category (`docs/adr/0034-pessoal-empresa-ou-tudo-junto.md`).
 - An entry asks for the day, never the time; the time stays stored and hidden, set by `lib/entry_date.ts` (`docs/adr/0035-lancamento-so-pede-o-dia.md`).
 - Meal vouchers stay out of assets and goal places (`docs/adr/0036-vale-refeicao-alimentacao.md`).
-- "To receive back" is "Fiado" on screen, and its computer screen looks like "Guardar"; no legal warning on interest (`docs/adr/0038-fiado-no-lugar-de-me-devem.md`).
+- "To receive back" is "Fiado" on screen, and its screens look like "Guardar"; no legal warning on interest (`docs/adr/0038-fiado-no-lugar-de-me-devem.md`).
 - Every menu screen and home block has its "i" (`docs/adr/0019-i-em-toda-tela.md`): add its line in `lib/screen_help.ts`; a test fails without it.
 - User text is pt-BR: add keys to `locales/en.json` and `locales/pt_BR.json`, never hard-code it.
 - Every screen works on the computer and on an iPhone-sized viewport.
