@@ -1,6 +1,6 @@
 # Achievements
 
-> Updated 2026-12-27 · ADR-0018. Code: `pkg/finance/achievements`.
+> Updated 2026-12-30 · ADR-0018, 0040. Code: `pkg/finance/achievements`.
 
 Achievements exist only for finishing to pay, saving and keeping commitments. Nothing rewards spending, buying or logging volume. No points, levels or locks.
 
@@ -65,8 +65,8 @@ A closed month is before the current month in the client's time zone. The reques
 
 `reserve`: `available`, `months` (tenths: 25 is 2.5), `earnedMark`, `earnedMonth`, `nextMark`; marks 1, 3, 6.
 
-- Balance: recorded balance of boxes of asset class reserve with no goal (linked by the box or by the goal's account), default currency, company left out.
-- Divided by the average expense of the last 3 closed months; available only when all 3 have expenses.
+- The numbers are the ones of the `reserve` module (ADR-0040; rules in `finance-modules.md`), the same "Guardar" shows.
+- Marks are only granted, and `available` is only true, when the cost is `confirmed`: the last 3 closed months all have expenses.
 - A mark reached is stored with the current month and stays.
 
 ## Announcing (#472)

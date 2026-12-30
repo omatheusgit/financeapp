@@ -154,7 +154,7 @@
             <strong>{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</strong>
             <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
             <div class="text-color-gray">
-                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total), average: formatCents(reserve.averageExpense), target: RESERVE_TARGET_MONTHS }) }}
+                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total), average: formatCents(reserve.monthlyCost), target: RESERVE_TARGET_MONTHS }) }}
                 <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
             </div>
         </f7-block>

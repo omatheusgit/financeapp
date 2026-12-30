@@ -154,7 +154,7 @@
                             <div class="save-value mb-2">{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</div>
                             <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
                             <div class="text-medium-emphasis">
-                                {{ tt('format.misc.reserveDetail', { total: ui.formatCents(reserve.total), average: ui.formatCents(reserve.averageExpense), target: RESERVE_TARGET_MONTHS }) }}
+                                {{ tt('format.misc.reserveDetail', { total: ui.formatCents(reserve.total), average: ui.formatCents(reserve.monthlyCost), target: RESERVE_TARGET_MONTHS }) }}
                                 <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
                             </div>
                         </v-card-text>

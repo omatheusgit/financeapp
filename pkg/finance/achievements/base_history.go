@@ -9,7 +9,6 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/cards"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
-	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -166,66 +165,4 @@ func (BaseDues) Dues(ctx context.Context, uid int64, months []Month, now time.Ti
 	}
 
 	return result, nil
-}
-
-// BaseReserve reads the reserve boxes.
-type BaseReserve struct{}
-
-// ReserveBalance implements ReserveBalances.
-func (BaseReserve) ReserveBalance(ctx context.Context, uid int64, now time.Time) (int64, error) {
-	boxes, err := savings.XormStore{}.ListBoxes(ctx, uid)
-	if err != nil || len(boxes) == 0 {
-		return 0, err
-	}
-
-	list, err := goals.Default.ListGoals(ctx, uid, now)
-	if err != nil {
-		return 0, err
-	}
-
-	accounts, err := services.Accounts.GetAllAccountsByUid(coreContext(ctx), uid)
-	if err != nil {
-		return 0, err
-	}
-
-	companyIds, err := company.Default.AccountIds(ctx, uid)
-	if err != nil {
-		return 0, err
-	}
-
-	currency, err := BaseLedger{}.DefaultCurrency(ctx, uid)
-	if err != nil {
-		return 0, err
-	}
-
-	return reserveBalance(boxes, list, accounts, companyIds, currency), nil
-}
-
-// reserveBalance adds the balances of the reserve-class boxes that no existing goal is linked to
-// (by the box or by the goal's account), company and other currencies left out.
-func reserveBalance(boxes []*savings.Box, list []goals.GoalWithProgress, accounts []*models.Account, companyIds []int64, currency string) int64 {
-	goalIds, goalAccounts := map[int64]bool{}, map[int64]bool{}
-	for _, g := range list {
-		goalIds[g.GoalId] = true
-		goalAccounts[g.AccountId] = true
-	}
-
-	isCompany := company.ToSet(companyIds)
-	byId := make(map[int64]*models.Account, len(accounts))
-	for _, a := range accounts {
-		byId[a.AccountId] = a
-	}
-
-	var total int64
-	for _, box := range boxes {
-		account := byId[box.AccountId]
-		if box.AssetClass != savings.ClassReserve || goalIds[box.GoalId] || goalAccounts[box.AccountId] ||
-			account == nil || account.Deleted || account.Currency != currency || isCompany[box.AccountId] {
-			continue
-		}
-
-		total += account.Balance
-	}
-
-	return total
 }
