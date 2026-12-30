@@ -1,7 +1,7 @@
 // "Fiado" on the phone: money lent and sales on credit (ADR-0037, ADR-0038).
 import type { Locator, Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
-import { onboard, openPlanned, saveMovement, signUp, typeOnPad } from './app.ts';
+import { addExpense, onboard, openPlanned, saveMovement, signUp, typeOnPad } from './app.ts';
 
 const current = (page: Page) => page.locator('.page-current');
 const popup = (page: Page) => page.locator('.popup.modal-in');
@@ -232,4 +232,47 @@ test('phone: an expense and an installment purchase are marked "É fiado" where 
     await expect(cards).toHaveCount(2);
     await expect(cards.filter({ hasText: 'Amigo Teste' })).toContainText(money('80,00'));
     await expect(cards.filter({ hasText: 'Geladeira de teste' })).toContainText(money('1.200,00'));
+});
+
+test('phone: money lent and returned stays out of the Home and Reports totals', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, 'Banco de teste', '1000');
+    await addExpense(page, '50', 'Padaria');
+
+    await openPlanned(page, 'Fiado');
+    await current(page).getByRole('button', { name: 'Novo' }).click();
+    await field(page, 'Quem te deve').fill('Amigo Teste');
+    await field(page, 'Valor inicial').fill('300');
+    await field(page, 'Juros').selectOption({ label: '% ao mês' });
+    await field(page, 'Taxa').fill('10');
+    await expect(popup(page)).toContainText(/Total R\$\s330,00/);
+    await popup(page).locator('.navbar').getByText('Salvar').click();
+    await closed(page);
+    await expect(current(page).locator('.fiado-card')).toContainText(money('330,00'));
+
+    const spent = current(page).locator('.home-month-amount');
+    const totals = current(page).locator('.reports-totals');
+    const owed = totals.locator('.reports-owed');
+    await page.goto('/mobile');
+    await expect(spent).toHaveText(money('50,00'));
+
+    await openPlanned(page, 'Relatórios');
+    await expect(totals).toContainText(/Saídas\s*R\$\s50,00/);
+    await expect(owed).toContainText('Em aberto hoje, de qualquer mês');
+    await expect(owed).toContainText(money('330,00'));
+    await owed.click();
+    await expect(current(page)).toContainText('Fiado - agiotagem');
+
+    await current(page).locator('.fiado-card').getByRole('button', { name: 'Recebi' }).click();
+    await popup(page).locator('.navbar').getByText('Salvar').click();
+    await closed(page);
+
+    // what was lent coming back is not income; the interest is
+    await page.goto('/mobile');
+    await expect(spent).toHaveText(money('50,00'));
+    const summary = page.waitForResponse(response => response.url().includes('finance/loans/summary.json'));
+    await openPlanned(page, 'Relatórios');
+    await summary;
+    await expect(totals).toContainText(/Entradas\s*R\$\s30,00\s*Saídas\s*R\$\s50,00/);
+    await expect(owed).toHaveCount(0);
 });

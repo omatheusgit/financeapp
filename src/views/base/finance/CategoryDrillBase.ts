@@ -132,7 +132,8 @@ export function useCategoryDrillBase() {
                 tagFilter: '',
                 amountFilter: '',
                 keyword: '',
-                matchMode: 0
+                matchMode: 0,
+                excludeThirdParty: true
             });
 
             const result = response.data && response.data.success ? response.data.result : null;

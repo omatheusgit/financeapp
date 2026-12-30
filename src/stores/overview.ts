@@ -373,7 +373,7 @@ export const useOverviewStore = defineStore('overview', () => {
         const tagFilter: string = settingsStore.appSettings.overviewTransactionTagFilterInHomePage;
 
         return new Promise((resolve, reject) => {
-            services.getTransactionAmounts(requestParams, excludeAccountIds, excludeCategoryIds, tagFilter, true).then(response => {
+            services.getTransactionAmounts(requestParams, excludeAccountIds, excludeCategoryIds, tagFilter, true, true).then(response => {
                 const data = response.data;
 
                 if (!data || !data.success || !data.result) {
@@ -494,7 +494,8 @@ export const useOverviewStore = defineStore('overview', () => {
                 tagFilter: settingsStore.appSettings.overviewTransactionTagFilterInHomePage,
                 keyword: '',
                 matchMode: KeywordMatchMode.Default.type,
-                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
+                excludeThirdParty: true
             }).then(response => {
                 const data = response.data;
 
@@ -723,7 +724,8 @@ export const useOverviewStore = defineStore('overview', () => {
                 excludeAccountIds: excludeAccountIds,
                 excludeCategoryIds: excludeCategoryIds,
                 tagFilter: settingsStore.appSettings.overviewTransactionTagFilterInHomePage,
-                personalView: true
+                personalView: true,
+                excludeThirdParty: true
             }).then(response => {
                 const data = response.data;
 
@@ -802,7 +804,8 @@ export const useOverviewStore = defineStore('overview', () => {
                     keyword: '',
                     matchMode: KeywordMatchMode.Default.type,
                     mustHavePictures: false,
-                    withPictures: false
+                    withPictures: false,
+                    excludeThirdParty: true // these entries only feed the calendar totals
                 }).then(response => {
                     const data = response.data;
 

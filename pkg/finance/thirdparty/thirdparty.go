@@ -64,6 +64,21 @@ func ExcludeFilter(ctx context.Context, uid int64) ([]*models.TransactionTagFilt
 	return []*models.TransactionTagFilter{{TagIds: []int64{id}, Type: models.TRANSACTION_TAG_FILTER_NOT_HAS_ANY}}, nil
 }
 
+// AppendExclude adds, when asked, the filter that leaves third-party entries out to the filters
+// already chosen. Filters are combined with AND, so the caller's choice still holds.
+func AppendExclude(ctx context.Context, uid int64, filters []*models.TransactionTagFilter, asked bool) ([]*models.TransactionTagFilter, error) {
+	if !asked {
+		return filters, nil
+	}
+
+	exclude, err := ExcludeFilter(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(filters, exclude...), nil
+}
+
 // Entry is one third-party expense. Amount is in centavos.
 type Entry struct {
 	TransactionId int64  `json:"transactionId,string"`

@@ -1,6 +1,6 @@
 // "Fiado": money lent and sales on credit (ADR-0037, ADR-0038).
 import { expect, money, test } from '../fixtures.ts';
-import { onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
+import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
 
 test('money lent is followed until it comes back', async ({ page }) => {
     await signUp(page);
@@ -179,4 +179,56 @@ test('an expense and an installment purchase are marked "É fiado" where they ar
     await expect(cards.filter({ hasText: 'Amigo Teste' })).toContainText(money('80,00'));
     await expect(cards.filter({ hasText: 'Geladeira de teste' })).toContainText(money('1.200,00'));
     await expect(page.getByRole('main').locator('.fiado-total')).toContainText(money('1.280,00'));
+});
+
+test('money lent and returned stays out of the Home and Reports totals', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await addMovement(page, { type: 'Saída', amount: '50', description: 'Padaria' });
+
+    await open(page, 'finance/third-party');
+    await page.getByRole('button', { name: 'Novo', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await expect(form.getByRole('textbox', { name: 'Quem te deve' })).toBeFocused();
+    await form.getByRole('textbox', { name: 'Quem te deve' }).fill('Amigo Teste');
+    await typeAmount(form.getByRole('textbox', { name: 'Valor inicial' }), '300');
+    await select(page, form, 'Juros', '% ao mês');
+    await form.getByRole('textbox', { name: 'Taxa' }).fill('10');
+    await expect(form).toContainText(/Total R\$\s330,00/);
+    await form.getByRole('button', { name: 'Salvar' }).click();
+    await expect(form).toBeHidden();
+
+    // the money did leave the account: the list still has it
+    await open(page, 'transaction/list');
+    await expect(page.getByRole('main')).toContainText(money('300,00'));
+
+    const month = page.locator('.overview-dashboard .month-widget');
+    const totals = page.locator('.reports-totals');
+    const owed = totals.getByRole('link', { name: /A receber/ });
+    await open(page, '');
+    await expect(month.locator('.month-widget__amount')).toHaveText(money('50,00'));
+
+    await open(page, 'finance/reports');
+    await expect(totals).toContainText(/Saídas\s*R\$\s50,00/);
+    await expect(owed).toContainText('Em aberto hoje, de qualquer mês');
+    await expect(owed).toContainText(money('330,00'));
+    await owed.click();
+    await expect(page).toHaveURL(/finance\/third-party/);
+
+    await page.locator('.fiado-card').getByRole('button', { name: 'Recebi' }).click();
+    const receive = page.getByRole('dialog');
+    await receive.getByRole('button', { name: 'Salvar' }).click();
+    await expect(receive).toBeHidden();
+
+    // what was lent coming back is not income; the interest is
+    await open(page, '');
+    await expect(month.locator('.month-widget__line').filter({ hasText: money('30,00') }).first()).toBeVisible();
+    await expect(month.locator('.month-widget__amount')).toHaveText(money('50,00'));
+    await expect(month).not.toContainText(money('330,00'));
+
+    const summary = page.waitForResponse(response => response.url().includes('finance/loans/summary.json'));
+    await open(page, 'finance/reports');
+    await summary;
+    await expect(totals).toContainText(/Entradas\s*R\$\s30,00\s*Saídas\s*R\$\s50,00/);
+    await expect(owed).toHaveCount(0);
 });

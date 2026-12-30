@@ -24,6 +24,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/company"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -176,6 +177,13 @@ func (a *TransactionsApi) TransactionListHandler(c *core.WebContext) (any, *errs
 		}
 	}
 
+	tagFilters, err = thirdparty.AppendExclude(c, uid, tagFilters, transactionListReq.ExcludeThirdParty)
+
+	if err != nil {
+		log.Errorf(c, "[transactions.TransactionListHandler] failed to get the third-party tag for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
 	var totalCount int64
 
 	if transactionListReq.WithCount {
@@ -285,6 +293,13 @@ func (a *TransactionsApi) TransactionMonthListHandler(c *core.WebContext) (any, 
 			log.Warnf(c, "[transactions.TransactionMonthListHandler] parse transaction tag filters error, because %s", err.Error())
 			return nil, errs.Or(err, errs.ErrOperationFailed)
 		}
+	}
+
+	tagFilters, err = thirdparty.AppendExclude(c, uid, tagFilters, transactionListReq.ExcludeThirdParty)
+
+	if err != nil {
+		log.Errorf(c, "[transactions.TransactionMonthListHandler] failed to get the third-party tag for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
 	}
 
 	transactions, err := a.transactions.GetTransactionsInMonthByPage(c, uid, transactionListReq.Year, transactionListReq.Month, transactionListReq.Type, allCategoryIds, allAccountIds, tagFilters, noTags, transactionListReq.AmountFilter, transactionListReq.Keyword, transactionListReq.MatchMode, transactionListReq.MustHavePictures)
@@ -648,6 +663,13 @@ func (a *TransactionsApi) TransactionStatisticsHandler(c *core.WebContext) (any,
 	}
 
 	uid := c.GetCurrentUid()
+
+	tagFilters, err = thirdparty.AppendExclude(c, uid, tagFilters, statisticReq.ExcludeThirdParty)
+
+	if err != nil {
+		log.Errorf(c, "[transactions.TransactionStatisticsHandler] failed to get the third-party tag for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
 	totalAmounts, err := a.transactions.GetAccountsAndCategoriesTotalInflowAndOutflow(c, uid, statisticReq.StartTime, statisticReq.EndTime, tagFilters, noTags, statisticReq.Keyword, statisticReq.MatchMode, clientTimezone, statisticReq.UseTransactionTimezone)
 
 	if err != nil {
@@ -881,6 +903,13 @@ func (a *TransactionsApi) TransactionAmountsHandler(c *core.WebContext) (any, *e
 
 	uid := c.GetCurrentUid()
 
+	tagFilters, err = thirdparty.AppendExclude(c, uid, tagFilters, transactionAmountsReq.ExcludeThirdParty)
+
+	if err != nil {
+		log.Errorf(c, "[transactions.TransactionAmountsHandler] failed to get the third-party tag for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
+
 	accounts, err := a.accounts.GetAllAccountsByUid(c, uid)
 	accountMap := a.accounts.GetAccountMapByList(accounts)
 
@@ -1047,6 +1076,13 @@ func (a *TransactionsApi) TransactionDailyAmountsHandler(c *core.WebContext) (an
 	}
 
 	uid := c.GetCurrentUid()
+
+	tagFilters, err = thirdparty.AppendExclude(c, uid, tagFilters, transactionAmountsReq.ExcludeThirdParty)
+
+	if err != nil {
+		log.Errorf(c, "[transactions.TransactionDailyAmountsHandler] failed to get the third-party tag for user \"uid:%d\", because %s", uid, err.Error())
+		return nil, errs.Or(err, errs.ErrOperationFailed)
+	}
 	accounts, err := a.accounts.GetAllAccountsByUid(c, uid)
 	accountMap := a.accounts.GetAccountMapByList(accounts)
 
