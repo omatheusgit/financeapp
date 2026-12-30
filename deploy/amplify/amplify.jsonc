@@ -1,0 +1,13 @@
+// Test environment only, with fake data (docs/runbooks/amplify.md).
+{
+  "name": "financeapp-test",
+  "deploy": {
+    "install": "npm ci",
+    "build": "sh build.sh",
+    "output_directory": ".amplify"
+  },
+  // Postgres. The app creates its own tables when it starts, so migrations/ stays empty.
+  "backend": {
+    "database": { "maxBackendCapacityUnits": 1 }
+  }
+}

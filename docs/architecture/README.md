@@ -44,8 +44,13 @@ A coluna "em uso hoje" vem do registro das sessões até 26/12 e não foi confer
 - Backup: criptografado, com cópia no Drive (`docs/runbooks/backup.md`). Monitor e relatório de CVE: `docs/runbooks/monitoring.md` e `cve-report.md`.
 - Segredos: `deploy/.env` e arquivos em `~/.config/`, nunca no Git.
 
+## Cópia de teste no AWS Amplify
+
+Separada do app em uso, só com dados fictícios (ADR-0040, `docs/runbooks/amplify.md`). Um invólucro Next.js em `deploy/amplify/` inicia o servidor em Go dentro da função e usa o Postgres do Amplify. Ainda não publicada em uma conta AWS.
+
 ## Histórico
 
 | Data | O que mudou |
 |---|---|
 | 2026-12-27 | Primeiro registro: tudo no notebook. Próximo passo decidido: OCI com o mesmo Compose (ADR-0017), ainda não iniciado. |
+| 2026-12-30 | Preparada a cópia de teste no AWS Amplify (ADR-0040). |
