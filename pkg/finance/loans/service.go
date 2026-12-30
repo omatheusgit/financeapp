@@ -139,6 +139,7 @@ var Default = &Service{Pending: thirdparty.Default}
 
 func init() {
 	installments.PlanShare = Default.PlanShare
+	installments.CheckLoweredTotal = Default.CheckPurchaseTotal
 }
 
 // planLoan returns the loan that splits the installments of a purchase. A deleted loan stops doing
@@ -160,20 +161,30 @@ func planLoan(ctx context.Context, uid, planId int64) (*Loan, error) {
 	})
 
 	for _, loan := range loans {
-		if loan.Deleted && loan.Status != StatusWrittenOff {
-			events, err := listEvents(ctx, uid, loan.LoanId)
-			if err != nil {
-				return nil, err
-			}
-			if !slices.ContainsFunc(events, func(e *Event) bool { return e.Kind == EventPayment }) {
-				continue
-			}
+		splits, err := stillSplits(ctx, loan)
+		if err != nil {
+			return nil, err
 		}
-
-		return loan, nil
+		if splits {
+			return loan, nil
+		}
 	}
 
 	return nil, nil
+}
+
+// stillSplits reports whether the loan still marks the installments of its purchase as lent.
+func stillSplits(ctx context.Context, loan *Loan) (bool, error) {
+	if !loan.Deleted || loan.Status == StatusWrittenOff {
+		return true, nil
+	}
+
+	events, err := listEvents(ctx, loan.Uid, loan.LoanId)
+	if err != nil {
+		return false, err
+	}
+
+	return slices.ContainsFunc(events, func(e *Event) bool { return e.Kind == EventPayment }), nil
 }
 
 // PlanShare implements installments.PlanShare for the installments posted after the loan was made.
@@ -203,6 +214,22 @@ func (s *Service) PlanShare(ctx context.Context, plan *installments.Plan, number
 	}
 
 	return share, nil
+}
+
+// CheckPurchaseTotal implements installments.CheckLoweredTotal: the amount lent out of a purchase
+// cannot be above its total (ADR-0037). The error carries that amount for the screen. Only the
+// loan that splits the installments (planLoan) holds the total.
+func (s *Service) CheckPurchaseTotal(ctx context.Context, uid, planId, total int64) error {
+	loan, err := planLoan(ctx, uid, planId)
+	if err != nil || loan == nil {
+		return err
+	}
+
+	if total < loan.PrincipalAmount {
+		return errs.NewErrorWithContext(ErrPurchaseBelowLent, map[string]any{"lentAmount": loan.PrincipalAmount})
+	}
+
+	return nil
 }
 
 // apply validates the terms and copies them into the loan.

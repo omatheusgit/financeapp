@@ -172,6 +172,9 @@
                                 </v-col>
                             </v-row>
                         </v-form>
+                        <v-alert class="mb-3" type="error" variant="tonal" density="compact" v-if="lentAboveTotal !== null">
+                            {{ tt('format.misc.loanAbovePurchaseTotal', { amount: formatDefault(lentAboveTotal) }) }}
+                        </v-alert>
                         <div class="text-medium-emphasis" v-if="locked">{{ tt('installmentsLockedHint') }}</div>
                         <div class="text-medium-emphasis" v-else-if="previewText">{{ previewText }}</div>
                     </v-card-text>
@@ -217,6 +220,7 @@ import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 import { useGrownOnce } from '@/lib/grown_once.ts';
 import { useFiadoMark } from '@/views/base/finance/loans/fiadoMark.ts';
+import { getLentAboveTotal } from '@/lib/finance/loans.ts';
 import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH, DEFAULT_INSTALLMENT_DUE_DAY, getDefaultInstallmentDueDay } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh, mdiTarget, mdiPencilOutline, mdiDeleteOutline } from '@mdi/js';
@@ -454,6 +458,10 @@ const { marked: fiadoMarked, person: fiadoPerson, available: fiadoAvailable, res
     () => ({ eligible: !editing.value, accountId: form.value.accountId }),
     message => desktopPageStore.addErrorToast({ message }));
 
+// set while the server refuses a total below what was lent in Fiado
+const lentAboveTotal = ref<number | null>(null);
+watch(showAddDialog, () => lentAboveTotal.value = null);
+
 // one key per form session: a retried or double submit creates the plan once (issue #175)
 let idempotencyKey = generateRandomUUID();
 
@@ -528,6 +536,7 @@ function submit(): void {
     const plan = editing.value;
 
     submitting.value = true;
+    lentAboveTotal.value = null;
 
     const save = plan ? services.modifyInstallmentPlan({ ...req, id: plan.id, goalName: plan.goalName }) : services.addInstallmentPlan(req, idempotencyKey);
 
@@ -541,7 +550,11 @@ function submit(): void {
         desktopPageStore.addToast('Installment purchase saved');
         return reload();
     }).catch(error => {
-        handleError(error, 'Unable to save installment purchase');
+        lentAboveTotal.value = getLentAboveTotal(error);
+
+        if (lentAboveTotal.value === null) {
+            handleError(error, 'Unable to save installment purchase');
+        }
     }).finally(() => {
         submitting.value = false;
     });

@@ -363,3 +363,73 @@ test('phone: the Home reminds of a fiado due, until it is received', async ({ pa
     await expect(spent).toBeVisible();
     await expect(reminder).toHaveCount(0);
 });
+
+test('phone: a purchase marked "É fiado" cannot be lowered below what was lent', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, 'Banco de teste', '1000');
+    await openPlanned(page, 'Parcelas');
+
+    const plan = current(page).locator('li.finance-progress-item');
+    const actions = page.locator('.actions-modal.modal-in');
+    const alert = page.locator('.dialog.modal-in');
+    const total = popup(page).locator('input[inputmode=decimal]');
+    const save = () => popup(page).locator('.navbar').getByText('Salvar').click();
+
+    async function buy(value: string): Promise<void> {
+        await page.getByRole('link', { name: 'Nova compra parcelada' }).click();
+        await field(page, 'O que você comprou?').fill('Geladeira de teste');
+        await total.fill(value);
+        await field(page, 'Cartão ou conta').selectOption({ label: 'Banco de teste' });
+        await popup(page).locator('li').filter({ hasText: 'Categoria' }).getByText('Nenhum').click();
+        const picker = page.locator('.sheet-modal.modal-in, .popover.modal-in').last();
+        await picker.getByText('Moradia', { exact: true }).click();
+        await picker.getByText('Manutenção', { exact: true }).click();
+        await expect(picker).toBeHidden();
+        await popup(page).locator('.fiado-mark .toggle').click();
+        const linked = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
+        await save();
+        expect((await linked).ok()).toBe(true);
+        await closed(page);
+    }
+
+    async function changeTotal(value: string): Promise<void> {
+        await plan.locator('a.item-link').click();
+        await actions.getByText('Editar', { exact: true }).click();
+        await total.fill(value);
+        await save();
+    }
+
+    await buy('1200');
+    await changeTotal('900');
+    await expect(alert).toContainText(/O valor emprestado em Fiado é R\$\s1\.200,00\..*apague o registro em Fiado e esta compra parcelada/);
+    await alert.getByText('OK').click();
+    // equal to what was lent is allowed, and above it too
+    await total.fill('1200');
+    await save();
+    await closed(page);
+    await changeTotal('1500');
+    await closed(page);
+    await expect(plan).toContainText(money('1.500,00'));
+
+    // the advice of the message
+    await page.goto('/mobile');
+    await openPlanned(page, 'Fiado');
+    await current(page).locator('.fiado-card').getByRole('button', { name: 'Editar' }).click();
+    await popup(page).getByRole('button', { name: 'Apagar' }).click();
+    await alert.getByText('OK').click();
+    await closed(page);
+    await expect(current(page)).toContainText('Ninguém te deve');
+
+    await page.goto('/mobile');
+    await openPlanned(page, 'Parcelas');
+    await plan.locator('a.item-link').click();
+    await actions.getByText('Excluir', { exact: true }).click();
+    await alert.getByText('OK').click();
+    await expect(plan).toHaveCount(0);
+    await buy('900');
+
+    await page.goto('/mobile');
+    await openPlanned(page, 'Fiado');
+    await expect(current(page).locator('.fiado-card')).toHaveCount(1);
+    await expect(current(page).locator('.fiado-card')).toContainText(money('900,00'));
+});
