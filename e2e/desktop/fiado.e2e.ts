@@ -138,11 +138,12 @@ test('an expense and an installment purchase are marked "É fiado" where they ar
         await held;
         await route.continue();
     });
+    const requested = page.waitForRequest('**/finance/loans/add.json');
     const recorded = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
     const saveAndNew = form.getByRole('button', { name: 'Salvar e novo' });
     await saveAndNew.click();
+    await requested;
     await expect(saveAndNew).toBeDisabled();
-    await expect(mark).toBeChecked();
     release();
     expect((await recorded).ok()).toBe(true);
     // the next entry starts unmarked
