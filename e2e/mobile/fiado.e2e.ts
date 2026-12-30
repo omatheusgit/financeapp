@@ -1,6 +1,6 @@
 // "Fiado" on the phone: money lent and sales on credit (ADR-0037, ADR-0038).
 import type { Locator, Page } from '@playwright/test';
-import { expect, money, test } from '../fixtures.ts';
+import { copiedBy, expect, money, test } from '../fixtures.ts';
 import { addExpense, onboard, openPlanned, saveMovement, signUp, typeOnPad } from './app.ts';
 
 const current = (page: Page) => page.locator('.page-current');
@@ -66,11 +66,9 @@ test('phone: money lent is followed until it comes back', async ({ page }) => {
 
     await card.getByRole('button', { name: 'Cobrar' }).click();
     await expect(field(page, 'Mensagem')).toHaveValue(/Oi, Amigo Teste! Passando pra lembrar da parcela 1 de 3 \(R\$\s130,00\)\./);
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.evaluate(() => navigator.clipboard.writeText(''));
-    await popup(page).getByRole('button', { name: 'Copiar' }).click();
+    expect(await copiedBy(page, popup(page).getByRole('button', { name: 'Copiar' })))
+        .toMatch(/^Oi, Amigo Teste!.*parcela 1 de 3 \(R\$\s130,00\)/);
     await closed(page);
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Oi, Amigo Teste!');
 
     await card.getByRole('button', { name: 'Recebi' }).click();
     await expect(popup(page)).toContainText(/Depois ficam faltando R\$\s260,00/);
@@ -221,6 +219,24 @@ test('phone: an expense and an installment purchase are marked "É fiado" where 
     await expect(warning).toContainText('O gasto foi salvo, mas o fiado não foi criado.');
     await warning.getByText('OK').click();
     await page.unroute('**/finance/loans/add.json');
+
+    // connection gone after marking: the expense waits on the device and the person is told
+    await page.goto('/mobile');
+    await current(page).getByRole('link', { name: 'Nova movimentação' }).click();
+    await typeOnPad(page, '7');
+    await current(page).locator('.quick-entry-category').filter({ hasText: 'Mercado' }).first().click();
+    await mark.locator('.toggle').click();
+    await context.setOffline(true);
+    let asked = 0;
+    const count = (request: { url(): string }) => { if (request.url().includes('finance/loans/add.json')) asked++; };
+    page.on('request', count);
+    await current(page).locator('.quick-entry-save').click();
+    await expect(warning).toContainText('O gasto foi salvo, mas o fiado não foi criado.');
+    await warning.getByText('OK').click();
+    await expect(page.locator('.offline-queue-chip')).toContainText('1');
+    expect(asked).toBe(0);
+    page.off('request', count);
+    await context.setOffline(false);
     await page.goto('/mobile');
 
     await openPlanned(page, 'Parcelas');
@@ -325,7 +341,7 @@ test('phone: the Home reminds of a fiado due, until it is received', async ({ pa
 
     await late.getByRole('button', { name: 'Cobrar' }).click();
     await expect(field(page, 'Mensagem')).toHaveValue(/Oi, Cliente Teste!.*R\$\s70,00/);
-    await popup(page).locator('.navbar').getByText('Fechar').click();
+    expect(await copiedBy(page, popup(page).getByRole('button', { name: 'Copiar' }))).toMatch(/^Oi, Cliente Teste!.*R\$\s70,00/);
     await closed(page);
 
     for (const amount of ['70,00', '50,00']) {

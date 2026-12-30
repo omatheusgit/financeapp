@@ -1,6 +1,6 @@
 // "Fiado": money lent and sales on credit (ADR-0037, ADR-0038).
 import type { Page } from '@playwright/test';
-import { expect, money, test } from '../fixtures.ts';
+import { copiedBy, expect, money, test } from '../fixtures.ts';
 import { addMovement, onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
 
 // The day in the time zone of the tests (playwright.config.ts).
@@ -46,10 +46,10 @@ test('money lent is followed until it comes back', async ({ page }) => {
     await card.getByRole('button', { name: 'Cobrar' }).click();
     const charge = page.getByRole('dialog');
     await expect(charge.getByRole('textbox', { name: 'Mensagem' })).toHaveValue(/Oi, Amigo Teste! Passando pra lembrar da parcela 1 de 3 \(R\$\s130,00\)\./);
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await charge.getByRole('button', { name: 'Copiar' }).click();
+    expect(await copiedBy(page, charge.getByRole('button', { name: 'Copiar' })))
+        .toMatch(/^Oi, Amigo Teste!.*parcela 1 de 3 \(R\$\s130,00\)/);
     await expect(charge).toBeHidden();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Oi, Amigo Teste!');
+    await expect(page.getByText('Mensagem copiada')).toBeVisible();
 
     await card.getByRole('button', { name: 'Recebi' }).click();
     const receive = page.getByRole('dialog');
@@ -172,6 +172,27 @@ test('an expense and an installment purchase are marked "É fiado" where they ar
     await expect(form).toBeHidden();
     await expect(page.getByText('O gasto foi salvo, mas o fiado não foi criado.')).toBeVisible();
     await page.unroute('**/finance/loans/add.json');
+    // close that warning, so the next check cannot pass against it
+    await page.getByRole('button', { name: 'Fechar' }).click();
+    await expect(page.getByText('O gasto foi salvo, mas o fiado não foi criado.')).toBeHidden();
+
+    // connection gone after marking: the expense waits on the device and the person is told
+    await open(page, '');
+    await page.getByRole('button', { name: 'Adicionar gasto' }).click();
+    await typeAmount(amount, '7');
+    await form.getByRole('textbox', { name: 'Descrição' }).fill('Ônibus');
+    await mark.check();
+    await context.setOffline(true);
+    let asked = 0;
+    const count = (request: { url(): string }) => { if (request.url().includes('finance/loans/add.json')) asked++; };
+    page.on('request', count);
+    await form.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(form).toBeHidden();
+    await expect(page.getByText('O gasto foi salvo, mas o fiado não foi criado.')).toBeVisible();
+    await expect(page.locator('.offline-queue-chip')).toContainText('1');
+    expect(asked).toBe(0);
+    page.off('request', count);
+    await context.setOffline(false);
 
     await open(page, 'finance/installments');
     await page.getByRole('button', { name: 'Nova compra parcelada' }).click();
@@ -284,7 +305,7 @@ test('the Home reminds of a fiado due, until it is received', async ({ page }) =
     await late.getByRole('button', { name: 'Cobrar' }).click();
     const charge = page.getByRole('dialog');
     await expect(charge.getByRole('textbox', { name: 'Mensagem' })).toHaveValue(/Oi, Cliente Teste!.*R\$\s70,00/);
-    await charge.getByRole('button', { name: 'Fechar' }).click();
+    expect(await copiedBy(page, charge.getByRole('button', { name: 'Copiar' }))).toMatch(/^Oi, Cliente Teste!.*R\$\s70,00/);
     await expect(charge).toBeHidden();
 
     const month = page.locator('.overview-dashboard .month-widget');
