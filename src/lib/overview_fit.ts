@@ -5,14 +5,21 @@ import { type ComputedRef, type InjectionKey, type Ref, computed, inject, ref } 
 export const OVERVIEW_ROW_MIN_HEIGHT: number = 288;
 export const OVERVIEW_ROW_MAX_HEIGHT: number = 420;
 export const OVERVIEW_GAP: number = 16;
+// how far below the minimum a row may go to make room for a notice above the grid
+export const OVERVIEW_ROW_MAX_SHRINK: number = 36;
 
 // Around the rows: top bar (64), page margins (32), daily strip (40) and the two gaps (32).
 const PAGE_CHROME_HEIGHT: number = 168;
 
-/** Height of every row, so two rows fill the window without scrolling. */
-export function getOverviewRowHeight(viewportHeight: number): number {
-    const height = Math.floor((viewportHeight - PAGE_CHROME_HEIGHT) / 2);
-    return Math.max(OVERVIEW_ROW_MIN_HEIGHT, Math.min(OVERVIEW_ROW_MAX_HEIGHT, height));
+/**
+ * Height of every row, so two rows fill the window without scrolling. reservedHeight is what else
+ * is above the grid (the Fiado reminder): the two rows share it, a little under their minimum if
+ * that keeps them on screen. A window too short for that scrolls anyway, so nothing is squeezed.
+ */
+export function getOverviewRowHeight(viewportHeight: number, reservedHeight: number = 0): number {
+    const height = Math.floor((viewportHeight - PAGE_CHROME_HEIGHT - reservedHeight) / 2);
+    const minHeight = reservedHeight && height >= OVERVIEW_ROW_MIN_HEIGHT - OVERVIEW_ROW_MAX_SHRINK ? Math.min(OVERVIEW_ROW_MIN_HEIGHT, height) : OVERVIEW_ROW_MIN_HEIGHT;
+    return Math.max(minHeight, Math.min(OVERVIEW_ROW_MAX_HEIGHT, height));
 }
 
 /** How many whole items of itemHeight fit in a block, after its title (and any fixed text). */

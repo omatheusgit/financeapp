@@ -58,10 +58,23 @@ export interface UnlinkedExpense {
     readonly comment: string;
 }
 
+// An installment due today or late.
+export interface LoanReminder {
+    readonly loanId: string;
+    readonly person: string;
+    readonly description: string;
+    readonly number: number;
+    readonly count: number;
+    readonly dueDate: string; // YYYY-MM-DD
+    readonly amount: number; // still missing on that installment
+    readonly state: 'late' | 'due_today';
+}
+
 export interface LoanSummaryResponse {
     readonly currency: string;
     readonly totalRemaining: number;
     readonly loans: Loan[];
+    readonly reminders: LoanReminder[];
     readonly unlinked: UnlinkedExpense[];
 }
 

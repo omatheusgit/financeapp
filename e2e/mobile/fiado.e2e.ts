@@ -20,6 +20,18 @@ async function closed(page: Page): Promise<void> {
     await expect(popup(page)).toHaveCount(0);
 }
 
+// The day in the time zone of the tests (playwright.config.ts).
+function today(): { year: number, month: number, day: number } {
+    const [year, month, day] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).split('-').map(Number);
+    return { year: year!, month: month!, day: day! };
+}
+
+// As <input type="month"> takes it.
+function monthBefore(months: number): string {
+    const { year, month } = today();
+    return new Date(Date.UTC(year, month - 1 - months, 1)).toISOString().slice(0, 7);
+}
+
 test('phone: money lent is followed until it comes back', async ({ page }) => {
     await signUp(page);
     await onboard(page, 'Banco de teste', '1000');
@@ -275,4 +287,63 @@ test('phone: money lent and returned stays out of the Home and Reports totals', 
     await summary;
     await expect(totals).toContainText(/Entradas\s*R\$\s30,00\s*Saídas\s*R\$\s50,00/);
     await expect(owed).toHaveCount(0);
+});
+
+// The home reminder: one sale on credit late and one due today, both relative to today.
+async function addSale(page: Page, person: string, amount: string, monthsAgo: number, day: number): Promise<void> {
+    await current(page).getByRole('button', { name: 'Novo' }).click();
+    await popup(page).getByRole('button', { name: 'Vendi fiado' }).click();
+    await field(page, 'Quem te deve').fill(person);
+    await field(page, 'Valor inicial').fill(amount);
+    await field(page, 'Dia de cobrar').fill(String(day));
+    await field(page, 'Primeiro mês').fill(monthBefore(monthsAgo));
+    await popup(page).locator('.navbar').getByText('Salvar').click();
+    await closed(page);
+}
+
+test('phone: the Home reminds of a fiado due, until it is received', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, 'Banco de teste', '1000');
+    const reminder = current(page).locator('.fiado-reminder');
+    const spent = current(page).locator('.home-month-amount');
+    await expect(spent).toBeVisible();
+    await expect(reminder).toHaveCount(0);
+
+    await openPlanned(page, 'Fiado');
+    await addSale(page, 'Amiga Teste', '50', 0, today().day);
+    await addSale(page, 'Cliente Teste', '70', 2, 1);
+    await expect(current(page).locator('.fiado-card')).toHaveCount(2);
+
+    await page.goto('/mobile');
+    const late = reminder.locator('.fiado-reminder-item').first();
+    const dueToday = reminder.locator('.fiado-reminder-item').last();
+    await expect(late).toContainText(/Pagamento de Cliente Teste atrasado desde \d/);
+    await expect(late).toContainText(money('70,00'));
+    await expect(dueToday).toContainText('Hoje é dia de Amiga Teste te pagar');
+    await expect(reminder.getByRole('link', { name: 'ver todos' })).toBeVisible();
+    await expectTappable(reminder.getByRole('button'));
+
+    await late.getByRole('button', { name: 'Cobrar' }).click();
+    await expect(field(page, 'Mensagem')).toHaveValue(/Oi, Cliente Teste!.*R\$\s70,00/);
+    await popup(page).locator('.navbar').getByText('Fechar').click();
+    await closed(page);
+
+    for (const amount of ['70,00', '50,00']) {
+        await reminder.locator('.fiado-reminder-item').first().getByRole('button', { name: 'Recebi' }).click();
+        await expect(popup(page)).toContainText(money(amount));
+        const paid = page.waitForResponse(response => response.url().includes('finance/loans/payments/add.json'));
+        const reloaded = page.waitForResponse(response => response.url().includes('finance/loans/summary.json'));
+        await popup(page).locator('.navbar').getByText('Salvar').click();
+        expect((await paid).ok()).toBe(true);
+        await reloaded;
+        await closed(page);
+        await expect(reminder.getByText(money(amount))).toHaveCount(0);
+    }
+
+    await expect(reminder).toHaveCount(0);
+
+    await page.route('**/finance/loans/summary.json', route => route.abort());
+    await page.reload();
+    await expect(spent).toBeVisible();
+    await expect(reminder).toHaveCount(0);
 });

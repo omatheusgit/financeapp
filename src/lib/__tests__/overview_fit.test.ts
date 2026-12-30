@@ -10,6 +10,15 @@ describe('overview fit', () => {
         expect(getOverviewRowHeight(1400)).toBe(420);
     });
 
+    it('takes what is above the grid off the two rows, a little under the minimum if it keeps them on screen', () => {
+        expect(getOverviewRowHeight(1400, 72)).toBe(420);
+        expect(getOverviewRowHeight(900, 72)).toBe(330);
+        expect(getOverviewRowHeight(768, 72)).toBe(264);
+        // too short to fit both rows either way: they keep the minimum and the page scrolls
+        expect(getOverviewRowHeight(600, 72)).toBe(288);
+        expect(getOverviewRowHeight(768, 200)).toBe(288);
+    });
+
     it('never asks for more items than wanted or than fit', () => {
         expect(getOverviewItemLimit(288, 52, 80, 7)).toBeLessThanOrEqual(5);
         expect(getOverviewItemLimit(420, 46, 60, 7)).toBe(7);

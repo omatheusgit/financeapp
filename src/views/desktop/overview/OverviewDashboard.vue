@@ -42,6 +42,8 @@ import {
 const props = defineProps<{
     layout: DesktopOverviewLayout;
     loading: boolean;
+    // what the home draws above the grid beyond the daily strip
+    reservedHeight?: number;
 }>();
 
 const emit = defineEmits<{
@@ -58,7 +60,9 @@ const viewportWidth = ref<number>(window.innerWidth);
 const viewportHeight = ref<number>(window.innerHeight);
 
 const slotsPerRow = computed<number>(() => viewportWidth.value < ONE_SLOT_WIDTH ? 1 : (viewportWidth.value < TWO_SLOTS_WIDTH ? 2 : 3));
-const rowHeight = computed<number>(() => getOverviewRowHeight(viewportHeight.value));
+const rowHeight = computed<number>(() => getOverviewRowHeight(viewportHeight.value,
+    // with fewer places per row the page scrolls anyway
+    slotsPerRow.value === 3 ? props.reservedHeight : 0));
 const rows = computed<DesktopOverviewRowItem[][]>(() => arrangeDesktopOverviewWidgets(props.layout.widgets, slotsPerRow.value));
 
 provide(OVERVIEW_ROW_HEIGHT_KEY, rowHeight);

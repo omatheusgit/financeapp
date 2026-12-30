@@ -211,6 +211,8 @@ Isso substitui posição livre (`x`, `y`, `w`, `h`): o painel salvo passa a ser 
 
 **Altura:** todas as fileiras são iguais. Altura = (altura da janela − 64 da barra − 32 de margens − 40 da faixa − 16 × 2 de vãos) ÷ 2, com mínimo de 288 px e máximo de 420 px. Duas fileiras cabem sem rolar em 1366x768 (300 px), 1440x900 (366 px) e 1920x1080. Com três ou mais fileiras a página rola, e isso não precisa de aviso. Abaixo de 1280 px de largura, cada fileira tem 2 vagas; abaixo de 960 px, 1.
 
+**Lembrete do Fiado (#613):** quando há parcela vencendo hoje ou atrasada, um cartão compacto fica entre a faixa e a grade, com no máximo 2 pessoas e "ver todos". As duas fileiras descontam a altura dele e podem ficar até 36 px abaixo do mínimo, para continuar sem rolar. Se a janela for baixa demais para isso, ou estreita (menos de 3 vagas), as fileiras mantêm a altura de sempre e a página rola.
+
 **Nada é cortado:** a lista mostra só os itens que cabem inteiros, no máximo 5 na altura mínima e 7 na máxima, e "Ver todas" leva ao resto. Item de lista tem no mínimo 46 px; item de Limites, 52 px. Com 12 colunas, a lista usa duas colunas quando houver mais itens do que cabem em uma.
 
 ### Blocos

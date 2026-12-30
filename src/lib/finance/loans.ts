@@ -1,6 +1,6 @@
 // Rules of the "Fiado" screen (ADR-0037). The preview repeats what pkg/finance/loans computes, so
 // the person sees the same numbers before saving.
-import type { Loan, LoanInstallment, LoanInterestMode, UnlinkedExpense } from '@/models/finance_loans.ts';
+import type { Loan, LoanInstallment, LoanInterestMode, LoanReminder, UnlinkedExpense } from '@/models/finance_loans.ts';
 import { parseDateTimeFromString, parseDateTimeFromUnixTime, getCurrentUnixTime, getTimezoneOffsetMinutes } from '@/lib/datetime.ts';
 import { getEntryTimeForDay, isSameEntryDay } from '@/lib/entry_date.ts';
 
@@ -50,6 +50,26 @@ export function getUnpaidInstallments(loan: Pick<Loan, 'installments'>): LoanIns
 
 export function getNextInstallment(loan: Pick<Loan, 'installments'>): LoanInstallment | undefined {
     return getUnpaidInstallments(loan)[0];
+}
+
+export interface LoanReminderItem extends LoanReminder {
+    readonly loan: Loan;
+}
+
+// One line per loan, with its oldest installment due: that is the one "Recebi" and "Cobrar" take.
+// The most urgent loan comes first.
+export function getReminderItems(loans: readonly Loan[], reminders: readonly LoanReminder[]): LoanReminderItem[] {
+    const items = new Map<string, LoanReminderItem>();
+
+    for (const reminder of [...reminders].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.number - b.number)) {
+        const loan = loans.find(item => item.id === reminder.loanId);
+
+        if (loan && !items.has(reminder.loanId)) {
+            items.set(reminder.loanId, { ...reminder, loan });
+        }
+    }
+
+    return [...items.values()];
 }
 
 // What pays every installment up to number.
