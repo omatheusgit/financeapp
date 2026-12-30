@@ -2,7 +2,7 @@
 
 > Vue 3 + TypeScript frontend (Vuetify on the computer, Framework7 on the phone). Skip for backend work.
 > Next: screens in `views/`, shared pieces in `components/`, logic in `lib/`, colors and fonts in `styles/` and `consts/`.
-> Updated 2026-12-30 · ADR-0002, 0012 to 0016, 0019 to 0022, 0025, 0033 to 0036, 0038, 0039
+> Updated 2026-12-30 · ADR-0002, 0012 to 0016, 0019 to 0022, 0025, 0033 to 0039
 
 ## Forbidden without a new decision from the owner
 
@@ -22,6 +22,7 @@ A small change must keep all of the above. If a request seems to need one of the
 - An entry asks for the day, never the time; the time stays stored and hidden, set by `lib/entry_date.ts` (`docs/adr/0035-lancamento-so-pede-o-dia.md`).
 - Meal vouchers stay out of assets and goal places (`docs/adr/0036-vale-refeicao-alimentacao.md`).
 - "To receive back" is "Fiado" on screen, and its screens look like "Guardar"; no legal warning on interest (`docs/adr/0038-fiado-no-lugar-de-me-devem.md`).
+- Home and Reports totals leave "De terceiros" out (`excludeThirdParty`); Reports show "A receber" (`docs/adr/0037-fiado-dinheiro-a-receber.md`).
 - The expense and installment purchase forms only ask "É fiado" and who; the rest is filled in on "Fiado" (`docs/adr/0039-marcar-fiado-no-lancamento.md`).
 - Every menu screen and home block has its "i" (`docs/adr/0019-i-em-toda-tela.md`): add its line in `lib/screen_help.ts`; a test fails without it.
 - User text is pt-BR: add keys to `locales/en.json` and `locales/pt_BR.json`, never hard-code it.

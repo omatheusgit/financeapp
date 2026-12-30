@@ -258,6 +258,8 @@ type TransactionListByMaxTimeRequest struct {
 	TrimAccount      bool            `form:"trim_account"`
 	TrimCategory     bool            `form:"trim_category"`
 	TrimTag          bool            `form:"trim_tag"`
+
+	ExcludeThirdParty bool `form:"exclude_third_party"` // entries tagged "De terceiros" out of the totals
 }
 
 // TransactionListInMonthByPageRequest represents all parameters of transaction listing by month request
@@ -276,6 +278,8 @@ type TransactionListInMonthByPageRequest struct {
 	TrimAccount      bool            `form:"trim_account"`
 	TrimCategory     bool            `form:"trim_category"`
 	TrimTag          bool            `form:"trim_tag"`
+
+	ExcludeThirdParty bool `form:"exclude_third_party"` // entries tagged "De terceiros" out of the totals
 }
 
 // TransactionAllListRequest represents all parameters of all transaction listing request
@@ -311,6 +315,8 @@ type TransactionStatisticRequest struct {
 	Keyword                string         `form:"keyword"`
 	MatchMode              core.MatchMode `form:"match_mode" binding:"min=0,max=1"`
 	UseTransactionTimezone bool           `form:"use_transaction_timezone"`
+
+	ExcludeThirdParty bool `form:"exclude_third_party"` // entries tagged "De terceiros" out of the totals
 }
 
 // TransactionStatisticTrendsRequest represents all parameters of transaction statistic trends request
@@ -336,6 +342,8 @@ type TransactionAmountsRequest struct {
 	TagFilter              string `form:"tag_filter"`
 	UseTransactionTimezone bool   `form:"use_transaction_timezone"`
 	PersonalView           bool   `form:"personal_view"` // company accounts out, their pay in
+
+	ExcludeThirdParty bool `form:"exclude_third_party"` // entries tagged "De terceiros" out of the totals
 }
 
 // TransactionDailyAmountsRequest represents all parameters of transaction daily amounts request
@@ -347,6 +355,8 @@ type TransactionDailyAmountsRequest struct {
 	TagFilter              string `form:"tag_filter"`
 	UseTransactionTimezone bool   `form:"use_transaction_timezone"`
 	PersonalView           bool   `form:"personal_view"` // company accounts out, their pay in
+
+	ExcludeThirdParty bool `form:"exclude_third_party"` // entries tagged "De terceiros" out of the totals
 }
 
 // TransactionAmountsRequestItem represents an item of transaction amounts request

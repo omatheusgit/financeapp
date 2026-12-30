@@ -155,6 +155,7 @@ export function useReportBuilder(source: ReportBuilderSource) {
             useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
             excludeCategoryIds: excludedIds.split(','),
             tagFilter: '',
+            excludeThirdParty: true,
             ...source.getScopeAmountsFilter()
         }).then(response => {
             if (!response.data || !response.data.success || !response.data.result) {

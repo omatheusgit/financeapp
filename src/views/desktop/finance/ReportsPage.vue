@@ -73,6 +73,13 @@
                                         <b :class="{ 'text-error': monthKept < 0 }">{{ formatCentavos(monthKept) }}</b>
                                     </div>
                                 </div>
+                                <router-link class="reports-owed d-flex justify-space-between align-center mt-4" to="/finance/third-party" v-if="owedToShow">
+                                    <span>
+                                        <span class="d-block">{{ tt('Owed to you') }}</span>
+                                        <span class="d-block text-body-small text-medium-emphasis">{{ tt('Open today, whatever the period') }}</span>
+                                    </span>
+                                    <b class="text-no-wrap">{{ formatCentavos(owedToShow.cents, owedToShow.currency) }}</b>
+                                </router-link>
                                 <p class="text-body-large font-weight-medium mt-4" v-if="!flowFailed">{{ spendingSentence }}</p>
                                 <v-btn class="px-0 mt-1" variant="text" color="primary" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</v-btn>
                             </div>
@@ -385,6 +392,7 @@ const {
     hasPaymentMonths,
     showPaymentMonth,
     unconfiguredCardPurchases,
+    owedToShow,
     getPaymentMonthAmount,
     categoryRows,
     categoryRowsLoading,
@@ -526,8 +534,18 @@ reload();
     max-width: 200px;
 }
 
-.reports-withdrawals {
+.reports-withdrawals,
+.reports-owed {
     max-width: 420px;
+}
+
+.reports-owed {
+    gap: 16px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background-color: rgb(var(--v-theme-background));
+    color: inherit;
+    text-decoration: none;
 }
 
 .reports-tile {

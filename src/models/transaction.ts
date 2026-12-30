@@ -633,6 +633,7 @@ export interface TransactionListByMaxTimeRequest {
     readonly matchMode: number;
     readonly mustHavePictures?: boolean;
     readonly withPictures?: boolean;
+    readonly excludeThirdParty?: boolean; // entries tagged "De terceiros" out of the totals
 }
 
 export interface TransactionListInMonthByPageRequest {
@@ -647,6 +648,7 @@ export interface TransactionListInMonthByPageRequest {
     readonly matchMode: number;
     readonly mustHavePictures?: boolean;
     readonly withPictures?: boolean;
+    readonly excludeThirdParty?: boolean; // entries tagged "De terceiros" out of the totals
 }
 
 export interface TransactionAllListRequest {
@@ -693,6 +695,7 @@ export interface TransactionStatisticRequest {
     readonly keyword: string;
     readonly matchMode: number;
     readonly useTransactionTimezone: boolean;
+    readonly excludeThirdParty?: boolean; // entries tagged "De terceiros" out of the totals
 }
 
 export interface YearMonthRangeRequest {
@@ -1071,6 +1074,7 @@ export interface TransactionDailyAmountsRequest {
     readonly excludeCategoryIds: string[];
     readonly tagFilter: string;
     readonly personalView?: boolean;
+    readonly excludeThirdParty?: boolean; // entries tagged "De terceiros" out of the totals
 }
 
 export interface TransactionDailyAmountsResponseItem {

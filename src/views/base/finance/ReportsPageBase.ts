@@ -124,6 +124,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
     const dailyAmounts = ref<TransactionDailyAmountsResponseItem[]>([]);
     const cashBasisMonths = ref<CashBasisMonth[]>([]);
     const unconfiguredCardPurchases = ref<number>(0);
+    // what is owed to the user today (Fiado), whatever the period of the page
+    const owed = ref<{ cents: number, currency: string } | null>(null);
     const showPaymentMonth = ref<boolean>(false);
     const firstDate = ref<string>(today);
     const secondDate = ref<string>(addDays(today, -7 * 13));
@@ -203,7 +205,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             tagFilter: '',
             keyword: '',
             matchMode: 0,
-            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
+            excludeThirdParty: true
         }).then(response => response.data && response.data.success && response.data.result ? response.data.result.items : []);
     }
 
@@ -338,7 +341,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             tagFilter: '',
             keyword: '',
             matchMode: 0,
-            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+            useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
+            excludeThirdParty: true
         }).then(response => {
             if (!response.data || !response.data.success || !response.data.result) {
                 throw new Error('Unable to retrieve transaction statistics');
@@ -543,7 +547,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 tagFilter: '',
                 keyword: '',
                 matchMode: 0,
-                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type
+                useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
+                excludeThirdParty: true
             }),
             financeCompanyStore.loadCompanyAccounts()
         ]).then(([ , , response ]) => {
@@ -645,6 +650,15 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
             unconfiguredCardPurchases.value = 0;
         });
 
+        // optional too, and nothing waits for it
+        services.getLoanSummary().then(response => {
+            const result = response.data && response.data.success ? response.data.result : null;
+            owed.value = result ? { cents: result.totalRemaining, currency: result.currency } : null;
+        }).catch(error => {
+            logger.warn('failed to load what is owed to the user', error);
+            owed.value = null;
+        });
+
         return Promise.all([ accountsPromise, financeCompanyStore.loadCompanyAccounts() ]).then(() => {
             // without a company account there is nothing to choose
             if (!financeCompanyStore.accountIds.length) {
@@ -657,6 +671,7 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
                 useTransactionTimezone: settingsStore.appSettings.timezoneUsedForStatisticsInHomePage === TimezoneTypeForStatistics.TransactionTimezone.type,
                 excludeCategoryIds: [],
                 tagFilter: '',
+                excludeThirdParty: true,
                 ...getScopeAmountsFilter()
             });
         }).then(response => {
@@ -758,6 +773,8 @@ export function useReportsPageBase(isDarkMode: () => boolean) {
         hasPaymentMonths: computed<boolean>(() => scope.value === 'personal' && cashBasisMonths.value.length > 0),
         showPaymentMonth,
         unconfiguredCardPurchases,
+        // the company scope is only the company; what is owed is the user's
+        owedToShow: computed<{ cents: number, currency: string } | null>(() => scope.value !== 'company' && owed.value && owed.value.cents > 0 ? owed.value : null),
         getPaymentMonthAmount,
         categoryRows,
         categoryRowsLoading,

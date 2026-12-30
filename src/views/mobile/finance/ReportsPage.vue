@@ -61,6 +61,13 @@
                     <b :class="{ 'text-color-red': monthKept < 0 }">{{ formatCentavos(monthKept) }}</b>
                 </div>
             </div>
+            <f7-link class="reports-owed" href="/finance/third-party" v-if="arrived && owedToShow">
+                <span>
+                    <span>{{ tt('Owed to you') }}</span>
+                    <small>{{ tt('Open today, whatever the period') }}</small>
+                </span>
+                <b>{{ formatCentavos(owedToShow.cents, owedToShow.currency) }}</b>
+            </f7-link>
             <p class="reports-sentence" v-if="arrived && !flowFailed">{{ spendingSentence }}</p>
             <f7-link class="reports-to-builder" @click="goToBuilder">{{ tt('Want to ask something else? Build your own') }}</f7-link>
         </f7-block>
@@ -262,6 +269,7 @@ const {
     hasPaymentMonths,
     showPaymentMonth,
     unconfiguredCardPurchases,
+    owedToShow,
     getPaymentMonthAmount,
     categoryRows,
     categoryRowsLoading,
@@ -565,6 +573,21 @@ reload();
     display: flex;
     justify-content: space-between;
     gap: 8px;
+}
+
+.reports-owed {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+}
+
+.reports-owed > span,
+.reports-owed > span > * {
+    display: block;
 }
 
 .reports-sentence {

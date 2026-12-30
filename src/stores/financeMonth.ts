@@ -32,7 +32,8 @@ export const useFinanceMonthStore = defineStore('financeMonth', () => {
             excludeAccountIds: objectFieldWithValueToArrayItem(settingsStore.appSettings.overviewAccountFilterInHomePage, true),
             excludeCategoryIds: objectFieldWithValueToArrayItem(settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage, true),
             tagFilter: settingsStore.appSettings.overviewTransactionTagFilterInHomePage,
-            personalView: true
+            personalView: true,
+            excludeThirdParty: true
         }).then(response => {
             if (!response.data?.success || !response.data.result) {
                 throw new Error('Unable to retrieve transaction overview');
