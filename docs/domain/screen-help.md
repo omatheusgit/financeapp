@@ -55,3 +55,4 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 - i: na barra do topo, com o título "Fiado - agiotagem" (`explain.screen.fiado`). Diz o que confunde: emprestado não é gasto nem renda; juros e venda fiado são renda; nada entra no "Quanto sobra" nem no patrimônio.
 - Tutorial: no computador e no celular aponta "Novo" (`tour.step.fiado`).
+- "É fiado" nos formulários de gasto e de compra parcelada: sem "i" nem passo próprio (ADR-0039: nada além da chave e do nome, com a dica embaixo); o "i" e o passo do Fiado falam dela.

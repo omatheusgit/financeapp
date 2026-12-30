@@ -167,6 +167,9 @@
                                 <v-col cols="6">
                                     <v-text-field :label="tt('Due day')" type="number" min="1" max="31" v-model.number="form.dueDay" @update:model-value="dueDayTyped = true" />
                                 </v-col>
+                                <v-col cols="12" v-if="fiadoAvailable">
+                                    <fiado-mark-fields :disabled="submitting" v-model="fiadoMarked" v-model:person="fiadoPerson" />
+                                </v-col>
                             </v-row>
                         </v-form>
                         <div class="text-medium-emphasis" v-if="locked">{{ tt('installmentsLockedHint') }}</div>
@@ -186,6 +189,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import FiadoMarkFields from '@/components/desktop/FiadoMarkFields.vue';
 import { ref, computed, watch, onMounted, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -212,6 +216,7 @@ import { generateRandomUUID } from '@/lib/misc.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { getBrowserTimezoneOffsetMinutes, getCurrentUnixTime, parseDateTimeFromUnixTimeWithTimezoneOffset, parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
 import { useGrownOnce } from '@/lib/grown_once.ts';
+import { useFiadoMark } from '@/views/base/finance/loans/fiadoMark.ts';
 import { getInstallmentSplit, getPurchaseFromInstallment, type InstallmentAmountMode, MAX_INSTALLMENT_DESCRIPTION_LENGTH, DEFAULT_INSTALLMENT_DUE_DAY, getDefaultInstallmentDueDay } from '@/lib/finance/installments.ts';
 
 import { mdiPlus, mdiRefresh, mdiTarget, mdiPencilOutline, mdiDeleteOutline } from '@mdi/js';
@@ -445,6 +450,10 @@ watch([() => form.value.accountId, cards], () => {
     }
 });
 
+const { marked: fiadoMarked, person: fiadoPerson, available: fiadoAvailable, reset: resetFiado, take: takeFiado, record: recordFiado } = useFiadoMark(
+    () => ({ eligible: !editing.value, accountId: form.value.accountId }),
+    message => desktopPageStore.addErrorToast({ message }));
+
 // one key per form session: a retried or double submit creates the plan once (issue #175)
 let idempotencyKey = generateRandomUUID();
 
@@ -453,6 +462,7 @@ function openAddDialog(): void {
     editing.value = null;
     dueDayTyped.value = false;
     form.value = emptyForm();
+    resetFiado();
     showAddDialog.value = true;
 }
 
@@ -521,7 +531,14 @@ function submit(): void {
 
     const save = plan ? services.modifyInstallmentPlan({ ...req, id: plan.id, goalName: plan.goalName }) : services.addInstallmentPlan(req, idempotencyKey);
 
-    save.then(() => {
+    save.then(response => {
+        const fiado = takeFiado();
+        const created = response.data?.result;
+
+        if (fiado && created) {
+            recordFiado(fiado, { sourcePlanId: created.id }, req.totalAmount, req.description);
+        }
+
         showAddDialog.value = false;
         desktopPageStore.addToast('Installment purchase saved');
         return reload();

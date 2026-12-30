@@ -154,3 +154,69 @@ test('phone: a tagged expense is turned into a loan', async ({ page }) => {
     await expect(current(page).locator('.fiado-card')).toContainText(money('80,00'));
     await expect(unlinked).toHaveCount(0);
 });
+
+test('phone: an expense and an installment purchase are marked "É fiado" where they are recorded', async ({ page, context }) => {
+    await signUp(page);
+    await onboard(page, 'Banco de teste', '1000');
+    const mark = current(page).locator('.fiado-mark');
+    const who = current(page).getByRole('textbox', { name: 'Quem? (pode deixar em branco)' });
+
+    await current(page).getByRole('link', { name: 'Nova movimentação' }).click();
+    // only a new expense can be someone else's, and only with the server at hand
+    await expect(mark).toBeVisible();
+    await current(page).locator('.quick-entry-type').getByText('Entrada', { exact: true }).click();
+    await expect(mark).toHaveCount(0);
+    await current(page).locator('.quick-entry-type').getByText('Saída', { exact: true }).click();
+    await context.setOffline(true);
+    await expect(mark).toHaveCount(0);
+    await context.setOffline(false);
+
+    await typeOnPad(page, '80');
+    await current(page).locator('.quick-entry-category').filter({ hasText: 'Mercado' }).first().click();
+    await current(page).getByRole('textbox', { name: /descrição/i }).fill('Passagem do amigo');
+    await mark.locator('.toggle').click();
+    await expect(mark).toContainText('Dia de cobrar, parcelas e juros você completa em Fiado.');
+    await who.fill('Amigo Teste');
+    const recorded = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
+    await saveMovement(page);
+    expect((await recorded).ok()).toBe(true);
+
+    // the next entry starts unmarked
+    await page.locator('.finance-celebration, .quick-entry-toast').getByText('Lançar outro').click();
+    await expect(mark).toBeVisible();
+    await expect(who).toHaveCount(0);
+
+    // the expense is saved even when the record of who owes it is not
+    await page.route('**/finance/loans/add.json', route => route.abort());
+    await typeOnPad(page, '12');
+    await current(page).locator('.quick-entry-category').filter({ hasText: 'Mercado' }).first().click();
+    await mark.locator('.toggle').click();
+    await saveMovement(page);
+    const warning = page.locator('.dialog.modal-in');
+    await expect(warning).toContainText('O gasto foi salvo, mas o fiado não foi criado.');
+    await warning.getByText('OK').click();
+    await page.unroute('**/finance/loans/add.json');
+    await page.goto('/mobile');
+
+    await openPlanned(page, 'Parcelas');
+    await page.getByRole('link', { name: 'Nova compra parcelada' }).click();
+    await field(page, 'O que você comprou?').fill('Geladeira de teste');
+    await field(page, 'Valor total').fill('1200');
+    await field(page, 'Cartão ou conta').selectOption({ label: 'Banco de teste' });
+    await popup(page).locator('li').filter({ hasText: 'Categoria' }).getByText('Nenhum').click();
+    const picker = page.locator('.sheet-modal.modal-in, .popover.modal-in').last();
+    await picker.getByText('Moradia', { exact: true }).click();
+    await picker.getByText('Manutenção', { exact: true }).click();
+    await expect(picker).toBeHidden();
+    await popup(page).locator('.fiado-mark .toggle').click();
+    const linked = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
+    await popup(page).locator('.navbar').getByText('Salvar').click();
+    expect((await linked).ok()).toBe(true);
+    await closed(page);
+
+    await current(page).locator('.section-tabs').getByRole('link', { name: 'Fiado', exact: true }).click();
+    const cards = current(page).locator('.fiado-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.filter({ hasText: 'Amigo Teste' })).toContainText(money('80,00'));
+    await expect(cards.filter({ hasText: 'Geladeira de teste' })).toContainText(money('1.200,00'));
+});

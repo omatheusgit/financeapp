@@ -87,7 +87,11 @@
                      @destination-account="showDestinationAccountSheet = true"
                      @destination-amount="showDestinationAmountSheet = true"
                      @date="showDateTimeDialog"
-                     @details="showDetails = true" />
+                     @details="showDetails = true">
+            <template #note>
+                <fiado-mark-fields v-model="fiadoMarked" v-model:person="fiadoPerson" v-if="fiadoAvailable" />
+            </template>
+        </quick-entry>
 
         <template v-if="isQuickEntry && !loading">
             <account-picker-sheet :title="tt(getEntryAccountLabel(transaction.type, false, accountsStore.allAccountsMap[transaction.sourceAccountId]))"
@@ -593,6 +597,7 @@
 <script setup lang="ts">
 import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import QuickEntry from '@/components/mobile/QuickEntry.vue';
+import FiadoMarkFields from '@/components/mobile/FiadoMarkFields.vue';
 import AccountPickerSheet from '@/components/mobile/AccountPickerSheet.vue';
 import { ref, computed, useTemplateRef, nextTick, watch } from 'vue';
 import { f7 } from 'framework7-vue';
@@ -608,6 +613,7 @@ import {
     AfterSaveAction,
     useTransactionEditPageBase
 } from '@/views/base/transactions/TransactionEditPageBase.ts';
+import { useFiadoMark } from '@/views/base/finance/loans/fiadoMark.ts';
 import { getEntryAccountBalance, getEntryAccountLabel } from '@/lib/finance_entry_account.ts';
 import { useFrequentEntries } from '@/lib/finance_frequent_entries.ts';
 import { useCategorySuggestion } from '@/lib/finance_category_suggestion.ts';
@@ -818,6 +824,13 @@ watch(activeGoals, goalsToPick => {
         goalId.value = '';
     }
 });
+
+// a failure is a dialog: a toast would be missed behind the screen that opens next
+const { marked: fiadoMarked, person: fiadoPerson, available: fiadoAvailable, take: takeFiado, record: recordFiado } = useFiadoMark(() => ({
+    eligible: pageTypeAndMode?.type === TransactionEditPageType.Transaction && mode.value === TransactionEditPageMode.Add
+        && transaction.value.type === TransactionType.Expense,
+    accountId: transaction.value.sourceAccountId
+}), message => showAlert(message));
 
 function loadGoals(): void {
     services.getAllGoals().then(response => {
@@ -1317,6 +1330,16 @@ function save(afterAction: AfterSaveAction): void {
 
                 // true: the celebration tells it was saved, so the page does not say it again
                 let announced = false;
+
+                const fiado = takeFiado();
+
+                if (fiado) {
+                    if (offlineQueueStore.isQueued(savedTransaction)) {
+                        showAlert('fiadoMark.failed');
+                    } else {
+                        recordFiado(fiado, { sourceTransactionId: savedTransaction.id }, savedTransaction.sourceAmount, savedTransaction.comment);
+                    }
+                }
 
                 if (mode.value === TransactionEditPageMode.Add) {
                     const isStaying = afterAction === AfterSaveAction.StayWithNewTransaction || afterAction === AfterSaveAction.StayWithCurrentTransaction;

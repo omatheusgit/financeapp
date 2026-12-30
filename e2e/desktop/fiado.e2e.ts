@@ -1,6 +1,6 @@
 // "Fiado": money lent and sales on credit (ADR-0037, ADR-0038).
 import { expect, money, test } from '../fixtures.ts';
-import { onboard, open, select, signUp, typeAmount } from './app.ts';
+import { onboard, open, select, selectCategory, signUp, typeAmount } from './app.ts';
 
 test('money lent is followed until it comes back', async ({ page }) => {
     await signUp(page);
@@ -106,4 +106,65 @@ test('a sale on credit is edited, paid whole and deleted', async ({ page }) => {
     await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
     await page.getByRole('dialog').filter({ hasText: 'Apagar este registro?' }).getByRole('button', { name: 'OK' }).click();
     await expect(page.getByRole('main')).toContainText('Ninguém te deve');
+});
+
+test('an expense and an installment purchase are marked "É fiado" where they are recorded', async ({ page, context }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, '');
+    await page.getByRole('button', { name: 'Adicionar gasto' }).click();
+    const form = page.getByRole('dialog');
+    const amount = form.getByRole('textbox', { name: 'Valor da Saída' });
+    const mark = form.getByRole('checkbox', { name: 'É fiado' });
+    const who = form.getByRole('textbox', { name: 'Quem? (pode deixar em branco)' });
+
+    // only a new expense can be someone else's, and only with the server at hand
+    await form.getByRole('tab', { name: 'Entrada' }).click();
+    await expect(mark).toBeHidden();
+    await form.getByRole('tab', { name: 'Saída' }).click();
+    await context.setOffline(true);
+    await expect(mark).toBeHidden();
+    await context.setOffline(false);
+
+    await typeAmount(amount, '80');
+    await form.getByRole('textbox', { name: 'Descrição' }).fill('Passagem do amigo');
+    await mark.check();
+    await expect(form).toContainText('Dia de cobrar, parcelas e juros você completa em Fiado.');
+    await who.fill('Amigo Teste');
+    const recorded = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
+    await form.getByRole('button', { name: 'Salvar e novo' }).click();
+    expect((await recorded).ok()).toBe(true);
+    // the next entry starts unmarked
+    await expect(mark).not.toBeChecked();
+    await expect(who).toBeHidden();
+
+    // the expense is saved even when the record of who owes it is not
+    await page.route('**/finance/loans/add.json', route => route.abort());
+    await typeAmount(amount, '12');
+    await form.getByRole('textbox', { name: 'Descrição' }).fill('Lanche');
+    await mark.check();
+    await form.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(form).toBeHidden();
+    await expect(page.getByText('O gasto foi salvo, mas o fiado não foi criado.')).toBeVisible();
+    await page.unroute('**/finance/loans/add.json');
+
+    await open(page, 'finance/installments');
+    await page.getByRole('button', { name: 'Nova compra parcelada' }).click();
+    const purchase = page.getByRole('dialog');
+    await purchase.getByRole('textbox', { name: 'O que você comprou?' }).fill('Geladeira de teste');
+    await typeAmount(purchase.getByRole('textbox', { name: 'Valor total' }), '1200');
+    await select(page, purchase, 'Cartão ou conta', 'Conta do banco');
+    await selectCategory(page, purchase, 'Categoria', 'Moradia', 'Manutenção');
+    await purchase.getByRole('checkbox', { name: 'É fiado' }).check();
+    const linked = page.waitForResponse(response => response.url().includes('finance/loans/add.json'));
+    await purchase.getByRole('button', { name: 'Salvar' }).click();
+    expect((await linked).ok()).toBe(true);
+
+    await open(page, 'finance/third-party');
+    const cards = page.locator('.fiado-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.filter({ hasText: 'Amigo Teste' })).toContainText('Emprestei · Passagem do amigo');
+    await expect(cards.filter({ hasText: 'Amigo Teste' })).toContainText(money('80,00'));
+    await expect(cards.filter({ hasText: 'Geladeira de teste' })).toContainText(money('1.200,00'));
+    await expect(page.getByRole('main').locator('.fiado-total')).toContainText(money('1.280,00'));
 });

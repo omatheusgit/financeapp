@@ -74,14 +74,17 @@
                 </a>
             </div>
 
-            <label class="quick-entry-description">
-                <f7-icon f7="pencil" aria-hidden="true"></f7-icon>
-                <input type="text" autocomplete="off" enterkeyhint="done" :aria-label="tt('Description')"
-                       :placeholder="tt('Description (optional)')" :value="transaction.comment"
-                       @input="transaction.comment = ($event.target as HTMLInputElement).value"
-                       @focus="descriptionFocused = true" @blur="descriptionFocused = false"
-                       @keydown.enter="($event.target as HTMLInputElement).blur()" />
-            </label>
+            <div class="quick-entry-note">
+                <label class="quick-entry-description">
+                    <f7-icon f7="pencil" aria-hidden="true"></f7-icon>
+                    <input type="text" autocomplete="off" enterkeyhint="done" :aria-label="tt('Description')"
+                           :placeholder="tt('Description (optional)')" :value="transaction.comment"
+                           @input="transaction.comment = ($event.target as HTMLInputElement).value"
+                           @focus="descriptionFocused = true" @blur="descriptionFocused = false"
+                           @keydown.enter="($event.target as HTMLInputElement).blur()" />
+                </label>
+                <slot name="note" />
+            </div>
             <a href="#" class="quick-entry-suggestion" v-if="suggestion" @click.prevent="emit('suggestion')">
                 {{ tt('format.misc.useSuggestedCategory', { name: suggestion }) }}
             </a>
@@ -651,7 +654,16 @@ limitStatusStore.loadCurrentMonthStatus();
     opacity: 0.5;
 }
 
+/* The slot sits beside the description and takes its own line when it needs more room. */
+.quick-entry-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .quick-entry-description {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
