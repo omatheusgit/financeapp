@@ -75,6 +75,13 @@ type ValueRequest struct {
 	Value     *int64 `json:"value" binding:"required,min=0"`
 }
 
+// DismissNoticeRequest is the body of dismiss_notice.json: the notice the owner saw.
+type DismissNoticeRequest struct {
+	AccountId    int64  `json:"accountId,string" binding:"required,min=1"`
+	MaturityDate string `json:"maturityDate" binding:"required"`
+	Step         int    `json:"step" binding:"required,oneof=30 7"`
+}
+
 func clientNow(c *core.WebContext) time.Time {
 	loc, err := c.GetClientTimezone()
 	if err != nil || loc == nil {
@@ -107,6 +114,30 @@ func ListHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	return holdings, nil
+}
+
+// NoticesHandler returns the maturity notices of today.
+func NoticesHandler(c *core.WebContext) (any, *errs.Error) {
+	notices, err := Default.Notices(c, c.GetCurrentUid(), clientNow(c))
+	if err != nil {
+		return nil, toApiError(c, "NoticesHandler", err)
+	}
+
+	return notices, nil
+}
+
+// DismissNoticeHandler hides a maturity notice. It is a screen preference, so it is not audited.
+func DismissNoticeHandler(c *core.WebContext) (any, *errs.Error) {
+	var req DismissNoticeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
+	}
+
+	if err := Default.DismissNotice(c, c.GetCurrentUid(), req.AccountId, req.MaturityDate, req.Step); err != nil {
+		return nil, toApiError(c, "DismissNoticeHandler", err)
+	}
+
+	return true, nil
 }
 
 // CreateHandler creates a holding with its account.
