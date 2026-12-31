@@ -20,12 +20,18 @@ type detailsRequest struct {
 	RateBp        int    `json:"rateBp" binding:"min=0"`
 	MaturityDate  string `json:"maturityDate"`
 	Liquidity     string `json:"liquidity" binding:"omitempty,oneof=daily at_maturity unknown"`
-	QuantityMicro int64  `json:"quantityMicro" binding:"min=0"`
+	QuantityMicro *int64 `json:"quantityMicro" binding:"omitempty,min=0"`
 }
 
-func (r detailsRequest) details() Details {
+// details reads the request; absent is the quantity to use when none was sent.
+func (r detailsRequest) details(absent int64) Details {
+	quantity := absent
+	if r.QuantityMicro != nil {
+		quantity = *r.QuantityMicro
+	}
+
 	return Details{Type: r.Type, Institution: r.Institution, Indexer: r.Indexer, RateBp: r.RateBp,
-		MaturityDate: r.MaturityDate, Liquidity: r.Liquidity, QuantityMicro: r.QuantityMicro}
+		MaturityDate: r.MaturityDate, Liquidity: r.Liquidity, QuantityMicro: quantity}
 }
 
 // CreateRequest is the body of create.json (money in centavos).
@@ -39,7 +45,8 @@ type CreateRequest struct {
 	CurrentValue  int64  `json:"currentValue" binding:"min=0"`
 }
 
-// ModifyRequest is the body of modify.json. It replaces the name and every detail.
+// ModifyRequest is the body of modify.json. It replaces the name and every detail, except that the
+// quantity is kept when none is sent.
 type ModifyRequest struct {
 	detailsRequest
 	AccountId int64  `json:"accountId,string" binding:"required,min=1"`
@@ -59,14 +66,16 @@ type DepositRequest struct {
 	FromAccountId int64 `json:"fromAccountId,string" binding:"min=0"`
 	Amount        int64 `json:"amount" binding:"required,min=1"`
 	UnixTime      int64 `json:"unixTime" binding:"min=0"`
+	QuantityMicro int64 `json:"quantityMicro" binding:"min=0"`
 }
 
 // RedeemRequest is the body of redeem.json.
 type RedeemRequest struct {
-	AccountId   int64 `json:"accountId,string" binding:"required,min=1"`
-	ToAccountId int64 `json:"toAccountId,string" binding:"min=0"`
-	Amount      int64 `json:"amount" binding:"required,min=1"`
-	UnixTime    int64 `json:"unixTime" binding:"min=0"`
+	AccountId     int64 `json:"accountId,string" binding:"required,min=1"`
+	ToAccountId   int64 `json:"toAccountId,string" binding:"min=0"`
+	Amount        int64 `json:"amount" binding:"required,min=1"`
+	UnixTime      int64 `json:"unixTime" binding:"min=0"`
+	QuantityMicro int64 `json:"quantityMicro" binding:"min=0"`
 }
 
 // ValueRequest is the body of confirm_value.json.
@@ -148,7 +157,7 @@ func CreateHandler(c *core.WebContext) (any, *errs.Error) {
 	}
 
 	uid := c.GetCurrentUid()
-	view, replayed, err := Default.Create(c, uid, NewInput{Details: req.details(), Name: req.Name, Currency: req.Currency,
+	view, replayed, err := Default.Create(c, uid, NewInput{Details: req.details(0), Name: req.Name, Currency: req.Currency,
 		Amount: req.Amount, UnixTime: req.UnixTime, FromAccountId: req.FromAccountId, CurrentValue: req.CurrentValue}, idempotencyKey(c), clientNow(c))
 	if err != nil {
 		return nil, toApiError(c, "CreateHandler", err)
@@ -176,7 +185,7 @@ func ModifyHandler(c *core.WebContext) (any, *errs.Error) {
 	uid := c.GetCurrentUid()
 	before := snapshot(c, uid, req.AccountId)
 
-	view, err := Default.Modify(c, uid, req.AccountId, req.Name, req.details(), clientNow(c).Location())
+	view, err := Default.Modify(c, uid, req.AccountId, req.Name, req.details(keepQuantity), clientNow(c).Location())
 	if err != nil {
 		return nil, toApiError(c, "ModifyHandler", err)
 	}
@@ -240,7 +249,7 @@ func DepositHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return move(c, "DepositHandler", EventDeposit, MoveInput{AccountId: req.AccountId, OtherAccountId: req.FromAccountId, Amount: req.Amount, UnixTime: req.UnixTime})
+	return move(c, "DepositHandler", EventDeposit, MoveInput{AccountId: req.AccountId, OtherAccountId: req.FromAccountId, Amount: req.Amount, UnixTime: req.UnixTime, QuantityMicro: req.QuantityMicro})
 }
 
 // RedeemHandler takes money out of a holding.
@@ -250,7 +259,7 @@ func RedeemHandler(c *core.WebContext) (any, *errs.Error) {
 		return nil, errs.NewIncompleteOrIncorrectSubmissionError(err)
 	}
 
-	return move(c, "RedeemHandler", EventRedeem, MoveInput{AccountId: req.AccountId, OtherAccountId: req.ToAccountId, Amount: req.Amount, UnixTime: req.UnixTime})
+	return move(c, "RedeemHandler", EventRedeem, MoveInput{AccountId: req.AccountId, OtherAccountId: req.ToAccountId, Amount: req.Amount, UnixTime: req.UnixTime, QuantityMicro: req.QuantityMicro})
 }
 
 func move(c *core.WebContext, where, kind string, in MoveInput) (any, *errs.Error) {
@@ -261,7 +270,8 @@ func move(c *core.WebContext, where, kind string, in MoveInput) (any, *errs.Erro
 	}
 	if !replayed {
 		audit.RecordId(c, uid, audit.EntityInvestmentMovement, in.AccountId, audit.ActionCreate,
-			map[string]any{"kind": kind, "amount": in.Amount, "otherAccountId": audit.IdString(in.OtherAccountId), "unixTime": in.UnixTime})
+			map[string]any{"kind": kind, "amount": in.Amount, "otherAccountId": audit.IdString(in.OtherAccountId), "unixTime": in.UnixTime,
+				"quantityMicro": in.QuantityMicro})
 	}
 
 	return view, nil

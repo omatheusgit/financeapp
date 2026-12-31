@@ -127,14 +127,23 @@ func (XormStore) ListEvents(ctx context.Context, uid, accountId int64) ([]*Event
 }
 
 // AddEvent implements Store.
-func (XormStore) AddEvent(ctx context.Context, event *Event, key string) (bool, error) {
-	if err := prepare(event, time.Now().Unix()); err != nil {
+func (XormStore) AddEvent(ctx context.Context, event *Event, holding *Holding, key string) (bool, error) {
+	now := time.Now().Unix()
+	if err := prepare(event, now); err != nil {
 		return false, err
 	}
 
 	_, replayed, err := idempotency.Run(coreContext(ctx), event.Uid, idempotency.ScopeInvestmentMovement, key, func(sess datastore.DatabaseSession) (string, error) {
-		_, err := sess.Insert(event)
-		return strconv.FormatInt(event.AccountId, 10), err
+		if _, err := sess.Insert(event); err != nil {
+			return "", err
+		}
+		if holding != nil {
+			holding.UpdatedUnixTime = now
+			if _, err := sess.Cols("quantity_micro", "updated_unix_time").Where("uid=? AND account_id=?", holding.Uid, holding.AccountId).Update(holding); err != nil {
+				return "", err
+			}
+		}
+		return strconv.FormatInt(event.AccountId, 10), nil
 	})
 	return replayed, err
 }
