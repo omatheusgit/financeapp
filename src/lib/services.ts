@@ -268,7 +268,9 @@ import type {
     InvestmentDepositRequest,
     InvestmentRedeemRequest,
     InvestmentValueRequest,
-    InvestmentValueResponse
+    InvestmentValueResponse,
+    InvestmentNotice,
+    InvestmentDismissNoticeRequest
 } from '@/models/finance_investment.ts';
 import type { MarketResponse, CompareRequest, ComparisonResponse } from '@/models/finance_market.ts';
 import type { LoginEventResponse } from '@/models/finance_login_event.ts';
@@ -1227,6 +1229,12 @@ export default {
     },
     getAllInvestments: (): ApiResponsePromise<InvestmentResponse[]> => {
         return axios.get<ApiResponse<InvestmentResponse[]>>('v1/finance/investments/list.json');
+    },
+    getInvestmentNotices: (): ApiResponsePromise<InvestmentNotice[]> => {
+        return axios.get<ApiResponse<InvestmentNotice[]>>('v1/finance/investments/notices.json');
+    },
+    dismissInvestmentNotice: (req: InvestmentDismissNoticeRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/investments/dismiss_notice.json', req);
     },
     createInvestment: (req: InvestmentCreateRequest, idempotencyKey?: string): ApiResponsePromise<InvestmentResponse> => {
         return axios.post<ApiResponse<InvestmentResponse>>('v1/finance/investments/create.json', req, idempotencyHeaders(idempotencyKey));

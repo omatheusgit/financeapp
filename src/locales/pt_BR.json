@@ -4289,6 +4289,7 @@
         "close": "Fechar"
     },
     "explain.screen.home": "O resumo do seu dinheiro hoje. Cada bloco tem o seu \"i\". Em Personalizar você escolhe o que aparece.",
+    "explain.investmentMaturity": "O app avisa 30 e 7 dias antes do vencimento. \"Ok, entendi\" esconde este aviso; o de 7 dias ainda aparece. No vencimento, confira no banco se o dinheiro voltou e anote o resgate em Investimentos.",
     "explain.fiadoReminder": "Parcelas de fiado que vencem hoje ou estão atrasadas, as mais antigas primeiro. \"Recebi\" anota o dinheiro que entrou; \"Cobrar\" escreve uma mensagem para você copiar. O app não envia nada.",
     "explain.screen.customize": "Escolha quais blocos aparecem no Início, em que ordem e tamanho.",
     "explain.screen.transactions": "Tudo o que entrou, saiu ou mudou de conta. Use os filtros e a busca para achar um lançamento.",
@@ -4533,7 +4534,17 @@
             "tie": "Com esses números, as duas deixam o mesmo."
         }
     },
+    "Unable to dismiss the notice": "Não foi possível esconder o aviso",
     "investments": {
+        "notice": {
+            "title": "Investimento vencendo",
+            "inDays": "{name} vence em {days} dias ({date})",
+            "tomorrow": "{name} vence amanhã ({date})",
+            "today": "{name} vence hoje ({date})",
+            "dismiss": "Ok, entendi",
+            "open": "Ver investimentos",
+            "seeAll": "Ver todos"
+        },
         "add": "Anotar investimento",
         "saved": "Investimento salvo",
         "deleted": "Investimento excluído",

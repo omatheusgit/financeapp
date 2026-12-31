@@ -1,3 +1,3 @@
 ### Added
 
-- The server can now tell when an investment matures: a notice 30 days before and another 7 days before, each shown until you dismiss it. The cards on Home come in a later change.
+- When an investment is about to mature, a card on Home says so 30 days before and again 7 days before. "Ok, entendi" hides it. The card is on the computer for now; the phone comes next.
