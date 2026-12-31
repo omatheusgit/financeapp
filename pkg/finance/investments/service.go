@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -57,6 +58,18 @@ type Service struct {
 	Ledger   savings.Ledger
 	Writer   savings.Writer
 	Balances Adjuster
+
+	locks sync.Map
+}
+
+// lock serializes the money changes of one user. A change reads the balance and sets an absolute
+// one, so two at once (a retried request included) would undo each other. The app runs as a single
+// server process.
+func (s *Service) lock(uid int64) func() {
+	m, _ := s.locks.LoadOrStore(uid, &sync.Mutex{})
+	mutex := m.(*sync.Mutex)
+	mutex.Lock()
+	return mutex.Unlock
 }
 
 // NewInput is a new holding. Either Amount (what was invested, at UnixTime, from FromAccountId or
@@ -393,6 +406,8 @@ func (s *Service) move(ctx context.Context, uid int64, kind string, in MoveInput
 			return nil, false, idempotency.ApiError(err)
 		}
 	}
+	defer s.lock(uid)()
+
 	if accountId, found, err := s.Store.ReplayedEvent(ctx, uid, key); err != nil {
 		return nil, false, err
 	} else if found {
@@ -471,6 +486,8 @@ func (s *Service) ConfirmValue(ctx context.Context, uid, accountId, value int64,
 		return nil, invalid("value is out of range")
 	}
 
+	defer s.lock(uid)()
+
 	_, account, err := s.load(ctx, uid, accountId)
 	if err != nil {
 		return nil, err
@@ -512,6 +529,8 @@ type DeleteInput struct {
 // its transactions stay. An emptied account is hidden and one that never moved money is deleted.
 // It returns the amount moved to another account.
 func (s *Service) Delete(ctx context.Context, uid, accountId int64, in DeleteInput, now time.Time) (int64, error) {
+	defer s.lock(uid)()
+
 	holding, err := s.Store.Get(ctx, uid, accountId)
 	if err != nil {
 		return 0, err

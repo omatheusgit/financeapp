@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -282,5 +283,39 @@ func TestMoneyFromOutsideTheApp(t *testing.T) {
 	}
 	if list, err := Default.List(b.c, b.uid); err != nil || len(list) != 0 {
 		t.Fatalf("after purge: %v %v", list, err)
+	}
+}
+
+// A retried request can arrive while the first one still runs.
+func TestConcurrentRetriesMoveMoneyOnce(t *testing.T) {
+	b := startBase(t)
+	id := b.cdb(0, 100000, 0, "").AccountId
+
+	moves := []struct {
+		key  string
+		move func(context.Context, int64, MoveInput, string, time.Time) (*View, bool, error)
+		want int64
+	}{
+		{"deposit-key-race", Default.Deposit, 120000},
+		{"redeem-key-race", Default.Redeem, 100000},
+	}
+	for _, m := range moves {
+		var wg sync.WaitGroup
+		for range 8 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if _, _, err := m.move(b.c, b.uid, MoveInput{AccountId: id, Amount: 20000}, m.key, b.now); err != nil {
+					t.Error(err)
+				}
+			}()
+		}
+		wg.Wait()
+
+		view, err := Default.Get(b.c, b.uid, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.check(view, m.want, m.want)
 	}
 }
