@@ -85,3 +85,23 @@ export interface InvestmentValueResponse {
     readonly difference: number;
     readonly holding: InvestmentResponse;
 }
+
+// A holding with money that matures within 30 days and was not dismissed yet.
+export interface InvestmentNotice {
+    readonly accountId: string;
+    readonly name: string;
+    readonly currency: string;
+    readonly value: number;
+    // "YYYY-MM-DD"
+    readonly maturityDate: string;
+    // days left, 0 on the day
+    readonly days: number;
+    // 30 or 7: each step is dismissed on its own
+    readonly step: number;
+}
+
+export interface InvestmentDismissNoticeRequest {
+    readonly accountId: string;
+    readonly maturityDate: string;
+    readonly step: number;
+}
