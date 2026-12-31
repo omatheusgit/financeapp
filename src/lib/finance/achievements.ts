@@ -2,6 +2,7 @@
 // docs/domain/achievements.md). The server decides what counts.
 
 import type { AchievementsResponse, StreakKind } from '@/models/finance_achievement.ts';
+import { type ReserveStep, getReserveStep } from '@/lib/finance_reserve.ts';
 
 export type AchievementKind = 'goal' | StreakKind | 'reserve';
 
@@ -12,6 +13,7 @@ export interface DoneAchievement {
     mark: number; // months of the streak or of the reserve, 0 for a goal
     name: string; // goals only
     targetAmount: number; // goals only
+    step?: ReserveStep; // reserve only
 }
 
 export interface OpenAchievement {
@@ -47,7 +49,7 @@ export function getDoneAchievements(data: AchievementsResponse, monthOf: (unixTi
     }
 
     if (data.reserve.earnedMark > 0) {
-        list.push({ key: 'reserve', kind: 'reserve', month: data.reserve.earnedMonth, mark: data.reserve.earnedMark, name: '', targetAmount: 0 });
+        list.push({ key: 'reserve', kind: 'reserve', month: data.reserve.earnedMonth, mark: data.reserve.earnedMark, name: '', targetAmount: 0, step: getReserveStep(data.reserve.earnedMark, data.reserve) });
     }
 
     // the sort is stable: goals keep their own order inside a month
@@ -142,6 +144,10 @@ export function getDoneExplanation(item: DoneAchievement, context: AchievementTe
     if (item.kind === 'goal') {
         return tt('achievements.text.goal', { amount: formatCents(item.targetAmount) });
     } else if (item.kind === 'reserve') {
+        if (item.step) {
+            return tt(item.step === 'green' ? 'achievements.text.reserveGreen' : 'achievements.text.reserveFull');
+        }
+
         return item.mark === 1 ? tt('achievements.text.reserveOne') : tt('achievements.text.reserve', { count: item.mark });
     } else if (item.mark === 1) {
         return upperFirst(tt(`achievements.text.${item.kind}One`, { month: formatMonthName(item.month) }));

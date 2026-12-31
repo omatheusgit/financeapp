@@ -36,7 +36,7 @@ var (
 		KindWithinLimits: {1, 3, 6},
 		KindBillsOnTime:  {1, 3, 6},
 	}
-	reserveMarks = []int{1, 3, 6}
+	reserveMarks = []int{1, 3, 6, 12}
 )
 
 // Month is a calendar month as year*12 + month - 1, so months are consecutive integers.
@@ -81,6 +81,10 @@ type Reserve struct {
 	EarnedMark  int    `json:"earnedMark"`
 	EarnedMonth string `json:"earnedMonth"`
 	NextMark    int    `json:"nextMark"`
+	// The steps of the owner: the texts of 6 and 12 only call them green light and complete
+	// reserve when they are still the steps.
+	GreenMonths int `json:"greenMonths"`
+	FullMonths  int `json:"fullMonths"`
 }
 
 func nextMark(marks []int, earned int) int {

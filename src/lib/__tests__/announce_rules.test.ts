@@ -57,7 +57,7 @@ function purchase(planId: string, more: Partial<AchievementPurchaseResponse> = {
 function achievements(unseen: string[], purchases: AchievementPurchaseResponse[] = []): AchievementsResponse {
     return {
         count: 0, goals: [], purchases, freedPerMonth: 0, paidOffTotal: 0, inProgress: [], streaks: [],
-        reserve: { available: false, months: 0, earnedMark: 0, earnedMonth: '', nextMark: 1 }, unseen
+        reserve: { available: false, months: 0, earnedMark: 0, earnedMonth: '', nextMark: 1, greenMonths: 6, fullMonths: 12 }, unseen
     };
 }
 
@@ -87,6 +87,16 @@ describe('getAchievementNews', () => {
         expect(getAchievementNews(achievements([]))).toBeNull();
         expect(getAchievementNews(achievements(['saving:3', 'reserve:1']))).toMatchObject({ key: 'companion.newAchievements', count: 2 });
         expect(getAchievementNews(achievements(['saving:3']))).toMatchObject({ nameKey: 'achievements.kind.saving' });
+    });
+
+    it('says green light at 6 and complete reserve at 12, while those are the steps', () => {
+        expect(getAchievementNews(achievements(['reserve:6']))).toEqual({ keys: ['reserve:6'], key: 'companion.reserveGreen' });
+        expect(getAchievementNews(achievements(['reserve:12']))).toEqual({ keys: ['reserve:12'], key: 'companion.reserveFull' });
+        expect(getAchievementNews(achievements(['reserve:3']))).toMatchObject({ key: 'companion.newAchievement', nameKey: 'achievements.kind.reserve' });
+
+        const other = achievements(['reserve:6']);
+        other.reserve.greenMonths = 9;
+        expect(getAchievementNews(other)).toMatchObject({ key: 'companion.newAchievement' });
     });
 
     it('leaves a long name out', () => {

@@ -32,10 +32,16 @@ type Coverage struct {
 	Total       int64  `json:"total"`
 	MonthlyCost int64  `json:"monthlyCost"`
 	Months      Months `json:"months"`
-	// Confirmed says the last 3 closed months all had expenses, so the cost is not a guess.
+	// Confirmed says the cost is not a guess: the owner confirmed it, or the last 3 closed months
+	// all had expenses.
 	Confirmed bool `json:"confirmed"`
 	// Estimated says part of the total depends on estimated yield or taxes.
 	Estimated bool `json:"estimated"`
+	// SuggestedCost is the average of the projection; OwnerCost says MonthlyCost is the owner's.
+	SuggestedCost int64 `json:"suggestedCost"`
+	OwnerCost     bool  `json:"ownerCost"`
+	GreenMonths   int   `json:"greenMonths"`
+	FullMonths    int   `json:"fullMonths"`
 }
 
 // Boxes reads the savings boxes with their values (the savings module).
@@ -70,6 +76,8 @@ type Service struct {
 	Company    Company
 	Currencies Currencies
 	Costs      Costs
+	// Settings is optional; nil means the defaults and no confirmed cost.
+	Settings SettingsStore
 }
 
 // Coverage implements Reader.
@@ -79,7 +87,19 @@ func (s *Service) Coverage(ctx context.Context, uid int64, now time.Time) (*Cove
 		return nil, err
 	}
 
-	result := &Coverage{MonthlyCost: cost.Amount, Confirmed: cost.Confirmed}
+	settings := defaultSettings()
+	if s.Settings != nil {
+		if settings, err = s.Settings.Settings(ctx, uid); err != nil {
+			return nil, err
+		}
+	}
+
+	result := &Coverage{MonthlyCost: cost.Amount, Confirmed: cost.Confirmed, SuggestedCost: cost.Amount,
+		GreenMonths: settings.GreenMonths, FullMonths: settings.FullMonths}
+
+	if settings.MonthlyCost > 0 {
+		result.MonthlyCost, result.OwnerCost, result.Confirmed = settings.MonthlyCost, true, true
+	}
 
 	boxes, err := s.Boxes.ListBoxes(ctx, uid, now)
 	if err != nil || len(boxes) == 0 {

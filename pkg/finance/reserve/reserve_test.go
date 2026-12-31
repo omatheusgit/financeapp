@@ -138,13 +138,13 @@ func TestCoverage(t *testing.T) {
 		json  string
 	}{
 		{name: "rounded down", boxes: boxes, cost: forecast.ExpenseAverage{Amount: 200000, Confirmed: true},
-			json: `{"total":599999,"monthlyCost":200000,"months":2.9,"confirmed":true,"estimated":false}`},
+			json: `{"total":599999,"monthlyCost":200000,"months":2.9,"confirmed":true,"estimated":false,"suggestedCost":200000,"ownerCost":false,"greenMonths":6,"fullMonths":12}`},
 		{name: "a new user still sees months", boxes: boxes, cost: forecast.ExpenseAverage{Amount: 100000},
-			json: `{"total":599999,"monthlyCost":100000,"months":5.9,"confirmed":false,"estimated":false}`},
+			json: `{"total":599999,"monthlyCost":100000,"months":5.9,"confirmed":false,"estimated":false,"suggestedCost":100000,"ownerCost":false,"greenMonths":6,"fullMonths":12}`},
 		{name: "no spending yet", boxes: boxes,
-			json: `{"total":599999,"monthlyCost":0,"months":0.0,"confirmed":false,"estimated":false}`},
+			json: `{"total":599999,"monthlyCost":0,"months":0.0,"confirmed":false,"estimated":false,"suggestedCost":0,"ownerCost":false,"greenMonths":6,"fullMonths":12}`},
 		{name: "no boxes", cost: forecast.ExpenseAverage{Amount: 100000, Confirmed: true},
-			json: `{"total":0,"monthlyCost":100000,"months":0.0,"confirmed":true,"estimated":false}`},
+			json: `{"total":0,"monthlyCost":100000,"months":0.0,"confirmed":true,"estimated":false,"suggestedCost":100000,"ownerCost":false,"greenMonths":6,"fullMonths":12}`},
 	}
 
 	for _, tt := range tests {
@@ -168,5 +168,76 @@ func TestCoverage(t *testing.T) {
 	failing := &fake{err: errors.New("storage")}
 	if _, err := failing.service().Coverage(context.Background(), 1, now); err == nil {
 		t.Error("expected the error of the boxes")
+	}
+}
+
+type memorySettings struct{ saved Settings }
+
+func (m *memorySettings) Settings(context.Context, int64) (Settings, error) { return m.saved, nil }
+
+func (m *memorySettings) SaveSettings(_ context.Context, _ int64, s Settings) error {
+	m.saved = s
+	return nil
+}
+
+func TestCoverageWithOwnerSettings(t *testing.T) {
+	boxes := []savings.BoxView{box(1, savings.RedeemDaily, savings.Withdrawal{})}
+	boxes[0].Balance = 600000
+
+	tests := []struct {
+		name     string
+		settings Settings
+		cost     forecast.ExpenseAverage
+		want     Coverage
+	}{
+		{name: "the confirmed cost of the owner counts", settings: Settings{MonthlyCost: 100000, GreenMonths: 3, FullMonths: 9},
+			cost: forecast.ExpenseAverage{Amount: 200000},
+			want: Coverage{Total: 600000, MonthlyCost: 100000, Months: 60, Confirmed: true, SuggestedCost: 200000, OwnerCost: true, GreenMonths: 3, FullMonths: 9}},
+		{name: "not set uses the average", settings: Settings{GreenMonths: 6, FullMonths: 12},
+			cost: forecast.ExpenseAverage{Amount: 200000},
+			want: Coverage{Total: 600000, MonthlyCost: 200000, Months: 30, SuggestedCost: 200000, GreenMonths: 6, FullMonths: 12}},
+		{name: "owner cost without any spending", settings: Settings{MonthlyCost: 300000, GreenMonths: 6, FullMonths: 12},
+			want: Coverage{Total: 600000, MonthlyCost: 300000, Months: 20, Confirmed: true, OwnerCost: true, GreenMonths: 6, FullMonths: 12}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := &fake{boxes: boxes, cost: tt.cost}
+			service := f.service()
+			service.Settings = &memorySettings{saved: tt.settings}
+
+			got, err := service.Coverage(context.Background(), 1, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if *got != tt.want {
+				t.Errorf("got %+v", *got)
+			}
+		})
+	}
+}
+
+func TestSettingsValidate(t *testing.T) {
+	tests := []struct {
+		name     string
+		settings Settings
+		valid    bool
+	}{
+		{name: "defaults", settings: defaultSettings(), valid: true},
+		{name: "bounds", settings: Settings{MonthlyCost: MaxMonthlyCost, GreenMonths: 1, FullMonths: 60}, valid: true},
+		{name: "same step", settings: Settings{GreenMonths: 12, FullMonths: 12}, valid: true},
+		{name: "negative cost", settings: Settings{MonthlyCost: -1, GreenMonths: 6, FullMonths: 12}},
+		{name: "cost too big", settings: Settings{MonthlyCost: MaxMonthlyCost + 1, GreenMonths: 6, FullMonths: 12}},
+		{name: "green zero", settings: Settings{FullMonths: 12}},
+		{name: "full over 60", settings: Settings{GreenMonths: 6, FullMonths: 61}},
+		{name: "green after full", settings: Settings{GreenMonths: 13, FullMonths: 12}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.settings.Validate() == nil; got != tt.valid {
+				t.Errorf("valid = %v", got)
+			}
+		})
 	}
 }

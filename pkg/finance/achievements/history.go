@@ -9,7 +9,7 @@ import (
 )
 
 // Record is one stored result: a closed month of a kind that depends on data that can be edited
-// later (Mark 0), or a reserve mark reached (Mark 1, 3 or 6).
+// later (Mark 0), or a reserve mark reached (Mark 1, 3, 6 or 12).
 type Record struct {
 	Uid             int64  `xorm:"PK"`
 	Kind            string `xorm:"VARCHAR(16) PK"`
@@ -186,6 +186,8 @@ func (h *History) applyReserve(ctx context.Context, uid int64, now time.Time, re
 	if err != nil {
 		return err
 	}
+
+	shown.GreenMonths, shown.FullMonths = coverage.GreenMonths, coverage.FullMonths
 
 	// A mark is only granted over a confirmed cost; the ones already stored stay.
 	shown.Available = coverage.Confirmed

@@ -114,7 +114,7 @@ func TestReserveMark(t *testing.T) {
 	tests := []struct {
 		tenths int64
 		mark   int
-	}{{0, 0}, {9, 0}, {10, 1}, {29, 1}, {30, 3}, {59, 3}, {60, 6}, {250, 6}}
+	}{{0, 0}, {9, 0}, {10, 1}, {29, 1}, {30, 3}, {59, 3}, {60, 6}, {119, 6}, {120, 12}, {250, 12}}
 
 	for _, tt := range tests {
 		if got := reserveMark(tt.tenths); got != tt.mark {
@@ -223,7 +223,7 @@ func TestHistory(t *testing.T) {
 		`"count":4`, // saving, inBlack, withinLimits and reserve
 		`{"kind":"saving","marks":[3,6,12],"earnedMark":3,"bestStreak":4,"earnedMonth":"2026-04","currentStreak":4,"nextMark":6}`,
 		`{"kind":"billsOnTime","marks":[1,3,6],"earnedMark":0,"bestStreak":0,"earnedMonth":"","currentStreak":0,"nextMark":1}`,
-		`"reserve":{"available":true,"months":31,"earnedMark":3,"earnedMonth":"2026-06","nextMark":6}`,
+		`"reserve":{"available":true,"months":31,"earnedMark":3,"earnedMonth":"2026-06","nextMark":6,"greenMonths":6,"fullMonths":12}`,
 	} {
 		if !strings.Contains(string(data), part) {
 			t.Errorf("%s not in %s", part, data)

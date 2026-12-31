@@ -1,18 +1,51 @@
-import type { ReserveResponse } from '@/models/finance_reserve.ts';
+import type { ReserveResponse, ReserveSettingsRequest } from '@/models/finance_reserve.ts';
+
+export type ReserveStage = 'building' | 'green' | 'full';
 
 export interface ReserveCoverage extends ReserveResponse {
-    readonly progress: number; // 0-100 towards RESERVE_TARGET_MONTHS
+    readonly stage: ReserveStage;
+    readonly target: number; // months the bar goes to: the green step, then the full one
+    readonly progress: number; // 0-100 towards target
 }
 
-// A common reference for an emergency reserve; only used for the bar, not as advice.
-export const RESERVE_TARGET_MONTHS = 6;
+export const RESERVE_MAX_MONTHS = 60;
+export const RESERVE_MAX_MONTHLY_COST = 10000000000000; // centavos, as the server
 
-// The server calculates the reserve (pkg/finance/reserve); this only adds the bar.
-// Null without a reserve or without spending to compare with.
+export type ReserveStep = 'green' | 'full';
+
+// The milestones of 6 and 12 months are the green light and the complete reserve (ADR-0041) only
+// while the owner keeps them as the steps.
+export function getReserveStep(mark: number, reserve: { greenMonths: number, fullMonths: number }): ReserveStep | undefined {
+    if (mark === 12 && reserve.fullMonths === 12) {
+        return 'full';
+    }
+
+    return mark === 6 && reserve.greenMonths === 6 ? 'green' : undefined;
+}
+
+// The server calculates the reserve (pkg/finance/reserve); this only adds the stage and the bar.
+// Null without a reserve or without a cost to compare with.
 export function getReserveCoverage(reserve: ReserveResponse | null): ReserveCoverage | null {
     if (!reserve || reserve.total <= 0 || reserve.monthlyCost <= 0) {
         return null;
     }
 
-    return { ...reserve, progress: Math.min(100, Math.floor(reserve.total * 100 / (reserve.monthlyCost * RESERVE_TARGET_MONTHS))) };
+    const stage: ReserveStage = reserve.months >= reserve.fullMonths ? 'full' : reserve.months >= reserve.greenMonths ? 'green' : 'building';
+    const target = stage === 'building' ? reserve.greenMonths : reserve.fullMonths;
+
+    return { ...reserve, stage, target, progress: Math.min(100, Math.floor(reserve.total * 100 / (reserve.monthlyCost * target))) };
+}
+
+// The settings typed in the form, or null when the server would refuse them.
+export function getReserveSettings(monthlyCost: number | null, greenText: string, fullText: string): ReserveSettingsRequest | null {
+    const months = (text: string): number => /^\s*\d{1,2}\s*$/.test(text) ? Number(text) : 0;
+    const greenMonths = months(greenText);
+    const fullMonths = months(fullText);
+
+    if (monthlyCost === null || !Number.isInteger(monthlyCost) || monthlyCost < 0 || monthlyCost > RESERVE_MAX_MONTHLY_COST
+        || greenMonths < 1 || fullMonths > RESERVE_MAX_MONTHS || greenMonths > fullMonths) {
+        return null;
+    }
+
+    return { monthlyCost, greenMonths, fullMonths };
 }

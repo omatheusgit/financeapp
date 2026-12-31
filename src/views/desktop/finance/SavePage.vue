@@ -153,10 +153,14 @@
                         <v-card-text>
                             <div class="save-value mb-2">{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</div>
                             <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
+                            <div class="mb-2 reserve-stage">{{ tt(`reserve.stage.${reserve.stage}`, { green: reserve.greenMonths, full: reserve.fullMonths }) }}<template v-if="!reserve.confirmed"> {{ tt('reserve.unconfirmed') }}</template></div>
                             <div class="text-medium-emphasis">
-                                {{ tt('format.misc.reserveDetail', { total: ui.formatCents(reserve.total), average: ui.formatCents(reserve.monthlyCost), target: RESERVE_TARGET_MONTHS }) }}
+                                {{ tt('format.misc.reserveDetail', { total: ui.formatCents(reserve.total) }) }}
                                 <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
                             </div>
+                            <v-btn class="reserve-cost mt-3" variant="tonal" color="primary" rounded="pill" @click="reserveSettings?.open(reserve)">
+                                {{ tt('reserve.cost', { amount: ui.formatCents(reserve.monthlyCost) }) }}
+                            </v-btn>
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -238,6 +242,7 @@
             <jar-form-dialog ref="jarForm" :boxes="boxes" @changed="onChanged" />
             <jar-check-dialog ref="jarCheck" @changed="onChanged" />
             <jar-detail-dialog ref="jarDetail" />
+            <reserve-settings-dialog ref="reserveSettings" @changed="reload()" />
             <edit-dialog ref="editDialog" :type="TransactionEditPageType.Transaction" />
         </template>
     </main-page-layout>
@@ -254,6 +259,7 @@ import JarFormDialog from './save/JarFormDialog.vue';
 import JarCheckDialog from './save/JarCheckDialog.vue';
 import JarDetailDialog from './save/JarDetailDialog.vue';
 import JarInfo from './save/JarInfo.vue';
+import ReserveSettingsDialog from './save/ReserveSettingsDialog.vue';
 import { ref, computed, onMounted, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -267,7 +273,6 @@ import { TransactionEditPageType } from '@/views/base/transactions/TransactionEd
 import { DEFAULT_CHART_COLORS } from '@/consts/color.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
-import { RESERVE_TARGET_MONTHS } from '@/lib/finance_reserve.ts';
 import { buildYieldByClass } from '@/lib/finance/savings.ts';
 import { type SaveItem, getJarTotal, getJarEntry, getJarWithdrawal, getAssetClassOptions, ownsJar } from '@/lib/finance/save.ts';
 import { getChartFontFamily } from '@/lib/ui/chart.ts';
@@ -290,6 +295,7 @@ const goalHistory = useTemplateRef<InstanceType<typeof GoalHistoryDialog>>('goal
 const jarForm = useTemplateRef<InstanceType<typeof JarFormDialog>>('jarForm');
 const jarCheck = useTemplateRef<InstanceType<typeof JarCheckDialog>>('jarCheck');
 const jarDetail = useTemplateRef<InstanceType<typeof JarDetailDialog>>('jarDetail');
+const reserveSettings = useTemplateRef<InstanceType<typeof ReserveSettingsDialog>>('reserveSettings');
 const editDialog = useTemplateRef<InstanceType<typeof EditDialog>>('editDialog');
 const options = ref<SaveItem | null>(null);
 
@@ -371,6 +377,10 @@ onMounted(() => {
 </script>
 
 <style>
+.reserve-cost .v-btn__content {
+    white-space: normal;
+}
+
 .save-value {
     font-size: 1.5rem;
     font-weight: 700;

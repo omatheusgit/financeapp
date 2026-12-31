@@ -1,6 +1,6 @@
 # Achievements
 
-> Updated 2026-12-30 · ADR-0018, 0040. Code: `pkg/finance/achievements`.
+> Updated 2026-12-31 · ADR-0018, 0041. Code: `pkg/finance/achievements`.
 
 Achievements exist only for finishing to pay, saving and keeping commitments. Nothing rewards spending, buying or logging volume. No points, levels or locks.
 
@@ -63,10 +63,11 @@ A closed month is before the current month in the client's time zone. The reques
 
 ## Reserve
 
-`reserve`: `available`, `months` (tenths: 25 is 2.5), `earnedMark`, `earnedMonth`, `nextMark`; marks 1, 3, 6.
+`reserve`: `available`, `months` (tenths: 25 is 2.5), `earnedMark`, `earnedMonth`, `nextMark`; marks 1, 3, 6, 12, plus `greenMonths` and `fullMonths` (the owner's steps).
 
 - The numbers are the ones of the `reserve` module (ADR-0041; rules in `finance-modules.md`), the same "Guardar" shows.
-- Marks are only granted, and `available` is only true, when the cost is `confirmed`: the last 3 closed months all have expenses.
+- Marks are only granted, and `available` is only true, when the cost is `confirmed`: the owner confirmed it, or the last 3 closed months all have expenses.
+- The marks are fixed. 6 is told as the green light and 12 as the complete reserve (screen and balloon) only while they are the owner's steps; otherwise as any other mark.
 - A mark reached is stored with the current month and stays.
 
 ## Announcing (#472)
