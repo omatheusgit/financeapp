@@ -2,9 +2,11 @@ import { describe, expect, test, vi } from 'vitest';
 
 // Fictitious data only.
 const confirmInvestmentValue = vi.fn(() => Promise.resolve());
+const depositInvestment = vi.fn(() => Promise.resolve());
+const redeemInvestment = vi.fn(() => Promise.resolve());
 const accounts = [{ id: '10', name: 'Banco de teste', balance: 100000, currency: 'BRL', category: 2, isAsset: true }];
 
-vi.mock('@/lib/services.ts', () => ({ default: { confirmInvestmentValue } }));
+vi.mock('@/lib/services.ts', () => ({ default: { confirmInvestmentValue, depositInvestment, redeemInvestment } }));
 vi.mock('@/stores/account.ts', () => ({ useAccountsStore: () => ({ allVisiblePlainAccounts: accounts, updateAccountListInvalidState: () => {} }) }));
 vi.mock('@/stores/overview.ts', () => ({ useOverviewStore: () => ({ updateTransactionOverviewInvalidState: () => {} }) }));
 vi.mock('@/stores/transaction.ts', () => ({ useTransactionsStore: () => ({ updateTransactionListInvalidState: () => {} }) }));
@@ -23,7 +25,7 @@ const ui = {
 
 const holding = {
     accountId: '20', name: 'CDB exemplo', currency: 'BRL', type: 'cdb' as const, institution: '', indexer: 'none' as const, rateBp: 0,
-    maturityDate: '', liquidity: 'daily' as const, quantityMicro: 0, invested: 100000, value: 100000, result: 0, investedKnown: true,
+    maturityDate: '', liquidity: 'daily' as const, quantityMicro: 0, averagePrice: 0, invested: 100000, value: 100000, result: 0, investedKnown: true,
     valueUnixTime: 0, createdUnixTime: 0
 };
 
@@ -44,6 +46,82 @@ describe('investment money', () => {
         money.amountText.value = '2000';
         expect(money.errorText.value).toBe('format.misc.savingsNotEnough');
         expect(money.others.value[1]).toEqual({ id: '0', name: 'investments.alreadyInvested' });
+    });
+});
+
+const fii = { ...holding, type: 'fii' as const, quantityMicro: 10000000, averagePrice: 10000 };
+
+describe('quotas of a FII or ETF', () => {
+    test('a purchase is quantity times price plus fees', () => {
+        const money = useInvestmentMoney(ui, () => {}, { quotas: true });
+
+        money.open('deposit', fii);
+        money.otherAccountId.value = '0';
+        expect(money.trade.value).toBe(true);
+        expect(money.canSubmit.value).toBe(false);
+        money.quantityText.value = '2,5';
+        money.priceText.value = '10,01';
+        money.feesText.value = '0,50';
+        // 2.5 x 10.01 = 25.025, rounded half up, plus the fees
+        expect(money.total.value).toBe(2553);
+        money.submit();
+        expect(depositInvestment).toHaveBeenCalledWith(expect.objectContaining({ amount: 2553, quantityMicro: 2500000 }), expect.any(String));
+    });
+
+    test('a sale is limited by the quotas held, not by the noted value', () => {
+        const money = useInvestmentMoney(ui, () => {}, { quotas: true });
+
+        money.open('redeem', fii);
+        money.quantityText.value = '11';
+        money.priceText.value = '100';
+        expect(money.quantityErrorText.value).toBe('investments.tooManyQuotas');
+        expect(money.canSubmit.value).toBe(false);
+        money.quantityText.value = '10';
+        money.priceText.value = '5000';
+        expect(money.errorText.value).toBe('');
+        money.submit();
+        expect(redeemInvestment).toHaveBeenCalledWith(expect.objectContaining({ amount: 5000000, quantityMicro: 10000000 }), expect.any(String));
+    });
+
+    test('without the quantity, or on the phone, only the amount is asked', () => {
+        const unknown = useInvestmentMoney(ui, () => {}, { quotas: true });
+
+        unknown.open('deposit', { ...fii, quantityMicro: 0 });
+        expect(unknown.unknownQuantity.value).toBe(true);
+        expect(unknown.trade.value).toBe(false);
+
+        const phone = useInvestmentMoney(ui, () => {});
+
+        phone.open('redeem', fii);
+        expect(phone.trade.value).toBe(false);
+    });
+
+    test('the price of today gives the value, and a typed value replaces it', () => {
+        const money = useInvestmentMoney(ui, () => {}, { quotas: true });
+
+        money.open('value', fii);
+        money.setPrice('123,45');
+        expect(money.amountText.value).toBe('1234,50');
+        money.setPrice('');
+        expect(money.amountText.value).toBe('1000,00');
+        money.setPrice('1');
+        money.setAmount('999');
+        expect(money.priceText.value).toBe('');
+        expect(money.amount.value).toBe(99900);
+    });
+
+    test('the form fills the total from quantity and price', () => {
+        const form = useInvestmentForm(ui, () => {});
+
+        form.open();
+        form.chooseMode('amount');
+        form.chooseType('etf');
+        form.setPrice('12,30');
+        form.setQuantity('3');
+        expect(form.opening.value.amountText).toBe('36,90');
+        form.setTotal('40');
+        form.setQuantity('4');
+        expect(form.opening.value.amountText).toBe('40');
     });
 });
 
@@ -70,6 +148,6 @@ describe('investment list', () => {
         const list = useInvestmentList(ui);
 
         expect(list.describeQuantity(holding)).toBe('');
-        expect(list.describeQuantity({ ...holding, type: 'fii', quantityMicro: 10000000 })).toBe('investments.quantityOf');
+        expect(list.describeQuantity({ ...holding, type: 'fii', quantityMicro: 10000000, averagePrice: 980 })).toBe('investments.quantityOf');
     });
 });

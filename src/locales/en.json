@@ -4675,6 +4675,22 @@
         "countedFrom": "Only the value of the day was noted: invested and result count from {date}.",
         "checkedOn": "Value noted on {date}",
         "quantityOf": "{quantity} quotas · average price {price}",
+        "unknownQuantity": "The number of quotas is not informed. Use \"Edit\" to inform how many you have, so the app can work out the average price.",
+        "quotas": "Quotas",
+        "quantityBought": "How many quotas you bought",
+        "quantitySold": "How many quotas you sold",
+        "youHave": "You have {quantity}",
+        "tooManyQuotas": "You do not have that many quotas. The most is {quantity}.",
+        "pricePerQuota": "Price of each quota",
+        "fees": "Fees (optional)",
+        "totalPaid": "Total paid",
+        "totalReceived": "Total received",
+        "priceSetsValue": "After saving, the value becomes the quotas you keep times this price.",
+        "priceToday": "Price of one quota today",
+        "priceTodayHint": "Times your {quantity} quotas. Or type the total below.",
+        "priceOptional": "Price of each quota (optional)",
+        "priceTodayOptional": "Price of one quota today (optional)",
+        "priceFillsHint": "With the quantity, it fills in the total",
         "delete": "Delete investment",
         "deleteQuestion": "Delete {name}?",
         "deleteMoney": "{name} has {amount}. What should happen to this money?",
@@ -4684,5 +4700,5 @@
         "deleteHint": "The entries stay in your history."
     },
     "explain.screen.investmentsMarket": "Official rates of the Central Bank, each with its date, and a calculator: what is left of a CDB and of an LCI or LCA after tax, with the numbers you type. It does not recommend products.",
-    "explain.screen.investments": "What you bought, noted by hand: what you put in, what it is worth today and the result. Money from an account leaves it as a transfer, and yield or loss is neither salary nor spending. Update the value with what the bank shows. \"Available\" is what comes out within a day. The app does not recommend products."
+    "explain.screen.investments": "What you bought, noted by hand: what you put in, what it is worth today and the result. Money from an account leaves it as a transfer, and yield or loss is neither salary nor spending. Update the value with what the bank shows. \"Available\" is what comes out within a day. For FII and ETF with the number of quotas noted, the app shows the average price of a quota. The app does not recommend products."
 }

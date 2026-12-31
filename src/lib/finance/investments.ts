@@ -187,6 +187,23 @@ export function averagePrice(invested: number, quantityMicro: number): number | 
     return invested > 0 && quantityMicro > 0 ? Math.round(invested * QUANTITY_SCALE / quantityMicro) : null;
 }
 
+// Quantity times the price of one quota, in centavos rounded half up; null when it passes the
+// largest amount. BigInt because the product passes what a number holds exactly.
+export function quotaTotal(quantityMicro: number, priceCents: number): number | null {
+    const scale = BigInt(QUANTITY_SCALE);
+    const total = Number((BigInt(quantityMicro) * BigInt(priceCents) + scale / BigInt(2)) / scale);
+
+    return total <= TRANSACTION_MAX_AMOUNT ? total : null;
+}
+
+// quotaTotal of two typed fields; null while either is empty or cannot be read.
+export function typedQuotaTotal(quantityText: string, priceText: string): number | null {
+    const quantityMicro = parseQuantityMicro(quantityText);
+    const price = parseInvestmentAmount(priceText);
+
+    return quantityMicro && price !== null && priceText.trim() ? quotaTotal(quantityMicro, price) : null;
+}
+
 export interface InvestmentFields {
     type: InvestmentType;
     name: string;

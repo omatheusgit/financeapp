@@ -5,7 +5,7 @@ import type { SaveUi } from '@/views/base/finance/save/ui.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import type { InvestmentResponse, InvestmentType } from '@/models/finance_investment.ts';
 import services from '@/lib/services.ts';
-import { INVESTMENT_TYPES, averagePrice, formatQuantityMicro, getInvestmentType, isWithdrawable, largestHoldings, summarizeInvestments } from '@/lib/finance/investments.ts';
+import { INVESTMENT_TYPES, formatQuantityMicro, getInvestmentType, isWithdrawable, largestHoldings, summarizeInvestments } from '@/lib/finance/investments.ts';
 import { basisPointsToPercent } from '@/lib/finance/savings.ts';
 import { todayDate } from '@/lib/finance/save.ts';
 
@@ -59,9 +59,9 @@ export function useInvestmentList(ui: SaveUi) {
             return '';
         }
 
-        const price = averagePrice(holding.invested, holding.quantityMicro);
+        const price = holding.averagePrice ? formatCents(holding.averagePrice, holding.currency) : '-';
 
-        return tt('investments.quantityOf', { quantity: formatQuantityMicro(holding.quantityMicro), price: price === null ? '-' : formatCents(price, holding.currency) });
+        return tt('investments.quantityOf', { quantity: formatQuantityMicro(holding.quantityMicro), price });
     }
 
     function reload(): Promise<void> {
