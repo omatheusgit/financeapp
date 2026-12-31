@@ -19,7 +19,7 @@ export function useInvestmentList(ui: SaveUi) {
     const filter = ref<InvestmentType | ''>('');
 
     const summary = computed(() => summarizeInvestments(holdings.value, ui.defaultCurrency.value, todayDate()));
-    const largest = computed(() => largestHoldings(holdings.value, 3));
+    const largest = computed(() => largestHoldings(holdings.value, 3, ui.defaultCurrency.value));
     const types = computed(() => INVESTMENT_TYPES.filter(info => holdings.value.some(holding => holding.type === info.type)));
     // a filter whose last holding is gone shows everything again
     const activeFilter = computed<InvestmentType | ''>(() => types.value.some(info => info.type === filter.value) ? filter.value : '');

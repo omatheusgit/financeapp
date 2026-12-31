@@ -61,7 +61,8 @@ describe('summarizeInvestments', () => {
     });
 
     it('orders by value only', () => {
-        expect(largestHoldings(holdings.slice(0, 2), 1)[0]?.value).toBe(110000);
+        expect(largestHoldings(holdings.slice(0, 2), 1, 'BRL')[0]?.value).toBe(110000);
+        expect(largestHoldings(holdings.slice(0, 2), 1, 'USD')).toEqual([]);
     });
 });
 
@@ -114,6 +115,12 @@ describe('toInvestmentCreateRequest', () => {
 
         expect(request).toMatchObject({ name: 'CDB exemplo', currency: 'BRL', amount: 100000, currentValue: 101000, fromAccountId: '7' });
         expect(request?.unixTime).toBe(investmentUnixTime('2026-06-01', TODAY));
+    });
+
+    it('sends a transfer just after the opening balance of the same day', () => {
+        const external = toInvestmentCreateRequest('amount', fields, { ...opening, amountText: '10', date: '2026-06-01', fromAccountId: '0' }, 'BRL', TODAY);
+
+        expect(investmentUnixTime('2026-06-01', TODAY)).toBe(external!.unixTime! + 1);
     });
 
     it('sends only the value of today in the other way', () => {

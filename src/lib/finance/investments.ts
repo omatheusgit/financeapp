@@ -114,8 +114,9 @@ export function summarizeInvestments(holdings: readonly InvestmentResponse[], cu
     return { value, invested, result: value - invested, available, locked, byType, lastValueUnixTime, otherCurrencies: holdings.length - counted.length };
 }
 
-export function largestHoldings(holdings: readonly InvestmentResponse[], count: number): InvestmentResponse[] {
-    return [...holdings].sort((a, b) => b.value - a.value).slice(0, count);
+// Only one currency: amounts of different currencies do not compare.
+export function largestHoldings(holdings: readonly InvestmentResponse[], count: number, currency: string): InvestmentResponse[] {
+    return holdings.filter(holding => holding.currency === currency).sort((a, b) => b.value - a.value).slice(0, count);
 }
 
 // "10", "0,5" or "1.234,25" quotas in millionths; 0 when empty, null when not a quantity.
@@ -239,13 +240,14 @@ export function parseInvestmentAmount(text: string): number | null {
     return cents !== null && cents >= 0 && cents <= TRANSACTION_MAX_AMOUNT ? cents : null;
 }
 
-// 0 means "now" (today or no date); a past day is sent as noon local time of that day.
-export function investmentUnixTime(date: string, today: string): number {
+// 0 means "now" (today or no date). A past day is sent just after local noon (ADR-0035), so a
+// transfer never falls before an opening balance of that day; an opening itself is sent at noon.
+export function investmentUnixTime(date: string, today: string, opening: boolean = false): number {
     if (!date || date >= today) {
         return 0;
     }
 
-    const ms = new Date(`${date}T12:00:00`).getTime();
+    const ms = new Date(`${date}T12:00:0${opening ? 0 : 1}`).getTime();
 
     return Number.isNaN(ms) || ms < 0 ? 0 : Math.floor(ms / 1000);
 }
@@ -269,7 +271,7 @@ export function toInvestmentCreateRequest(mode: InvestmentAddMode, fields: Inves
         name: fields.name.trim(),
         currency,
         amount,
-        unixTime: mode === 'amount' ? investmentUnixTime(opening.date, today) : 0,
+        unixTime: mode === 'amount' ? investmentUnixTime(opening.date, today, opening.fromAccountId === '0') : 0,
         fromAccountId: mode === 'amount' ? opening.fromAccountId : '0',
         currentValue
     };
