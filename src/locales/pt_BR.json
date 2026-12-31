@@ -4275,7 +4275,7 @@
             "settings": "Neste menu você ajusta categorias, tags, segurança e preferências.",
             "reportBuilder": "Faça sua própria pergunta aqui: o quê, quando e em quais dias.",
             "fiado": "Use \"Novo\" para anotar quem te deve, ou marque \"É fiado\" ao anotar um gasto. Cada cartão mostra o que já voltou e o que falta.",
-            "investmentViews": "\"Resumo\" mostra os totais. \"Carteira\" lista cada investimento que você anotou. No computador, \"Mercado\" mostra as taxas oficiais.",
+            "investmentViews": "\"Resumo\" mostra os totais. \"Carteira\" lista cada investimento que você anotou. \"Mercado\" mostra as taxas oficiais.",
             "newInvestment": "Anote aqui o que você já tem. O app só acompanha o que você digita e não indica produto."
         },
         "end": "Pronto! Clique no \"i\" para entender cada número.",
@@ -4505,6 +4505,7 @@
         "source": "Banco Central do Brasil.",
         "asOf": "em {date}",
         "upToMonth": "até {month}",
+        "invalid": "Confira este número.",
         "exempt": "isenta de IR",
         "noRates": "As taxas oficiais ainda não chegaram. O app busca algumas vezes por dia.",
         "amount": "Quanto você aplicaria",

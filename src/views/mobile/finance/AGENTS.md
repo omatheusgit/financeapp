@@ -21,3 +21,4 @@
 - A goal without a place takes no value without one (ADR-0023). Say "caixinha" in user text.
 - A savings box shows the estimated value, marked as estimate, and writes nothing to the ledger (ADR-0006).
 - Celebrations follow `docs/design/assistente-regras.md`.
+- `InvestmentMarket.vue` is the "Mercado" view of the investments screen: official rates and the CDB x LCI calculator (#629), logic in `views/base/finance/investments/market.ts`.

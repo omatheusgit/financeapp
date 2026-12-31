@@ -4275,7 +4275,7 @@
             "settings": "In this menu you set categories, tags, security and preferences.",
             "reportBuilder": "Ask your own question here: what, when and which days.",
             "fiado": "Use \"New\" to record who owes you, or turn on \"It's on credit\" when recording an expense. Each card shows what was received and what is left.",
-            "investmentViews": "\"Summary\" shows the totals. \"Portfolio\" lists each investment you noted. On the computer, \"Market\" shows the official rates.",
+            "investmentViews": "\"Summary\" shows the totals. \"Portfolio\" lists each investment you noted. \"Market\" shows the official rates.",
             "newInvestment": "Note here what you already have. The app only follows what you type and recommends no product."
         },
         "end": "Done! Click the \"i\" to understand each number.",
@@ -4505,6 +4505,7 @@
         "source": "Banco Central do Brasil.",
         "asOf": "as of {date}",
         "upToMonth": "up to {month}",
+        "invalid": "Check this number.",
         "exempt": "exempt from income tax",
         "noRates": "The official rates have not arrived yet. They are fetched a few times a day.",
         "amount": "How much you would invest",

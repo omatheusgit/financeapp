@@ -2,11 +2,11 @@
 // only works on what was typed: it never ranks or recommends a product (ADR-0041).
 import type { CompareRequest, ComparisonResponse, OfficialRateKey } from '@/models/finance_market.ts';
 
-import { TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 import { parseAmountTextToCents } from '@/lib/finance_amount_text.ts';
 import { percentToBasisPoints } from '@/lib/finance/savings.ts';
 
 // The same limits as the server.
+export const MAX_COMPARE_AMOUNT = 1000000000000;
 export const MAX_COMPARE_DAYS = 3650;
 export const MAX_CDI_PERCENT_BP = 30000;
 
@@ -23,7 +23,7 @@ export function emptyCompareFields(): CompareFields {
 
 export function parseCompareAmount(text: string): number | null {
     const cents = parseAmountTextToCents(text);
-    return cents !== null && cents > 0 && cents <= TRANSACTION_MAX_AMOUNT ? cents : null;
+    return cents !== null && cents > 0 && cents <= MAX_COMPARE_AMOUNT ? cents : null;
 }
 
 export function parseCompareDays(text: string): number | null {
