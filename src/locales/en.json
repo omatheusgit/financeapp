@@ -1295,6 +1295,7 @@
         "investment value changed, check again": "The value of the investment changed. Check it again.",
         "this account cannot send or receive investment money": "This account cannot send or receive investment money.",
         "the investment does not have this amount": "The investment does not have this amount.",
+        "official CDI rate is not available yet": "The official CDI rate is not available yet.",
         "system error": "System Error",
         "api not found": "Failed to request API",
         "not implemented": "Not implemented",
@@ -4485,11 +4486,53 @@
     "Unable to retrieve the loans": "Unable to retrieve the loans",
     "Unable to save the loan": "Unable to save the loan",
     "explain.screen.fiado": "Who owes you and how much is left. \"Fiado\" counts until you are paid in full, with its own installments and simple interest. Money lent leaves your account and coming back is neither spending nor income; interest and sales on credit are income. What is owed to you is not part of \"Safe to spend\" or net worth. You can also turn on \"It's on credit\" while recording an expense or an installment purchase.",
+    "Unable to retrieve the official rates": "Unable to retrieve the official rates",
+    "Unable to compare the offers": "Unable to compare the offers",
+    "Market": "Market",
     "Investments": "Investments",
     "Portfolio": "Portfolio",
     "Unable to retrieve the investments": "Unable to retrieve the investments",
     "Unable to save the investment": "Unable to save the investment",
     "Unable to delete the investment": "Unable to delete the investment",
+    "market": {
+        "officialRates": "Official rates",
+        "compareTitle": "Compare an offer",
+        "source": "Banco Central do Brasil.",
+        "asOf": "as of {date}",
+        "upToMonth": "up to {month}",
+        "exempt": "exempt from income tax",
+        "noRates": "The official rates have not arrived yet. They are fetched a few times a day.",
+        "amount": "How much you would invest",
+        "days": "For how many days",
+        "ofCdi": "% of CDI",
+        "compare": "Calculate",
+        "netYield": "yield after tax {amount}",
+        "incomeTax": "income tax {rate}%: {amount}",
+        "iof": "IOF: {amount}",
+        "assumption": "Assumes the CDI of {date} ({rate}% a year) does not change. Business days are estimated.",
+        "compareHelp": "Type the two offers as percent of the CDI. The app subtracts IOF (redemption before 30 days) and income tax as if both were bought today. LCI and LCA issued from 2027 on pay 5% income tax; earlier ones are exempt. It does not check the minimum holding period of the offer and does not recommend any product.",
+        "rate": {
+            "selic": "Selic target",
+            "cdi": "CDI",
+            "ipca12m": "IPCA, last 12 months",
+            "savings": "Savings account (poupança)"
+        },
+        "unit": {
+            "selic": "{rate}% a year",
+            "cdi": "{rate}% a year",
+            "ipca12m": "{rate}%",
+            "savings": "{rate}% a month"
+        },
+        "offer": {
+            "cdb": "CDB",
+            "lci": "LCI or LCA"
+        },
+        "verdict": {
+            "cdb": "With these numbers, the CDB leaves {amount} more.",
+            "lci": "With these numbers, the LCI or LCA leaves {amount} more.",
+            "tie": "With these numbers, both leave the same."
+        }
+    },
     "investments": {
         "add": "Add investment",
         "saved": "Investment saved",
@@ -4607,5 +4650,6 @@
         "deleteMoveTo": "Which account",
         "deleteHint": "The entries stay in your history."
     },
+    "explain.screen.investmentsMarket": "Official rates of the Central Bank, each with its date, and a calculator: what is left of a CDB and of an LCI or LCA after tax, with the numbers you type. It does not recommend products.",
     "explain.screen.investments": "What you bought, noted by hand: what you put in, what it is worth today and the result. Money from an account leaves it as a transfer, and yield or loss is neither salary nor spending. Update the value with what the bank shows. \"Available\" is what comes out within a day. The app does not recommend products."
 }

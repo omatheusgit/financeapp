@@ -1295,6 +1295,7 @@
         "investment value changed, check again": "O valor do investimento mudou. Confira de novo.",
         "this account cannot send or receive investment money": "Esta conta não pode enviar nem receber dinheiro de investimento.",
         "the investment does not have this amount": "O investimento não tem esse valor.",
+        "official CDI rate is not available yet": "A taxa oficial do CDI ainda não chegou.",
         "system error": "Erro do sistema",
         "api not found": "API não encontrada",
         "not implemented": "Não implementado",
@@ -4485,11 +4486,53 @@
     "Unable to retrieve the loans": "Não foi possível carregar os fiados",
     "Unable to save the loan": "Não foi possível salvar o fiado",
     "explain.screen.fiado": "Quem te deve e quanto falta. O fiado fica aqui até você receber tudo, com parcelas próprias e juros simples. Dinheiro emprestado sai da conta, e o que volta não é gasto nem renda; juros e vendas fiado são renda. O que te devem não entra no \"Quanto sobra\" nem no patrimônio. Dá para marcar \"É fiado\" já ao anotar um gasto ou uma compra parcelada.",
+    "Unable to retrieve the official rates": "Não foi possível carregar as taxas oficiais",
+    "Unable to compare the offers": "Não foi possível comparar as ofertas",
+    "Market": "Mercado",
     "Investments": "Investimentos",
     "Portfolio": "Carteira",
     "Unable to retrieve the investments": "Não foi possível carregar os investimentos",
     "Unable to save the investment": "Não foi possível salvar o investimento",
     "Unable to delete the investment": "Não foi possível excluir o investimento",
+    "market": {
+        "officialRates": "Taxas oficiais",
+        "compareTitle": "Compare uma oferta",
+        "source": "Banco Central do Brasil.",
+        "asOf": "em {date}",
+        "upToMonth": "até {month}",
+        "exempt": "isenta de IR",
+        "noRates": "As taxas oficiais ainda não chegaram. O app busca algumas vezes por dia.",
+        "amount": "Quanto você aplicaria",
+        "days": "Por quantos dias",
+        "ofCdi": "% do CDI",
+        "compare": "Calcular",
+        "netYield": "rende líquido {amount}",
+        "incomeTax": "IR de {rate}%: {amount}",
+        "iof": "IOF: {amount}",
+        "assumption": "Conta feita com o CDI de {date} ({rate}% ao ano) como se não mudasse. Os dias úteis são estimados.",
+        "compareHelp": "Digite as duas ofertas em % do CDI. O app tira o IOF (resgate antes de 30 dias) e o IR como se as duas fossem compradas hoje. LCI e LCA emitidas a partir de 2027 pagam 5% de IR; as anteriores são isentas. Não confere a carência da oferta e não indica produto.",
+        "rate": {
+            "selic": "Selic meta",
+            "cdi": "CDI",
+            "ipca12m": "IPCA dos últimos 12 meses",
+            "savings": "Poupança"
+        },
+        "unit": {
+            "selic": "{rate}% ao ano",
+            "cdi": "{rate}% ao ano",
+            "ipca12m": "{rate}%",
+            "savings": "{rate}% ao mês"
+        },
+        "offer": {
+            "cdb": "CDB",
+            "lci": "LCI ou LCA"
+        },
+        "verdict": {
+            "cdb": "Com esses números, o CDB deixa {amount} a mais.",
+            "lci": "Com esses números, a LCI ou LCA deixa {amount} a mais.",
+            "tie": "Com esses números, as duas deixam o mesmo."
+        }
+    },
     "investments": {
         "add": "Anotar investimento",
         "saved": "Investimento salvo",
@@ -4607,5 +4650,6 @@
         "deleteMoveTo": "Para qual conta",
         "deleteHint": "O histórico de lançamentos continua no extrato."
     },
+    "explain.screen.investmentsMarket": "Taxas oficiais do Banco Central, cada uma com sua data, e uma calculadora: quanto sobra de um CDB e de uma LCI ou LCA depois dos impostos, com os números que você digitar. O app não indica produto.",
     "explain.screen.investments": "O que você comprou, anotado à mão: quanto colocou, quanto vale hoje e o resultado. O dinheiro aplicado de uma conta sai como transferência, e rendimento ou perda não conta como salário nem como gasto. Atualize o valor com o que o banco mostrar. \"Disponível\" é o que sai em até um dia. O app não indica produto."
 }

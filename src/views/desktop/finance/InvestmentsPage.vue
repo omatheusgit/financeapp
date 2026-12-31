@@ -2,7 +2,7 @@
     <main-page-layout no-navbar>
         <template #page-actions>
             <v-btn density="compact" color="default" variant="text" class="ms-2"
-                   :aria-label="tt('Refresh')" :icon="true" :loading="loading" :disabled="loading" @click="reload()">
+                   :aria-label="tt('Refresh')" :icon="true" :loading="loading" :disabled="loading" @click="reloadAll()">
                 <template #loader>
                     <v-progress-circular indeterminate size="20"/>
                 </template>
@@ -14,7 +14,9 @@
         </template>
 
         <template #content>
-            <v-skeleton-loader type="card, list-item-two-line@3" :loading="true" v-if="loading && !loaded" />
+            <market-tab ref="marketTab" v-if="market" />
+
+            <v-skeleton-loader type="card, list-item-two-line@3" :loading="true" v-else-if="loading && !loaded" />
 
             <v-card v-else-if="loaded && !holdings.length">
                 <v-card-text>
@@ -120,6 +122,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/common/EmptyState.vue';
 import ExplainTip from '@/components/desktop/ExplainTip.vue';
+import MarketTab from './investments/MarketTab.vue';
 import HoldingList from './investments/HoldingList.vue';
 import HoldingDetailDialog from './investments/HoldingDetailDialog.vue';
 import HoldingFormDialog from './investments/HoldingFormDialog.vue';
@@ -149,10 +152,18 @@ const money = useTemplateRef<InstanceType<typeof HoldingMoneyDialog>>('money');
 const removal = useTemplateRef<InstanceType<typeof HoldingDeleteDialog>>('removal');
 
 const portfolio = computed<boolean>(() => route.query['pageType'] === '1');
+// the official rates and the calculator, which need no holding (#629)
+const market = computed<boolean>(() => route.query['pageType'] === '2');
+const marketTab = useTemplateRef<InstanceType<typeof MarketTab>>('marketTab');
 const defaultCurrency = computed<string>(() => ui.defaultCurrency.value);
 
 function color(type: InvestmentType): string {
     return `#${getInvestmentType(type).color}`;
+}
+
+function reloadAll(): void {
+    reload();
+    marketTab.value?.reload();
 }
 
 onMounted(() => {
