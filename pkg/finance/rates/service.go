@@ -38,6 +38,7 @@ type Service struct {
 	lastAttempt time.Time
 	lastIpca    time.Time
 	lastSavings time.Time
+	lastSelic   time.Time
 }
 
 // brt is the time zone of the Central Bank calendar (UTC-3, no daylight saving).
@@ -90,12 +91,30 @@ func (s *Service) UpdateSavings(ctx context.Context, now time.Time) (int, error)
 	defer s.mu.Unlock()
 
 	today := dateOf(now.In(brt))
-	latest, err := s.Store.Latest(ctx, SeriesSavings)
+	return s.updateCalendarDays(ctx, SeriesSavings, today.AddDate(-s.HistoryYears, 0, 0), now, &s.lastSavings)
+}
+
+// selicHistoryDays is how far back the first Selic update goes: only the rate in force is shown.
+const selicHistoryDays = 30
+
+// UpdateSelic fetches the Selic target of the days the database does not have yet, up to today.
+func (s *Service) UpdateSelic(ctx context.Context, now time.Time) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.updateCalendarDays(ctx, SeriesSelicTarget, dateOf(now.In(brt)).AddDate(0, 0, -selicHistoryDays), now, &s.lastSelic)
+}
+
+// updateCalendarDays updates a series with one value per calendar day, known on the day itself.
+// first is where an empty database starts. s.mu is held.
+func (s *Service) updateCalendarDays(ctx context.Context, series int, first, now time.Time, lastAttempt *time.Time) (int, error) {
+	today := dateOf(now.In(brt))
+	latest, err := s.Store.Latest(ctx, series)
 	if err != nil {
 		return 0, err
 	}
 
-	from := today.AddDate(-s.HistoryYears, 0, 0)
+	from := first
 	if latest != nil {
 		if !latest.Date().Before(today) {
 			return 0, nil
@@ -103,12 +122,12 @@ func (s *Service) UpdateSavings(ctx context.Context, now time.Time) (int, error)
 		from = latest.Date().AddDate(0, 0, 1)
 	}
 
-	if !s.lastSavings.IsZero() && now.Sub(s.lastSavings) < s.RetryAfter {
+	if !lastAttempt.IsZero() && now.Sub(*lastAttempt) < s.RetryAfter {
 		return 0, nil
 	}
-	s.lastSavings = now
+	*lastAttempt = now
 
-	values, err := s.Fetcher.Fetch(ctx, SeriesSavings, from, today)
+	values, err := s.Fetcher.Fetch(ctx, series, from, today)
 	if err != nil {
 		return 0, err
 	}
@@ -129,6 +148,11 @@ func (s *Service) SavingsRates(ctx context.Context, from, to time.Time) ([]Rate,
 // LatestSavings returns the most recent stored poupança rate, or nil when there is none yet.
 func (s *Service) LatestSavings(ctx context.Context) (*Rate, error) {
 	return s.Store.Latest(ctx, SeriesSavings)
+}
+
+// LatestSelic returns the most recent stored Selic target, or nil when there is none yet.
+func (s *Service) LatestSelic(ctx context.Context) (*Rate, error) {
+	return s.Store.Latest(ctx, SeriesSelicTarget)
 }
 
 // UpdateIpca fetches the monthly IPCA values the database does not have yet. The IBGE publishes a
@@ -226,11 +250,15 @@ func RunJob(c core.Context) error {
 	// The series do not depend on each other: a failure of one never blocks the others.
 	_, savingsErr := Default.UpdateSavings(c, now)
 	_, ipcaErr := Default.UpdateIpca(c, now)
+	_, selicErr := Default.UpdateSelic(c, now)
 	if cdiErr != nil {
 		return cdiErr
 	}
 	if savingsErr != nil {
 		return savingsErr
 	}
-	return ipcaErr
+	if ipcaErr != nil {
+		return ipcaErr
+	}
+	return selicErr
 }
