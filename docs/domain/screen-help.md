@@ -56,11 +56,17 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 - i: ao lado de "Preso ou oscila" (`explain.netWorthSplit`, em `NetWorthSplit.vue`), onde o total aparece: Patrimônio, Saldos e o bloco do Início no celular. Só aparece com dinheiro preso.
 - Tutorial: sem passo próprio (com a conta vazia não há o que apontar); o passo do Patrimônio fala dele.
 
+## Aviso de vencimento de investimento (#628)
+
+- i: no cartão do Início, no computador e no celular (`explain.investmentMaturity`).
+- Tutorial: sem passo próprio (o cartão só existe perto do vencimento).
+
 ## Investimentos (finance/investments, #625)
 
 - i: barra do topo (`explain.screen.investments`) e, ao lado de "Quando o dinheiro sai", o de "Disponível" e "Preso ou oscila" (`investments.lockedHelp`).
 - "i" por tipo (#627): no escolher o tipo, no formulário e no detalhe (`investments.typeTip.*`): como o tipo funciona, sem conselho. Sem "Explicar esta tela", porque cobre a tela.
-- Tutorial: tela própria em `TOUR_PAGES`, depois de Guardar: as abas (`tour.step.investmentViews`) e "Anotar" (`tour.step.newInvestment`).
+- Aba "Mercado" (#629): "i" no topo (`explain.screen.investmentsMarket`) e outro em "Compare uma oferta" (`market.compareHelp`).
+- Tutorial: tela própria em `TOUR_PAGES`, depois de Guardar: as abas (`tour.step.investmentViews`, que cita "Mercado" no computador) e "Anotar" (`tour.step.newInvestment`). As taxas têm `data-tour="market-rates"`.
 - Celular (#626): "i" na barra do topo (mesmo texto) e o de "Quando o dinheiro sai" no cartão. O "+" da barra tem `data-tour="new"`. O tutorial tem os mesmos dois passos.
 
 ## Fiado (finance/third-party)

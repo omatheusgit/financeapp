@@ -1,4 +1,4 @@
-# ADR-0044: O Broto entra na turma
+# ADR-0045: O Broto entra na turma
 
 - **Status:** aceita
 - **Data:** 2026-12-31T03:00-03:00 (ISO 8601, horário de Brasília)

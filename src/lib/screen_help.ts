@@ -28,6 +28,7 @@ export const SCREEN_HELP: Record<string, ScreenHelpText> = {
     '/finance/achievements': { title: 'Achievements', text: 'explain.screen.achievements' },
     '/finance/investments': { title: 'Investments', text: 'explain.screen.investments' },
     '/finance/investments?1': { title: 'Investments', text: 'explain.screen.investments' },
+    '/finance/investments?2': { title: 'Market', text: 'explain.screen.investmentsMarket' },
     '/finance/reports': { title: 'Reports', text: 'explain.screen.reports' },
     '/finance/projection': { title: 'Projection', text: 'explain.screen.projection' },
     '/statistics/transaction': { title: 'Charts', text: 'explain.screen.charts' },

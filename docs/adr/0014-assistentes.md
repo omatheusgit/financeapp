@@ -1,6 +1,6 @@
 # ADR-0014: Assistentes: a turma e o assistente solto
 
-- **Status:** aceita; a turma ganhou o Broto (ADR-0044)
+- **Status:** aceita; a turma ganhou o Broto (ADR-0045)
 - **Data:** 2026-12-27T00:10-03:00 (ISO 8601, horário de Brasília)
 - **Decidido por:** Matheus
 - **Substitui:** nenhuma
