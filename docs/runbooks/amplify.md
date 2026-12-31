@@ -1,7 +1,7 @@
 # Ambiente de teste no AWS Amplify
 
 > Cópia de teste, só com dados fictícios. O app de verdade continua no notebook (ADR-0040).
-> Atualizado em 2026-12-30. **Ainda não publicado em uma conta AWS:** os passos vêm da documentação.
+> Atualizado em 2026-12-31. **Ainda não publicado em uma conta AWS:** os passos vêm da documentação.
 
 ## Antes
 
@@ -30,8 +30,18 @@ Levar a `main` para a `amplify-test` (no GitHub, um pull request de `main` para 
 | 5 vCPU-hora por mês, somando build e uso | Acabou, o app pausa até o mês seguinte, sem cobrança |
 | Banco sem uso por 7 dias | Pausa; voltar com `aws amplifygen3 backend resume --app financeapp-test` |
 | Primeiro acesso depois de um tempo parado | Demora alguns segundos |
+| Envio acima de 6 MB (foto ou arquivo de importação) | Falha |
+| Cada publicação | Gasta cerca de 6 a 12 minutos de vCPU: cabem umas 25 a 45 por mês (medido fora da AWS) |
 | Fotos e ícones enviados | Somem quando o servidor reinicia (ficam em `/tmp`) |
 | Tarefas agendadas do app | Só rodam enquanto o servidor está acordado |
+
+## O que só a primeira publicação mostra
+
+A documentação confirma: até 512 MB de pacote (o nosso tem 132 MB), 2 GB de memória, 60 s por pedido, `/tmp` gravável de 512 MB, processador arm64 no Lambda Web Functions, e conexão direta ao Postgres pelo código do servidor. Que o Amplify roda sobre o Lambda Web Functions é dedução (o pacote dele usa a mesma variável de ambiente), e o Lambda permite iniciar um programa próprio. Falta ver na prática:
+
+- o build do Amplify baixar o Go e compilar dentro da pasta `deploy/amplify`;
+- o Node iniciar o servidor em Go lá dentro;
+- a conexão com o banco usando a senha temporária.
 
 ## Se falhar
 
