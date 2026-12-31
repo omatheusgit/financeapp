@@ -77,6 +77,7 @@ func TestMaturityNotices(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(23, 0)
+	expect(22, 0) // a device still on the earlier day
 
 	// Another date warns again, also after editing other details.
 	other := day(29).Format("2006-01-02")

@@ -70,7 +70,10 @@ func (s *Service) Notices(ctx context.Context, uid int64, now time.Time) ([]Noti
 	notices := []Notice{}
 	for _, v := range views {
 		days, step := noticeStep(v.MaturityDate, today)
-		if step == 0 || v.Value <= 0 || v.MaturitySeen == noticeKey(v.MaturityDate, step) {
+		// Dismissing the last step covers the first one, which a client in an earlier time zone
+		// could still be in.
+		if step == 0 || v.Value <= 0 || v.MaturitySeen == noticeKey(v.MaturityDate, step) ||
+			v.MaturitySeen == noticeKey(v.MaturityDate, NoticeLastDays) {
 			continue
 		}
 		notices = append(notices, Notice{AccountId: v.AccountId, Name: v.Name, Currency: v.Currency, Value: v.Value,
