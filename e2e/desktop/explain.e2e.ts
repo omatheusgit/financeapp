@@ -23,6 +23,7 @@ test('the "i" explains a number by click and keyboard and closes with Escape or 
         ['finance/bills', ['Contas a pagar', 'Falta pagar no mês', 'Faturas dos cartões']],
         ['finance/limits', ['Limites']],
         ['finance/goals', ['Guardar']],
+        ['finance/investments', ['Investimentos']],
         ['category/list', ['Categorias de Movimentação']]
     ];
 

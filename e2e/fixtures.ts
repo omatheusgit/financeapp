@@ -46,8 +46,8 @@ export function money(value: string): RegExp {
     return new RegExp(`R\\$\\s${value.replace(/[.]/g, '\\.')}`);
 }
 
-// Notes a fictitious investment locked until a far maturity. Investments have no screen yet, so it
-// goes straight to the API with the session of the page.
+// Notes a fictitious investment locked until a far maturity. It goes straight to the API with
+// the session of the page.
 export async function noteLockedInvestment(page: Page, name: string, value: number): Promise<void> {
     const token = await page.evaluate(() => localStorage.getItem('ebk_user_token'));
     const response = await page.request.post('/api/v1/finance/investments/create.json', {

@@ -68,6 +68,16 @@ export const GOALS_SECTION: MenuSection = {
     ]
 };
 
+// the phone screens come with #626
+export const INVESTMENTS_SECTION: MenuSection = {
+    key: 'investments',
+    title: 'Investments',
+    tabs: [
+        { title: 'Summary', path: '/finance/investments', pageType: '0', desktopOnly: true },
+        { title: 'Portfolio', path: '/finance/investments', desktopLink: '/finance/investments?pageType=1', pageType: '1', desktopOnly: true }
+    ]
+};
+
 export const REPORTS_SECTION: MenuSection = {
     key: 'reports',
     title: 'Reports',
@@ -84,6 +94,7 @@ export const MENU_SECTIONS: MenuSection[] = [
     BILLS_SECTION,
     LIMITS_SECTION,
     GOALS_SECTION,
+    INVESTMENTS_SECTION,
     REPORTS_SECTION
 ];
 

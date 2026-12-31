@@ -2,7 +2,7 @@
 
 > Vue 3 + TypeScript frontend (Vuetify on the computer, Framework7 on the phone). Skip for backend work.
 > Next: screens in `views/`, shared pieces in `components/`, logic in `lib/`, colors and fonts in `styles/` and `consts/`.
-> Updated 2026-12-30 · ADR-0002, 0012 to 0016, 0019 to 0022, 0025, 0033 to 0039
+> Updated 2026-12-30 · ADR-0002, 0012 to 0016, 0019 to 0022, 0025, 0033 to 0039, 0042
 
 ## Forbidden without a new decision from the owner
 

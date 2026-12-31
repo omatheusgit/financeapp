@@ -1,0 +1,87 @@
+// Investments noted by hand (pkg/finance/investments). Amounts are integers in centavos.
+
+export type InvestmentType = 'cdb' | 'treasury' | 'lci_lca' | 'fund' | 'fii' | 'etf' | 'other';
+export type InvestmentIndexer = 'none' | 'cdi_percent' | 'ipca_plus' | 'fixed' | 'selic';
+export type InvestmentLiquidity = 'daily' | 'at_maturity' | 'unknown';
+
+export interface InvestmentResponse {
+    readonly accountId: string;
+    readonly type: InvestmentType;
+    readonly institution: string;
+    readonly indexer: InvestmentIndexer;
+    // 10000 = 100% of the CDI; 100 = 1% a year for the other indexers
+    readonly rateBp: number;
+    // "YYYY-MM-DD", "" when there is none
+    readonly maturityDate: string;
+    readonly liquidity: InvestmentLiquidity;
+    // quotas of a FII or ETF in millionths, 0 when not informed
+    readonly quantityMicro: number;
+    // false when only the value of that day was noted: invested and result count from that day
+    readonly investedKnown: boolean;
+    readonly createdUnixTime: number;
+    readonly name: string;
+    readonly currency: string;
+    readonly invested: number;
+    readonly value: number;
+    readonly result: number;
+    // when the owner last gave the value
+    readonly valueUnixTime: number;
+}
+
+export interface InvestmentDetailsRequest {
+    readonly type: InvestmentType;
+    readonly institution: string;
+    readonly indexer: InvestmentIndexer;
+    readonly rateBp: number;
+    readonly maturityDate: string;
+    readonly liquidity: InvestmentLiquidity;
+    readonly quantityMicro: number;
+}
+
+// Either amount (with unixTime, fromAccountId "0" = outside the app, and an optional currentValue)
+// or only currentValue.
+export interface InvestmentCreateRequest extends InvestmentDetailsRequest {
+    readonly name: string;
+    readonly currency: string;
+    readonly amount: number;
+    readonly unixTime: number;
+    readonly fromAccountId: string;
+    readonly currentValue: number;
+}
+
+export interface InvestmentModifyRequest extends InvestmentDetailsRequest {
+    readonly accountId: string;
+    readonly name: string;
+}
+
+export interface InvestmentDeleteRequest {
+    readonly accountId: string;
+    // without it the money stays on the account
+    readonly toAccountId?: string;
+    readonly balance?: number;
+}
+
+export interface InvestmentDepositRequest {
+    readonly accountId: string;
+    readonly fromAccountId: string;
+    readonly amount: number;
+    readonly unixTime: number;
+}
+
+export interface InvestmentRedeemRequest {
+    readonly accountId: string;
+    readonly toAccountId: string;
+    readonly amount: number;
+    readonly unixTime: number;
+}
+
+export interface InvestmentValueRequest {
+    readonly accountId: string;
+    readonly value: number;
+}
+
+export interface InvestmentValueResponse {
+    // yield (positive) or loss
+    readonly difference: number;
+    readonly holding: InvestmentResponse;
+}
