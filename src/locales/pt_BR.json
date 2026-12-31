@@ -4502,6 +4502,7 @@
         "source": "Banco Central do Brasil.",
         "asOf": "em {date}",
         "upToMonth": "até {month}",
+        "invalid": "Confira este número.",
         "exempt": "isenta de IR",
         "noRates": "As taxas oficiais ainda não chegaram. O app busca algumas vezes por dia.",
         "amount": "Quanto você aplicaria",

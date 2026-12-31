@@ -4502,6 +4502,7 @@
         "source": "Banco Central do Brasil.",
         "asOf": "as of {date}",
         "upToMonth": "up to {month}",
+        "invalid": "Check this number.",
         "exempt": "exempt from income tax",
         "noRates": "The official rates have not arrived yet. They are fetched a few times a day.",
         "amount": "How much you would invest",

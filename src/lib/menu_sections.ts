@@ -74,7 +74,7 @@ export const INVESTMENTS_SECTION: MenuSection = {
     tabs: [
         { title: 'Summary', path: '/finance/investments', pageType: '0' },
         { title: 'Portfolio', path: '/finance/investments', desktopLink: '/finance/investments?pageType=1', pageType: '1' },
-        { title: 'Market', path: '/finance/investments', desktopLink: '/finance/investments?pageType=2', pageType: '2', desktopOnly: true }
+        { title: 'Market', path: '/finance/investments', desktopLink: '/finance/investments?pageType=2', pageType: '2' }
     ]
 };
 
