@@ -3,3 +3,7 @@ node_modules
 dist
 playwright-report
 test-results
+deploy/amplify/node_modules
+deploy/amplify/server
+deploy/amplify/.next
+deploy/amplify/.amplify

@@ -2,7 +2,7 @@
 
 > How the system runs and how its parts connect, as of this branch. Read before touching deploy, backup, updates or hosting.
 > Skip for screens and business rules.
-> Updated 2026-12-27 · ADR-0005, 0017
+> Updated 2026-12-30 · ADR-0005, 0017, 0040
 
 - Describe what runs today. A move to another host (OCI) rewrites `README.md` in the branch that does it and adds a line to the history table.
 - Never publish hostnames, addresses, keys or personal paths: the repository is public.

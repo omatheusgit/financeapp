@@ -65,7 +65,7 @@ A closed month is before the current month in the client's time zone. The reques
 
 `reserve`: `available`, `months` (tenths: 25 is 2.5), `earnedMark`, `earnedMonth`, `nextMark`; marks 1, 3, 6.
 
-- The numbers are the ones of the `reserve` module (ADR-0040; rules in `finance-modules.md`), the same "Guardar" shows.
+- The numbers are the ones of the `reserve` module (ADR-0041; rules in `finance-modules.md`), the same "Guardar" shows.
 - Marks are only granted, and `available` is only true, when the cost is `confirmed`: the last 3 closed months all have expenses.
 - A mark reached is stored with the current month and stays.
 

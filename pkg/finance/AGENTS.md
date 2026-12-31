@@ -28,7 +28,7 @@
 - Money is `int64` centavos. Splits give leftover cents to the first parts (100.00 = 33.34 + 33.33 + 33.33).
 - Business rules have table-driven tests.
 - Goal money (ADR-0023, owner): never split a place's balance between goals, cut a noted value (except to what a whole box owner showed when its box is deleted), move money when a goal is deleted (a deleted box gives its money back, ADR-0029) or link an existing goal to a box by itself.
-- Investments (ADR-0040): never rank or recommend products.
+- Investments (ADR-0041): never rank or recommend products.
 - Meal and food vouchers only buy food (ADR-0036): never add them to money to spend, net worth or goal places.
 - Only saving needs the money (ADR-0030, owner): `savings.CheckFunds` and `CheckBoxOutflow`. Never block an expense or transfer outside a box.
 - Owed money (ADR-0037, owner) never counts as money the user has. Loans are not spending or income.

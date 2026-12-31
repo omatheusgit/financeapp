@@ -101,6 +101,8 @@ jobs:
           [ ${#go_files[@]} -eq 0 ] && exit 0
           bad=$(gofmt -l "${go_files[@]}")
           if [ -n "$bad" ]; then echo "::error::Run gofmt on: $bad"; exit 1; fi
+      - name: Amplify wrapper tests
+        run: node --test deploy/amplify/lib/proxy.test.mjs
       - name: Gate
         id: gate
         run: echo "heavy=true" >> "$GITHUB_OUTPUT"

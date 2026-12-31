@@ -44,7 +44,7 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0014](adr/0014-assistentes.md) | aceita | Assistentes |
 | [0015](adr/0015-movimento-e-ordem-das-telas.md) | aceita (revista em parte pela 0025) | Movimento e ordem das telas |
 | [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita (menus do celular: ver 0022) (revista em parte pela 0025) | Cores do dinheiro, logos e menus |
-| [0017](adr/0017-notebook-agora-oci-depois.md) | aceita | Notebook agora, OCI depois |
+| [0017](adr/0017-notebook-agora-oci-depois.md) | aceita (exceção de teste: ver 0040) | Notebook agora, OCI depois |
 | [0018](adr/0018-conquistas.md) | aceita | Conquistas só por quitar, guardar e cumprir |
 | [0019](adr/0019-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |
 | [0020](adr/0020-movimento-do-prototipo.md) | substituída por 0021 | Movimento do computador nos tempos do protótipo |
@@ -67,4 +67,5 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0037](adr/0037-fiado-dinheiro-a-receber.md) | aceita | Fiado: o dinheiro que devem ao usuário |
 | [0038](adr/0038-fiado-no-lugar-de-me-devem.md) | aceita | "Me devem" vira "Fiado", com a cara do "Guardar" |
 | [0039](adr/0039-marcar-fiado-no-lancamento.md) | aceita | "É fiado" no lançamento: só a chave e o nome |
-| [0040](adr/0040-investimentos-e-reserva-de-emergencia.md) | aceita | Módulo de investimentos e um só cálculo da reserva |
+| [0040](adr/0040-amplify-so-para-teste.md) | aceita | AWS Amplify como ambiente de teste |
+| [0041](adr/0041-investimentos-e-reserva-de-emergencia.md) | aceita | Módulo de investimentos e um só cálculo da reserva |

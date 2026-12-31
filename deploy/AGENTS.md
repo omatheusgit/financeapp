@@ -12,3 +12,4 @@
 - `db` stays only on the internal network `backend`.
 - Migrations stay additive or the update rollback breaks (`update.md`).
 - Alerts and the public CVE issue carry no financial data (`monitoring.md`, `cve-report.md`).
+- `amplify/` is a public test copy with fake data, outside the first rule above (ADR-0040); it has its own `AGENTS.md`.

@@ -1,5 +1,5 @@
 // Package reserve says how long the emergency money lasts. It is the only place that calculates
-// it: the "Guardar" screens and the achievements read the same numbers (ADR-0040).
+// it: the "Guardar" screens and the achievements read the same numbers (ADR-0041).
 package reserve
 
 import (

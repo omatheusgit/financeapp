@@ -1,4 +1,4 @@
-# ADR-0040: Módulo de investimentos e um só cálculo da reserva
+# ADR-0041: Módulo de investimentos e um só cálculo da reserva
 
 - **Status:** aceita
 - **Data:** 2026-12-30T12:00-03:00 (ISO 8601, horário de Brasília)
