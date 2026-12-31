@@ -111,6 +111,13 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             ]
         },
         {
+            key: 'investments', title: 'Investments', path: '/finance/investments',
+            steps: [
+                { targets: ['section-tabs'], text: 'tour.step.investmentViews' },
+                { targets: ['new'], text: 'tour.step.newInvestment' }
+            ]
+        },
+        {
             key: 'achievements', title: 'Achievements', path: '/finance/achievements',
             steps: [
                 { targets: ['page-hint'], text: 'tour.step.achievements' }
@@ -223,6 +230,13 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             key: 'goals', title: 'navSave', path: '/finance/goals',
             steps: [
                 { targets: ['new'], text: 'tour.step.savePage' }
+            ]
+        },
+        {
+            key: 'investments', title: 'Investments', path: '/finance/investments',
+            steps: [
+                { targets: ['section-tabs'], text: 'tour.step.investmentViews' },
+                { targets: ['new'], text: 'tour.step.newInvestment' }
             ]
         },
         {

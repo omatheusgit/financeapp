@@ -127,6 +127,7 @@ import { ref, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
 
 import { useInvestmentList } from '@/views/base/finance/investments/list.ts';
+import { useBrotoLines } from '@/views/base/finance/investments/broto.ts';
 import { useMobileSaveUi } from './financePageHelpers.ts';
 
 import type { InvestmentType } from '@/models/finance_investment.ts';
@@ -141,6 +142,8 @@ const { tt, formatCents, formatDate } = ui;
 const defaultCurrency = ui.defaultCurrency;
 
 const { loading, loaded, holdings, filter, summary, largest, types, activeFilter, shown, isAvailable, describe, describeQuantity, formatResult, reload } = useInvestmentList(ui);
+
+useBrotoLines(ui, loaded, holdings, summary);
 
 const detail = useTemplateRef<InstanceType<typeof InvestmentDetailPopup>>('detail');
 const form = useTemplateRef<InstanceType<typeof InvestmentFormPopup>>('form');

@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest';
 
-import { getCompanionAlert, getCompanionArea, placeSpot } from '../companion.ts';
+import { getCompanionAlert, getCompanionArea, placeSpot, setScreenLines, takeScreenLine } from '../companion.ts';
 
 describe('getCompanionArea', () => {
     it('gives each area its assistant', () => {
@@ -9,12 +9,22 @@ describe('getCompanionArea', () => {
         expect(getCompanionArea('/finance/goals/')?.character).toBe('piggy');
         expect(getCompanionArea('/finance/installments')?.character).toBe('card');
         expect(getCompanionArea('/finance/trips')?.character).toBe('piggy');
+        expect(getCompanionArea('/finance/investments?pageType=1')?.character).toBe('sprout');
     });
 
     it('stays out of login, forms, security and data', () => {
         for (const path of ['/login', '/unlock', '/transaction/add', '/account/edit', '/settings/user/security', '/user/data/management']) {
             expect(getCompanionArea(path)).toBeNull();
         }
+    });
+});
+
+describe('takeScreenLine', () => {
+    it('says the lines of the screen one after the other, and nothing without them', () => {
+        setScreenLines('/finance/investments', ['um', 'dois']);
+
+        expect([1, 2, 3].map(() => takeScreenLine('/finance/investments?pageType=1'))).toEqual(['um', 'dois', 'um']);
+        expect(takeScreenLine('/finance/limits')).toBe('');
     });
 });
 

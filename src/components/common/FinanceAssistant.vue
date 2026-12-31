@@ -22,7 +22,8 @@ const CHARACTER_CLASSES: Record<AssistantCharacter, string> = {
     piggy: 'porquinho',
     card: 'cartao',
     box: 'caixinha',
-    note: 'nota'
+    note: 'nota',
+    sprout: 'broto'
 };
 
 const MOOD_CLASSES: Record<AssistantMood, string> = {

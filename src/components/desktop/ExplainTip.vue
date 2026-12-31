@@ -8,7 +8,7 @@
         </template>
         <v-card role="note" :title="title">
             <v-card-text class="explain-tip-text">{{ text }}</v-card-text>
-            <v-card-actions>
+            <v-card-actions v-if="!noTour">
                 <v-btn variant="text" color="primary" @click="takeTour">{{ tt('tour.restartPage') }}</v-btn>
             </v-card-actions>
         </v-card>
@@ -25,8 +25,9 @@ import { useTourStore } from '@/stores/tour.ts';
 import { mdiInformationOutline } from '@mdi/js';
 
 // The "i" next to a number or block (issue #419). `title` and `text` arrive translated; line
-// breaks in `text` are kept.
-defineProps<{ title: string, text: string }>();
+// breaks in `text` are kept. `noTour` drops the
+// "explain this screen" button, for an "i" inside a form or detail that covers the screen.
+defineProps<{ title: string, text: string, noTour?: boolean }>();
 
 const { tt } = useI18n();
 const tourStore = useTourStore();

@@ -25,6 +25,7 @@ const AREAS: Record<string, CompanionArea> = {
     '/finance/limits': { character: 'box', reasons: LIMITS },
     '/finance/trips': { character: 'piggy', reasons: [] },
     '/finance/goals': { character: 'piggy', reasons: GOALS },
+    '/finance/investments': { character: 'sprout', reasons: [] },
     '/finance/savings': { character: 'piggy', reasons: [] },
     '/finance/achievements': { character: 'piggy', reasons: [] },
     '/account/list': { character: 'card', reasons: [] },
@@ -52,6 +53,19 @@ export function getCompanionAlert(daily: DailyInsightsResponse | null, area: Com
     }
 
     return reason;
+}
+
+// What a screen has for its assistant to say when tapped, already translated: the screen is the
+// one that knows what it shows. Each tap says the next one.
+const screenLines = new Map<string, { lines: readonly string[], next: number }>();
+
+export function setScreenLines(path: string, lines: readonly string[]): void {
+    screenLines.set(path, { lines, next: 0 });
+}
+
+export function takeScreenLine(path: string): string {
+    const entry = screenLines.get((path.split('?')[0] ?? '').replace(/(.)\/$/, '$1'));
+    return entry?.lines.length ? entry.lines[entry.next++ % entry.lines.length] as string : '';
 }
 
 // Where the person left the assistant on the phone: from the left edge and above the bottom bar.

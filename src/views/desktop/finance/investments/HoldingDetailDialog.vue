@@ -3,6 +3,9 @@
         <v-card class="pa-2" v-if="holding">
             <template #title><span class="text-wrap">{{ holding.name }}</span></template>
             <template #subtitle><span class="text-wrap">{{ describe(holding) }}</span></template>
+            <template #append>
+                <ExplainTip no-tour :key="holding.type" :title="tt(getInvestmentType(holding.type).name)" :text="tt(getInvestmentType(holding.type).tip)" />
+            </template>
             <v-card-text>
                 <div class="d-flex align-baseline flex-wrap ga-2">
                     <span class="investment-total">{{ ui.formatCents(holding.value, holding.currency) }}</span>
@@ -41,12 +44,15 @@
 </template>
 
 <script setup lang="ts">
+import ExplainTip from '@/components/desktop/ExplainTip.vue';
+
 import { ref } from 'vue';
 
 import type { InvestmentMoneyKind } from '@/views/base/finance/investments/money.ts';
 import { useDesktopSaveUi } from '../save/ui.ts';
 
 import type { InvestmentResponse } from '@/models/finance_investment.ts';
+import { getInvestmentType } from '@/lib/finance/investments.ts';
 
 defineProps<{
     describe: (holding: InvestmentResponse) => string;

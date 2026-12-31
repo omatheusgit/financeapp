@@ -5,6 +5,8 @@
 > Updated 2026-12-31 · ADR-0041 to 0043
 
 - Never rank or recommend a product (ADR-0041).
+- Broto says only what is on the screen, in up to 60 characters, and no amount while values are hidden (`broto.ts`, `getBrotoLines`).
+- A type "i" says how the type works, never whether to buy it (`investments.typeTip.*`).
 - A loss is neither spending nor green; money moves are never income or expense.
 - Deleting with money asks where it goes, as a savings box does.
 - Create, deposit and redeem send an idempotency key made when the form opens.

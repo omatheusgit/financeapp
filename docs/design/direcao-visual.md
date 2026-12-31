@@ -1,7 +1,7 @@
 # Direção visual
 
 > **Atualizado:** 2026-12-27 · **Decisões em vigor:** ADR-0002 · **Base:** `paleta.md`, `ux-vida.md` e o protótipo (artboards `Assistentes*`; o escuro escolhido é o `EscuroC`)
-> **Resumo:** azul, lima e creme (50/30/20), uma turma de cinco assistentes, telas que se montam no celular e abrem na hora no computador, e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
+> **Resumo:** azul, lima e creme (50/30/20), uma turma de seis assistentes, telas que se montam no celular e abrem na hora no computador, e comemoração curta. A seção 0 é o visual com vida e vale sobre o resto. As seções 1 a 7 são do computador; a 8 diz o que muda no celular. Onde este arquivo e `paleta.md` divergirem, vale este.
 
 Os valores das telas propostas são fictícios. Nas seções 1 a 8, "petróleo" é o azul `#2f4cc0` e "ardósia" é o azul-marinho `#27306b`.
 
@@ -34,7 +34,7 @@ Fredoka 700 em título e número grande; Plus Jakarta Sans no texto. Cartões co
 
 ### A turma
 
-Cinco assistentes planos, desenhados pelo Gemini e escolhidos pelo dono, cada um com um acessório de trabalho. Substituem o consultor (`FinanceMascot.vue`, `public/img/mascot/`). As cores deles nunca viram cor de ícone, barra ou número. SVG inline, `viewBox="0 0 120 120"`, grupos `.eyes`, `.mouth`, `.acc` e `.zz`.
+Seis assistentes planos: cinco desenhados pelo Gemini e escolhidos pelo dono, cada um com um acessório de trabalho, e o Broto, um vaso com um broto, a partir do protótipo aprovado (ADR-0041). Substituem o consultor (`FinanceMascot.vue`, `public/img/mascot/`). As cores deles nunca viram cor de ícone, barra ou número. SVG inline, `viewBox="0 0 120 120"`, grupos `.eyes`, `.mouth`, `.acc` e `.zz`.
 
 | Assistente | Acessório | Área |
 |---|---|---|
@@ -43,6 +43,7 @@ Cinco assistentes planos, desenhados pelo Gemini e escolhidos pelo dono, cada um
 | Cartão | crachá | Bancos e cartões, Menu, Configurações |
 | Caixinha | prancheta | Contas a pagar, Limites |
 | Nota | caneta | Relatórios |
+| Broto | folhas novas | Investimentos |
 
 No escuro, o desenho e o rosto são os mesmos e as cores são as mesmas do claro, um pouco mais suaves (escolha do dono), por variável no SVG:
 

@@ -22,6 +22,8 @@ export interface InvestmentTypeInfo {
     // locale keys
     readonly name: string;
     readonly hint: string;
+    // how the type works, for its "i"; never advice
+    readonly tip: string;
     readonly color: string;
     // which optional fields the form asks
     readonly indexers: readonly InvestmentIndexer[];
@@ -35,6 +37,7 @@ function typeInfo(type: InvestmentType, color: string, fields: Partial<Investmen
         type, color,
         name: `investments.type.${type}`,
         hint: `investments.typeHint.${type}`,
+        tip: `investments.typeTip.${type}`,
         indexers: [], maturity: false, liquidity: false, quantity: false,
         ...fields
     };
@@ -112,6 +115,37 @@ export function summarizeInvestments(holdings: readonly InvestmentResponse[], cu
         .sort((a, b) => b.value - a.value);
 
     return { value, invested, result: value - invested, available, locked, byType, lastValueUnixTime, otherCurrencies: holdings.length - counted.length };
+}
+
+export interface InvestmentLine {
+    // locale key
+    readonly key: string;
+    readonly count?: number;
+    // centavos
+    readonly amount?: number;
+    readonly unixTime?: number;
+}
+
+// What Broto says about the screen: only what is on it, never advice or a comparison of products
+// (ADR-0041). With the values hidden, no line carries an amount.
+export function getBrotoLines(summary: InvestmentSummary, count: number, showAmounts: boolean): InvestmentLine[] {
+    if (!count) {
+        return [{ key: 'investments.broto.empty' }];
+    }
+
+    const lines: InvestmentLine[] = [{ key: count === 1 ? 'investments.broto.one' : 'investments.broto.many', count }];
+
+    // the totals leave other currencies out, so there is nothing to tell without one in this currency
+    if (showAmounts && count > summary.otherCurrencies) {
+        lines.push({ key: 'investments.broto.available', amount: summary.available });
+    }
+
+    if (summary.lastValueUnixTime) {
+        lines.push({ key: 'investments.broto.lastValue', unixTime: summary.lastValueUnixTime });
+    }
+
+    lines.push({ key: 'investments.broto.update' });
+    return lines;
 }
 
 // Only one currency: amounts of different currencies do not compare.

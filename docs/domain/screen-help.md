@@ -24,7 +24,7 @@ Passos por tela em `TOUR_PAGES` (`src/lib/tour.ts`), desenho em `components/comm
 Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: uma entrada com `key`, `title`, `path`), o mesmo valor em `data-tour` no elemento, o texto em `tour.step.*` nos dois locales e, se mudar o número de telas, o `e2e`. Aponte para algo que exista com a conta vazia (botão do topo ou texto fixo da tela); passo sem alvo é pulado. `TOUR_VERSION` sobe só quando o tutorial muda muito.
 
 - Computador (#475): todas as telas do menu, com as abas, e Configurações.
-- Celular: 17 telas, do Início ao Menu (#476), com Guardar numa só (#488), como no computador (#489). Prefira apontar para algo pequeno: lista que cresce com o uso deixa o cartão sem lugar.
+- Celular: 18 telas, do Início ao Menu (#476), com Guardar numa só (#488), como no computador (#489). Prefira apontar para algo pequeno: lista que cresce com o uso deixa o cartão sem lugar.
 
 ## Caixinhas (no cartão de "Guardar")
 
@@ -59,8 +59,9 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 ## Investimentos (finance/investments, #625)
 
 - i: barra do topo (`explain.screen.investments`) e, ao lado de "Quando o dinheiro sai", o de "Disponível" e "Preso ou oscila" (`investments.lockedHelp`).
-- Tutorial: ainda sem passo; vem na #627. O botão de anotar já tem `data-tour="new"`.
-- Celular (#626): "i" na barra do topo (mesmo texto) e o de "Quando o dinheiro sai" no cartão. O "+" da barra tem `data-tour="new"`.
+- "i" por tipo (#627): no escolher o tipo, no formulário e no detalhe (`investments.typeTip.*`): como o tipo funciona, sem conselho. Sem "Explicar esta tela", porque cobre a tela.
+- Tutorial: tela própria em `TOUR_PAGES`, depois de Guardar: as abas (`tour.step.investmentViews`) e "Anotar" (`tour.step.newInvestment`).
+- Celular (#626): "i" na barra do topo (mesmo texto) e o de "Quando o dinheiro sai" no cartão. O "+" da barra tem `data-tour="new"`. O tutorial tem os mesmos dois passos.
 
 ## Fiado (finance/third-party)
 
