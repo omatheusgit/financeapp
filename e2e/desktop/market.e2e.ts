@@ -1,5 +1,5 @@
-// Official rates and the CDB x LCI calculator (#629). The test server has no Central Bank rates, so
-// the filled screen answers with fictitious ones; the sums are tested on the server.
+// Official rates and the CDB x LCI calculator (#629). The rates job of the test server may or may not
+// have reached the Central Bank, so both answers are fictitious; the sums are tested on the server.
 import { type Page } from '@playwright/test';
 import { expect, money, test } from '../fixtures.ts';
 import { onboard, signUp } from './app.ts';
@@ -16,6 +16,11 @@ test('the market tab says when there is no rate yet, then shows rates and compar
     await signUp(page);
     await onboard(page, { accountName: 'Conta do banco', openingBalance: '5000' });
     const main = page.getByRole('main');
+
+    await page.route('**/finance/investments/market.json', route => route.fulfill({ json: { success: true, result: { rates: [] } } }));
+    await page.route('**/finance/investments/compare.json*', route => route.fulfill({ status: 400, json: {
+        success: false, errorCode: 292005, errorMessage: 'official CDI rate is not available yet'
+    } }));
 
     await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Investimentos', exact: true }).click();
     await main.getByRole('link', { name: 'Mercado', exact: true }).click();
