@@ -104,10 +104,23 @@ func TestLockedBalance(t *testing.T) {
 		{"one day to arrive", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemDaily, LiquidityDays: 1}, 0},
 		{"two days to arrive", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemDaily, LiquidityDays: 2}, 100000},
 	} {
-		_, w := PlanWithdrawal(&test.box, lots, nil, 100000, 0, now)
-		view := BoxView{Box: &test.box, Balance: 100000, Withdrawal: w}
-		if got := view.LockedBalance(); got != test.want {
-			t.Errorf("%s: locked %d, want %d", test.name, got, test.want)
+		// Taxes on confirmed yield and pending estimated yield never change what is locked.
+		for _, yield := range []struct{ balance, pending int64 }{{100000, 0}, {110000, 0}, {100000, 30000}, {110000, 30000}} {
+			_, w := PlanWithdrawal(&test.box, lots, nil, yield.balance+yield.pending, 0, now)
+			w.LockedRecorded = lockedRecorded(&test.box, lots, nil, yield.balance, now)
+			view := BoxView{Box: &test.box, Balance: yield.balance, Withdrawal: w}
+			want := test.want
+			if want == 100000 {
+				want = yield.balance
+			}
+			// The locked deposit gets its share of the recorded gain, by money and days held.
+			low, high := want, want
+			if want == 70000 {
+				high += yield.balance - 100000
+			}
+			if got := view.LockedBalance(); got < low || got > high {
+				t.Errorf("%s %+v: locked %d, want %d..%d", test.name, yield, got, low, high)
+			}
 		}
 	}
 }

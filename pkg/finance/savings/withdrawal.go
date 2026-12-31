@@ -31,6 +31,9 @@ type Withdrawal struct {
 	// Uncredited is poupança yield estimated since the last anniversary of each deposit, which
 	// the bank does not pay when the money leaves before the next one.
 	Uncredited int64 `json:"uncredited"`
+	// LockedRecorded is the part of the recorded balance held by the rule, gross: no taxes taken
+	// off and no estimated yield, unlike Locked.
+	LockedRecorded int64 `json:"-"`
 }
 
 // LockedBalance is the part of the recorded balance that cannot be withdrawn within a day: what a
@@ -43,10 +46,27 @@ func (v BoxView) LockedBalance() int64 {
 		return balance
 	}
 
-	w := v.Withdrawal
-	if (w.Rule == RedeemGrace || w.Rule == RedeemMaturity) && w.Locked > 0 {
-		// What the rule releases today stays free; the rest of the balance is held.
-		return max(balance-w.Available, 0)
+	return min(v.Withdrawal.LockedRecorded, balance)
+}
+
+// lockedRecorded splits the recorded balance over the open lots and adds up those the redeem rule
+// still holds. A maturity date holds the whole balance.
+func lockedRecorded(box *Box, lots []Lot, estimates []int64, balance int64, now time.Time) int64 {
+	balance = max(balance, 0)
+	views, w := PlanWithdrawal(box, lots, estimates, balance, 0, now)
+	switch w.Rule {
+	case RedeemMaturity:
+		if box.MaturityDate > now.Format(taxrules.DateLayout) {
+			return balance
+		}
+	case RedeemGrace:
+		var locked int64
+		for _, lot := range views {
+			if lot.UnlockDate != "" {
+				locked += lot.Remaining + lot.Gain
+			}
+		}
+		return min(locked, balance)
 	}
 
 	return 0

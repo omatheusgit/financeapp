@@ -196,8 +196,8 @@ func TestSummarySplitsAvailableAndLocked(t *testing.T) {
 		Boxes: fakeBoxes{
 			box(10, 100, savings.RedeemUnknown, "", 0, savings.Withdrawal{Rule: savings.RedeemUnknown, Net: 100}),
 			box(11, 200, savings.RedeemDaily, "", 0, savings.Withdrawal{Rule: savings.RedeemDaily, Net: 190, Iof: 10, Available: 190}),
-			box(12, 400, savings.RedeemMaturity, "2027-01-01", 0, savings.Withdrawal{Rule: savings.RedeemMaturity, Net: 390, Locked: 390}),
-			box(13, 800, savings.RedeemGrace, "", 0, savings.Withdrawal{Rule: savings.RedeemGrace, Net: 800, Locked: 500, Available: 300}),
+			box(12, 400, savings.RedeemMaturity, "2027-01-01", 0, savings.Withdrawal{Rule: savings.RedeemMaturity, Net: 390, Locked: 390, LockedRecorded: 400}),
+			box(13, 800, savings.RedeemGrace, "", 0, savings.Withdrawal{Rule: savings.RedeemGrace, Net: 800, Locked: 500, Available: 300, LockedRecorded: 500}),
 			box(14, 1600, savings.RedeemGrace, "", 0, savings.Withdrawal{Rule: savings.RedeemGrace, Net: 1590, Available: 1590}),
 			box(15, 3200, savings.RedeemDaily, "", 2, savings.Withdrawal{Rule: savings.RedeemDaily, Net: 3200, Available: 3200}),
 			box(16, 6400, savings.RedeemDaily, "", 1, savings.Withdrawal{Rule: savings.RedeemDaily, Net: 6400, Available: 6400}),
