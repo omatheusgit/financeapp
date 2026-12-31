@@ -26,6 +26,8 @@ type Store interface {
 	Add(ctx context.Context, holding *Holding, events []*Event, key string) (accountId int64, replayed bool, err error)
 	// Update replaces the details of a holding.
 	Update(ctx context.Context, holding *Holding) error
+	// MarkMaturitySeen records the dismissed maturity notice of a holding.
+	MarkMaturitySeen(ctx context.Context, uid, accountId int64, seen string) error
 	// Delete removes the holding and its events. The account and its transactions stay.
 	Delete(ctx context.Context, uid, accountId int64) error
 	// ReplayedAdd and ReplayedEvent return the account id stored for a key.

@@ -80,9 +80,11 @@ type Holding struct {
 	Details   `xorm:"extends"`
 	// InvestedKnown is false when the holding was noted with only its value of that day: what was
 	// invested and the result then count from that day.
-	InvestedKnown   bool  `xorm:"NOT NULL" json:"investedKnown"`
-	CreatedUnixTime int64 `json:"createdUnixTime"`
-	UpdatedUnixTime int64 `json:"-"`
+	InvestedKnown bool `xorm:"NOT NULL" json:"investedKnown"`
+	// MaturitySeen is the dismissed maturity notice (see noticeKey).
+	MaturitySeen    string `xorm:"VARCHAR(16) NOT NULL" json:"-"`
+	CreatedUnixTime int64  `json:"createdUnixTime"`
+	UpdatedUnixTime int64  `json:"-"`
 }
 
 // TableName returns the database table name.

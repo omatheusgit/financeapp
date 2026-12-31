@@ -9,5 +9,6 @@
 - Money between accounts is a transfer. Yield, loss and money from outside the app are balance modifications (`services.SetBalanceAt`, the opening balance absorbs them): never income or expense. Do not use the savings box yield, which is income.
 - Every money change takes the per-user lock (`Service.lock`), `Create` included.
 - Invested = `Principal`: transfers of the account plus external events; a redemption takes principal first.
+- Maturity notices are 30 and 7 days before, each dismissed on its own (`notices.go`); never say what to do with the money.
 - Deleting keeps the account and its transactions.
 - Own tables: `finance_investment_holdings`, `finance_investment_events`.
