@@ -133,6 +133,7 @@ import { computed, onMounted, useTemplateRef } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { useInvestmentList } from '@/views/base/finance/investments/list.ts';
+import { useBrotoLines } from '@/views/base/finance/investments/broto.ts';
 import { useDesktopSaveUi } from './save/ui.ts';
 
 import type { InvestmentType } from '@/models/finance_investment.ts';
@@ -145,6 +146,8 @@ const ui = useDesktopSaveUi();
 const { tt } = ui;
 
 const { loading, loaded, holdings, filter, summary, largest, types, activeFilter, shown, isAvailable, describe, describeQuantity, formatResult, reload } = useInvestmentList(ui);
+
+useBrotoLines(ui, loaded, holdings, summary);
 
 const detail = useTemplateRef<InstanceType<typeof HoldingDetailDialog>>('detail');
 const form = useTemplateRef<InstanceType<typeof HoldingFormDialog>>('form');

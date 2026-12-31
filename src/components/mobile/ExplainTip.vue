@@ -12,7 +12,7 @@
             <f7-block class="explain-tip-text">{{ text }}</f7-block>
             <f7-block>
                 <f7-button large fill sheet-close>{{ tt('Close') }}</f7-button>
-                <f7-button large class="margin-top" @click="takeTour">{{ tt('tour.restartPage') }}</f7-button>
+                <f7-button large class="margin-top" @click="takeTour" v-if="!noTour">{{ tt('tour.restartPage') }}</f7-button>
             </f7-block>
         </f7-page-content>
     </f7-sheet>
@@ -26,8 +26,9 @@ import { useI18n } from '@/locales/helpers.ts';
 import { useTourStore } from '@/stores/tour.ts';
 
 // The "i" next to a number or block, phone version (issue #420). `title` and `text` arrive
-// translated; line breaks in `text` are kept.
-defineProps<{ title: string, text: string }>();
+// translated; line breaks in `text` are kept. `noTour` drops the
+// "explain this screen" button, for an "i" inside a form or detail that covers the screen.
+defineProps<{ title: string, text: string, noTour?: boolean }>();
 
 const { tt } = useI18n();
 

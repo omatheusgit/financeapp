@@ -63,6 +63,12 @@ test('phone: an investment is noted both ways, moved, edited, checked and delete
     await shot(page, 'how');
     await popup(page).getByText('Digitar o que comprei').click();
     await shot(page, 'types');
+    // the "i" of a type does not choose it
+    await popup(page).getByRole('button', { name: 'Como funciona: Tesouro Direto' }).click();
+    await expect(sheet).toContainText('Título do governo federal');
+    await shot(page, 'type-tip');
+    await sheet.getByText('Fechar').click();
+    await expect(sheet).toBeHidden();
     await popup(page).getByRole('link', { name: /CDB\s*Você empresta/ }).click();
     let form = popup(page);
     await field(form, 'Nome no app do banco').fill('CDB exemplo');
@@ -87,6 +93,10 @@ test('phone: an investment is noted both ways, moved, edited, checked and delete
     await expect(screen.locator('.investment-availability')).toContainText(money('1.010,00'));
     await expect(screen.locator('.investment-availability')).toContainText(money('500,00'));
     await shot(page, 'summary');
+    await page.getByRole('button', { name: 'Assistente Broto' }).click();
+    await expect(page.locator('.finance-companion__balloon')).toContainText('Você tem 2 investimentos anotados.');
+    await shot(page, 'broto');
+    await page.locator('.finance-companion__close').click();
     await screen.getByRole('button', { name: 'Ver carteira' }).scrollIntoViewIfNeeded();
     await shot(page, 'summary-end');
 

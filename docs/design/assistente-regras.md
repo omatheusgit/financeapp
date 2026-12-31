@@ -57,3 +57,6 @@ Frase com nome longo que passe de 60: usar a versão sem nome ("1 limite estoura
 
 ## Cores
 Vermelho continua só para saída, dívida, estouro e atraso; verde só para entrada; âmbar só para atenção. A paleta nova não pode usar essas três como cor de enfeite.
+
+## Broto (Investimentos, #627)
+Ao toque, uma frase por vez, só com o que está na tela: quantos investimentos há (ou o convite, sem nenhum), o disponível, a data do último valor e de onde vem o valor. Com o olho fechado, sem valor. Nunca indica, ordena ou compara produto, nem fala sozinho (ADR-0041).

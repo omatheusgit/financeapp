@@ -33,6 +33,19 @@ test('an investment is noted both ways, moved, checked and deleted', async ({ pa
     await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Investimentos', exact: true }).click();
     await expect(main.getByText('Nenhum investimento anotado')).toBeVisible();
 
+    // Broto says what is on the screen, and the "i" of a type does not choose it
+    const broto = page.getByRole('button', { name: 'Assistente Broto' });
+    await broto.click();
+    await expect(page.locator('.finance-companion__balloon')).toContainText('Anote o que você já tem');
+    await page.getByRole('button', { name: 'Anotar investimento' }).click();
+    await page.getByRole('dialog').getByText('Digitar o que comprei').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Como funciona: Tesouro Direto' }).click();
+    await expect(page.getByRole('note')).toContainText('Título do governo federal');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog').getByText('Quanto você aplicou')).toHaveCount(0);
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+
     // with the amount and the day, out of an account
     let form = await startAdding(page, 'Digitar o que comprei', 'CDB');
     await form.getByRole('textbox', { name: 'Nome no app do banco' }).fill('CDB exemplo');

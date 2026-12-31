@@ -41,7 +41,7 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0011](adr/0011-escrita-via-mcp-em-dois-passos.md) | aceita | Escrita via MCP em dois passos |
 | [0012](adr/0012-tema-claro-e-fontes.md) | aceita | Tema claro e fontes |
 | [0013](adr/0013-tema-escuro-neutro.md) | aceita | Tema escuro neutro |
-| [0014](adr/0014-assistentes.md) | aceita | Assistentes |
+| [0014](adr/0014-assistentes.md) | aceita (turma: ver 0045) | Assistentes |
 | [0015](adr/0015-movimento-e-ordem-das-telas.md) | aceita (revista em parte pela 0025) | Movimento e ordem das telas |
 | [0016](adr/0016-cores-do-dinheiro-logos-e-menus.md) | aceita (menus do celular: ver 0022) (revista em parte pela 0025) | Cores do dinheiro, logos e menus |
 | [0017](adr/0017-notebook-agora-oci-depois.md) | aceita (exceção de teste: ver 0040) | Notebook agora, OCI depois |
@@ -49,7 +49,7 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0019](adr/0019-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |
 | [0020](adr/0020-movimento-do-prototipo.md) | substituída por 0021 | Movimento do computador nos tempos do protótipo |
 | [0021](adr/0021-computador-sem-montagem.md) | aceita | No computador as telas abrem na hora |
-| [0022](adr/0022-menu-do-celular.md) | aceita | Menu do celular e direção do "Guardar" |
+| [0022](adr/0022-menu-do-celular.md) | aceita (Menu: ver 0043) | Menu do celular e direção do "Guardar" |
 | [0023](adr/0023-meta-diz-onde-esta-o-dinheiro.md) | aceita (revisa a 0007) | Meta diz onde está o dinheiro |
 | [0024](adr/0024-assistente-arrastavel-no-celular.md) | aceita (revisa a 0014) | Assistente livre e arrastável no celular |
 | [0025](adr/0025-relatorios-monte-o-seu.md) | aceita (revisa em parte a 0015 e a 0016) | Ordem do Resumo de Relatórios e "Monte o seu" |
@@ -72,3 +72,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0042](adr/0042-investimentos-no-menu-do-computador.md) | aceita | Investimentos no menu do computador |
 | [0043](adr/0043-investimentos-no-menu-do-celular.md) | aceita | Investimentos no menu do celular |
 | [0044](adr/0044-aba-mercado-em-investimentos.md) | aceita | Aba "Mercado" em Investimentos |
+| [0045](adr/0045-broto-na-turma.md) | aceita (completa a 0014) | O Broto entra na turma |

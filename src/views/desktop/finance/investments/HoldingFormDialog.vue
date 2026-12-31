@@ -3,6 +3,9 @@
         <v-card class="pa-2 investment-form">
             <template #title>{{ title }}</template>
             <template #subtitle v-if="step === 'fields' && !editing">{{ tt(typeInfo.name) }}</template>
+            <template #append v-if="step === 'fields'">
+                <ExplainTip no-tour :key="typeInfo.type" :title="tt(typeInfo.name)" :text="tt(typeInfo.tip)" />
+            </template>
 
             <v-card-text v-if="step === 'how'">
                 <v-list lines="two">
@@ -14,15 +17,19 @@
             <v-card-text v-else-if="step === 'type'">
                 <v-row dense>
                     <v-col cols="12" sm="6" :key="info.type" v-for="info in INVESTMENT_TYPES">
-                        <v-card class="h-100 investment-choice" variant="outlined" @click="chooseType(info.type)">
-                            <v-card-text class="d-flex ga-3">
-                                <span class="investment-dot mt-1" :style="{ background: `#${info.color}` }"></span>
-                                <span>
-                                    <strong class="d-block">{{ tt(info.name) }}</strong>
-                                    <span class="text-caption text-medium-emphasis">{{ tt(info.hint) }}</span>
-                                </span>
-                            </v-card-text>
-                        </v-card>
+                        <div class="investment-type">
+                            <v-card class="h-100 investment-choice" variant="outlined" @click="chooseType(info.type)">
+                                <v-card-text class="d-flex ga-3 pe-12">
+                                    <span class="investment-dot mt-1" :style="{ background: `#${info.color}` }"></span>
+                                    <span>
+                                        <strong class="d-block">{{ tt(info.name) }}</strong>
+                                        <span class="text-caption text-medium-emphasis">{{ tt(info.hint) }}</span>
+                                    </span>
+                                </v-card-text>
+                            </v-card>
+                            <!-- beside the card, not inside it: opening the "i" does not choose the type -->
+                            <div class="investment-type__tip"><ExplainTip no-tour :title="tt(info.name)" :text="tt(info.tip)" /></div>
+                        </div>
                     </v-col>
                 </v-row>
             </v-card-text>
@@ -115,6 +122,8 @@
 </template>
 
 <script setup lang="ts">
+import ExplainTip from '@/components/desktop/ExplainTip.vue';
+
 import { useInvestmentForm } from '@/views/base/finance/investments/form.ts';
 import { useDesktopSaveUi } from '../save/ui.ts';
 
@@ -139,6 +148,17 @@ defineExpose({ open });
 </script>
 
 <style>
+.investment-type {
+    position: relative;
+    height: 100%;
+}
+
+.investment-type__tip {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+}
+
 .investment-choice {
     border: 1px solid rgba(var(--ebk-border), 0.14);
 }

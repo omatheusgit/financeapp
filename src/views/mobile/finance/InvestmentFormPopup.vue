@@ -1,7 +1,8 @@
 <template>
     <f7-popup class="investment-form" push swipe-to-close :opened="opened" @popup:closed="opened = false">
         <f7-page>
-            <f7-navbar>
+            <!-- drawn again per step: the title is only placed clear of the buttons when the bar is made -->
+            <f7-navbar :key="step">
                 <f7-nav-left><f7-link popup-close :text="tt('Cancel')"></f7-link></f7-nav-left>
                 <f7-nav-title :title="editing ? tt('Edit') : tt('Add')"></f7-nav-title>
                 <f7-nav-right v-if="step === 'fields'">
@@ -22,12 +23,16 @@
                 <f7-list strong inset dividers>
                     <f7-list-item link="#" :key="info.type" :title="tt(info.name)" :footer="tt(info.hint)" @click="chooseType(info.type)" v-for="info in INVESTMENT_TYPES">
                         <template #media><span class="investment-dot" :style="{ background: `#${info.color}` }"></span></template>
+                        <template #after><explain-tip no-tour :title="tt(info.name)" :text="tt(info.tip)" /></template>
                     </f7-list-item>
                 </f7-list>
             </template>
 
             <template v-else>
-                <f7-block-title>{{ editing ? tt('investments.youType') : `${tt(typeInfo.name)} · ${tt('investments.youType')}` }}</f7-block-title>
+                <f7-block-title class="investment-heading">
+                    <span>{{ editing ? tt('investments.youType') : `${tt(typeInfo.name)} · ${tt('investments.youType')}` }}</span>
+                    <explain-tip no-tour :key="typeInfo.type" :title="tt(typeInfo.name)" :text="tt(typeInfo.tip)" />
+                </f7-block-title>
                 <f7-list strong inset dividers>
                     <f7-list-input type="select" :label="tt('investments.typeLabel')" v-if="editing"
                                    :value="fields.type" @change="changeType($event.target.value)">
@@ -95,6 +100,8 @@
 </template>
 
 <script setup lang="ts">
+import ExplainTip from '@/components/mobile/ExplainTip.vue';
+
 import { useInvestmentForm } from '@/views/base/finance/investments/form.ts';
 import { useMobileSaveUi } from './financePageHelpers.ts';
 

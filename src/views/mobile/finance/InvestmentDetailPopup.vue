@@ -1,13 +1,17 @@
 <template>
     <f7-popup class="investment-detail" push swipe-to-close :opened="opened" @popup:closed="opened = false">
         <f7-page>
-            <f7-navbar>
+            <!-- drawn again per type: the title is only placed clear of the button when the bar is made -->
+            <f7-navbar :key="holding?.type">
                 <f7-nav-left><f7-link popup-close :text="tt('Close')"></f7-link></f7-nav-left>
                 <f7-nav-title :title="holding ? tt(getInvestmentType(holding.type).name) : ''"></f7-nav-title>
             </f7-navbar>
             <template v-if="holding">
                 <f7-block strong inset>
-                    <strong class="investment-detail-name">{{ holding.name }}</strong>
+                    <div class="investment-heading">
+                        <strong class="investment-detail-name">{{ holding.name }}</strong>
+                        <explain-tip no-tour :key="holding.type" :title="tt(getInvestmentType(holding.type).name)" :text="tt(getInvestmentType(holding.type).tip)" />
+                    </div>
                     <div class="investment-label">{{ describe(holding) }}</div>
                     <div class="investment-total margin-top-half">{{ formatCents(holding.value, holding.currency) }}</div>
                     <div class="investment-label">{{ tt(isAvailable(holding) ? 'investments.available' : 'investments.locked') }}</div>
@@ -39,6 +43,8 @@
 </template>
 
 <script setup lang="ts">
+import ExplainTip from '@/components/mobile/ExplainTip.vue';
+
 import { ref } from 'vue';
 
 import type { InvestmentMoneyKind } from '@/views/base/finance/investments/money.ts';

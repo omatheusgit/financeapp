@@ -4062,6 +4062,7 @@
     "companion.card": "Card assistant",
     "companion.box": "Box assistant",
     "companion.note": "Note assistant",
+    "companion.sprout": "Broto assistant",
     "companion.keep": "Put away",
     "companion.close": "Close balloon",
     "companion.bringBack": "Bring the assistant back",
@@ -4273,7 +4274,9 @@
             "charts": "Charts by category or over time.",
             "settings": "In this menu you set categories, tags, security and preferences.",
             "reportBuilder": "Ask your own question here: what, when and which days.",
-            "fiado": "Use \"New\" to record who owes you, or turn on \"It's on credit\" when recording an expense. Each card shows what was received and what is left."
+            "fiado": "Use \"New\" to record who owes you, or turn on \"It's on credit\" when recording an expense. Each card shows what was received and what is left.",
+            "investmentViews": "\"Summary\" shows the totals. \"Portfolio\" lists each investment you noted. \"Market\" shows the official rates.",
+            "newInvestment": "Note here what you already have. The app only follows what you type and recommends no product."
         },
         "end": "Done! Click the \"i\" to understand each number.",
         "endMobile": "Done! Tap the \"i\" to understand each number.",
@@ -4602,6 +4605,23 @@
             "fii": "Quotas of a property fund, bought on the exchange",
             "etf": "Follows an index and is bought on the exchange",
             "other": "Whatever does not fit the other types"
+        },
+        "typeTip": {
+            "cdb": "You lend money to a bank and it pays interest: a percent of CDI, a fixed rate or IPCA plus a rate. Some allow same day withdrawal, others only at maturity. The yield pays income tax, and IOF before 30 days. The FGC covers up to a limit.",
+            "lci_lca": "A real estate (LCI) or agribusiness (LCA) credit note: you lend to the bank, which uses the money in those sectors. There is a minimum term before redeeming. On LCI and LCA issued up to Dec 31, 2026, individuals pay no income tax on the yield. On those issued from 2027 on, they pay 5%. The FGC covers up to a limit.",
+            "treasury": "A federal government bond, tied to Selic, to IPCA or with a fixed rate. You can sell it before maturity at the price of the day, which may be lower than what you paid. The yield pays income tax, and IOF before 30 days.",
+            "fund": "A manager invests the money of many people, and each one holds quotas. The fund charges fees, the quota value changes and the time for a redemption to arrive varies between funds. The FGC does not cover it.",
+            "fii": "Quotas of a fund that invests in property or in securities tied to it. They are bought and sold on the exchange, and the price changes. Many pay distributions from time to time, with no guaranteed amount. The FGC does not cover it.",
+            "etf": "A fund that follows an index and has quotas traded on the exchange, so the price changes during the day. It charges an administration fee, and the gain on a sale pays income tax. The FGC does not cover it.",
+            "other": "For what does not fit the other types. Withdrawal, tax and guarantee rules depend on what you bought: check where you bought it."
+        },
+        "broto": {
+            "empty": "Note what you have and I will keep track of it here.",
+            "one": "You have 1 investment noted.",
+            "many": "You have {count} investments noted.",
+            "available": "You can withdraw within a day: {amount}.",
+            "lastValue": "The latest value is from {date}.",
+            "update": "The value changes when you note what the bank shows."
         },
         "how": "How do you want to add it?",
         "howAmount": "Type what I bought",

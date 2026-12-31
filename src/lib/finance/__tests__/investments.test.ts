@@ -7,6 +7,7 @@ import {
     emptyInvestmentFields,
     fieldsOfHolding,
     formatQuantityMicro,
+    getBrotoLines,
     investmentUnixTime,
     isWithdrawable,
     largestHoldings,
@@ -152,14 +153,38 @@ describe('amounts and days', () => {
 });
 
 describe('types', () => {
-    it('have a name and a hint in both languages', () => {
+    it('have a name, a hint and a tip in both languages', () => {
         for (const locale of [en, ptBR]) {
             for (const info of INVESTMENT_TYPES) {
-                for (const key of [info.name, info.hint]) {
+                for (const key of [info.name, info.hint, info.tip]) {
                     const value = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], locale);
                     expect(value, key).toBeTypeOf('string');
                 }
             }
+        }
+    });
+});
+
+describe('getBrotoLines', () => {
+    const holdings = [holding({ value: 100000000, liquidity: 'daily', valueUnixTime: 1750000000 })];
+    const summary = summarizeInvestments(holdings, 'BRL', TODAY);
+
+    it('invites to note the first one', () => {
+        expect(getBrotoLines(summarizeInvestments([], 'BRL', TODAY), 0, true)).toEqual([{ key: 'investments.broto.empty' }]);
+    });
+
+    it('tells only what the screen shows, without amounts when the values are hidden', () => {
+        expect(getBrotoLines(summary, 1, true)).toContainEqual({ key: 'investments.broto.available', amount: 100000000 });
+        expect(getBrotoLines(summary, 1, false).filter(line => line.amount !== undefined)).toEqual([]);
+        expect(getBrotoLines(summary, 2, false)[0]).toEqual({ key: 'investments.broto.many', count: 2 });
+    });
+
+    it('fits the balloon in Portuguese', () => {
+        for (const line of getBrotoLines(summary, 1, true).concat(getBrotoLines(summary, 25, true), { key: 'investments.broto.empty' })) {
+            const text = (ptBR.investments.broto as Record<string, string>)[line.key.split('.')[2]!]!
+                .replace('{count}', '25').replace('{amount}', 'R$ 1.000.000,00').replace('{date}', '31/12/2026');
+
+            expect(text.length, text).toBeLessThanOrEqual(60);
         }
     });
 });

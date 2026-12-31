@@ -4062,6 +4062,7 @@
     "companion.card": "Assistente Cartão",
     "companion.box": "Assistente Caixinha",
     "companion.note": "Assistente Nota",
+    "companion.sprout": "Assistente Broto",
     "companion.keep": "Guardar",
     "companion.close": "Fechar balão",
     "companion.bringBack": "Trazer o assistente de volta",
@@ -4273,7 +4274,9 @@
             "charts": "Gráficos por categoria ou pela evolução no tempo.",
             "settings": "Neste menu você ajusta categorias, tags, segurança e preferências.",
             "reportBuilder": "Faça sua própria pergunta aqui: o quê, quando e em quais dias.",
-            "fiado": "Use \"Novo\" para anotar quem te deve, ou marque \"É fiado\" ao anotar um gasto. Cada cartão mostra o que já voltou e o que falta."
+            "fiado": "Use \"Novo\" para anotar quem te deve, ou marque \"É fiado\" ao anotar um gasto. Cada cartão mostra o que já voltou e o que falta.",
+            "investmentViews": "\"Resumo\" mostra os totais. \"Carteira\" lista cada investimento que você anotou. \"Mercado\" mostra as taxas oficiais.",
+            "newInvestment": "Anote aqui o que você já tem. O app só acompanha o que você digita e não indica produto."
         },
         "end": "Pronto! Clique no \"i\" para entender cada número.",
         "endMobile": "Pronto! Toque no \"i\" para entender cada número.",
@@ -4602,6 +4605,23 @@
             "fii": "Cotas de um fundo de imóveis, compradas na bolsa",
             "etf": "Segue um índice e é comprado na bolsa",
             "other": "O que não entra nos outros tipos"
+        },
+        "typeTip": {
+            "cdb": "Você empresta dinheiro a um banco e ele paga juros: um percentual do CDI, uma taxa fixa ou o IPCA mais uma taxa. Alguns deixam sacar no mesmo dia, outros só no vencimento. O rendimento paga Imposto de Renda, e IOF antes de 30 dias. O FGC cobre até um limite.",
+            "lci_lca": "Letra de crédito imobiliário (LCI) ou do agronegócio (LCA): você empresta ao banco, que usa o dinheiro nesses setores. Há um prazo mínimo antes do resgate. Em LCI e LCA emitidas até 31/12/2026, pessoa física não paga Imposto de Renda sobre o rendimento. Nas emitidas a partir de 2027, paga 5%. O FGC cobre até um limite.",
+            "treasury": "Título do governo federal, atrelado à Selic, ao IPCA ou com taxa fixa. Dá para vender antes do vencimento pelo preço do dia, que pode ser menor do que você pagou. O rendimento paga Imposto de Renda, e IOF antes de 30 dias.",
+            "fund": "Um gestor aplica o dinheiro de várias pessoas, e cada uma tem cotas. O fundo cobra taxas, o valor da cota muda e o prazo para o resgate cair na conta varia de um fundo para outro. Não tem cobertura do FGC.",
+            "fii": "Cotas de um fundo que investe em imóveis ou em títulos ligados a eles. São compradas e vendidas na bolsa, e o preço muda. Muitos pagam rendimentos de tempos em tempos, sem valor garantido. Não tem cobertura do FGC.",
+            "etf": "Fundo que segue um índice e tem cotas negociadas na bolsa, então o preço muda ao longo do dia. Cobra taxa de administração, e o ganho na venda paga Imposto de Renda. Não tem cobertura do FGC.",
+            "other": "Para o que não entra nos outros tipos. As regras de saque, imposto e garantia dependem do que você aplicou: confira onde comprou."
+        },
+        "broto": {
+            "empty": "Anote o que você já tem e eu acompanho por aqui.",
+            "one": "Você tem 1 investimento anotado.",
+            "many": "Você tem {count} investimentos anotados.",
+            "available": "Dá para sacar em até um dia: {amount}.",
+            "lastValue": "O valor mais recente é de {date}.",
+            "update": "O valor muda quando você anota o que o banco mostra."
         },
         "how": "Como você quer anotar?",
         "howAmount": "Digitar o que comprei",

@@ -51,7 +51,7 @@
 
 **Falar**
 - Toque: ele reage e abre um balão com a situação da área. Sem nada a dizer, só reage.
-- Celular: a reação ao toque é sorteada sem repetir a anterior; segurar faz carinho, soltar e arremessar também reagem, 5 toques seguidos irritam. Iguais para os cinco (`src/lib/companion_reactions.ts`). Com problema na tela, sem dança, cambalhota, moedas ou cochilo; com "reduzir movimento", nada se mexe.
+- Celular: a reação ao toque é sorteada sem repetir a anterior; segurar faz carinho, soltar e arremessar também reagem, 5 toques seguidos irritam. Iguais para todos (`src/lib/companion_reactions.ts`). Com problema na tela, sem dança, cambalhota, moedas ou cochilo; com "reduzir movimento", nada se mexe.
 - Sozinho, abre o balão só com algo que pede atenção, no máximo uma vez por dia por assunto, depois que a tela montou. Fecha em 6 s, ao rolar, ao tocar fora ou com Esc. O tempo para enquanto o mouse ou o foco está nele.
 - Uma frase de até 60 caracteres, com dado que o app já tem. O balão fica dentro da tela e é o único lugar onde ele cobre conteúdo, por pouco tempo.
 - Fechado o balão, o humor de atenção e o selo continuam. O balão nunca é o único lugar de uma informação ou ação: a tela já mostra tudo.
@@ -188,6 +188,7 @@ Cada item vale para celular e computador, salvo indicação.
 |---|---|---|---|---|
 | Parcelas | quanto falta pagar | Cartão | barra de parcelas pagas | animar a lista de compras |
 | Assinaturas | total por mês e o que subiu | Caixinha; atenção se algo subiu | cartões entrando | piscar o que subiu |
+| Investimentos | patrimônio investido | Broto; ao toque, diz o que está na tela (quantos há, o disponível, a data do último valor). Nunca indica nem compara produto | cartões entrando | festa por aplicar; personagem no formulário |
 | Fiado | falta receber | Porquinho no cartão | aviso "Recebido." ao receber | festa cheia |
 | Viagens | quanto resta do orçamento | Porquinho | barra enchendo | animar gastos da viagem |
 | Projeção | saldo dos próximos meses | Nota; atenção se ficar negativo | linha desenhada uma vez | contagem nos meses |

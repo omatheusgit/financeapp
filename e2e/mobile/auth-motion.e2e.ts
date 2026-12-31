@@ -4,10 +4,10 @@ import { onboard, signUp } from './app.ts';
 
 const runningAnimations = (element: Locator) => element.evaluate(node => node.getAnimations({ subtree: true }).length);
 
-test('phone: login and unlock show the five assistants standing still and take typing at once', async ({ page, context }) => {
+test('phone: login and unlock show the six assistants standing still and take typing at once', async ({ page, context }) => {
     await page.goto('/mobile');
     const login = page.locator('.page-current');
-    await expect(login.locator('.auth-crew .fa-pet')).toHaveCount(5);
+    await expect(login.locator('.auth-crew .fa-pet')).toHaveCount(6);
     expect(await runningAnimations(login.locator('.auth-crew'))).toBe(0);
     await login.getByPlaceholder('Sua senha').fill('abc');
     await expect(login.getByPlaceholder('Sua senha')).toBeFocused();
@@ -25,7 +25,7 @@ test('phone: login and unlock show the five assistants standing still and take t
     const reopened = await context.newPage();
     await reopened.goto('/mobile');
     const unlock = reopened.locator('.page-current.unlock-page');
-    await expect(unlock.locator('.auth-crew .fa-pet')).toHaveCount(5);
+    await expect(unlock.locator('.auth-crew .fa-pet')).toHaveCount(6);
     expect(await runningAnimations(unlock.locator('.auth-crew'))).toBe(0);
     await unlock.locator('input').first().pressSequentially('135790');
     await expect(reopened.locator('.page-current.unlock-page')).toHaveCount(0);

@@ -31,7 +31,7 @@ import { useFinanceInsightsStore } from '@/stores/financeInsights.ts';
 
 import { getAchievementNews, getNewsText } from '@/lib/announce_rules.ts';
 import { setAnnounceTranslator } from '@/lib/announce_saved.ts';
-import { getCompanionAlert, getCompanionArea, placeSpot, type CompanionArea, type Spot } from '@/lib/companion.ts';
+import { getCompanionAlert, getCompanionArea, placeSpot, takeScreenLine, type CompanionArea, type Spot } from '@/lib/companion.ts';
 import { drawReaction, playReaction, DROP_REACTIONS, TAP_REACTIONS, type Reaction } from '@/lib/companion_reactions.ts';
 import { getMoodTextKey, getReasonTextKey } from '@/lib/finance/insights.ts';
 import logger from '@/lib/logger.ts';
@@ -412,6 +412,12 @@ function onTap(): void {
         showBalloon();
     } else if (count > 0 && lastPath.startsWith('/finance/achievements')) {
         showBalloon(count === 1 ? tt('companion.oneAchievement') : tt('companion.achievementCount', { count }));
+    } else {
+        const line = takeScreenLine(lastPath);
+
+        if (line) {
+            showBalloon(line);
+        }
     }
 }
 

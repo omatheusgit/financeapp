@@ -13,6 +13,8 @@ import { ref, onBeforeUnmount } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import { ASSISTANT_CHARACTERS } from '@/lib/assistant_art.ts';
+
 const emit = defineEmits<{
     (e: 'leaving'): void;
 }>();
@@ -23,8 +25,8 @@ const CLOSE_AT: number = 800;
 
 const { tt } = useI18n();
 
-// five side by side, also on a narrow phone
-const size: number = Math.min(96, Math.floor((window.innerWidth - 80) / 5));
+// all side by side, also on a narrow phone
+const size: number = Math.min(96, Math.floor((window.innerWidth - 80) / ASSISTANT_CHARACTERS.length));
 
 const visible = ref<boolean>(true);
 const leaving = ref<boolean>(false);
@@ -104,6 +106,7 @@ onBeforeUnmount(stop);
 .app-splash :deep(.finance-crew__member:nth-child(3)) { animation-delay: 60ms; }
 .app-splash :deep(.finance-crew__member:nth-child(4)) { animation-delay: 90ms; }
 .app-splash :deep(.finance-crew__member:nth-child(5)) { animation-delay: 120ms; }
+.app-splash :deep(.finance-crew__member:nth-child(6)) { animation-delay: 150ms; }
 
 .app-splash__name {
     animation: app-splash-drop 240ms cubic-bezier(.2, .8, .3, 1.2) 150ms backwards;

@@ -6,15 +6,15 @@
 | Piece | Where | Use |
 |---|---|---|
 | One assistant | `components/common/FinanceAssistant.vue` | `character`, `mood`, `size`, `loading`; `poke()` for the touch reaction |
-| The five together | `components/common/FinanceCrew.vue` | splash, login, loading |
+| All six together | `components/common/FinanceCrew.vue` | splash, login, loading |
 | Drawings and motion | `lib/assistant_art.ts`, `components/common/assistant_motion.css` | replace these two to change the characters |
-| Loose assistant | `components/common/FinanceCompanion.vue` | already mounted by the apps; a new screen is added to `lib/companion.ts` |
+| Loose assistant | `components/common/FinanceCompanion.vue` | already mounted by the apps; a new screen is added to `lib/companion.ts`; `setScreenLines` gives it sentences to say when tapped |
 | Celebration | `lib/announce_saved.ts` | see below |
 
 ## Opening and the pages without the menu
 
 - `components/common/AppSplash.vue` is mounted once by `DesktopApp.vue` and `MobileApp.vue`. It is gone at 800 ms, a click or a key skips it, and it is not mounted with reduced motion or with animations off. It emits `leaving` when it starts to fade; the desktop app then plays the arrival of the screen again.
-- On the computer nothing rises on arrival (ADR-0021); only the log in and unlock pages show the five, standing still.
+- On the computer nothing rises on arrival (ADR-0021); only the log in and unlock pages show them all, standing still.
 
 ## Celebrating
 

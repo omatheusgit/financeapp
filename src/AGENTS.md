@@ -2,15 +2,15 @@
 
 > Vue 3 + TypeScript frontend (Vuetify on the computer, Framework7 on the phone). Skip for backend work.
 > Next: screens in `views/`, shared pieces in `components/`, logic in `lib/`, colors and fonts in `styles/` and `consts/`.
-> Updated 2026-12-30 · ADR-0002, 0012 to 0016, 0019 to 0022, 0025, 0033 to 0039, 0042 to 0044
+> Updated 2026-12-31 · ADR-0002, 0012 to 0016, 0019 to 0022, 0025, 0033 to 0039, 0042 to 0045
 
 ## Forbidden without a new decision from the owner
 
 - Changing the light colors or the font families (a size asked for by the owner is fine) (`docs/adr/0012-tema-claro-e-fontes.md`).
 - Bright colors or pure white in the dark theme (`docs/adr/0013-tema-escuro-neutro.md`).
-- Changing, boxing in or removing the assistants (`docs/adr/0014-assistentes.md`).
+- Changing, boxing in or removing the assistants (`docs/adr/0014-assistentes.md`; Broto is the sixth: `docs/adr/0045-broto-na-turma.md`).
 - Removing motion, or reordering the main blocks of a screen (`docs/adr/0015-movimento-e-ordem-das-telas.md`, `0021-computador-sem-montagem.md`).
-- Green expenses, recolored bank logos, changed menus (`docs/adr/0016-cores-do-dinheiro-logos-e-menus.md`; phone menus and "Guardar" on both: `docs/adr/0022-menu-do-celular.md`).
+- Green expenses, recolored bank logos, changed menus (`docs/adr/0016-cores-do-dinheiro-logos-e-menus.md`; phone menus and "Guardar" on both: `docs/adr/0022-menu-do-celular.md`; "Investimentos" in the phone Menu: `docs/adr/0043-investimentos-no-menu-do-celular.md`).
 
 A small change must keep all of the above. If a request seems to need one of them, ask first.
 

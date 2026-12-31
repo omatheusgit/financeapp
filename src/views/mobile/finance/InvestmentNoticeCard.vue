@@ -16,6 +16,8 @@
                 </div>
                 <f7-button role="button" tonal round class="maturity-notice-button" @click="dismiss(item)">{{ tt('investments.notice.dismiss') }}</f7-button>
             </div>
+
+            <f7-link class="maturity-notice-link" href="/finance/investments">{{ tt(hasMore ? 'investments.notice.seeAll' : 'investments.notice.open') }}</f7-link>
         </div>
     </div>
 </template>
@@ -30,7 +32,7 @@ import { useInvestmentNotice } from '@/views/base/finance/investments/notice.ts'
 
 const ui = useMobileSaveUi();
 const { tt } = ui;
-const { items, reload, dismiss, getText, getAmount } = useInvestmentNotice(ui);
+const { items, hasMore, reload, dismiss, getText, getAmount } = useInvestmentNotice(ui);
 
 onMounted(reload);
 
@@ -38,6 +40,13 @@ defineExpose({ reload });
 </script>
 
 <style>
+.maturity-notice .maturity-notice-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 4px;
+}
+
 .maturity-notice-header {
     display: flex;
     align-items: center;
