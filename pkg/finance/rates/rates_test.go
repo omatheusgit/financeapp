@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"xorm.io/xorm"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/migrations"
@@ -299,4 +301,26 @@ func TestUpdateIpca(t *testing.T) {
 	if n, err := s.UpdateIpca(ctx, now.AddDate(0, 0, 8)); err != nil || n != 0 {
 		t.Fatalf("again: %d %v", n, err)
 	}
+}
+
+func TestUpdateSelic(t *testing.T) {
+	now := time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
+	store := &memStore{rates: map[string]Rate{}}
+	fetcher := &fakeFetcher{rates: []Rate{{Series: SeriesSelicTarget, RateDate: "2026-12-31", ValueE8: 1_375_000_000}}}
+	service := &Service{Store: store, Fetcher: fetcher, HistoryYears: 5, RetryAfter: time.Hour}
+
+	saved, err := service.UpdateSelic(context.Background(), now)
+	assert.Nil(t, err)
+	assert.Equal(t, 1, saved)
+
+	latest, err := service.LatestSelic(context.Background())
+	assert.Nil(t, err)
+	assert.Equal(t, int64(1_375_000_000), latest.ValueE8)
+
+	// today is stored: the API is not called again
+	calls := fetcher.calls
+	saved, err = service.UpdateSelic(context.Background(), now.Add(2*time.Hour))
+	assert.Nil(t, err)
+	assert.Equal(t, 0, saved)
+	assert.Equal(t, calls, fetcher.calls)
 }

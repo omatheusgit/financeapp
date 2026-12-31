@@ -46,7 +46,7 @@ A coluna "em uso hoje" vem do registro das sessões até 26/12 e não foi confer
 
 ## Cópia de teste no AWS Amplify
 
-Separada do app em uso, só com dados fictícios (ADR-0040, `docs/runbooks/amplify.md`). Um invólucro Next.js em `deploy/amplify/` inicia o servidor em Go dentro da função e usa o Postgres do Amplify. Ainda não publicada em uma conta AWS.
+Separada do app em uso, só com dados fictícios (ADR-0040, `docs/runbooks/amplify.md`). Um invólucro Next.js em `deploy/amplify/` inicia o servidor em Go dentro da função e usa o Postgres do Amplify. O código roda em arm64; o pacote leva o servidor para arm64 e amd64. Ainda não publicada em uma conta AWS.
 
 ## Histórico
 
