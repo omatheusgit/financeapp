@@ -10,4 +10,5 @@
 - Every money change takes the per-user lock (`Service.lock`), `Create` included.
 - Invested = `Principal`: transfers of the account plus external events; a redemption takes principal first.
 - Deleting keeps the account and its transactions.
+- `market.go` shows the stored official rates and does the CDB x LCI arithmetic on typed numbers only (`rates`, `taxrules`).
 - Own tables: `finance_investment_holdings`, `finance_investment_events`.
