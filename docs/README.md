@@ -49,7 +49,7 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0019](adr/0019-i-em-toda-tela.md) | aceita | "i" em toda tela e em todo bloco do Início |
 | [0020](adr/0020-movimento-do-prototipo.md) | substituída por 0021 | Movimento do computador nos tempos do protótipo |
 | [0021](adr/0021-computador-sem-montagem.md) | aceita | No computador as telas abrem na hora |
-| [0022](adr/0022-menu-do-celular.md) | aceita | Menu do celular e direção do "Guardar" |
+| [0022](adr/0022-menu-do-celular.md) | aceita (Menu: ver 0043) | Menu do celular e direção do "Guardar" |
 | [0023](adr/0023-meta-diz-onde-esta-o-dinheiro.md) | aceita (revisa a 0007) | Meta diz onde está o dinheiro |
 | [0024](adr/0024-assistente-arrastavel-no-celular.md) | aceita (revisa a 0014) | Assistente livre e arrastável no celular |
 | [0025](adr/0025-relatorios-monte-o-seu.md) | aceita (revisa em parte a 0015 e a 0016) | Ordem do Resumo de Relatórios e "Monte o seu" |

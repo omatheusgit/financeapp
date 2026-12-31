@@ -1,6 +1,6 @@
 # ADR-0022: Menu do celular e direção do "Guardar"
 
-- **Status:** aceita
+- **Status:** aceita; o Menu do celular ganhou "Investimentos" (ADR-0043)
 - **Data:** 2026-12-27T12:00-03:00 (ISO 8601, horário de Brasília)
 - **Decidido por:** Matheus
 - **Substitui:** a parte de celular da ADR-0016 (menus) e as seções 8.1 e 8.2 de `docs/design/direcao-visual.md`
