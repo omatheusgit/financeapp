@@ -286,6 +286,8 @@ func (s *Service) Create(ctx context.Context, uid int64, in NewInput, key string
 			return nil, false, idempotency.ApiError(err)
 		}
 	}
+	defer s.lock(uid)()
+
 	if accountId, found, err := s.Store.ReplayedAdd(ctx, uid, key); err != nil {
 		return nil, false, err
 	} else if found {
