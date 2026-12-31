@@ -34,8 +34,8 @@ describe('isActiveTab', () => {
 });
 
 describe('getMobileTabs', () => {
-    test('keeps both views of the investments on the phone', () => {
-        expect(getMobileTabs(INVESTMENTS_SECTION).map(tab => tab.title)).toEqual(['Summary', 'Portfolio']);
+    test('keeps the three views of the investments on the phone', () => {
+        expect(getMobileTabs(INVESTMENTS_SECTION).map(tab => tab.title)).toEqual(['Summary', 'Portfolio', 'Market']);
     });
 
     test('leaves out the screens the phone opens from the Menu only', () => {

@@ -15,7 +15,9 @@
             <main-tab-bar active="menu" />
         </template>
 
-        <f7-block class="text-align-center" v-if="loading && !loaded"><f7-preloader /></f7-block>
+        <investment-market ref="market" v-if="pageType === 2" />
+
+        <f7-block class="text-align-center" v-else-if="loading && !loaded"><f7-preloader /></f7-block>
 
         <div class="card" v-else-if="loaded && !holdings.length">
             <div class="card-content card-content-padding">
@@ -117,6 +119,7 @@ import SectionTabs from '@/components/mobile/SectionTabs.vue';
 import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import ExplainTip from '@/components/mobile/ExplainTip.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import InvestmentMarket from './InvestmentMarket.vue';
 import InvestmentHoldingList from './InvestmentHoldingList.vue';
 import InvestmentDetailPopup from './InvestmentDetailPopup.vue';
 import InvestmentFormPopup from './InvestmentFormPopup.vue';
@@ -147,15 +150,17 @@ const form = useTemplateRef<InstanceType<typeof InvestmentFormPopup>>('form');
 const money = useTemplateRef<InstanceType<typeof InvestmentMoneyPopup>>('money');
 const removal = useTemplateRef<InstanceType<typeof InvestmentDeletePopup>>('removal');
 
-// 0 is the summary, 1 the portfolio, as on the computer
-const pageType = ref<number>(props.f7route.query['pageType'] === '1' ? 1 : 0);
+const market = useTemplateRef<InstanceType<typeof InvestmentMarket>>('market');
+
+// 0 is the summary, 1 the portfolio, 2 the official rates and the calculator, as on the computer
+const pageType = ref<number>(['1', '2'].includes(String(props.f7route.query['pageType'])) ? Number(props.f7route.query['pageType']) : 0);
 
 function color(type: InvestmentType): string {
     return `#${getInvestmentType(type).color}`;
 }
 
 function refresh(done?: () => void): void {
-    reload().finally(() => done?.());
+    Promise.all([reload(), market.value?.reload()]).finally(() => done?.());
 }
 
 reload();

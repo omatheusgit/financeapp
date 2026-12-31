@@ -66,7 +66,7 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 - i: barra do topo (`explain.screen.investments`) e, ao lado de "Quando o dinheiro sai", o de "Disponível" e "Preso ou oscila" (`investments.lockedHelp`).
 - Aba "Mercado" (#629): "i" no topo (`explain.screen.investmentsMarket`) e outro em "Compare uma oferta" (`market.compareHelp`).
 - Tutorial: ainda sem passo; vem na #627. O botão de anotar já tem `data-tour="new"` e as taxas, `data-tour="market-rates"`.
-- Celular (#626): "i" na barra do topo (mesmo texto) e o de "Quando o dinheiro sai" no cartão. O "+" da barra tem `data-tour="new"`.
+- Celular (#626): "i" na barra do topo (mesmo texto) e o de "Quando o dinheiro sai" no cartão. O "+" da barra tem `data-tour="new"`. A aba "Mercado" (#629) tem os dois "i" do computador.
 
 ## Fiado (finance/third-party)
 
