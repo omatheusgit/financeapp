@@ -31,6 +31,9 @@
             <f7-list-item :title="tt('navSave')" :footer="tt('Goals and savings boxes')" link="/finance/goals">
                 <template #media><menu-badge icon="piggyBank" tone="primary" /></template>
             </f7-list-item>
+            <f7-list-item :title="tt('Investments')" :footer="tt('What you noted and how much it is worth')" link="/finance/investments">
+                <template #media><menu-badge icon="trendingUp" tone="primary" /></template>
+            </f7-list-item>
             <f7-list-item :title="tt('Achievements')" :footer="tt('What you paid off and saved')" link="/finance/achievements">
                 <template #media><menu-badge icon="checkDecagram" tone="primary" /></template>
             </f7-list-item>

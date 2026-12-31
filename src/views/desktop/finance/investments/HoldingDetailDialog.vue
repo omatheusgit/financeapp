@@ -18,7 +18,7 @@
                         <div class="investment-figure" :class="{ 'text-error': holding.result < 0 }">{{ formatResult(holding.result, holding.currency) }}</div>
                     </v-sheet>
                 </div>
-                <div class="text-medium-emphasis mt-3" v-if="holding.quantityMicro">{{ quantityText }}</div>
+                <div class="text-medium-emphasis mt-3" v-if="holding.quantityMicro">{{ describeQuantity(holding) }}</div>
                 <div class="text-medium-emphasis mt-3">{{ tt('investments.checkedOn', { date: ui.formatDate(holding.valueUnixTime) }) }}</div>
                 <div class="text-caption text-medium-emphasis mt-1" v-if="!holding.investedKnown">
                     {{ tt('investments.countedFrom', { date: ui.formatDate(holding.createdUnixTime) }) }}
@@ -41,16 +41,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 
 import type { InvestmentMoneyKind } from '@/views/base/finance/investments/money.ts';
 import { useDesktopSaveUi } from '../save/ui.ts';
 
 import type { InvestmentResponse } from '@/models/finance_investment.ts';
-import { averagePrice, formatQuantityMicro } from '@/lib/finance/investments.ts';
 
 defineProps<{
     describe: (holding: InvestmentResponse) => string;
+    describeQuantity: (holding: InvestmentResponse) => string;
     formatResult: (cents: number, currency: string) => string;
     isAvailable: (holding: InvestmentResponse) => boolean;
 }>();
@@ -64,18 +64,6 @@ const ui = useDesktopSaveUi();
 const { tt } = ui;
 
 const holding = ref<InvestmentResponse | null>(null);
-
-const quantityText = computed<string>(() => {
-    const value = holding.value;
-
-    if (!value) {
-        return '';
-    }
-
-    const price = averagePrice(value.invested, value.quantityMicro);
-
-    return tt('investments.quantityOf', { quantity: formatQuantityMicro(value.quantityMicro), price: price === null ? '-' : ui.formatCents(price, value.currency) });
-});
 
 // Each action has its own dialog; this one gives way to it.
 function leave(next: (target: InvestmentResponse) => void): void {

@@ -4487,6 +4487,7 @@
     "Unable to save the loan": "Não foi possível salvar o fiado",
     "explain.screen.fiado": "Quem te deve e quanto falta. O fiado fica aqui até você receber tudo, com parcelas próprias e juros simples. Dinheiro emprestado sai da conta, e o que volta não é gasto nem renda; juros e vendas fiado são renda. O que te devem não entra no \"Quanto sobra\" nem no patrimônio. Dá para marcar \"É fiado\" já ao anotar um gasto ou uma compra parcelada.",
     "Investments": "Investimentos",
+    "What you noted and how much it is worth": "O que você anotou e quanto vale",
     "Portfolio": "Carteira",
     "Unable to retrieve the investments": "Não foi possível carregar os investimentos",
     "Unable to save the investment": "Não foi possível salvar o investimento",

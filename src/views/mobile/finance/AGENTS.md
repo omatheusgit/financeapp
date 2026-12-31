@@ -1,8 +1,8 @@
 # src/views/mobile/finance
 
-> Planning screens (mobile): bills, limits, goals, savings boxes, installments, reports and others. Skip for Início and entries.
+> Planning screens (mobile): bills, limits, goals, savings boxes, investments, installments, reports and others. Skip for Início and entries.
 > Find your screen below.
-> Updated 2026-12-28 · ADR-0012 to 0016, 0022, 0023
+> Updated 2026-12-31 · ADR-0012 to 0016, 0022, 0023, 0041, 0043
 
 | Screen | First on screen | Assistant | Do not |
 |---|---|---|---|
@@ -12,6 +12,7 @@
 | Fiado (`ThirdPartyPage.vue`, parts in `Loan*.vue`) | amount still to receive, then open ones | little pig | warn about interest or send messages |
 | Achievements | new paid-off purchase, then what was earned | little pig, one on screen | reward spending, add points or locks |
 | Net worth | the total, then by account kind and by month | the card one, shared layer | count up balances; rules in `../accounts/AGENTS.md` |
+| Investments (`InvestmentsPage.vue`, parts in `Investment*.vue`) | total invested; logic in `views/base/finance/investments/` | none yet (#627) | rank or recommend a product, paint a loss as spending |
 | Reports, projection | month summary | note | count up compared numbers, compare the open month with a whole one |
 
 - "Fiado" wears the cards of "Guardar" (`styles/mobile/components/_finance-pages.scss`); logic shared with the computer in `views/base/finance/loans/`.

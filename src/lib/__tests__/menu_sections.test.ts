@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { BILLS_SECTION, GOALS_SECTION, MENU_SECTIONS, TRANSACTIONS_SECTION, findMenuSection, getMobileTabs, isActiveTab } from '@/lib/menu_sections.ts';
+import { BILLS_SECTION, GOALS_SECTION, INVESTMENTS_SECTION, MENU_SECTIONS, TRANSACTIONS_SECTION, findMenuSection, getMobileTabs, isActiveTab } from '@/lib/menu_sections.ts';
 import ptBR from '@/locales/pt_BR.json';
 
 describe('findMenuSection', () => {
@@ -34,6 +34,10 @@ describe('isActiveTab', () => {
 });
 
 describe('getMobileTabs', () => {
+    test('keeps both views of the investments on the phone', () => {
+        expect(getMobileTabs(INVESTMENTS_SECTION).map(tab => tab.title)).toEqual(['Summary', 'Portfolio']);
+    });
+
     test('leaves out the screens the phone opens from the Menu only', () => {
         expect(getMobileTabs(GOALS_SECTION).map(tab => tab.title)).toEqual(['navSave']);
         expect(findMenuSection('/finance/achievements')).toBe(GOALS_SECTION);
