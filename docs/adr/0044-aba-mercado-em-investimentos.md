@@ -1,4 +1,4 @@
-# ADR-0043: Aba "Mercado" em Investimentos
+# ADR-0044: Aba "Mercado" em Investimentos
 
 - **Status:** aceita
 - **Data:** 2026-12-31T12:00-03:00 (ISO 8601, horário de Brasília)
