@@ -107,7 +107,7 @@
                 </v-card-text>
             </v-card>
 
-            <holding-detail-dialog ref="detail" :describe="describe" :format-result="formatResult" :is-available="isAvailable"
+            <holding-detail-dialog ref="detail" :describe="describe" :describe-quantity="describeQuantity" :format-result="formatResult" :is-available="isAvailable"
                                    @money="(kind, holding) => money?.open(kind, holding)"
                                    @edit="form?.open($event)" @remove="removal?.open($event)" />
             <holding-form-dialog ref="form" @changed="reload()" />
@@ -141,7 +141,7 @@ const route = useRoute();
 const ui = useDesktopSaveUi();
 const { tt } = ui;
 
-const { loading, loaded, holdings, filter, summary, largest, types, activeFilter, shown, isAvailable, describe, formatResult, reload } = useInvestmentList(ui);
+const { loading, loaded, holdings, filter, summary, largest, types, activeFilter, shown, isAvailable, describe, describeQuantity, formatResult, reload } = useInvestmentList(ui);
 
 const detail = useTemplateRef<InstanceType<typeof HoldingDetailDialog>>('detail');
 const form = useTemplateRef<InstanceType<typeof HoldingFormDialog>>('form');

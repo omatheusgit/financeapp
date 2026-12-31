@@ -34,7 +34,7 @@ test('phone: every destination and setting is reachable from the Menu at 360px',
     await openMenu(page);
     await expectFits(page);
 
-    for (const address of ['/account/list', '/finance/bills', '/finance/limits', '/finance/goals', '/finance/achievements', '/finance/reports']) {
+    for (const address of ['/account/list', '/finance/bills', '/finance/limits', '/finance/goals', '/finance/investments', '/finance/achievements', '/finance/reports']) {
         await expect(current(page).locator(`a[href="${address}"]`)).toHaveCount(1);
     }
 

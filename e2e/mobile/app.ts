@@ -114,6 +114,7 @@ const ENTRIES: Record<string, string> = {
     'Metas e caixinhas': '/finance/goals',
     'Bancos e cartões': '/account/list',
     'Relatórios': '/finance/reports',
+    'Investimentos': '/finance/investments',
     'Conquistas': '/finance/achievements'
 };
 

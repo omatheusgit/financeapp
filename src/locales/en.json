@@ -4486,6 +4486,7 @@
     "Unable to save the loan": "Unable to save the loan",
     "explain.screen.fiado": "Who owes you and how much is left. \"Fiado\" counts until you are paid in full, with its own installments and simple interest. Money lent leaves your account and coming back is neither spending nor income; interest and sales on credit are income. What is owed to you is not part of \"Safe to spend\" or net worth. You can also turn on \"It's on credit\" while recording an expense or an installment purchase.",
     "Investments": "Investments",
+    "What you noted and how much it is worth": "What you noted and how much it is worth",
     "Portfolio": "Portfolio",
     "Unable to retrieve the investments": "Unable to retrieve the investments",
     "Unable to save the investment": "Unable to save the investment",

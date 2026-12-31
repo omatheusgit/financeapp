@@ -5,6 +5,7 @@ import type { SaveUi } from '@/views/base/finance/save/ui.ts';
 import type { InvestmentResponse, InvestmentType } from '@/models/finance_investment.ts';
 import services from '@/lib/services.ts';
 import {
+    INVESTMENT_TYPES,
     type InvestmentAddMode,
     type InvestmentFields,
     type InvestmentOpening,
@@ -67,6 +68,21 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
         ? (value.value as number) - (amount.value as number) : null);
     const quotaPrice = computed<number | null>(() => typeInfo.value.quantity
         ? averagePrice(editing.value ? editing.value.invested : amount.value ?? 0, parseQuantityMicro(fields.value.quantity) ?? 0) : null);
+
+    const title = computed<string>(() => {
+        if (editing.value) {
+            return ui.tt('investments.editTitle');
+        }
+
+        return ui.tt(step.value === 'how' ? 'investments.how' : step.value === 'type' ? 'investments.what' : 'investments.add');
+    });
+    const sources = computed(() => [
+        ...accountOptions.value.map(account => ({ id: account.id, name: account.name })),
+        { id: '0', name: ui.tt('investments.alreadyInvested') }
+    ]);
+    const typeOptions = computed(() => INVESTMENT_TYPES.map(info => ({ value: info.type, title: ui.tt(info.name) })));
+    const indexerOptions = computed(() => ['none' as const, ...typeInfo.value.indexers].map(value => ({ value, title: ui.tt(`investments.indexer.${value}`) })));
+    const liquidityOptions = computed(() => (['daily', 'at_maturity', 'unknown'] as const).map(value => ({ value, title: ui.tt(`investments.liquidity.${value}`) })));
 
     function open(holding?: InvestmentResponse): void {
         editing.value = holding ?? null;
@@ -136,6 +152,7 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
     }
 
     return {
+        title, sources, typeOptions, indexerOptions, liquidityOptions,
         opened, submitting, step, mode, editing, fields, opening, currency, accountOptions, typeInfo, source,
         amount, value, amountError, valueError, quantityError, rateError, notEnough, canSubmit, available, result, quotaPrice,
         open, chooseMode, chooseType, changeType, back, submit
