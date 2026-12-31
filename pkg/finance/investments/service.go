@@ -34,8 +34,9 @@ type Store interface {
 	ReplayedAdd(ctx context.Context, uid int64, key string) (int64, bool, error)
 	ReplayedEvent(ctx context.Context, uid int64, key string) (int64, bool, error)
 	ListEvents(ctx context.Context, uid, accountId int64) ([]*Event, error)
-	// AddEvent inserts an event under an idempotency key; replayed=true inserts nothing.
-	AddEvent(ctx context.Context, event *Event, key string) (replayed bool, err error)
+	// AddEvent inserts an event under an idempotency key and, when holding is not nil, stores its
+	// quantity in the same transaction; replayed=true changes nothing.
+	AddEvent(ctx context.Context, event *Event, holding *Holding, key string) (replayed bool, err error)
 }
 
 // AccountWriter creates and changes the base accounts that hold investments.
@@ -94,6 +95,8 @@ type MoveInput struct {
 	OtherAccountId int64
 	Amount         int64
 	UnixTime       int64
+	// QuantityMicro is the quotas bought or sold (FII and ETF), 0 when not informed.
+	QuantityMicro int64
 }
 
 // View is a holding with its account and computed values.
@@ -105,6 +108,8 @@ type View struct {
 	Invested int64 `json:"invested"`
 	Value    int64 `json:"value"`
 	Result   int64 `json:"result"`
+	// AveragePrice is Invested per quota in centavos, 0 when unknown.
+	AveragePrice int64 `json:"averagePrice"`
 	// ValueUnixTime is when the owner last gave the value of the holding.
 	ValueUnixTime int64 `json:"valueUnixTime"`
 }
@@ -184,7 +189,7 @@ func (s *Service) view(ctx context.Context, uid int64, holding *Holding, account
 	invested := Principal(transactions, holding.AccountId, events)
 	valueTime := holding.CreatedUnixTime
 	for _, e := range events {
-		if e.Kind == EventValue {
+		if e.Kind == EventValue || e.Priced {
 			valueTime = max(valueTime, e.UnixTime)
 		}
 	}
@@ -196,6 +201,7 @@ func (s *Service) view(ctx context.Context, uid int64, holding *Holding, account
 		Invested:      invested,
 		Value:         account.Balance,
 		Result:        account.Balance - invested,
+		AveragePrice:  averagePrice(invested, holding.QuantityMicro),
 		ValueUnixTime: valueTime,
 	}, nil
 }
@@ -343,7 +349,7 @@ func (s *Service) Create(ctx context.Context, uid int64, in NewInput, key string
 	if amount == 0 {
 		amount, known = in.CurrentValue, false
 	}
-	opening := &Event{Uid: uid, AccountId: accountId, Kind: EventOpening, Amount: amount, External: in.FromAccountId == 0, UnixTime: unixTime}
+	opening := &Event{Uid: uid, AccountId: accountId, Kind: EventOpening, Amount: amount, External: in.FromAccountId == 0, QuantityMicro: details.QuantityMicro, UnixTime: unixTime}
 	events := []*Event{opening}
 
 	account, err := s.Accounts.GetAccount(ctx, uid, accountId)
@@ -383,8 +389,11 @@ func (s *Service) Create(ctx context.Context, uid int64, in NewInput, key string
 	return view, replayed, err
 }
 
-// Modify changes the name and the details of a holding.
+// Modify changes the name and the details of a holding. A quantity replaces the quotas held (it
+// corrects the position without touching money); keepQuantity leaves them.
 func (s *Service) Modify(ctx context.Context, uid, accountId int64, name string, details Details, loc *time.Location) (*View, error) {
+	defer s.lock(uid)()
+
 	holding, account, err := s.load(ctx, uid, accountId)
 	if err != nil {
 		return nil, err
@@ -392,6 +401,12 @@ func (s *Service) Modify(ctx context.Context, uid, accountId int64, name string,
 
 	name = strings.TrimSpace(name)
 	details = details.normalize()
+	if details.QuantityMicro == keepQuantity {
+		details.QuantityMicro = 0
+		if details.holdsQuotas() {
+			details.QuantityMicro = holding.QuantityMicro
+		}
+	}
 	if name == "" || utf8.RuneCountInString(name) > maxNameLength {
 		return nil, invalid("name is required")
 	}
@@ -414,7 +429,8 @@ func (s *Service) Modify(ctx context.Context, uid, accountId int64, name string,
 }
 
 // Deposit puts more money in a holding; Redeem takes money out. Both move money between accounts
-// (or from and to outside the app), so neither is income or expense.
+// (or from and to outside the app), so neither is income or expense. With the quotas traded on a
+// known position, the value becomes the quotas left at the price of the trade (ADR-0046).
 func (s *Service) Deposit(ctx context.Context, uid int64, in MoveInput, key string, now time.Time) (*View, bool, error) {
 	return s.move(ctx, uid, EventDeposit, in, key, now)
 }
@@ -442,12 +458,36 @@ func (s *Service) move(ctx context.Context, uid int64, kind string, in MoveInput
 	if in.Amount <= 0 || in.Amount > MaxAmount || in.UnixTime < 0 || in.UnixTime > now.Unix() || in.OtherAccountId < 0 {
 		return nil, false, invalid("amount is invalid")
 	}
+	if in.QuantityMicro < 0 || in.QuantityMicro > MaxQuantityMicro {
+		return nil, false, invalid("quantityMicro is out of range")
+	}
 
-	_, account, err := s.load(ctx, uid, in.AccountId)
+	holding, account, err := s.load(ctx, uid, in.AccountId)
 	if err != nil {
 		return nil, false, err
 	}
-	if kind == EventRedeem && account.Balance < in.Amount {
+	if in.QuantityMicro != 0 && !holding.holdsQuotas() {
+		return nil, false, invalid("quantityMicro only applies to fii and etf")
+	}
+	current, err := s.view(ctx, uid, holding, account)
+	if err != nil {
+		return nil, false, err
+	}
+
+	held, quantity := holding.QuantityMicro, in.QuantityMicro
+	// Taking the whole value out sells every quota.
+	if kind == EventRedeem && quantity == 0 && in.Amount == account.Balance {
+		quantity = held
+	}
+	// The position is unknown when there is money in it and no quantity: a trade cannot tell how
+	// many quotas are left, so only the money moves.
+	priced := quantity > 0 && (held > 0 || (account.Balance == 0 && current.Invested == 0))
+	var after trade
+	if priced {
+		if after, err = priceTrade(kind, held, quantity, in.Amount); err != nil {
+			return nil, false, err
+		}
+	} else if kind == EventRedeem && account.Balance < in.Amount {
 		return nil, false, ErrRedeemTooMuch
 	}
 
@@ -455,11 +495,25 @@ func (s *Service) move(ctx context.Context, uid int64, kind string, in MoveInput
 	if unixTime == 0 {
 		unixTime = now.Unix()
 	}
-	event := &Event{Uid: uid, AccountId: in.AccountId, Kind: kind, Amount: in.Amount, External: in.OtherAccountId == 0, UnixTime: unixTime}
+	event := &Event{Uid: uid, AccountId: in.AccountId, Kind: kind, Amount: in.Amount, External: in.OtherAccountId == 0,
+		QuantityMicro: quantity, Priced: priced, UnixTime: unixTime}
 	before := account.Balance
 	target := before + in.Amount
 	if kind == EventRedeem {
 		target = before - in.Amount
+	}
+	var position *Holding
+	if priced {
+		target = after.value
+		if kind == EventRedeem {
+			cost, ok := mulDiv(current.Invested, quantity, held)
+			if !ok {
+				return nil, false, invalid("amount is invalid")
+			}
+			event.CostAmount = cost
+		}
+		holding.QuantityMicro = after.held
+		position = holding
 	}
 
 	var undo func()
@@ -475,11 +529,24 @@ func (s *Service) move(ctx context.Context, uid int64, kind string, in MoveInput
 				return nil, false, err
 			}
 		}
+		// The previous position takes the price of the trade before the money moves, so the value
+		// never goes below zero.
+		restore := func() {}
+		if priced && after.revalued != before {
+			if _, err := s.Balances.SetBalance(ctx, uid, in.AccountId, after.revalued, now); err != nil {
+				return nil, false, err
+			}
+			restore = func() { _, _ = s.Balances.SetBalance(ctx, uid, in.AccountId, before, now) }
+		}
 		event.TransactionId, err = s.transfer(ctx, uid, transferKind, account, in.OtherAccountId, in.Amount, unixTime, now.Location())
 		if err != nil {
+			restore()
 			return nil, false, err
 		}
-		undo = func() { _ = s.Writer.Delete(ctx, uid, event.TransactionId) }
+		undo = func() {
+			_ = s.Writer.Delete(ctx, uid, event.TransactionId)
+			restore()
+		}
 	} else {
 		if target > MaxAmount {
 			return nil, false, invalid("amount is invalid")
@@ -490,7 +557,7 @@ func (s *Service) move(ctx context.Context, uid int64, kind string, in MoveInput
 		undo = func() { _, _ = s.Balances.SetBalance(ctx, uid, in.AccountId, before, now) }
 	}
 
-	replayed, err := s.Store.AddEvent(ctx, event, key)
+	replayed, err := s.Store.AddEvent(ctx, event, position, key)
 	if err != nil {
 		undo()
 		return nil, false, err
@@ -525,7 +592,7 @@ func (s *Service) ConfirmValue(ctx context.Context, uid, accountId, value int64,
 		}
 		if difference != 0 {
 			event := &Event{Uid: uid, AccountId: accountId, Kind: EventValue, Amount: difference, UnixTime: now.Unix()}
-			if _, err := s.Store.AddEvent(ctx, event, ""); err != nil {
+			if _, err := s.Store.AddEvent(ctx, event, nil, ""); err != nil {
 				_, _ = s.Balances.SetBalance(ctx, uid, accountId, before, now)
 				return nil, err
 			}

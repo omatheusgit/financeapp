@@ -58,6 +58,8 @@ const (
 	// maxNameLength is the limit of the name of a base account.
 	maxNameLength        = 64
 	maxInstitutionLength = 64
+	// keepQuantity is the quantity of a modification that does not send one.
+	keepQuantity int64 = -1
 )
 
 // Details are the fields of a holding the owner can edit, besides its name.
@@ -69,7 +71,8 @@ type Details struct {
 	// MaturityDate is "YYYY-MM-DD", "" when there is none.
 	MaturityDate string `xorm:"VARCHAR(10) NOT NULL" json:"maturityDate"`
 	Liquidity    string `xorm:"VARCHAR(16) NOT NULL" json:"liquidity"`
-	// QuantityMicro is the number of quotas of a FII or ETF in millionths, 0 when not informed.
+	// QuantityMicro is the number of quotas a FII or ETF holds now in millionths, 0 when not
+	// informed (or when everything was sold).
 	QuantityMicro int64 `xorm:"NOT NULL" json:"quantityMicro"`
 }
 
@@ -101,7 +104,13 @@ type Event struct {
 	Amount int64 `xorm:"NOT NULL" json:"amount"`
 	// External is money that did not move between two accounts of the app, so the ledger has no
 	// transfer for it and the invested principal reads it from here.
-	External        bool  `xorm:"NOT NULL" json:"external"`
+	External bool `xorm:"NOT NULL" json:"external"`
+	// QuantityMicro is the quotas bought or sold, 0 when not informed.
+	QuantityMicro int64 `xorm:"NOT NULL" json:"quantityMicro"`
+	// Priced says the trade moved a known quantity, so it set the value from its price and, on a
+	// sale, removed CostAmount from the invested principal instead of Amount (ADR-0046).
+	Priced          bool  `xorm:"NOT NULL" json:"priced"`
+	CostAmount      int64 `xorm:"NOT NULL" json:"costAmount"`
 	TransactionId   int64 `xorm:"NOT NULL" json:"transactionId,string"`
 	UnixTime        int64 `xorm:"NOT NULL" json:"unixTime"`
 	CreatedUnixTime int64 `json:"createdUnixTime"`
@@ -162,18 +171,21 @@ func (d Details) Validate() error {
 	if d.QuantityMicro < 0 || d.QuantityMicro > MaxQuantityMicro {
 		return errInvalid("quantityMicro is out of range")
 	}
-	if d.QuantityMicro != 0 && d.Type != TypeFii && d.Type != TypeEtf {
+	if d.QuantityMicro != 0 && !d.holdsQuotas() {
 		return errInvalid("quantityMicro only applies to fii and etf")
 	}
 
 	return nil
 }
 
+// holdsQuotas says the holding is counted in quotas, so it may have a quantity.
+func (d Details) holdsQuotas() bool { return d.Type == TypeFii || d.Type == TypeEtf }
+
 // WithdrawableWithinADay says the money of the holding can leave by today ("YYYY-MM-DD") plus one
 // day. A FII or ETF never counts: its price changes until it is sold. Without daily liquidity only
 // a maturity date already reached frees the money.
 func (d Details) WithdrawableWithinADay(today string) bool {
-	if d.Type == TypeFii || d.Type == TypeEtf {
+	if d.holdsQuotas() {
 		return false
 	}
 

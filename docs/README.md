@@ -73,3 +73,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0043](adr/0043-investimentos-no-menu-do-celular.md) | aceita | Investimentos no menu do celular |
 | [0044](adr/0044-aba-mercado-em-investimentos.md) | aceita | Aba "Mercado" em Investimentos |
 | [0045](adr/0045-broto-na-turma.md) | aceita (completa a 0014) | O Broto entra na turma |
+| [0046](adr/0046-custo-medio-em-fii-e-etf.md) | aceita (completa a 0041) | Cotas e preço médio em FII e ETF |
