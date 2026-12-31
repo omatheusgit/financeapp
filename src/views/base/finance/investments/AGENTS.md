@@ -1,8 +1,8 @@
 # src/views/base/finance/investments
 
-> Shared logic of the investments screens (computer now, phone in #626): list, forms, money, delete.
+> Shared logic of the investments screens, computer and phone: list, forms, money, delete.
 > Skip unless an investment screen changes. Rules: `lib/finance/investments.ts`.
-> Updated 2026-12-31 · ADR-0041, 0042
+> Updated 2026-12-31 · ADR-0041 to 0043
 
 - Never rank or recommend a product (ADR-0041).
 - A loss is neither spending nor green; money moves are never income or expense.

@@ -56,12 +56,17 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 - i: ao lado de "Preso ou oscila" (`explain.netWorthSplit`, em `NetWorthSplit.vue`), onde o total aparece: Patrimônio, Saldos e o bloco do Início no celular. Só aparece com dinheiro preso.
 - Tutorial: sem passo próprio (com a conta vazia não há o que apontar); o passo do Patrimônio fala dele.
 
+## Aviso de vencimento de investimento (#628)
+
+- i: no cartão do Início, no computador e no celular (`explain.investmentMaturity`).
+- Tutorial: sem passo próprio (o cartão só existe perto do vencimento).
+
 ## Investimentos (finance/investments, #625)
 
 - i: barra do topo (`explain.screen.investments`) e, ao lado de "Quando o dinheiro sai", o de "Disponível" e "Preso ou oscila" (`investments.lockedHelp`).
 - Aba "Mercado" (#629): "i" no topo (`explain.screen.investmentsMarket`) e outro em "Compare uma oferta" (`market.compareHelp`).
 - Tutorial: ainda sem passo; vem na #627. O botão de anotar já tem `data-tour="new"` e as taxas, `data-tour="market-rates"`.
-- Celular: a tela vem na #626, com o "i" dela.
+- Celular (#626): "i" na barra do topo (mesmo texto) e o de "Quando o dinheiro sai" no cartão. O "+" da barra tem `data-tour="new"`.
 
 ## Fiado (finance/third-party)
 

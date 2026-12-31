@@ -21,6 +21,7 @@
         <daily-strip />
 
         <loan-reminder-card ref="loanReminder" @received="reload()" />
+        <investment-notice-card ref="maturityNotice" />
 
         <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
 
@@ -52,6 +53,7 @@ import OverviewDashboard from './overview/OverviewDashboard.vue';
 import DailyStrip from './overview/DailyStrip.vue';
 import OnboardingPopup from './finance/OnboardingPopup.vue';
 import LoanReminderCard from './finance/LoanReminderCard.vue';
+import InvestmentNoticeCard from './finance/InvestmentNoticeCard.vue';
 
 import { ref, computed, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
@@ -118,6 +120,7 @@ const financeMonthStore = useFinanceMonthStore();
 
 const tabBar = useTemplateRef<MainTabBarType>('tabBar');
 const loanReminder = useTemplateRef<InstanceType<typeof LoanReminderCard>>('loanReminder');
+const maturityNotice = useTemplateRef<InstanceType<typeof InvestmentNoticeCard>>('maturityNotice');
 
 const showAmountInHomePage = computed<boolean>({
     get: () => settingsStore.appSettings.showAmountInHomePage,
@@ -177,6 +180,7 @@ function reload(done?: () => void): void {
     const promises: Promise<unknown>[] = reloadOverviewData(force);
 
     loanReminder.value?.reload();
+    maturityNotice.value?.reload();
 
     // Refetches only when a transaction made the balances stale: without this the account list
     // kept the old values until the page was opened again.

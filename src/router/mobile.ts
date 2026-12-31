@@ -29,6 +29,7 @@ import FinanceThirdPartyPage from '@/views/mobile/finance/ThirdPartyPage.vue';
 import FinanceLimitsPage from '@/views/mobile/finance/LimitsPage.vue';
 import FinanceTripsPage from '@/views/mobile/finance/TripsPage.vue';
 import FinanceSavePage from '@/views/mobile/finance/SavePage.vue';
+import FinanceInvestmentsPage from '@/views/mobile/finance/InvestmentsPage.vue';
 import FinanceCurrentBalancePage from '@/views/mobile/finance/CurrentBalancePage.vue';
 import FinanceAchievementsPage from '@/views/mobile/finance/AchievementsPage.vue';
 
@@ -292,6 +293,11 @@ const routes: Router.RouteParameters[] = [
     {
         path: '/finance/goals',
         async: asyncResolve(FinanceSavePage),
+        beforeEnter: [checkLogin]
+    },
+    {
+        path: '/finance/investments',
+        async: asyncResolve(FinanceInvestmentsPage),
         beforeEnter: [checkLogin]
     },
     {

@@ -47,6 +47,25 @@ export function useInvestmentMoney(ui: SaveUi, emit: (name: 'changed') => void) 
         return kind.value === 'value' || (amount.value > 0 && !notEnough.value && !tooMuch.value && !!date.value && date.value <= todayDate());
     });
 
+    const title = computed<string>(() => ui.tt(kind.value === 'value' ? 'investments.confirmValue' : `investments.${kind.value}`));
+    const amountLabel = computed<string>(() => ui.tt({ deposit: 'investments.depositAmount', redeem: 'investments.redeemAmount', value: 'investments.bankValue' }[kind.value]));
+    const others = computed(() => [
+        ...accountOptions.value.map(account => ({ id: account.id, name: account.name })),
+        { id: '0', name: ui.tt(kind.value === 'deposit' ? 'investments.alreadyInvested' : 'investments.toOutside') }
+    ]);
+    // empty while the typed amount can be used
+    const errorText = computed<string>(() => {
+        if (amountError.value) {
+            return ui.tt('Type a valid amount');
+        }
+
+        if (notEnough.value) {
+            return ui.tt('format.misc.savingsNotEnough', { name: source.value?.name ?? '' });
+        }
+
+        return tooMuch.value ? ui.tt('investments.tooMuch') : '';
+    });
+
     function open(chosen: InvestmentMoneyKind, target: InvestmentResponse): void {
         kind.value = chosen;
         holding.value = target;
@@ -92,6 +111,7 @@ export function useInvestmentMoney(ui: SaveUi, emit: (name: 'changed') => void) 
     }
 
     return {
+        title, amountLabel, others, errorText,
         opened, submitting, kind, holding, amountText, otherAccountId, date, currency, accountOptions,
         amount, amountError, source, notEnough, tooMuch, difference, canSubmit,
         open, submit

@@ -70,4 +70,5 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0040](adr/0040-amplify-so-para-teste.md) | aceita | AWS Amplify como ambiente de teste |
 | [0041](adr/0041-investimentos-e-reserva-de-emergencia.md) | aceita | Módulo de investimentos e um só cálculo da reserva |
 | [0042](adr/0042-investimentos-no-menu-do-computador.md) | aceita | Investimentos no menu do computador |
+| [0043](adr/0043-investimentos-no-menu-do-celular.md) | aceita | Investimentos no menu do celular |
 | [0044](adr/0044-aba-mercado-em-investimentos.md) | aceita | Aba "Mercado" em Investimentos |

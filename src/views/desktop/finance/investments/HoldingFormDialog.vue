@@ -115,8 +115,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-
 import { useInvestmentForm } from '@/views/base/finance/investments/form.ts';
 import { useDesktopSaveUi } from '../save/ui.ts';
 
@@ -129,26 +127,13 @@ const ui = useDesktopSaveUi();
 const { tt } = ui;
 
 const {
-    opened, submitting, step, mode, editing, fields, opening, currency, accountOptions, typeInfo, source,
+    title, sources, typeOptions, indexerOptions, liquidityOptions,
+    opened, submitting, step, mode, editing, fields, opening, currency, typeInfo, source,
     amountError, valueError, quantityError, rateError, notEnough, canSubmit, available, result, quotaPrice,
     open, chooseMode, chooseType, changeType, back, submit
 } = useInvestmentForm(ui, emit);
 
 const today = todayDate();
-const title = computed<string>(() => {
-    if (editing.value) {
-        return tt('investments.editTitle');
-    }
-
-    return tt(step.value === 'how' ? 'investments.how' : step.value === 'type' ? 'investments.what' : 'investments.add');
-});
-const sources = computed(() => [
-    ...accountOptions.value.map(account => ({ id: account.id, name: account.name })),
-    { id: '0', name: tt('investments.alreadyInvested') }
-]);
-const typeOptions = computed(() => INVESTMENT_TYPES.map(info => ({ value: info.type, title: tt(info.name) })));
-const indexerOptions = computed(() => ['none' as const, ...typeInfo.value.indexers].map(value => ({ value, title: tt(`investments.indexer.${value}`) })));
-const liquidityOptions = computed(() => (['daily', 'at_maturity', 'unknown'] as const).map(value => ({ value, title: tt(`investments.liquidity.${value}`) })));
 
 defineExpose({ open });
 </script>
