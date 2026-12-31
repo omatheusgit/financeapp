@@ -8,7 +8,7 @@ const reserve = (total: number, monthlyCost: number, months = 0): ReserveRespons
 
 describe('getReserveCoverage', () => {
     test('keeps the server numbers and fills the bar towards the green step, rounded down', () => {
-        expect(getReserveCoverage(reserve(599999, 200000, 2.9))).toEqual({ ...reserve(599999, 200000, 2.9), stage: 'building', target: 6, progress: 49 });
+        expect(getReserveCoverage(reserve(599999, 200000, 2.9))).toEqual({ ...reserve(599999, 200000, 2.9), stage: 'building', target: 6, progress: 49, needsCost: false });
     });
 
     test('after the green step the bar goes to the full one', () => {
@@ -26,10 +26,13 @@ describe('getReserveCoverage', () => {
         expect(getReserveCoverage({ ...reserve(400000, 100000, 4), greenMonths: 3, fullMonths: 4 })).toMatchObject({ stage: 'full' });
     });
 
-    test('is empty without an answer, a reserve or spending', () => {
+    test('keeps the card without a monthly cost, so the owner can inform it', () => {
+        expect(getReserveCoverage(reserve(1000, 0))).toMatchObject({ needsCost: true, progress: 0, total: 1000 });
+    });
+
+    test('is empty without an answer or a reserve', () => {
         expect(getReserveCoverage(null)).toBeNull();
         expect(getReserveCoverage(reserve(0, 100000))).toBeNull();
-        expect(getReserveCoverage(reserve(1000, 0))).toBeNull();
     });
 });
 

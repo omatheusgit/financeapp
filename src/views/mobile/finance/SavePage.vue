@@ -151,14 +151,16 @@
 
         <f7-block strong inset class="margin-vertical-half" v-if="reserve">
             <div class="text-color-gray">{{ tt('Emergency reserve') }}</div>
-            <strong>{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</strong>
-            <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
-            <div class="margin-bottom-half reserve-stage">{{ tt(`reserve.stage.${reserve.stage}`, { green: reserve.greenMonths, full: reserve.fullMonths }) }}<template v-if="!reserve.confirmed"> {{ tt('reserve.unconfirmed') }}</template></div>
+            <template v-if="!reserve.needsCost">
+                <strong>{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</strong>
+                <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
+                <div class="margin-bottom-half reserve-stage">{{ tt(`reserve.stage.${reserve.stage}`, { green: reserve.greenMonths, full: reserve.fullMonths }) }}<template v-if="!reserve.confirmed"> {{ tt('reserve.unconfirmed') }}</template></div>
+            </template>
             <div class="text-color-gray">
                 {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total) }) }}
                 <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
             </div>
-            <f7-button role="button" tonal round class="margin-top-half reserve-cost" @click="reserveSettings?.open(reserve)">{{ tt('reserve.cost', { amount: formatCents(reserve.monthlyCost) }) }}</f7-button>
+            <f7-button role="button" tonal round class="margin-top-half reserve-cost" @click="reserveSettings?.open(reserve)">{{ reserve.needsCost ? tt('reserve.informCost') : tt('reserve.cost', { amount: formatCents(reserve.monthlyCost) }) }}</f7-button>
         </f7-block>
 
         <f7-actions :opened="showNew" @actions:closed="showNew = false">

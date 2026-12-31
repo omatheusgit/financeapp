@@ -4072,6 +4072,7 @@
     "reserve.stage.full": "Reserve complete: the {full} months are covered. For a MEI the advice is 12 months.",
     "reserve.unconfirmed": "The monthly cost is still an estimate: check it.",
     "reserve.cost": "Monthly cost: {amount} (check)",
+    "reserve.informCost": "Inform your monthly cost",
     "reserve.dialogTitle": "Reserve and monthly cost",
     "reserve.costLabel": "Monthly cost",
     "reserve.costHint": "Include installments and the monthly share of yearly bills. Leave it at zero to use the average again.",

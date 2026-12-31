@@ -4072,6 +4072,7 @@
     "reserve.stage.full": "Reserva completa: os {full} meses estão cobertos. Para quem é MEI, o indicado são 12 meses.",
     "reserve.unconfirmed": "O custo por mês ainda é uma estimativa: confira.",
     "reserve.cost": "Custo por mês: {amount} (conferir)",
+    "reserve.informCost": "Informar o custo mensal",
     "reserve.dialogTitle": "Reserva e custo por mês",
     "reserve.costLabel": "Custo por mês",
     "reserve.costHint": "Inclua as parcelas e a parte mensal das contas anuais. Deixe zerado para voltar a usar a média.",
