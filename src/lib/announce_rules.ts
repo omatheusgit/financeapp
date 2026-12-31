@@ -1,5 +1,6 @@
 // What to celebrate after a save (genz/regras-financeiras.md): no party while there is a problem,
 // and the habit or the paid debt is what is celebrated, never the spending itself.
+import { getReserveStep } from './finance_reserve.ts';
 import type { AchievementPurchaseResponse, AchievementsResponse } from '@/models/finance_achievement.ts';
 import type { DailyInsightsResponse } from '@/models/finance_insights.ts';
 
@@ -104,6 +105,12 @@ export function getAchievementNews(data: AchievementsResponse): AchievementNews 
     if (kind === 'purchase') {
         const purchase = data.purchases.find(item => item.planId === id);
         return purchase ? { keys: keys, key: 'companion.purchasePaidOff', shortKey: 'companion.purchasePaidOffShort', name: purchase.name } : null;
+    }
+
+    const step = kind === 'reserve' ? getReserveStep(Number(id), data.reserve) : undefined;
+
+    if (step) {
+        return { keys: keys, key: step === 'green' ? 'companion.reserveGreen' : 'companion.reserveFull' };
     }
 
     return kind ? { keys: keys, key: 'companion.newAchievement', nameKey: `achievements.kind.${kind}` } : null;

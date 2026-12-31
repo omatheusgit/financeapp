@@ -41,6 +41,8 @@ export interface AchievementReserveResponse {
     earnedMark: number;
     earnedMonth: string;
     nextMark: number;
+    greenMonths: number; // steps of the owner (pkg/finance/reserve)
+    fullMonths: number;
 }
 
 export interface AchievementsResponse {

@@ -599,6 +599,7 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: how long the emergency reserve lasts (issue #620)
 			apiV1Route.GET("/finance/reserve.json", bindApi(reserve.CoverageHandler, config))
+			apiV1Route.POST("/finance/reserve/settings.json", bindApi(reserve.SettingsHandler, config))
 
 			// Finance: savings goals (issue #68)
 			apiV1Route.GET("/finance/goals/list.json", bindApi(goals.ListHandler, config))

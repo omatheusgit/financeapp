@@ -33,7 +33,7 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 ## Guardar (finance/goals)
 
-- i: na barra do topo (`explain.screen.save`); nas caixinhas, o "i" de "Dá para sacar hoje" continua no cartão. O "i" e o passo dizem a regra: o dinheiro sai da conta escolhida e volta ao retirar ou excluir (ADR-0029).
+- i: na barra do topo (`explain.screen.save`); nas caixinhas, o "i" de "Dá para sacar hoje" continua no cartão. O "i" e o passo dizem a regra: o dinheiro sai da conta escolhida e volta ao retirar ou excluir (ADR-0029). O "i" também explica a reserva de emergência: meses cobertos, sinal verde aos 6, completa aos 12 e onde conferir o custo por mês (ADR-0041).
 - Tutorial: tela própria em `TOUR_PAGES`, no computador e no celular, aponta "Novo" (`tour.step.savePage`).
 
 ## Conquistas (finance/achievements)

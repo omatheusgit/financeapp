@@ -153,10 +153,12 @@
             <div class="text-color-gray">{{ tt('Emergency reserve') }}</div>
             <strong>{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</strong>
             <f7-progressbar class="margin-vertical-half" :progress="reserve.progress" />
+            <div class="margin-bottom-half reserve-stage">{{ tt(`reserve.stage.${reserve.stage}`, { green: reserve.greenMonths, full: reserve.fullMonths }) }}<template v-if="!reserve.confirmed"> {{ tt('reserve.unconfirmed') }}</template></div>
             <div class="text-color-gray">
-                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total), average: formatCents(reserve.monthlyCost), target: RESERVE_TARGET_MONTHS }) }}
+                {{ tt('format.misc.reserveDetail', { total: formatCents(reserve.total) }) }}
                 <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
             </div>
+            <f7-button role="button" tonal round class="margin-top-half reserve-cost" @click="reserveSettings?.open(reserve)">{{ tt('reserve.cost', { amount: formatCents(reserve.monthlyCost) }) }}</f7-button>
         </f7-block>
 
         <f7-actions :opened="showNew" @actions:closed="showNew = false">
@@ -187,6 +189,7 @@
         <save-jar-form-popup ref="jarForm" :boxes="boxes" @changed="onChanged" />
         <save-jar-check-popup ref="jarCheck" @changed="onChanged" />
         <save-jar-detail-popup ref="jarDetail" />
+        <save-reserve-settings-popup ref="reserveSettings" @changed="reload()" />
     </f7-page>
 </template>
 
@@ -203,6 +206,7 @@ import SaveGoalHistoryPopup from './SaveGoalHistoryPopup.vue';
 import SaveJarFormPopup from './SaveJarFormPopup.vue';
 import SaveJarCheckPopup from './SaveJarCheckPopup.vue';
 import SaveJarDetailPopup from './SaveJarDetailPopup.vue';
+import SaveReserveSettingsPopup from './SaveReserveSettingsPopup.vue';
 import { ref, useTemplateRef } from 'vue';
 import { f7 } from 'framework7-vue';
 
@@ -214,7 +218,6 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
-import { RESERVE_TARGET_MONTHS } from '@/lib/finance_reserve.ts';
 import { getJarTotal, getJarEntry, getJarWithdrawal, ownsJar } from '@/lib/finance/save.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
@@ -233,6 +236,7 @@ const goalHistory = useTemplateRef<InstanceType<typeof SaveGoalHistoryPopup>>('g
 const jarForm = useTemplateRef<InstanceType<typeof SaveJarFormPopup>>('jarForm');
 const jarCheck = useTemplateRef<InstanceType<typeof SaveJarCheckPopup>>('jarCheck');
 const jarDetail = useTemplateRef<InstanceType<typeof SaveJarDetailPopup>>('jarDetail');
+const reserveSettings = useTemplateRef<InstanceType<typeof SaveReserveSettingsPopup>>('reserveSettings');
 const { loading, goals, boxes, showDone, placeGoal, list, shownItems, reserve, yieldRows, placeShares, placeValue, hasDefaultIcon, sumShares, getKind, getMood, getPlaceText, isReserved, getMainAction, openPlace, reload, onChanged } = useSaveList(ui);
 
 type JarMoney = { accountId: string, currency: string, parentAccountId?: string };

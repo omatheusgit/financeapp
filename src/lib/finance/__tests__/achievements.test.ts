@@ -14,7 +14,7 @@ function streak(kind: StreakKind, values: Partial<AchievementStreakResponse> = {
 function data(values: Partial<AchievementsResponse> = {}): AchievementsResponse {
     return {
         count: 0, goals: [], purchases: [], freedPerMonth: 0, paidOffTotal: 0, inProgress: [], streaks: [],
-        unseen: [], reserve: { available: false, months: 0, earnedMark: 0, earnedMonth: '', nextMark: 1 },
+        unseen: [], reserve: { available: false, months: 0, earnedMark: 0, earnedMonth: '', nextMark: 1, greenMonths: 6, fullMonths: 12 },
         ...values
     };
 }
@@ -32,7 +32,7 @@ describe('getDoneAchievements', () => {
                 streak('withinLimits', { earnedMark: 1, bestStreak: 1, earnedMonth: '2027-05' }),
                 streak('inBlack')
             ],
-            reserve: { available: true, months: 16, earnedMark: 1, earnedMonth: '2027-04', nextMark: 3 }
+            reserve: { available: true, months: 16, earnedMark: 1, earnedMonth: '2027-04', nextMark: 3, greenMonths: 6, fullMonths: 12 }
         }), monthOf);
 
         expect(list.map(item => item.key)).toEqual(['saving', 'billsOnTime', 'goal-2', 'withinLimits', 'reserve', 'goal-1']);
@@ -44,7 +44,7 @@ describe('getOpenAchievements', () => {
         const list = getOpenAchievements(data({
             inProgress: [{ name: 'Sofá', paid: 9, count: 10 }, { name: 'Notebook', paid: 10, count: 18 }],
             streaks: [streak('saving', { currentStreak: 4, nextMark: 6 }), streak('inBlack'), streak('billsOnTime', { currentStreak: 6, nextMark: 0 })],
-            reserve: { available: true, months: 16, earnedMark: 1, earnedMonth: '2027-04', nextMark: 3 }
+            reserve: { available: true, months: 16, earnedMark: 1, earnedMonth: '2027-04', nextMark: 3, greenMonths: 6, fullMonths: 12 }
         }));
 
         expect(list.map(item => item.key)).toEqual(['purchase-0', 'saving', 'purchase-1']);
@@ -53,7 +53,7 @@ describe('getOpenAchievements', () => {
     test('gives the reserve in months and leaves out what has not started', () => {
         const list = getOpenAchievements(data({
             streaks: [streak('saving')],
-            reserve: { available: true, months: 16, earnedMark: 1, earnedMonth: '2027-04', nextMark: 3 }
+            reserve: { available: true, months: 16, earnedMark: 1, earnedMonth: '2027-04', nextMark: 3, greenMonths: 6, fullMonths: 12 }
         }));
 
         expect(list).toEqual([{ key: 'reserve', kind: 'reserve', name: '', current: 1.6, total: 3 }]);
@@ -99,6 +99,12 @@ describe('achievement texts', () => {
         expect(getDoneName(done({ mark: 6 }), translate)).toBe('achievements.record {"count":6}');
         expect(getDoneName(done({ kind: 'reserve', mark: 1 }), translate)).toBe('achievements.reserveOne');
         expect(getDoneName(done({ kind: 'reserve', mark: 3 }), translate)).toBe('achievements.reserveMany {"count":3}');
+    });
+
+    test('explain the green light and the complete reserve', () => {
+        expect(getDoneExplanation(done({ kind: 'reserve', mark: 6, step: 'green' }), context)).toBe('achievements.text.reserveGreen');
+        expect(getDoneExplanation(done({ kind: 'reserve', mark: 12, step: 'full' }), context)).toBe('achievements.text.reserveFull');
+        expect(getDoneExplanation(done({ kind: 'reserve', mark: 6 }), context)).toBe('achievements.text.reserve {"count":6}');
     });
 
     test('explain it, with the year only when the run crosses one', () => {

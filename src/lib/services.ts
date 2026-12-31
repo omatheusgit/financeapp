@@ -309,7 +309,7 @@ import type {
 } from '@/models/finance_loans.ts';
 import type { NetWorthResponse } from '@/models/finance_networth.ts';
 import type { ProjectionResponse, SafeToSpendResponse, UpcomingResponse } from '@/models/finance_forecast.ts';
-import type { ReserveResponse } from '@/models/finance_reserve.ts';
+import type { ReserveResponse, ReserveSettingsRequest } from '@/models/finance_reserve.ts';
 import type { RecurringExpensesResponse } from '@/models/finance_recurring.ts';
 import type { DailyInsightsResponse } from '@/models/finance_insights.ts';
 
@@ -999,6 +999,9 @@ export default {
     },
     getReserve: (): ApiResponsePromise<ReserveResponse> => {
         return axios.get<ApiResponse<ReserveResponse>>('v1/finance/reserve.json');
+    },
+    saveReserveSettings: (req: ReserveSettingsRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/reserve/settings.json', req);
     },
     getNetWorth: (months: number): ApiResponsePromise<NetWorthResponse> => {
         return axios.get<ApiResponse<NetWorthResponse>>(`v1/finance/networth/summary.json?months=${months}`);

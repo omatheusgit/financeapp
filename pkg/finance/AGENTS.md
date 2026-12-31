@@ -2,7 +2,7 @@
 
 > New backend: one Go package per finance module, over ezBookkeeping. Skip for screens (`src/`).
 > Per-module detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
-> Updated 2026-12-30 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023, 0036, 0037, 0040
+> Updated 2026-12-30 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023, 0036, 0037, 0041
 
 ## Modules
 

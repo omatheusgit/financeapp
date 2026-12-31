@@ -106,3 +106,37 @@ test('the missing money transfer arrives in the account that is short', async ({
     await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Origem' }).first()).toContainText('Conta do banco');
     await expect(entry.locator('.v-input').filter({ hasText: 'Conta de Destino' }).first()).toContainText('Poupança extra');
 });
+
+test('the owner confirms the monthly cost and the steps of the reserve', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '1000' });
+    await open(page, 'finance/goals');
+
+    const box = await openNew(page, 'Nova caixinha');
+    await box.getByRole('textbox', { name: 'Nome da caixinha' }).fill('Reserva');
+    await box.getByRole('textbox', { name: 'Quanto guardar' }).fill('600');
+    await box.getByRole('button', { name: 'Salvar' }).click();
+    await expect(box).toBeHidden();
+
+    await addMovement(page, { type: 'Saída', amount: '200', description: 'Mercado teste' });
+    await open(page, 'finance/goals');
+
+    const reserve = page.getByRole('main').locator('.savings-summary-card').filter({ hasText: 'Reserva de emergência' });
+    await expect(reserve).toContainText('Primeiro passo: 6 meses');
+    await reserve.getByRole('button', { name: /Custo por mês: .*200,00.*conferir/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Inclua as parcelas');
+    await typeAmount(dialog.getByRole('textbox', { name: 'Custo por mês' }), '100');
+
+    // the green light cannot come after the full reserve
+    await dialog.getByRole('textbox', { name: 'Sinal verde (meses)' }).fill('13');
+    await expect(dialog.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await dialog.getByRole('textbox', { name: 'Sinal verde (meses)' }).fill('3');
+    await dialog.getByRole('textbox', { name: 'Reserva completa (meses)' }).fill('6');
+    await dialog.getByRole('button', { name: 'Salvar' }).click();
+    await expect(dialog).toBeHidden();
+
+    await expect(reserve).toContainText('Cobre 6 meses das suas saídas');
+    await expect(reserve).toContainText('Reserva completa: os 6 meses estão cobertos');
+    await expect(reserve).toContainText('o indicado são 12 meses');
+});

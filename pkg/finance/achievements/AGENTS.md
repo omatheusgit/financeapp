@@ -2,7 +2,7 @@
 
 > Achievements: paid-off purchases, reached goals, streaks of closed months and the reserve.
 > Skip unless you change what counts. All rules: `docs/domain/achievements.md`.
-> Updated 2026-12-27 · ADR-0018
+> Updated 2026-12-31 · ADR-0018, 0041
 
 - Achievements exist only for finishing to pay, saving and keeping commitments. Nothing rewards spending, buying or logging volume.
 - Paid-off purchases are a record and never enter `count`. No points, levels or locks.
