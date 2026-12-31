@@ -7,6 +7,7 @@ import {
     formatMonth,
     formatRatePercent,
     parseCdiPercent,
+    parseCompareAmount,
     parseCompareDays,
     toCompareRequest
 } from '../market.ts';
@@ -24,6 +25,8 @@ describe('the net yield calculator', () => {
     });
 
     test('keeps the limits of the server', () => {
+        expect(parseCompareAmount('10.000.000.000')).toBe(1000000000000);
+        expect(parseCompareAmount('10.000.000.000,01')).toBeNull();
         expect(parseCompareDays('3650')).toBe(3650);
         expect(parseCompareDays('3651')).toBeNull();
         expect(parseCompareDays('0')).toBeNull();
