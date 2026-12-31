@@ -22,6 +22,8 @@ var tables = []string{
 	"finance_idempotency_key",
 	"finance_installment_entry",
 	"finance_installment_plan",
+	"finance_investment_events",
+	"finance_investment_holdings",
 	"finance_loan",
 	"finance_loan_event",
 	"finance_loan_split",

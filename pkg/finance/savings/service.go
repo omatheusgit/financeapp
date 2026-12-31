@@ -121,6 +121,9 @@ type Service struct {
 	// AfterDelete is called after a box is removed (the goals module takes its goals to where the
 	// money is now). movedTo is 0 when the money stayed on the account; balance is what it was.
 	AfterDelete func(ctx context.Context, uid, accountId, movedTo, balance int64) error
+	// Reserved reports an account another module keeps (an investment holding), which cannot
+	// become a box.
+	Reserved func(ctx context.Context, uid, accountId int64) (bool, error)
 
 	monthJobMu   sync.Mutex
 	monthJobLast time.Time
@@ -308,6 +311,13 @@ func (s *Service) SaveBox(ctx context.Context, uid int64, in BoxInput, now time.
 	existing, err := s.Store.GetBox(ctx, uid, in.AccountId)
 	if err != nil {
 		return nil, err
+	}
+	if existing == nil && s.Reserved != nil {
+		if reserved, err := s.Reserved(ctx, uid, in.AccountId); err != nil {
+			return nil, err
+		} else if reserved {
+			return nil, ErrAccountNotAllowed
+		}
 	}
 	box, err := buildBox(uid, in, existing)
 	if err != nil {
