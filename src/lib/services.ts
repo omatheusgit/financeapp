@@ -272,6 +272,7 @@ import type {
     InvestmentNotice,
     InvestmentDismissNoticeRequest
 } from '@/models/finance_investment.ts';
+import type { MarketResponse, CompareRequest, ComparisonResponse } from '@/models/finance_market.ts';
 import type { LoginEventResponse } from '@/models/finance_login_event.ts';
 import type {
     CardResponse,
@@ -1219,6 +1220,12 @@ export default {
     },
     confirmSavingsBoxCheck: (req: SavingsConfirmRequest): ApiResponsePromise<SavingsCheckResponse> => {
         return axios.post<ApiResponse<SavingsCheckResponse>>('v1/finance/savings/confirm.json', req);
+    },
+    getInvestmentMarket: (): ApiResponsePromise<MarketResponse> => {
+        return axios.get<ApiResponse<MarketResponse>>('v1/finance/investments/market.json');
+    },
+    compareInvestments: ({ amount, days, cdbBp, lciBp }: CompareRequest): ApiResponsePromise<ComparisonResponse> => {
+        return axios.get<ApiResponse<ComparisonResponse>>(`v1/finance/investments/compare.json?amount=${amount}&days=${days}&cdbBp=${cdbBp}&lciBp=${lciBp}`);
     },
     getAllInvestments: (): ApiResponsePromise<InvestmentResponse[]> => {
         return axios.get<ApiResponse<InvestmentResponse[]>>('v1/finance/investments/list.json');
