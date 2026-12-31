@@ -20,6 +20,9 @@ const (
 	// month that starts on each date, in percent (series 195): TR plus 0.5% a month, or plus 70% of
 	// the Selic when it is at 8.5% a year or less (Lei 8.177/1991, art. 12; Lei 12.703/2012).
 	SeriesSavings = 195
+	// SeriesSelicTarget is the Selic target set by the Copom, in percent a year (series 432). It has
+	// a value for every calendar day.
+	SeriesSelicTarget = 432
 )
 
 // Scale is the fixed-point scale of stored values: ValueE8 = percent * 10^8. CDI daily values

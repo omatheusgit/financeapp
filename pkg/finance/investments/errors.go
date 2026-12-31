@@ -17,4 +17,5 @@ var (
 	ErrBalanceChanged   = errs.NewNormalError(errorSubcategory, 2, http.StatusBadRequest, "investment value changed, check again")
 	ErrAccountNotUsable = errs.NewNormalError(errorSubcategory, 3, http.StatusBadRequest, "this account cannot send or receive investment money")
 	ErrRedeemTooMuch    = errs.NewNormalError(errorSubcategory, 4, http.StatusBadRequest, "the investment does not have this amount")
+	ErrNoRate           = errs.NewNormalError(errorSubcategory, 5, http.StatusBadRequest, "official CDI rate is not available yet")
 )
