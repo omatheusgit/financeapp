@@ -54,6 +54,8 @@
                                     <v-skeleton-loader class="skeleton-no-margin my-2" width="120px" type="text" :loading="true"
                                                        v-if="loading && allAccountCount <= 0"></v-skeleton-loader>
                                     <div class="account-summary-amount text-truncate" :class="summary.color" v-else>{{ summary.amount }}</div>
+                                    <net-worth-split :available="split.available" :locked="split.locked"
+                                                     v-if="summary.title === 'Net assets' && split" />
                                 </v-card-text>
                             </v-card>
                         </v-col>
@@ -231,11 +233,13 @@ import ClearAllTransactionsDialog from '@/views/desktop/accounts/list/dialogs/Cl
 import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountFilterSettingsDialog.vue';
 import CurrentBalanceDialog from '@/views/desktop/finance/CurrentBalanceDialog.vue';
 
+import NetWorthSplit from '@/components/desktop/NetWorthSplit.vue';
 import { isNegativeAsset } from '@/lib/finance/funds.ts';
 import { ref, computed, useTemplateRef } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useAccountListPageBase } from '@/views/base/accounts/AccountListPageBase.ts';
+import { useNetWorthSplit } from '@/views/base/finance/netWorthSplit.ts';
 
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
@@ -314,6 +318,7 @@ const {
 } = useAccountListPageBase();
 
 const settingsStore = useSettingsStore();
+const { split } = useNetWorthSplit(() => showAccountBalance.value, () => settingsStore.appSettings.totalAmountExcludeAccountIds);
 const userStore = useUserStore();
 const accountsStore = useAccountsStore();
 const desktopPageStore = useDesktopPageStore();

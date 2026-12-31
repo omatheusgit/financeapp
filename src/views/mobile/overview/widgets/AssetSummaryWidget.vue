@@ -16,6 +16,7 @@
                     <f7-icon class="ebk-hide-icon" :f7="showAccountBalance ? 'eye_slash_fill' : 'eye_fill'"></f7-icon>
                 </f7-link>
             </p>
+            <net-worth-split :available="split.available" :locked="split.locked" v-if="!loading && split" />
             <p class="no-margin">
                 <small class="account-overview-info" v-if="loading">
                     <span>Total assets | Total liabilities</span>
@@ -34,12 +35,15 @@
 
 <script setup lang="ts">
 import WidgetHelp from './WidgetHelp.vue';
+import NetWorthSplit from '@/components/mobile/NetWorthSplit.vue';
 import { computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useAssetSummaryWidgetBase } from '@/views/base/overview/AssetSummaryWidgetBase.ts';
 
+import { useNetWorthSplit } from '@/views/base/finance/netWorthSplit.ts';
 import { useEnvironmentsStore } from '@/stores/environment.ts';
+import { useSettingsStore } from '@/stores/setting.ts';
 
 import type { ColorValue } from '@/core/color.ts';
 import {
@@ -67,6 +71,12 @@ const {
 } = useAssetSummaryWidgetBase(props.scene);
 
 const environmentsStore = useEnvironmentsStore();
+const settingsStore = useSettingsStore();
+
+// The same accounts and the same eye as the total above.
+const { split } = useNetWorthSplit(
+    () => props.scene === 'overview' ? settingsStore.appSettings.showAmountInHomePage : settingsStore.appSettings.showAccountBalance,
+    () => props.scene === 'overview' ? settingsStore.appSettings.overviewAccountFilterInHomePage : settingsStore.appSettings.totalAmountExcludeAccountIds);
 
 const isDarkMode = computed<boolean>(() => environmentsStore.framework7DarkMode || false);
 const backgroundColor = computed<ColorValue>(() => isDarkMode.value ?

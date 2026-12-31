@@ -45,3 +45,14 @@ export async function copiedBy(page: Page, button: Locator): Promise<string> {
 export function money(value: string): RegExp {
     return new RegExp(`R\\$\\s${value.replace(/[.]/g, '\\.')}`);
 }
+
+// Notes a fictitious investment locked until a far maturity. Investments have no screen yet, so it
+// goes straight to the API with the session of the page.
+export async function noteLockedInvestment(page: Page, name: string, value: number): Promise<void> {
+    const token = await page.evaluate(() => localStorage.getItem('ebk_user_token'));
+    const response = await page.request.post('/api/v1/finance/investments/create.json', {
+        headers: { 'Authorization': `Bearer ${token}`, 'X-Timezone-Offset': '-180' },
+        data: { name, currency: 'BRL', type: 'treasury', liquidity: 'at_maturity', maturityDate: '2099-01-01', currentValue: value }
+    });
+    expect(response.ok(), await response.text()).toBe(true);
+}

@@ -167,6 +167,17 @@ func (d Details) Validate() error {
 	return nil
 }
 
+// WithdrawableWithinADay says the money of the holding can leave by today ("YYYY-MM-DD") plus one
+// day. A FII or ETF never counts: its price changes until it is sold. Without daily liquidity only
+// a maturity date already reached frees the money.
+func (d Details) WithdrawableWithinADay(today string) bool {
+	if d.Type == TypeFii || d.Type == TypeEtf {
+		return false
+	}
+
+	return d.Liquidity == LiquidityDaily || (d.MaturityDate != "" && d.MaturityDate <= today)
+}
+
 type validationError string
 
 func (e validationError) Error() string { return "investments: " + string(e) }

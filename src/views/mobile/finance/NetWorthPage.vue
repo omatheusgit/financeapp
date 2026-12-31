@@ -17,6 +17,7 @@
         <f7-block strong inset class="networth-summary margin-vertical-half" data-tour="summaries" :class="{ 'skeleton-text': loading && !data }" v-if="loading || data">
             <div class="networth-label">{{ tt('Net worth') }}</div>
             <div class="networth-value" :class="{ 'finance-text-over': data && data.netWorth < 0 }">{{ data ? formatCents(data.netWorth) : '0000,00' }}</div>
+            <net-worth-split :available="formatCents(split.available)" :locked="formatCents(split.locked)" v-if="split" />
             <div class="networth-parts">
                 <div>
                     <div class="networth-label">{{ tt('netWorthAssets') }}</div>
@@ -62,6 +63,7 @@
 import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
+import NetWorthSplit from '@/components/mobile/NetWorthSplit.vue';
 import { ref, computed } from 'vue';
 
 import { useMobileFinancePage } from './financePageHelpers.ts';
@@ -72,7 +74,7 @@ import type { NetWorthResponse } from '@/models/finance_networth.ts';
 
 import services from '@/lib/services.ts';
 import { parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
-import { buildNetWorthRows } from '@/lib/finance/networth.ts';
+import { buildNetWorthRows, getNetWorthSplit } from '@/lib/finance/networth.ts';
 import { useI18n } from '@/locales/helpers.ts';
 
 const { formatDateTimeToGregorianLikeLongYearMonth } = useI18n();
@@ -82,6 +84,7 @@ const loading = ref<boolean>(true);
 const data = ref<NetWorthResponse | null>(null);
 
 const { estimatedYield, loadEstimatedYield } = useEstimatedSavingsYield(() => data.value?.currency);
+const split = computed(() => getNetWorthSplit(data.value));
 const rows = computed(() => buildNetWorthRows(data.value?.history ?? []));
 
 function getCategoryName(category: number): string {

@@ -319,3 +319,95 @@ func TestConcurrentRetriesMoveMoneyOnce(t *testing.T) {
 		b.check(view, m.want, m.want)
 	}
 }
+
+// slowStore and slowOpener widen the windows of Create, so that without the lock the requests
+// below always overlap.
+type slowStore struct {
+	Store
+	// adding is told when a creation has moved the money and not yet stored the key.
+	adding chan struct{}
+}
+
+func (s slowStore) Add(ctx context.Context, holding *Holding, events []*Event, key string) (int64, bool, error) {
+	select {
+	case s.adding <- struct{}{}:
+	default:
+	}
+	time.Sleep(100 * time.Millisecond)
+	return s.Store.Add(ctx, holding, events, key)
+}
+
+type slowOpener struct{ AccountWriter }
+
+func (o slowOpener) CreateAccount(ctx context.Context, uid int64, name, currency string, now time.Time) (int64, error) {
+	time.Sleep(100 * time.Millisecond)
+	return o.AccountWriter.CreateAccount(ctx, uid, name, currency, now)
+}
+
+func TestConcurrentCreates(t *testing.T) {
+	b := startBase(t)
+	adding := make(chan struct{}, 1)
+	svc := &Service{Store: slowStore{Store: Default.Store, adding: adding}, Accounts: Default.Accounts, Opener: slowOpener{Default.Opener},
+		Ledger: Default.Ledger, Writer: Default.Writer, Balances: Default.Balances}
+
+	// Each creation takes all the money of the account.
+	input := func() NewInput {
+		return NewInput{Details: Details{Type: TypeCdb}, Name: "CDB Exemplo", Currency: "BRL",
+			Amount: b.account(b.checking.AccountId).Balance, FromAccountId: b.checking.AccountId}
+	}
+	holdings := func() int {
+		list, err := svc.List(b.c, b.uid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(list)
+	}
+
+	// A retry that arrives after the money left the account, before the key is stored, answers with
+	// the first holding.
+	in := input()
+	first := make(chan error, 1)
+	go func() {
+		_, _, err := svc.Create(b.c, b.uid, in, "create-key-race", b.now)
+		first <- err
+	}()
+	<-adding
+	_, replayed, err := svc.Create(b.c, b.uid, in, "create-key-race", b.now)
+	if err != nil || !replayed {
+		t.Errorf("retry: replayed %v, %v", replayed, err)
+	}
+	if err := <-first; err != nil {
+		t.Fatal(err)
+	}
+	if holdings() != 1 || b.account(b.checking.AccountId).Balance != 0 {
+		t.Fatalf("after retry: %d holdings, checking %d", holdings(), b.account(b.checking.AccountId).Balance)
+	}
+
+	// Different requests cannot spend the same money twice.
+	if _, err := Default.Balances.SetBalance(b.c, b.uid, b.checking.AccountId, 100000, b.now); err != nil {
+		t.Fatal(err)
+	}
+	in = input()
+	results := make([]error, 4)
+	var wg sync.WaitGroup
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _, results[i] = svc.Create(b.c, b.uid, in, fmt.Sprintf("create-key-%d", i), b.now)
+		}()
+	}
+	wg.Wait()
+
+	created := 0
+	for _, err := range results {
+		if err == nil {
+			created++
+		} else if !errors.Is(err, savings.ErrNotEnoughMoney) {
+			t.Errorf("create: %v", err)
+		}
+	}
+	if created != 1 || holdings() != 2 || b.account(b.checking.AccountId).Balance != 0 {
+		t.Fatalf("created %d, %d holdings, checking %d", created, holdings(), b.account(b.checking.AccountId).Balance)
+	}
+}

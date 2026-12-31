@@ -897,6 +897,7 @@ func (s *Service) view(ctx context.Context, uid int64, box *Box, account *models
 		return BoxView{}, nil, err
 	}
 	lotViews, withdrawal := PlanWithdrawal(box, open, gains, account.Balance+estimate.Pending, uncredited, now)
+	withdrawal.LockedRecorded = lockedRecorded(box, open, gains, account.Balance, now)
 
 	return BoxView{
 		Box:                 box,

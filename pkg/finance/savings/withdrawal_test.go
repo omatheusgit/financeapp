@@ -80,3 +80,47 @@ func TestSavingsAnniversary(t *testing.T) {
 	assert.Equal(t, day(2026, 12, 1), SavingsAnniversary(day(2026, 10, 31), now))
 	assert.Equal(t, day(2026, 12, 20), SavingsAnniversary(day(2026, 12, 20), now))
 }
+
+// LockedBalance is checked against what PlanWithdrawal really returns.
+func TestLockedBalance(t *testing.T) {
+	now := time.Date(2026, time.December, 21, 9, 0, 0, 0, time.UTC)
+	lots := []Lot{
+		{UnixTime: now.AddDate(0, 0, -100).Unix(), Amount: 30000, Remaining: 30000},
+		{UnixTime: now.AddDate(0, 0, -10).Unix(), Amount: 70000, Remaining: 70000},
+	}
+
+	for _, test := range []struct {
+		name string
+		box  Box
+		want int64
+	}{
+		{"unknown", Box{TaxKind: TaxIrRegressive}, 0},
+		{"daily", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemDaily}, 0},
+		{"grace holds the new deposit", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemGrace, GraceDays: 30}, 70000},
+		{"grace over", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemGrace, GraceDays: 5}, 0},
+		{"maturity ahead", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemMaturity, MaturityDate: "2027-01-01"}, 100000},
+		{"maturity today", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemMaturity, MaturityDate: "2026-12-21"}, 0},
+		{"poupanca", Box{TaxKind: TaxExempt, RedeemRule: RedeemGrace, GraceDays: 30}, 0},
+		{"one day to arrive", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemDaily, LiquidityDays: 1}, 0},
+		{"two days to arrive", Box{TaxKind: TaxIrRegressive, RedeemRule: RedeemDaily, LiquidityDays: 2}, 100000},
+	} {
+		// Taxes on confirmed yield and pending estimated yield never change what is locked.
+		for _, yield := range []struct{ balance, pending int64 }{{100000, 0}, {110000, 0}, {100000, 30000}, {110000, 30000}} {
+			_, w := PlanWithdrawal(&test.box, lots, nil, yield.balance+yield.pending, 0, now)
+			w.LockedRecorded = lockedRecorded(&test.box, lots, nil, yield.balance, now)
+			view := BoxView{Box: &test.box, Balance: yield.balance, Withdrawal: w}
+			want := test.want
+			if want == 100000 {
+				want = yield.balance
+			}
+			// The locked deposit gets its share of the recorded gain, by money and days held.
+			low, high := want, want
+			if want == 70000 {
+				high += yield.balance - 100000
+			}
+			if got := view.LockedBalance(); got < low || got > high {
+				t.Errorf("%s %+v: locked %d, want %d..%d", test.name, yield, got, low, high)
+			}
+		}
+	}
+}

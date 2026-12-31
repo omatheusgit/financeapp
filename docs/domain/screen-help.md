@@ -51,6 +51,11 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 - i: o da tela (`explain.screen.reports`). Só aparece com conta da empresa marcada (ADR-0034).
 - Tutorial: passo da tela Relatórios que aponta a escolha (`data-tour="report-scope"`, `tour.step.reportScope`); é pulado sem conta da empresa.
 
+## Patrimônio: disponível e preso (#624)
+
+- i: ao lado de "Preso ou oscila" (`explain.netWorthSplit`, em `NetWorthSplit.vue`), onde o total aparece: Patrimônio, Saldos e o bloco do Início no celular. Só aparece com dinheiro preso.
+- Tutorial: sem passo próprio (com a conta vazia não há o que apontar); o passo do Patrimônio fala dele.
+
 ## Fiado (finance/third-party)
 
 - i: na barra do topo, com o título "Fiado - agiotagem" (`explain.screen.fiado`). Diz o que confunde: emprestado não é gasto nem renda; juros e venda fiado são renda; nada entra no "Quanto sobra" nem no patrimônio.

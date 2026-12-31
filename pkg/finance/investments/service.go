@@ -12,6 +12,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/idempotency"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/taxrules"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
 
@@ -116,6 +117,25 @@ type ValueResult struct {
 func (s *Service) IsHolding(ctx context.Context, uid, accountId int64) (bool, error) {
 	holding, err := s.Store.Get(ctx, uid, accountId)
 	return holding != nil, err
+}
+
+// NotWithdrawable returns the accounts of the holdings whose money cannot leave within a day of
+// now (see Details.WithdrawableWithinADay).
+func (s *Service) NotWithdrawable(ctx context.Context, uid int64, now time.Time) (map[int64]bool, error) {
+	holdings, err := s.Store.List(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+
+	today := now.Format(taxrules.DateLayout)
+	accounts := map[int64]bool{}
+	for _, holding := range holdings {
+		if !holding.WithdrawableWithinADay(today) {
+			accounts[holding.AccountId] = true
+		}
+	}
+
+	return accounts, nil
 }
 
 // List returns the holdings in account display order.
@@ -266,6 +286,8 @@ func (s *Service) Create(ctx context.Context, uid int64, in NewInput, key string
 			return nil, false, idempotency.ApiError(err)
 		}
 	}
+	defer s.lock(uid)()
+
 	if accountId, found, err := s.Store.ReplayedAdd(ctx, uid, key); err != nil {
 		return nil, false, err
 	} else if found {
