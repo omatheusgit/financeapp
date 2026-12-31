@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/investments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
 
@@ -108,5 +110,122 @@ func TestTotalsLeavesMealVouchersOut(t *testing.T) {
 
 	if assets != 100 || liabilities != 0 || len(groups) != 1 {
 		t.Fatalf("assets %d, liabilities %d, groups %v", assets, liabilities, groups)
+	}
+}
+
+type listAccounts []*models.Account
+
+func (l listAccounts) ListAccounts(context.Context, int64) ([]*models.Account, error) { return l, nil }
+
+func (listAccounts) DefaultCurrency(context.Context, int64) (string, error) { return "BRL", nil }
+
+type fakeBoxes []savings.BoxView
+
+func (f fakeBoxes) ListBoxes(context.Context, int64, time.Time) ([]savings.BoxView, error) {
+	return f, nil
+}
+
+type fakeHoldings []*investments.Holding
+
+func (f fakeHoldings) NotWithdrawable(ctx context.Context, uid int64, now time.Time) (map[int64]bool, error) {
+	return (&investments.Service{Store: holdingStore{holdings: f}}).NotWithdrawable(ctx, uid, now)
+}
+
+type holdingStore struct {
+	investments.Store
+	holdings []*investments.Holding
+}
+
+func (s holdingStore) List(context.Context, int64) ([]*investments.Holding, error) {
+	return s.holdings, nil
+}
+
+func holding(id int64, holdingType, liquidity, maturity string) *investments.Holding {
+	return &investments.Holding{AccountId: id, Details: investments.Details{Type: holdingType, Liquidity: liquidity, MaturityDate: maturity}}
+}
+
+func box(id, balance int64, rule, maturity string, liquidityDays int, w savings.Withdrawal) savings.BoxView {
+	return savings.BoxView{Box: &savings.Box{AccountId: id, RedeemRule: rule, MaturityDate: maturity, LiquidityDays: liquidityDays}, Balance: balance, Withdrawal: w}
+}
+
+func TestSummarySplitsAvailableAndLocked(t *testing.T) {
+	single := models.ACCOUNT_TYPE_SINGLE_ACCOUNT
+	account := func(id int64, category models.AccountCategory, currency string, balance int64, hidden bool) *models.Account {
+		a := acc(category, single, currency, balance, hidden)
+		a.AccountId = id
+		return a
+	}
+	invest := func(id, balance int64) *models.Account {
+		return account(id, models.ACCOUNT_CATEGORY_INVESTMENT, "BRL", balance, false)
+	}
+	jar := func(id, balance int64) *models.Account {
+		return account(id, models.ACCOUNT_CATEGORY_SAVINGS_BOX, "BRL", balance, false)
+	}
+
+	accounts := listAccounts{
+		account(1, models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, "BRL", 100000, false),
+		account(2, models.ACCOUNT_CATEGORY_CREDIT_CARD, "BRL", -30000, false),
+		invest(3, 1000),  // daily CDB: available
+		invest(4, 2000),  // daily FII: oscillates
+		invest(5, 4000),  // daily ETF: oscillates
+		invest(6, 8000),  // at maturity, in the future
+		invest(7, 16000), // unknown liquidity
+		invest(8, 32000), // at maturity, reached today
+		invest(9, 64000), // investment account without a holding: ordinary
+		jar(10, 100),     // no rule informed
+		jar(11, 200),     // daily
+		jar(12, 400),     // maturity in the future
+		jar(13, 800),     // grace, part released
+		jar(14, 1600),    // grace over
+		jar(15, 3200),    // two days to arrive
+		jar(16, 6400),    // one day to arrive
+		account(17, models.ACCOUNT_CATEGORY_INVESTMENT, "BRL", 999999, true), // hidden
+		account(18, models.ACCOUNT_CATEGORY_INVESTMENT, "USD", 500, false),   // other currency
+	}
+	svc := &Service{Accounts: accounts, History: fakeHistory{},
+		Holdings: fakeHoldings{
+			holding(3, investments.TypeCdb, investments.LiquidityDaily, "2030-01-01"),
+			holding(4, investments.TypeFii, investments.LiquidityDaily, ""),
+			holding(5, investments.TypeEtf, investments.LiquidityDaily, ""),
+			holding(6, investments.TypeLciLca, investments.LiquidityAtMaturity, "2027-01-01"),
+			holding(7, investments.TypeOther, investments.LiquidityUnknown, ""),
+			holding(8, investments.TypeTreasury, investments.LiquidityAtMaturity, "2026-12-21"),
+			holding(17, investments.TypeFii, investments.LiquidityUnknown, ""),
+			holding(18, investments.TypeEtf, investments.LiquidityUnknown, ""),
+		},
+		Boxes: fakeBoxes{
+			box(10, 100, savings.RedeemUnknown, "", 0, savings.Withdrawal{Rule: savings.RedeemUnknown, Net: 100}),
+			box(11, 200, savings.RedeemDaily, "", 0, savings.Withdrawal{Rule: savings.RedeemDaily, Net: 190, Iof: 10, Available: 190}),
+			box(12, 400, savings.RedeemMaturity, "2027-01-01", 0, savings.Withdrawal{Rule: savings.RedeemMaturity, Net: 390, Locked: 390}),
+			box(13, 800, savings.RedeemGrace, "", 0, savings.Withdrawal{Rule: savings.RedeemGrace, Net: 800, Locked: 500, Available: 300}),
+			box(14, 1600, savings.RedeemGrace, "", 0, savings.Withdrawal{Rule: savings.RedeemGrace, Net: 1590, Available: 1590}),
+			box(15, 3200, savings.RedeemDaily, "", 2, savings.Withdrawal{Rule: savings.RedeemDaily, Net: 3200, Available: 3200}),
+			box(16, 6400, savings.RedeemDaily, "", 1, savings.Withdrawal{Rule: savings.RedeemDaily, Net: 6400, Available: 6400}),
+		},
+	}
+	now := time.Date(2026, time.December, 21, 9, 0, 0, 0, brt)
+
+	got, err := svc.Summary(context.Background(), 7, 1, now, brt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	without, err := (&Service{Accounts: accounts, History: fakeHistory{}}).Summary(context.Background(), 7, 1, now, brt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const locked = 2000 + 4000 + 8000 + 16000 + 400 + 500 + 3200
+	if got.NetWorth != without.NetWorth || got.Locked != locked || got.Available+got.Locked != got.NetWorth {
+		t.Fatalf("net worth %d (was %d) locked %d, want %d, available %d", got.NetWorth, without.NetWorth, got.Locked, locked, got.Available)
+	}
+	if without.Locked != 0 || without.Available != without.NetWorth {
+		t.Fatalf("without modules: %+v", without)
+	}
+
+	// The other currency is detailed but stays out of the sum, like its balance.
+	last := got.LockedAccounts[len(got.LockedAccounts)-1]
+	if len(got.LockedAccounts) != 8 || last != (Locked{AccountId: 18, Currency: "USD", Amount: 500}) {
+		t.Fatalf("locked accounts %+v", got.LockedAccounts)
 	}
 }

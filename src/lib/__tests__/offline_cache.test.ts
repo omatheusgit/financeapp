@@ -8,6 +8,7 @@ describe('isCacheableApiRequest', () => {
         expect(isCacheableApiRequest('GET', '/api/v1/transactions/list/by_month.json')).toBe(true);
         expect(isCacheableApiRequest('GET', '/api/v1/finance/installments/list.json')).toBe(true);
         expect(isCacheableApiRequest('GET', '/api/v1/finance/limits/status.json')).toBe(true);
+        expect(isCacheableApiRequest('GET', '/api/v1/finance/networth/summary.json')).toBe(true);
     });
 
     it('works under a sub path deployment', () => {

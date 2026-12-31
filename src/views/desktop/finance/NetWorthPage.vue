@@ -21,6 +21,8 @@
                             <v-skeleton-loader class="skeleton-no-margin my-2" width="120px" type="text" :loading="true"
                                                v-if="loading && !data"></v-skeleton-loader>
                             <div class="networth-amount text-truncate" :class="{ 'text-error': summary.negative }" v-else>{{ summary.amount }}</div>
+                            <net-worth-split :available="formatCents(split.available)" :locked="formatCents(split.locked)"
+                                             v-if="summary.title === 'Net worth' && split" />
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -80,6 +82,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 
+import NetWorthSplit from '@/components/desktop/NetWorthSplit.vue';
+
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useEstimatedSavingsYield } from '@/views/base/finance/estimatedSavingsYield.ts';
@@ -93,7 +97,7 @@ import type { NetWorthResponse } from '@/models/finance_networth.ts';
 import services from '@/lib/services.ts';
 import { parseBigDecimal } from '@/lib/numeral.ts';
 import { parseDateTimeFromUnixTimeWithBrowserTimezone } from '@/lib/datetime.ts';
-import { buildNetWorthRows } from '@/lib/finance/networth.ts';
+import { buildNetWorthRows, getNetWorthSplit } from '@/lib/finance/networth.ts';
 
 import { mdiRefresh } from '@mdi/js';
 
@@ -107,6 +111,7 @@ const data = ref<NetWorthResponse | null>(null);
 
 const { estimatedYield, loadEstimatedYield } = useEstimatedSavingsYield(() => data.value?.currency);
 const rows = computed(() => buildNetWorthRows(data.value?.history ?? []));
+const split = computed(() => getNetWorthSplit(data.value));
 const summaries = computed(() => {
     const value = data.value;
 

@@ -28,6 +28,7 @@
                 </f7-link>
             </div>
             <div class="account-net-worth-value" :class="{ 'account-net-worth-long': netAssets.length > 15 }">{{ netAssets }}</div>
+            <net-worth-split :available="split.available" :locked="split.locked" v-if="split" />
             <div class="account-net-worth-parts">
                 <div>
                     <div class="account-net-worth-label">{{ tt('Total assets') }}</div>
@@ -288,6 +289,7 @@ import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import MainTabBar from '@/components/mobile/MainTabBar.vue';
 import SectionTabs from '@/components/mobile/SectionTabs.vue';
 
+import NetWorthSplit from '@/components/mobile/NetWorthSplit.vue';
 import { isNegativeAsset } from '@/lib/finance/funds.ts';
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
@@ -295,6 +297,7 @@ import type { Router } from 'framework7/types';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, showLoading, hideLoading } from '@/lib/ui/mobile.ts';
 import { useAccountListPageBase } from '@/views/base/accounts/AccountListPageBase.ts';
+import { useNetWorthSplit } from '@/views/base/finance/netWorthSplit.ts';
 import { useAssetSummaryWidgetBase } from '@/views/base/overview/AssetSummaryWidgetBase.ts';
 
 import { useRootStore } from '@/stores/index.ts';
@@ -335,6 +338,7 @@ const {
 } = useAccountListPageBase();
 
 const { netAssets, totalAssets, totalLiabilities } = useAssetSummaryWidgetBase('accountList');
+const { split } = useNetWorthSplit(() => showAccountBalance.value, () => settingsStore.appSettings.totalAmountExcludeAccountIds);
 
 const cards = ref<CardResponse[]>([]);
 

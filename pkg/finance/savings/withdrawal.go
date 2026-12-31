@@ -33,6 +33,25 @@ type Withdrawal struct {
 	Uncredited int64 `json:"uncredited"`
 }
 
+// LockedBalance is the part of the recorded balance that cannot be withdrawn within a day: what a
+// grace period or a maturity date still holds, or all of it when the money takes more than a day
+// to arrive. A box without a rule informed counts as withdrawable, as in the emergency reserve.
+// Taxes and estimated yield alone lock nothing.
+func (v BoxView) LockedBalance() int64 {
+	balance := max(v.Balance, 0)
+	if v.Box != nil && v.LiquidityDays > 1 {
+		return balance
+	}
+
+	w := v.Withdrawal
+	if (w.Rule == RedeemGrace || w.Rule == RedeemMaturity) && w.Locked > 0 {
+		// What the rule releases today stays free; the rest of the balance is held.
+		return max(balance-w.Available, 0)
+	}
+
+	return 0
+}
+
 // RuleSavings is the Withdrawal rule of poupança boxes.
 const RuleSavings = "savings"
 

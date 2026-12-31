@@ -11,6 +11,8 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/investments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
@@ -35,15 +37,33 @@ type Point struct {
 	NetWorth int64 `json:"netWorth"`
 }
 
+// Locked is the money of one account that cannot be withdrawn within a day, or that oscillates.
+type Locked struct {
+	AccountId int64  `json:"accountId,string"`
+	Currency  string `json:"currency"`
+	Amount    int64  `json:"amount"`
+}
+
 // Summary is the response of summary.json.
 type Summary struct {
-	Currency          string   `json:"currency"`
-	NetWorth          int64    `json:"netWorth"`
-	Assets            int64    `json:"assets"`
-	Liabilities       int64    `json:"liabilities"` // negative or zero
+	Currency    string `json:"currency"`
+	NetWorth    int64  `json:"netWorth"`
+	Assets      int64  `json:"assets"`
+	Liabilities int64  `json:"liabilities"` // negative or zero
+	// Available + Locked = NetWorth. Debts are taken from Available, which can be negative.
+	Available int64 `json:"available"`
+	Locked    int64 `json:"locked"`
+	// LockedAccounts details Locked by account, in every currency, for the screens that add the
+	// balances themselves.
+	LockedAccounts    []Locked `json:"lockedAccounts"`
 	Groups            []Group  `json:"groups"`
 	History           []Point  `json:"history"`
 	SkippedCurrencies []string `json:"skippedCurrencies"`
+}
+
+// counts says the balance of an account is part of the net worth.
+func counts(a *models.Account) bool {
+	return !a.Deleted && !a.Hidden && a.Type != models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS && a.Category != models.ACCOUNT_CATEGORY_MEAL_VOUCHER
 }
 
 // Totals splits the balances of the visible accounts in currency into assets, liabilities
@@ -53,7 +73,7 @@ func Totals(accounts []*models.Account, currency string, skipped map[string]bool
 	byCategory := map[int]*Group{}
 
 	for _, a := range accounts {
-		if a.Deleted || a.Hidden || a.Type == models.ACCOUNT_TYPE_MULTI_SUB_ACCOUNTS || a.Category == models.ACCOUNT_CATEGORY_MEAL_VOUCHER {
+		if !counts(a) {
 			continue
 		}
 
@@ -126,14 +146,71 @@ func TrimEmptyStart(history []Point, months []forecast.MonthTotals) []Point {
 	return history
 }
 
+// Boxes reads the savings boxes (the savings module).
+type Boxes interface {
+	ListBoxes(ctx context.Context, uid int64, now time.Time) ([]savings.BoxView, error)
+}
+
+// Holdings reads which investments cannot be withdrawn within a day (the investments module).
+type Holdings interface {
+	NotWithdrawable(ctx context.Context, uid int64, now time.Time) (map[int64]bool, error)
+}
+
 // Service builds the summary.
 type Service struct {
 	Accounts forecast.Accounts
 	History  forecast.History
+	// Boxes and Holdings are optional: without them everything is available.
+	Boxes    Boxes
+	Holdings Holdings
 }
 
 // Default wires the service to the base.
-var Default = &Service{Accounts: forecast.BaseAccounts{}, History: forecast.BaseHistory{WithThirdParty: true}}
+var Default = &Service{Accounts: forecast.BaseAccounts{}, History: forecast.BaseHistory{WithThirdParty: true},
+	Boxes: savings.Default, Holdings: investments.Default}
+
+// locked returns, for each counted account with money that cannot be withdrawn within a day, how
+// much. Only boxes and holdings lock money: other accounts, debts included, are available.
+func (s *Service) locked(ctx context.Context, uid int64, accounts []*models.Account, now time.Time) ([]Locked, error) {
+	amounts := map[int64]int64{}
+
+	if s.Boxes != nil {
+		boxes, err := s.Boxes.ListBoxes(ctx, uid, now)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, box := range boxes {
+			amounts[box.AccountId] = box.LockedBalance()
+		}
+	}
+
+	var holdings map[int64]bool
+	if s.Holdings != nil {
+		var err error
+		if holdings, err = s.Holdings.NotWithdrawable(ctx, uid, now); err != nil {
+			return nil, err
+		}
+	}
+
+	result := []Locked{}
+	for _, a := range accounts {
+		if !counts(a) {
+			continue
+		}
+
+		amount := amounts[a.AccountId]
+		if holdings[a.AccountId] {
+			amount = a.Balance
+		}
+		// Never more than the account has.
+		if amount = min(amount, a.Balance); amount > 0 {
+			result = append(result, Locked{AccountId: a.AccountId, Currency: a.Currency, Amount: amount})
+		}
+	}
+
+	return result, nil
+}
 
 // Summary computes the summary of uid at now in loc, with months of history.
 func (s *Service) Summary(ctx context.Context, uid int64, months int, now time.Time, loc *time.Location) (*Summary, error) {
@@ -156,6 +233,18 @@ func (s *Service) Summary(ctx context.Context, uid int64, months int, now time.T
 	current := assets + liabilities
 
 	local := now.In(loc)
+
+	lockedAccounts, err := s.locked(ctx, uid, accounts, local)
+	if err != nil {
+		return nil, err
+	}
+
+	var locked int64
+	for _, l := range lockedAccounts {
+		if l.Currency == currency {
+			locked += l.Amount
+		}
+	}
 	first := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, loc)
 
 	totals := make([]forecast.MonthTotals, 0, months)
@@ -176,6 +265,9 @@ func (s *Service) Summary(ctx context.Context, uid int64, months int, now time.T
 		NetWorth:          current,
 		Assets:            assets,
 		Liabilities:       liabilities,
+		Available:         current - locked,
+		Locked:            locked,
+		LockedAccounts:    lockedAccounts,
 		Groups:            groups,
 		History:           history,
 		SkippedCurrencies: forecast.SkippedCurrencies(skipped),
