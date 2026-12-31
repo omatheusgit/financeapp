@@ -36,6 +36,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/loginevents"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/networth"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/recurring"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/reserve"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/security"
@@ -595,6 +596,9 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/tour/get.json", bindApi(tour.GetHandler, config))
 			apiV1Route.POST("/finance/tour/save.json", bindApi(tour.SaveHandler, config))
 			apiV1Route.POST("/finance/tour/seen.json", bindApi(tour.SeenHandler, config))
+
+			// Finance: how long the emergency reserve lasts (issue #620)
+			apiV1Route.GET("/finance/reserve.json", bindApi(reserve.CoverageHandler, config))
 
 			// Finance: savings goals (issue #68)
 			apiV1Route.GET("/finance/goals/list.json", bindApi(goals.ListHandler, config))

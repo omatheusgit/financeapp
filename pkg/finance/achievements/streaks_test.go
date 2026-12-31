@@ -7,8 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mayswind/ezbookkeeping/pkg/finance/forecast"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/reserve"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 )
@@ -108,21 +110,16 @@ func TestBillsOnTime(t *testing.T) {
 	}
 }
 
-func TestReserveBalance(t *testing.T) {
-	account := func(id int64, currency string) *models.Account {
-		return &models.Account{AccountId: id, Currency: currency, Balance: id * 100}
-	}
-	box := func(id int64, class string, goalId int64) *savings.Box {
-		return &savings.Box{AccountId: id, AssetClass: class, GoalId: goalId}
-	}
-	boxes := []*savings.Box{box(1, savings.ClassReserve, 0), box(2, savings.ClassFixedIncome, 0), box(3, savings.ClassReserve, 9),
-		box(4, savings.ClassReserve, 0), box(5, savings.ClassReserve, 0), box(6, savings.ClassReserve, 0), box(7, savings.ClassReserve, 8)}
-	accounts := []*models.Account{account(1, "BRL"), account(2, "BRL"), account(3, "BRL"), account(4, "BRL"), account(5, "USD"), account(6, "BRL"), account(7, "BRL")}
-	list := []goals.GoalWithProgress{{Goal: &goals.Goal{GoalId: 9, AccountId: 4}}}
+func TestReserveMark(t *testing.T) {
+	tests := []struct {
+		tenths int64
+		mark   int
+	}{{0, 0}, {9, 0}, {10, 1}, {29, 1}, {30, 3}, {59, 3}, {60, 6}, {250, 6}}
 
-	// Box 1, and box 7 whose goal no longer exists.
-	if got := reserveBalance(boxes, list, accounts, []int64{6}, "BRL"); got != 800 {
-		t.Errorf("got %d", got)
+	for _, tt := range tests {
+		if got := reserveMark(tt.tenths); got != tt.mark {
+			t.Errorf("%d tenths: got %d, want %d", tt.tenths, got, tt.mark)
+		}
 	}
 }
 
@@ -170,8 +167,37 @@ func (f *fakeHistory) Dues(context.Context, int64, []Month, time.Time) ([]Due, e
 	return nil, nil
 }
 
-func (f *fakeHistory) ReserveBalance(context.Context, int64, time.Time) (int64, error) {
-	return f.balance, nil
+// Coverage runs the real reserve calculation over one box holding balance.
+func (f *fakeHistory) Coverage(ctx context.Context, uid int64, at time.Time) (*reserve.Coverage, error) {
+	module := &reserve.Service{Boxes: f, Goals: f, Company: f, Currencies: f,
+		Costs: &forecast.Service{Accounts: f, History: f}}
+
+	return module.Coverage(ctx, uid, at)
+}
+
+func (f *fakeHistory) ListBoxes(context.Context, int64, time.Time) ([]savings.BoxView, error) {
+	return []savings.BoxView{{Box: &savings.Box{AccountId: 1, AssetClass: savings.ClassReserve}, Currency: "BRL", Balance: f.balance}}, nil
+}
+
+func (f *fakeHistory) ListGoals(context.Context, int64, time.Time) ([]goals.GoalWithProgress, error) {
+	return nil, nil
+}
+
+func (f *fakeHistory) AccountIds(context.Context, int64) ([]int64, error) { return nil, nil }
+
+func (f *fakeHistory) ListAccounts(context.Context, int64) ([]*models.Account, error) {
+	return nil, nil
+}
+
+func (f *fakeHistory) DefaultCurrency(context.Context, int64) (string, error) { return "BRL", nil }
+
+// MonthTotals is what the reserve cost reads: nothing before the first transaction.
+func (f *fakeHistory) MonthTotals(_ context.Context, _ int64, year, month int, _ string, _ *time.Location) (forecast.MonthTotals, error) {
+	if Month(year*12+month-1) < f.first {
+		return forecast.MonthTotals{}, nil
+	}
+
+	return forecast.MonthTotals{Income: 100, Expense: 60}, nil
 }
 
 func TestHistory(t *testing.T) {

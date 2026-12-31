@@ -12,6 +12,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/reserve"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -50,7 +51,7 @@ func (BaseLedger) DefaultCurrency(ctx context.Context, uid int64) (string, error
 
 // Default wires the service to the finance modules and the base.
 var Default = &Service{Plans: installments.XormStore{}, Goals: goals.Default, Cards: cards.Default, Ledger: BaseLedger{}, Seen: XormStore{},
-	History: &History{Results: XormStore{}, Money: BaseMoney{}, Limits: limits.Default, Dues: BaseDues{}, Reserve: BaseReserve{}}}
+	History: &History{Results: XormStore{}, Money: BaseMoney{}, Limits: limits.Default, Dues: BaseDues{}, Reserve: reserve.Default}}
 
 // ListHandler returns the achievements of the current user.
 func ListHandler(c *core.WebContext) (any, *errs.Error) {

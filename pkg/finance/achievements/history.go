@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/reserve"
 )
 
 // Record is one stored result: a closed month of a kind that depends on data that can be edited
@@ -52,10 +53,9 @@ type Dues interface {
 	Dues(ctx context.Context, uid int64, months []Month, now time.Time) ([]Due, error)
 }
 
-// ReserveBalances reads the emergency money.
-type ReserveBalances interface {
-	// ReserveBalance adds the recorded balance of the reserve boxes not linked to a goal.
-	ReserveBalance(ctx context.Context, uid int64, now time.Time) (int64, error)
+// Reserves reads how long the emergency money lasts (the reserve module).
+type Reserves interface {
+	Coverage(ctx context.Context, uid int64, now time.Time) (*reserve.Coverage, error)
 }
 
 // History evaluates the closed months, lazily, when the list is asked.
@@ -64,7 +64,7 @@ type History struct {
 	Money   Money
 	Limits  Limits
 	Dues    Dues
-	Reserve ReserveBalances
+	Reserve Reserves
 }
 
 // apply fills the streaks and the reserve of result. now is in the user's time zone.
@@ -100,7 +100,6 @@ func (h *History) apply(ctx context.Context, uid int64, now time.Time, result *R
 		return err
 	}
 
-	expenses := map[Month]int64{}
 	var noBills []Month
 
 	for m := first; found && m <= lastClosed; m++ {
@@ -109,7 +108,6 @@ func (h *History) apply(ctx context.Context, uid int64, now time.Time, result *R
 			return err
 		}
 
-		expenses[m] = expense
 		met[KindInBlack][m] = expense > 0 && income > expense
 
 		saved, err := h.Money.Saved(ctx, uid, m, loc)
@@ -167,41 +165,35 @@ func (h *History) apply(ctx context.Context, uid int64, now time.Time, result *R
 		}
 	}
 
-	return h.applyReserve(ctx, uid, now, expenses, reserves, result)
+	return h.applyReserve(ctx, uid, now, reserves, result)
 }
 
-func (h *History) applyReserve(ctx context.Context, uid int64, now time.Time, expenses map[Month]int64, records []*Record, result *Result) error {
+func (h *History) applyReserve(ctx context.Context, uid int64, now time.Time, records []*Record, result *Result) error {
 	current := monthOf(now)
-	reserve := &result.Reserve
+	shown := &result.Reserve
 
 	var earned Month
 	keep := func(mark int, month Month) {
-		if mark > reserve.EarnedMark || (mark == reserve.EarnedMark && month < earned) {
-			reserve.EarnedMark, earned = mark, month
+		if mark > shown.EarnedMark || (mark == shown.EarnedMark && month < earned) {
+			shown.EarnedMark, earned = mark, month
 		}
 	}
 	for _, r := range records {
 		keep(r.Mark, r.month())
 	}
 
-	var total int64
-	reserve.Available = true
-	for i := 1; i <= reserveAverageMonths; i++ {
-		expense := expenses[current.add(-i)]
-		reserve.Available = reserve.Available && expense > 0
-		total += expense
+	coverage, err := h.Reserve.Coverage(ctx, uid, now)
+	if err != nil {
+		return err
 	}
 
-	if reserve.Available {
-		balance, err := h.Reserve.ReserveBalance(ctx, uid, now)
-		if err != nil {
-			return err
-		}
+	// A mark is only granted over a confirmed cost; the ones already stored stay.
+	shown.Available = coverage.Confirmed
+	if shown.Available {
+		shown.Months = int64(coverage.Months)
+		mark := reserveMark(shown.Months)
 
-		tenths, mark := reserveCover(balance, total)
-		reserve.Months = tenths
-
-		if mark > reserve.EarnedMark {
+		if mark > shown.EarnedMark {
 			if err := h.store(ctx, uid, KindReserve, current, mark, true, now, result); err != nil {
 				return err
 			}
@@ -209,11 +201,11 @@ func (h *History) applyReserve(ctx context.Context, uid int64, now time.Time, ex
 		}
 	}
 
-	if reserve.EarnedMark > 0 {
-		reserve.EarnedMonth = earned.String()
+	if shown.EarnedMark > 0 {
+		shown.EarnedMonth = earned.String()
 		result.Count++
 	}
-	reserve.NextMark = nextMark(reserveMarks, reserve.EarnedMark)
+	shown.NextMark = nextMark(reserveMarks, shown.EarnedMark)
 
 	return nil
 }

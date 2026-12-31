@@ -68,3 +68,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0038](adr/0038-fiado-no-lugar-de-me-devem.md) | aceita | "Me devem" vira "Fiado", com a cara do "Guardar" |
 | [0039](adr/0039-marcar-fiado-no-lancamento.md) | aceita | "É fiado" no lançamento: só a chave e o nome |
 | [0040](adr/0040-amplify-so-para-teste.md) | aceita | AWS Amplify como ambiente de teste |
+| [0041](adr/0041-investimentos-e-reserva-de-emergencia.md) | aceita | Módulo de investimentos e um só cálculo da reserva |

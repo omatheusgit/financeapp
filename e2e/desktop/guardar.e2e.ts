@@ -1,6 +1,6 @@
 // "Guardar": goals and savings boxes on one screen (ADR-0022, ADR-0023).
 import { expect, money, test } from '../fixtures.ts';
-import { choosePlace, addAccount, onboard, open, openNew, saveCard, select, signUp, typeAmount } from './app.ts';
+import { choosePlace, addAccount, addMovement, onboard, open, openNew, saveCard, select, signUp, typeAmount } from './app.ts';
 
 test('a goal with its own savings box is one card, and money is added to it', async ({ page }) => {
     await signUp(page);
@@ -42,6 +42,13 @@ test('a goal with its own savings box is one card, and money is added to it', as
     await transfer.getByRole('button', { name: 'Adicionar', exact: true }).click();
     await expect(transfer).toBeHidden();
     await expect(main.locator('.save-total')).toContainText(money('350,00'));
+
+    // the reserve is what the server counts: the box of the goal stays out of it
+    await addMovement(page, { type: 'Saída', amount: '25', description: 'Mercado teste' });
+    await open(page, 'finance/goals');
+    const reserve = main.locator('.savings-summary-card').filter({ hasText: 'Reserva de emergência' });
+    await expect(reserve).toContainText('Cobre 2 meses das suas saídas');
+    await expect(reserve).toContainText(money('50,00'));
 });
 
 test('saving more than the account has asks how the money got there', async ({ page }) => {

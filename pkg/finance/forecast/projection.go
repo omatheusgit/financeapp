@@ -370,51 +370,15 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 		Dues:        dues,
 	}
 
-	if s.History != nil {
-		var incomeSum, expenseSum int64
-		counted := 0
-		for i := 1; i <= historyMonths; i++ {
-			past := first.AddDate(0, -i, 0)
-			totals, err := s.History.MonthTotals(ctx, uid, past.Year(), int(past.Month()), currency, loc)
-			if err != nil {
-				return nil, err
-			}
-
-			if totals.Income == 0 && totals.Expense == 0 {
-				continue
-			}
-
-			incomeSum += totals.Income
-			expenseSum += totals.Expense
-			counted++
-		}
-
-		if counted > 0 {
-			in.HasHistory = true
-			in.AvgIncome = incomeSum / int64(counted)
-			in.AvgExpense = expenseSum / int64(counted)
-		}
-
-		current, err := s.History.MonthTotals(ctx, uid, first.Year(), int(first.Month()), currency, loc)
-		if err != nil {
-			return nil, err
-		}
-
-		in.IncomeSoFar = current.Income
-
-		// Likewise for spending: without any past month, this one stands for the next ones.
-		if counted == 0 && current.Expense > 0 {
-			in.AvgExpense = current.Expense
-			in.HasHistory = true
-		}
-
-		// A first month of use has no past income: the one already received stands for the
-		// monthly income, otherwise every future month would look like it has none.
-		if in.AvgIncome == 0 && current.Income > 0 {
-			in.AvgIncome = current.Income
-			in.HasHistory = true
-		}
+	past, err := s.pastAverages(ctx, uid, currency, first, loc)
+	if err != nil {
+		return nil, err
 	}
+
+	in.HasHistory = past.hasHistory
+	in.AvgIncome = past.income
+	in.AvgExpense = past.expense
+	in.IncomeSoFar = past.incomeSoFar
 
 	result, variable := BuildProjection(in)
 
@@ -429,6 +393,95 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 		Months:              result,
 		SkippedCurrencies:   SkippedCurrencies(skipped),
 	}, nil
+}
+
+// ExpenseAverage is what the user usually spends in a month.
+type ExpenseAverage struct {
+	Amount int64
+	// Confirmed says every one of the closed months behind the average had expenses.
+	Confirmed bool
+}
+
+// ExpenseAverage returns the same monthly expense the projection uses (company, third parties
+// and meal vouchers left out), without reading or creating anything that is due.
+func (s *Service) ExpenseAverage(ctx context.Context, uid int64, now time.Time, loc *time.Location) (ExpenseAverage, error) {
+	currency, err := s.Accounts.DefaultCurrency(ctx, uid)
+	if err != nil {
+		return ExpenseAverage{}, err
+	}
+
+	local := now.In(loc)
+	past, err := s.pastAverages(ctx, uid, currency, time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		return ExpenseAverage{}, err
+	}
+
+	return ExpenseAverage{Amount: past.expense, Confirmed: past.confirmed}, nil
+}
+
+type averages struct {
+	income, expense, incomeSoFar int64
+	hasHistory, confirmed        bool
+}
+
+// pastAverages averages the last months before first, the start of the current month.
+func (s *Service) pastAverages(ctx context.Context, uid int64, currency string, first time.Time, loc *time.Location) (averages, error) {
+	var result averages
+	if s.History == nil {
+		return result, nil
+	}
+
+	var incomeSum, expenseSum int64
+	counted, spent := 0, 0
+	for i := 1; i <= historyMonths; i++ {
+		past := first.AddDate(0, -i, 0)
+		totals, err := s.History.MonthTotals(ctx, uid, past.Year(), int(past.Month()), currency, loc)
+		if err != nil {
+			return result, err
+		}
+
+		if totals.Expense > 0 {
+			spent++
+		}
+
+		if totals.Income == 0 && totals.Expense == 0 {
+			continue
+		}
+
+		incomeSum += totals.Income
+		expenseSum += totals.Expense
+		counted++
+	}
+
+	result.confirmed = spent == historyMonths
+
+	if counted > 0 {
+		result.hasHistory = true
+		result.income = incomeSum / int64(counted)
+		result.expense = expenseSum / int64(counted)
+	}
+
+	current, err := s.History.MonthTotals(ctx, uid, first.Year(), int(first.Month()), currency, loc)
+	if err != nil {
+		return result, err
+	}
+
+	result.incomeSoFar = current.Income
+
+	// Likewise for spending: without any past month, this one stands for the next ones.
+	if counted == 0 && current.Expense > 0 {
+		result.expense = current.Expense
+		result.hasHistory = true
+	}
+
+	// A first month of use has no past income: the one already received stands for the
+	// monthly income, otherwise every future month would look like it has none.
+	if result.income == 0 && current.Income > 0 {
+		result.income = current.Income
+		result.hasHistory = true
+	}
+
+	return result, nil
 }
 
 // ProjectionRequest is the query of projection.json.

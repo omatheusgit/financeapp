@@ -8,6 +8,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { DEFAULT_ACCOUNT_ICON_ID } from '@/consts/icon.ts';
 import { AccountCategory } from '@/core/account.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
+import type { ReserveResponse } from '@/models/finance_reserve.ts';
 import type { SavingsBoxResponse, SavingsMonthResponse } from '@/models/finance_savings.ts';
 
 import services from '@/lib/services.ts';
@@ -16,14 +17,14 @@ import { buildYieldByClass } from '@/lib/finance/savings.ts';
 import { type SaveItem, type GoalShare, buildSaveList, getPlaceShares, getAssetClassOptions, isSpendableCategory, ownsJar } from '@/lib/finance/save.ts';
 
 export function useSaveList(ui: SaveUi) {
-    const { tt, defaultCurrency, formatDate, getAccountName, handleError } = ui;
+    const { tt, formatDate, getAccountName, handleError } = ui;
     const accountsStore = useAccountsStore();
 
     const loading = ref<boolean>(true);
     const goals = ref<GoalResponse[]>([]);
     const boxes = ref<SavingsBoxResponse[]>([]);
     const closedMonths = ref<SavingsMonthResponse[]>([]);
-    const averageExpense = ref<number>(0);
+    const reserveAnswer = ref<ReserveResponse | null>(null);
     const showDone = ref<boolean>(false);
     const showArchived = ref<boolean>(false);
     const placeGoal = ref<GoalResponse | null>(null);
@@ -34,7 +35,7 @@ export function useSaveList(ui: SaveUi) {
         ...(showDone.value ? list.value.done.map(goal => ({ kind: 'goal' as const, key: `done-${goal.id}`, goal })) : []),
         ...(showArchived.value ? list.value.archived.map(goal => ({ kind: 'goal' as const, key: `archived-${goal.id}`, goal })) : [])
     ]);
-    const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(boxes.value, averageExpense.value, defaultCurrency.value));
+    const reserve = computed<ReserveCoverage | null>(() => getReserveCoverage(reserveAnswer.value));
 
     const yieldRows = computed(() => {
         const now = new Date();
@@ -129,17 +130,17 @@ export function useSaveList(ui: SaveUi) {
         }
     }
 
-    // The reserve block is extra: without the average the page works as before.
-    function loadAverageExpense(): void {
-        services.getProjection(3).then(response => {
-            averageExpense.value = response.data?.result?.averageExpense ?? 0;
+    // The reserve block is extra: without it the page works as before.
+    function loadReserve(): void {
+        services.getReserve().then(response => {
+            reserveAnswer.value = response.data?.result ?? null;
         }).catch(() => {
-            averageExpense.value = 0;
+            reserveAnswer.value = null;
         });
     }
 
     function reload(done?: () => void): void {
-        loadAverageExpense();
+        loadReserve();
         loading.value = true;
 
         Promise.all([
@@ -166,6 +167,6 @@ export function useSaveList(ui: SaveUi) {
     }
 
     return {
-        loading, goals, boxes, closedMonths, averageExpense, showDone, showArchived, placeGoal, list, shownItems, reserve, yieldRows, placeShares, placeValue, hasDefaultIcon, sumShares, getKind, getMood, getPlaceText, isReserved, getMainAction, openPlace, loadAverageExpense, reload, onChanged
+        loading, goals, boxes, closedMonths, showDone, showArchived, placeGoal, list, shownItems, reserve, yieldRows, placeShares, placeValue, hasDefaultIcon, sumShares, getKind, getMood, getPlaceText, isReserved, getMainAction, openPlace, reload, onChanged
     };
 }

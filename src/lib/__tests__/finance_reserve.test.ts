@@ -1,31 +1,23 @@
 import { describe, expect, test } from 'vitest';
 
 import { getReserveCoverage } from '@/lib/finance_reserve.ts';
-import type { SavingsBoxResponse } from '@/models/finance_savings.ts';
+import type { ReserveResponse } from '@/models/finance_reserve.ts';
 
-const box = (balance: number, assetClass = 'reserve', currency = 'BRL', pendingYield = 0): SavingsBoxResponse =>
-    ({ balance, assetClass, currency, pendingYield, expected: balance + pendingYield }) as SavingsBoxResponse;
+const reserve = (total: number, monthlyCost: number, months = 0): ReserveResponse =>
+    ({ total, monthlyCost, months, confirmed: false, estimated: true });
 
 describe('getReserveCoverage', () => {
-    test('counts only reserve boxes in the default currency and rounds down', () => {
-        const coverage = getReserveCoverage([box(500000), box(99999), box(900000, 'variable_income'), box(900000, 'reserve', 'USD')], 200000, 'BRL');
-
-        expect(coverage).toEqual({ estimated: false, total: 599999, averageExpense: 200000, months: 2.9, progress: 49 });
-    });
-
-    test('counts the estimated yield, like the boxes show', () => {
-        const coverage = getReserveCoverage([box(100000, 'reserve', 'BRL', 1300)], 100000, 'BRL');
-
-        expect(coverage?.total).toBe(101300);
-        expect(coverage?.estimated).toBe(true);
+    test('keeps the server numbers and fills the bar towards 6 months, rounded down', () => {
+        expect(getReserveCoverage(reserve(599999, 200000, 2.9))).toEqual({ total: 599999, monthlyCost: 200000, months: 2.9, confirmed: false, estimated: true, progress: 49 });
     });
 
     test('caps the bar at the target', () => {
-        expect(getReserveCoverage([box(2000000)], 100000, 'BRL')?.progress).toBe(100);
+        expect(getReserveCoverage(reserve(2000000, 100000, 20))?.progress).toBe(100);
     });
 
-    test('is empty without a reserve or without history', () => {
-        expect(getReserveCoverage([], 100000, 'BRL')).toBeNull();
-        expect(getReserveCoverage([box(1000)], 0, 'BRL')).toBeNull();
+    test('is empty without an answer, a reserve or spending', () => {
+        expect(getReserveCoverage(null)).toBeNull();
+        expect(getReserveCoverage(reserve(0, 100000))).toBeNull();
+        expect(getReserveCoverage(reserve(1000, 0))).toBeNull();
     });
 });

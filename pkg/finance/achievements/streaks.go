@@ -28,9 +28,6 @@ func final(month Month, now time.Time) bool {
 	return !now.Before(time.Date(next.Year(), time.Month(next.Number()), provisionalDays+1, 0, 0, 0, 0, now.Location()))
 }
 
-// reserveAverageMonths is how many closed months make the average expense of the reserve.
-const reserveAverageMonths = 3
-
 var (
 	streakKinds = []string{KindSaving, KindInBlack, KindWithinLimits, KindBillsOnTime}
 	streakMarks = map[string][]int{
@@ -76,7 +73,8 @@ type Streak struct {
 
 // Reserve is how long the emergency money covers the average expense.
 type Reserve struct {
-	// Available is false while the last 3 closed months do not all have expenses.
+	// Available is false while the last 3 closed months do not all have expenses (the cost of
+	// the reserve module is not confirmed).
 	Available bool `json:"available"`
 	// Months is in tenths: 25 is two months and a half.
 	Months      int64  `json:"months"`
@@ -134,18 +132,15 @@ func streak(kind string, met map[Month]bool, lastClosed Month) Streak {
 	return result
 }
 
-// reserveCover returns the covered months in tenths and the highest mark they reach, given the
-// balance and the total expense of the averaged months. Integers only.
-func reserveCover(balance, expense int64) (tenths int64, mark int) {
-	balance = max(balance, 0)
-
+// reserveMark returns the highest mark reached by the covered months, given in tenths.
+func reserveMark(tenths int64) (mark int) {
 	for _, m := range reserveMarks {
-		if balance*reserveAverageMonths >= int64(m)*expense {
+		if tenths >= int64(m)*10 {
 			mark = m
 		}
 	}
 
-	return balance * reserveAverageMonths * 10 / expense, mark
+	return mark
 }
 
 // withinLimits: some limited category had expense and no limit was passed.
