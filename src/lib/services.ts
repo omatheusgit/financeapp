@@ -260,6 +260,16 @@ import type {
     SavingsConfirmRequest,
     SavingsSuggestionResponse
 } from '@/models/finance_savings.ts';
+import type {
+    InvestmentResponse,
+    InvestmentCreateRequest,
+    InvestmentModifyRequest,
+    InvestmentDeleteRequest,
+    InvestmentDepositRequest,
+    InvestmentRedeemRequest,
+    InvestmentValueRequest,
+    InvestmentValueResponse
+} from '@/models/finance_investment.ts';
 import type { LoginEventResponse } from '@/models/finance_login_event.ts';
 import type {
     CardResponse,
@@ -1207,6 +1217,27 @@ export default {
     },
     confirmSavingsBoxCheck: (req: SavingsConfirmRequest): ApiResponsePromise<SavingsCheckResponse> => {
         return axios.post<ApiResponse<SavingsCheckResponse>>('v1/finance/savings/confirm.json', req);
+    },
+    getAllInvestments: (): ApiResponsePromise<InvestmentResponse[]> => {
+        return axios.get<ApiResponse<InvestmentResponse[]>>('v1/finance/investments/list.json');
+    },
+    createInvestment: (req: InvestmentCreateRequest, idempotencyKey?: string): ApiResponsePromise<InvestmentResponse> => {
+        return axios.post<ApiResponse<InvestmentResponse>>('v1/finance/investments/create.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    modifyInvestment: (req: InvestmentModifyRequest): ApiResponsePromise<InvestmentResponse> => {
+        return axios.post<ApiResponse<InvestmentResponse>>('v1/finance/investments/modify.json', req);
+    },
+    deleteInvestment: (req: InvestmentDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/finance/investments/delete.json', req);
+    },
+    depositInvestment: (req: InvestmentDepositRequest, idempotencyKey?: string): ApiResponsePromise<InvestmentResponse> => {
+        return axios.post<ApiResponse<InvestmentResponse>>('v1/finance/investments/deposit.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    redeemInvestment: (req: InvestmentRedeemRequest, idempotencyKey?: string): ApiResponsePromise<InvestmentResponse> => {
+        return axios.post<ApiResponse<InvestmentResponse>>('v1/finance/investments/redeem.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    confirmInvestmentValue: (req: InvestmentValueRequest): ApiResponsePromise<InvestmentValueResponse> => {
+        return axios.post<ApiResponse<InvestmentValueResponse>>('v1/finance/investments/confirm_value.json', req);
     },
     getScheduleOverrides: ({ fromYear, fromMonth }: { fromYear: number, fromMonth: number }): ApiResponsePromise<ScheduleOverrideResponse[]> => {
         return axios.get<ApiResponse<ScheduleOverrideResponse[]>>(`v1/finance/schedules/overrides/list.json?from_year=${fromYear}&from_month=${fromMonth}`);

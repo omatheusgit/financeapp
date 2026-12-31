@@ -69,3 +69,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0039](adr/0039-marcar-fiado-no-lancamento.md) | aceita | "É fiado" no lançamento: só a chave e o nome |
 | [0040](adr/0040-amplify-so-para-teste.md) | aceita | AWS Amplify como ambiente de teste |
 | [0041](adr/0041-investimentos-e-reserva-de-emergencia.md) | aceita | Módulo de investimentos e um só cálculo da reserva |
+| [0042](adr/0042-investimentos-no-menu-do-computador.md) | aceita | Investimentos no menu do computador |

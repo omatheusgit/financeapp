@@ -1,7 +1,7 @@
 # Ajuda das telas: "i" e tutorial
 
 > Texto do "i" e passo do tutorial de cada tela ou função nova. Leia ao criar ou mudar uma.
-> Atualizado 2026-12-29 · issues #418 a #422 · atualize o tutorial no mesmo PR da função
+> Atualizado 2026-12-31 · issues #418 a #422 · atualize o tutorial no mesmo PR da função
 
 Toda tela ou função nova traz o "i" (o que é, como funciona, a regra que confunde) e um passo do tutorial guiado, no computador e no celular. No mesmo PR ou em outro com issue própria.
 
@@ -55,6 +55,12 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 
 - i: ao lado de "Preso ou oscila" (`explain.netWorthSplit`, em `NetWorthSplit.vue`), onde o total aparece: Patrimônio, Saldos e o bloco do Início no celular. Só aparece com dinheiro preso.
 - Tutorial: sem passo próprio (com a conta vazia não há o que apontar); o passo do Patrimônio fala dele.
+
+## Investimentos (finance/investments, #625)
+
+- i: barra do topo (`explain.screen.investments`) e, ao lado de "Quando o dinheiro sai", o de "Disponível" e "Preso ou oscila" (`investments.lockedHelp`).
+- Tutorial: ainda sem passo; vem na #627. O botão de anotar já tem `data-tour="new"`.
+- Celular: a tela vem na #626, com o "i" dela.
 
 ## Fiado (finance/third-party)
 

@@ -209,6 +209,7 @@ import {
     BILLS_SECTION,
     LIMITS_SECTION,
     GOALS_SECTION,
+    INVESTMENTS_SECTION,
     REPORTS_SECTION,
     findMenuSection
 } from '@/lib/menu_sections.ts';
@@ -228,6 +229,7 @@ import {
     mdiWalletOutline,
     mdiPiggyBank,
     mdiPiggyBankOutline,
+    mdiTrendingUp,
     mdiReceiptText,
     mdiReceiptTextOutline,
     mdiSpeedometer,
@@ -380,7 +382,8 @@ const mainMenuGroups = computed<MainMenuGroup[]>(() => [
         items: [
             buildSectionMenuItem(BILLS_SECTION, mdiReceiptTextOutline, mdiReceiptText),
             buildSectionMenuItem(LIMITS_SECTION, mdiSpeedometerMedium, mdiSpeedometer),
-            buildSectionMenuItem(GOALS_SECTION, mdiPiggyBankOutline, mdiPiggyBank)
+            buildSectionMenuItem(GOALS_SECTION, mdiPiggyBankOutline, mdiPiggyBank),
+            buildSectionMenuItem(INVESTMENTS_SECTION, mdiTrendingUp, mdiTrendingUp)
         ]
     },
     {
