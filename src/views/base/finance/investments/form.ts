@@ -60,7 +60,7 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
     const request = computed(() => toInvestmentCreateRequest(mode.value, fields.value, opening.value, currency.value, todayDate()));
     const canSubmit = computed<boolean>(() => editing.value
         ? !!fields.value.name.trim() && !!toInvestmentDetails(fields.value)
-        : !!request.value && !notEnough.value);
+        : !!request.value && !notEnough.value && !priceError.value);
 
     // What the app works out from what was typed.
     const available = computed<boolean>(() => {

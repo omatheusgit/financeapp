@@ -119,6 +119,11 @@ describe('quotas of a FII or ETF', () => {
         form.setPrice('12,30');
         form.setQuantity('3');
         expect(form.opening.value.amountText).toBe('36,90');
+        form.setPrice('abc');
+        expect(form.priceError.value).toBe(true);
+        expect(form.canSubmit.value).toBe(false);
+        form.setPrice('12,30');
+        expect(form.canSubmit.value).toBe(true);
         form.setTotal('40');
         form.setQuantity('4');
         expect(form.opening.value.amountText).toBe('40');
