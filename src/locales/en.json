@@ -4288,6 +4288,7 @@
         "close": "Close"
     },
     "explain.screen.home": "A summary of your money today. Each block has its own \"i\". Customize chooses what shows up.",
+    "explain.investmentMaturity": "The app warns 30 and 7 days before the maturity date. \"Got it\" hides this notice; the 7-day one still shows. At maturity, check at your bank that the money is back and record the withdrawal under Investments.",
     "explain.fiadoReminder": "Fiado installments due today or late, the oldest first. \"Received\" records the money that came in; \"Charge\" writes a message for you to copy. Nothing is sent by the app.",
     "explain.screen.customize": "Choose which blocks show up on the home screen, their order and size.",
     "explain.screen.transactions": "Everything that came in, went out or moved between accounts. Use filters and search to find an entry.",
@@ -4490,7 +4491,17 @@
     "Unable to retrieve the investments": "Unable to retrieve the investments",
     "Unable to save the investment": "Unable to save the investment",
     "Unable to delete the investment": "Unable to delete the investment",
+    "Unable to dismiss the notice": "Unable to dismiss the notice",
     "investments": {
+        "notice": {
+            "title": "Investment maturing",
+            "inDays": "{name} matures in {days} days ({date})",
+            "tomorrow": "{name} matures tomorrow ({date})",
+            "today": "{name} matures today ({date})",
+            "dismiss": "Got it",
+            "open": "See investments",
+            "seeAll": "See all"
+        },
         "add": "Add investment",
         "saved": "Investment saved",
         "deleted": "Investment deleted",
