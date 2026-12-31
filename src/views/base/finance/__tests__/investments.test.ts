@@ -116,6 +116,7 @@ describe('quotas of a FII or ETF', () => {
         form.open();
         form.chooseMode('amount');
         form.chooseType('etf');
+        form.fields.value.name = 'ETF exemplo';
         form.setPrice('12,30');
         form.setQuantity('3');
         expect(form.opening.value.amountText).toBe('36,90');
