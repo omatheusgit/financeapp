@@ -13,7 +13,7 @@ import logger from '@/lib/logger.ts';
 export const INVESTMENT_NOTICE_LIMIT = 2;
 
 export function useInvestmentNotice(ui: SaveUi) {
-    const { tt, formatCents, formatDateString, handleError, defaultCurrency } = ui;
+    const { tt, formatCents, formatDateString, handleError } = ui;
     const { formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
     const settingsStore = useSettingsStore();
 
@@ -63,7 +63,7 @@ export function useInvestmentNotice(ui: SaveUi) {
     function getAmount(notice: InvestmentNotice): string {
         return settingsStore.appSettings.showAmountInHomePage
             ? formatCents(notice.value, notice.currency)
-            : formatAmountToLocalizedNumeralsWithCurrency(DISPLAY_HIDDEN_AMOUNT, defaultCurrency.value);
+            : formatAmountToLocalizedNumeralsWithCurrency(DISPLAY_HIDDEN_AMOUNT, notice.currency);
     }
 
     return { items, hasMore, reload, dismiss, getText, getAmount };
