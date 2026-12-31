@@ -6,6 +6,35 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 
 Changes not published yet are in [changelog.d/](changelog.d/), one file each. They get a section here after their release.
 
+## [0.10.0] - 2026-12-31
+
+### Added
+- The emergency reserve on "Guardar" now shows where you stand: the first step (6 months, a green light to start investing a part) and the full reserve (12 months, the advice for a MEI).
+- You can confirm your monthly cost and change the two steps from the reserve card. A confirmed cost counts for achievements.
+- A new achievement for 12 months of reserve; reaching 6 and 12 months is announced once.
+- The server can now keep the investments you note by hand (CDB, Tesouro, LCI/LCA, fund, FII, ETF and others): what you invested, what it is worth today and the result. The screens come in a later change.
+- Updating the value of an investment counts as yield or loss, never as income or spending.
+- Under the net worth total, the app now shows how much you can withdraw within a day ("Disponível") and how much is locked or fluctuates ("Preso ou oscila"), with an "i" that explains the split. It only appears when some money is locked.
+- New "Investimentos" screen on the computer, with a summary (what your investments are worth, what you put in, the result, what you can withdraw and what is locked) and your portfolio.
+- Note an investment with the amount and the day, or only with what it is worth today. Add money, redeem, update the value, edit and delete it; deleting asks where the money goes.
+- "Investimentos" on the phone, in the Menu: summary, portfolio with a filter by type, note an investment both ways, edit, add money, redeem, update the value and delete (#626).
+- Broto, the assistant of "Investimentos", joins the crew (also on the opening and login screens); tap it to hear what is on the screen. It never recommends a product (#627).
+- An "i" for each investment type, when choosing it, in the form and in the detail (#627).
+- The guided tour now explains "Investimentos", on the computer and the phone (#627).
+- When an investment is about to mature, a card on Home says so 30 days before and again 7 days before, on the computer and on the phone. "Ok, entendi" hides it.
+- Investments on the phone: the "Mercado" tab with the official rates and the CDB x LCI calculator.
+- Investments: a "Mercado" tab on the computer with the official rates (Selic, CDI, IPCA and poupança), each with its date, and a calculator of what a CDB and an LCI or LCA leave after tax.
+- A test copy of the app can be published on the AWS Amplify free plan, with fake data only (`docs/runbooks/amplify.md`).
+
+### Changed
+- The emergency reserve on "Guardar" and in the achievements is now the same number: reserve savings boxes without a goal, outside the company, counting only what can be withdrawn today, after IOF and income tax. The months shown may be lower than before.
+
+### Fixed
+- On the phone, the title of the investment form and detail no longer overlaps "Cancelar" or "Fechar".
+- The emergency reserve card on "Guardar" no longer disappears when there is money in the reserve but no monthly cost yet: it offers a button to inform it.
+- Saving an investment twice at the same time (a retried request, for example) now creates it once and never takes more money than the source account has.
+- The AWS Amplify test copy no longer ships an image library built for the wrong processor, and its runbook lists the upload and build limits.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added
