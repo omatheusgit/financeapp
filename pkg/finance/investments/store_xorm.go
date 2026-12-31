@@ -75,6 +75,13 @@ func (XormStore) Update(ctx context.Context, holding *Holding) error {
 	return err
 }
 
+// MarkMaturitySeen implements Store.
+func (XormStore) MarkMaturitySeen(ctx context.Context, uid, accountId int64, seen string) error {
+	_, err := userDB(uid).NewSession(coreContext(ctx)).Cols("maturity_seen").
+		Where("uid=? AND account_id=?", uid, accountId).Update(&Holding{MaturitySeen: seen})
+	return err
+}
+
 // Delete implements Store.
 func (XormStore) Delete(ctx context.Context, uid, accountId int64) error {
 	return userDB(uid).DoTransaction(coreContext(ctx), func(sess datastore.DatabaseSession) error {

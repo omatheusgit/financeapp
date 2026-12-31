@@ -624,6 +624,8 @@ func startWebServer(c *core.CliContext) error {
 
 			// Finance: investments the owner notes by hand (issues #622 and #623)
 			apiV1Route.GET("/finance/investments/list.json", bindApi(investments.ListHandler, config))
+			apiV1Route.GET("/finance/investments/notices.json", bindApi(investments.NoticesHandler, config))
+			apiV1Route.POST("/finance/investments/dismiss_notice.json", bindApi(investments.DismissNoticeHandler, config))
 			apiV1Route.POST("/finance/investments/create.json", bindApi(investments.CreateHandler, config))
 			apiV1Route.POST("/finance/investments/modify.json", bindApi(investments.ModifyHandler, config))
 			apiV1Route.POST("/finance/investments/delete.json", bindApi(investments.DeleteHandler, config))
