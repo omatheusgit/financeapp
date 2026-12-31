@@ -151,15 +151,17 @@
                     <v-card class="h-100 savings-summary-card">
                         <v-card-item :title="tt('Emergency reserve')" />
                         <v-card-text>
-                            <div class="save-value mb-2">{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</div>
-                            <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
-                            <div class="mb-2 reserve-stage">{{ tt(`reserve.stage.${reserve.stage}`, { green: reserve.greenMonths, full: reserve.fullMonths }) }}<template v-if="!reserve.confirmed"> {{ tt('reserve.unconfirmed') }}</template></div>
+                            <template v-if="!reserve.needsCost">
+                                <div class="save-value mb-2">{{ tt('format.misc.reserveCovers', { months: String(reserve.months).replace('.', ',') }) }}</div>
+                                <v-progress-linear height="6" rounded color="primary" class="ebk-bar mb-2" :model-value="reserve.progress" />
+                                <div class="mb-2 reserve-stage">{{ tt(`reserve.stage.${reserve.stage}`, { green: reserve.greenMonths, full: reserve.fullMonths }) }}<template v-if="!reserve.confirmed"> {{ tt('reserve.unconfirmed') }}</template></div>
+                            </template>
                             <div class="text-medium-emphasis">
                                 {{ tt('format.misc.reserveDetail', { total: ui.formatCents(reserve.total) }) }}
                                 <template v-if="reserve.estimated">{{ tt('savingsReserveEstimated') }}</template>
                             </div>
                             <v-btn class="reserve-cost mt-3" variant="tonal" color="primary" rounded="pill" @click="reserveSettings?.open(reserve)">
-                                {{ tt('reserve.cost', { amount: ui.formatCents(reserve.monthlyCost) }) }}
+                                {{ reserve.needsCost ? tt('reserve.informCost') : tt('reserve.cost', { amount: ui.formatCents(reserve.monthlyCost) }) }}
                             </v-btn>
                         </v-card-text>
                     </v-card>

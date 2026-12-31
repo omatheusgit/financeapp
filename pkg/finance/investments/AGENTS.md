@@ -1,0 +1,12 @@
+# pkg/finance/investments
+
+> What the owner bought (CDB, Tesouro, LCI/LCA, fund, FII, ETF, other), noted by hand.
+> Skip unless holdings, their money or their value change. Docs: `docs/domain/finance-modules.md`.
+> Updated 2026-12-31 · ADR-0041
+
+- A holding is a base account of the investment category plus `finance_investment_holdings`; never a savings box (`savings.Service.Reserved`).
+- Never rank or recommend products (ADR-0041). No external API.
+- Money between accounts is a transfer. Yield, loss and money from outside the app are balance modifications (`services.SetBalanceAt`, the opening balance absorbs them): never income or expense. Do not use the savings box yield, which is income.
+- Invested = `Principal`: transfers of the account plus external events; a redemption takes principal first.
+- Deleting keeps the account and its transactions.
+- Own tables: `finance_investment_holdings`, `finance_investment_events`.

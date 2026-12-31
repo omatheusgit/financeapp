@@ -31,6 +31,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/goals"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/insights"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/investments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/limits"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/loans"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/loginevents"
@@ -620,6 +621,15 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/savings/delete.json", bindApi(savings.DeleteHandler, config))
 			apiV1Route.POST("/finance/savings/check.json", bindApi(savings.CheckHandler, config))
 			apiV1Route.POST("/finance/savings/confirm.json", bindApi(savings.ConfirmHandler, config))
+
+			// Finance: investments the owner notes by hand (issues #622 and #623)
+			apiV1Route.GET("/finance/investments/list.json", bindApi(investments.ListHandler, config))
+			apiV1Route.POST("/finance/investments/create.json", bindApi(investments.CreateHandler, config))
+			apiV1Route.POST("/finance/investments/modify.json", bindApi(investments.ModifyHandler, config))
+			apiV1Route.POST("/finance/investments/delete.json", bindApi(investments.DeleteHandler, config))
+			apiV1Route.POST("/finance/investments/deposit.json", bindApi(investments.DepositHandler, config))
+			apiV1Route.POST("/finance/investments/redeem.json", bindApi(investments.RedeemHandler, config))
+			apiV1Route.POST("/finance/investments/confirm_value.json", bindApi(investments.ConfirmValueHandler, config))
 
 			// Finance: scheduled transaction month overrides (issue #77)
 			apiV1Route.GET("/finance/schedules/overrides/list.json", bindApi(schedules.ListOverridesHandler, config))

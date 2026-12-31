@@ -1,14 +1,14 @@
 # pkg/finance
 
 > New backend: one Go package per finance module, over ezBookkeeping. Skip for screens (`src/`).
-> Per-module detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
+> Detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
 > Updated 2026-12-30 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023, 0036, 0037, 0041
 
 ## Modules
 
 | Package | What it does |
 |---|---|
-| `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings` | Main features |
+| `accounts`, `cards`, `installments`, `bills`, `limits`, `goals`, `savings`, `investments` | Main features |
 | `loans` | "Fiado": money owed to the user |
 | `schedules` | Month overrides of base scheduled transactions and the guard for catching up missed ones |
 | `forecast` | Safe to spend, upcoming payments, cash-flow projection |
@@ -48,7 +48,7 @@
 
 ## Upstream and MCP
 
-- Small hook points: `cmd/{database,webserver}.go`, `pkg/cron/cron_{jobs,container}.go`, `pkg/api/{transactions,accounts,authorizations,model_context_protocols}.go`, `pkg/datastore/database.go`, `pkg/services/transactions.go`, `pkg/mcp/`, `pkg/core/mcp_tool.go`.
+- Hook points: `cmd/{database,webserver}.go`, `pkg/cron/cron_{jobs,container}.go`, `pkg/api/{transactions,accounts,authorizations,model_context_protocols}.go`, `pkg/datastore/database.go`, `pkg/services/transactions.go`, `pkg/mcp/`, `pkg/core/mcp_tool.go`.
 - MCP reaches modules through `pkg/mcp/finance.go`; modules never import `pkg/mcp`. A new tool needs `core.MCP_TOOL_TYPE_*`, `src/consts/mcp.ts` and locale keys.
 - MCP is read-only except adding a transaction in two steps (ADR-0011). No tool edits or deletes.
 - Card closing and due days come only from `cards` settings; the account statement date copies the closing day (0 past 28). Never ask it apart.
