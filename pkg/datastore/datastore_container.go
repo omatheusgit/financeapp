@@ -150,3 +150,8 @@ func getSqlite3ConnectionString(dbConfig *settings.DatabaseConfig) (string, erro
 	// cannot block each other halfway.
 	return fmt.Sprintf("file:%s?mode=rwc&_busy_timeout=10000&_txlock=immediate", dbConfig.DatabasePath), nil
 }
+
+// PostgresConnectionString returns the connection string of the configured PostgreSQL database
+func PostgresConnectionString(dbConfig *settings.DatabaseConfig) (string, error) {
+	return getPostgresConnectionString(dbConfig)
+}

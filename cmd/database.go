@@ -2,14 +2,21 @@ package cmd
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/dbcopy"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/migrations"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
+	"github.com/mayswind/ezbookkeeping/pkg/settings"
 )
 
 // Database represents the database command
@@ -21,6 +28,14 @@ var Database = &cli.Command{
 			Name:   "update",
 			Usage:  "Update database structure",
 			Action: bindAction(updateDatabaseStructure),
+		},
+		{
+			Name:  "copy-from-sqlite",
+			Usage: "Copy a SQLite database into the configured empty PostgreSQL database",
+			Flags: []cli.Flag{
+				&cli.StringFlag{Name: "source", Usage: "SQLite database file to copy (it is only read)", Required: true},
+			},
+			Action: bindAction(copyFromSqlite),
 		},
 	},
 }
@@ -42,6 +57,66 @@ func updateDatabaseStructure(c *core.CliContext) error {
 	}
 
 	log.CliInfof(c, "[database.updateDatabaseStructure] all tables maintained successfully")
+	return nil
+}
+
+// financeapp: moving an installation from SQLite to PostgreSQL (docs/runbooks/sqlite-to-postgres.md)
+func copyFromSqlite(c *core.CliContext) error {
+	config, err := initializeSystem(c)
+
+	if err != nil {
+		return err
+	}
+
+	if config.DatabaseConfig.DatabaseType != settings.PostgresDbType {
+		return errors.New("the configured database must be postgres")
+	}
+
+	path := c.String("source")
+
+	if _, err := os.Stat(path); err != nil {
+		return err
+	}
+
+	source, err := sql.Open(settings.Sqlite3DbType, "file:"+(&url.URL{Path: path}).EscapedPath()+"?mode=ro")
+
+	if err != nil {
+		return err
+	}
+
+	defer source.Close()
+
+	dsn, err := datastore.PostgresConnectionString(config.DatabaseConfig)
+
+	if err != nil {
+		return err
+	}
+
+	target, err := sql.Open(settings.PostgresDbType, dsn)
+
+	if err != nil {
+		return err
+	}
+
+	defer target.Close()
+
+	err = updateAllDatabaseTablesStructure(c)
+
+	if err != nil {
+		return err
+	}
+
+	tables, err := dbcopy.Copy(context.Background(), source, target)
+
+	if err != nil {
+		log.CliErrorf(c, "[database.copyFromSqlite] copy failed, because %s", err.Error())
+		return err
+	}
+
+	for _, table := range tables {
+		fmt.Printf("%s: %d\n", table.Name, table.Rows)
+	}
+
 	return nil
 }
 
