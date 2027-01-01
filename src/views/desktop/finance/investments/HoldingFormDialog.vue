@@ -47,10 +47,24 @@
                         <v-text-field maxlength="64" :label="tt('investments.institution')" v-model="fields.institution" />
                     </v-col>
 
+                    <template v-if="typeInfo.quantity">
+                        <v-col cols="12" sm="6">
+                            <v-text-field inputmode="decimal" :label="tt('investments.quantity')" :model-value="fields.quantity" @update:model-value="setQuantity($event)"
+                                          :error-messages="quantityError ? [tt('investments.invalidQuantity')] : []" />
+                        </v-col>
+                        <v-col cols="12" sm="6" v-if="!editing">
+                            <v-text-field inputmode="decimal" placeholder="0,00" persistent-placeholder :suffix="currency"
+                                          :label="tt(mode === 'amount' ? 'investments.priceOptional' : 'investments.priceTodayOptional')"
+                                          :hint="tt('investments.priceFillsHint')" persistent-hint
+                                          :model-value="priceText" @update:model-value="setPrice($event)"
+                                          :error-messages="priceError ? [tt('Type a valid amount')] : []" />
+                        </v-col>
+                    </template>
+
                     <template v-if="!editing && mode === 'amount'">
                         <v-col cols="12" sm="6">
                             <v-text-field inputmode="decimal" placeholder="0,00" persistent-placeholder :label="tt('investments.amount')" :suffix="currency"
-                                          v-model="opening.amountText" :error-messages="amountError ? [tt('Type a valid amount')] : []" />
+                                          :model-value="opening.amountText" @update:model-value="setTotal($event)" :error-messages="amountError ? [tt('Type a valid amount')] : []" />
                         </v-col>
                         <v-col cols="12" sm="6">
                             <v-text-field type="date" :label="tt('investments.date')" :max="today" v-model="opening.date" />
@@ -62,7 +76,7 @@
                     <v-col cols="12" sm="6" v-if="!editing">
                         <v-text-field inputmode="decimal" placeholder="0,00" persistent-placeholder :suffix="currency"
                                       :label="tt(mode === 'amount' ? 'investments.valueTodayOptional' : 'investments.valueToday')"
-                                      v-model="opening.valueText" :error-messages="valueError ? [tt('Type a valid amount')] : []" />
+                                      :model-value="opening.valueText" @update:model-value="mode === 'value' ? setTotal($event) : (opening.valueText = $event)" :error-messages="valueError ? [tt('Type a valid amount')] : []" />
                     </v-col>
                     <v-col cols="12" class="pt-0" v-if="notEnough">
                         <div class="text-error">{{ tt('format.misc.savingsNotEnough', { name: source?.name ?? '' }) }}</div>
@@ -82,10 +96,6 @@
                     </v-col>
                     <v-col cols="12" sm="6" v-if="typeInfo.liquidity">
                         <v-select :label="tt('investments.liquidityLabel')" :items="liquidityOptions" v-model="fields.liquidity" />
-                    </v-col>
-                    <v-col cols="12" sm="6" v-if="typeInfo.quantity">
-                        <v-text-field inputmode="decimal" :label="tt('investments.quantity')" v-model="fields.quantity"
-                                      :error-messages="quantityError ? [tt('investments.invalidQuantity')] : []" />
                     </v-col>
                 </v-row>
 
@@ -139,7 +149,8 @@ const {
     title, sources, typeOptions, indexerOptions, liquidityOptions,
     opened, submitting, step, mode, editing, fields, opening, currency, typeInfo, source,
     amountError, valueError, quantityError, rateError, notEnough, canSubmit, available, result, quotaPrice,
-    open, chooseMode, chooseType, changeType, back, submit
+    priceText, priceError,
+    open, chooseMode, chooseType, changeType, setQuantity, setPrice, setTotal, back, submit
 } = useInvestmentForm(ui, emit);
 
 const today = todayDate();

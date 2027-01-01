@@ -13,6 +13,8 @@ import {
     largestHoldings,
     parseInvestmentAmount,
     parseQuantityMicro,
+    quotaTotal,
+    typedQuotaTotal,
     summarizeInvestments,
     toInvestmentCreateRequest,
     toInvestmentDetails
@@ -23,7 +25,7 @@ import ptBR from '@/locales/pt_BR.json';
 function holding(fields: Partial<InvestmentResponse>): InvestmentResponse {
     return {
         accountId: '1', type: 'cdb', institution: '', indexer: 'none', rateBp: 0, maturityDate: '', liquidity: 'unknown',
-        quantityMicro: 0, investedKnown: true, createdUnixTime: 0, name: 'CDB exemplo', currency: 'BRL',
+        quantityMicro: 0, averagePrice: 0, investedKnown: true, createdUnixTime: 0, name: 'CDB exemplo', currency: 'BRL',
         invested: 0, value: 0, result: 0, valueUnixTime: 0, ...fields
     };
 }
@@ -186,5 +188,21 @@ describe('getBrotoLines', () => {
 
             expect(text.length, text).toBeLessThanOrEqual(60);
         }
+    });
+});
+
+describe('quotaTotal', () => {
+    it('multiplies with integers, rounding half up', () => {
+        expect(quotaTotal(10000000, 980)).toBe(9800);
+        expect(quotaTotal(1500000, 1)).toBe(2);
+        expect(quotaTotal(1234567, 100)).toBe(123);
+        expect(quotaTotal(1000000000 * 1000000, 999999999)).toBeNull();
+    });
+
+    it('needs both fields', () => {
+        expect(typedQuotaTotal('2', '10,50')).toBe(2100);
+        expect(typedQuotaTotal('', '10')).toBeNull();
+        expect(typedQuotaTotal('2', '')).toBeNull();
+        expect(typedQuotaTotal('1.5', '10')).toBeNull();
     });
 });

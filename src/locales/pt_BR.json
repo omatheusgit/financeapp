@@ -4675,6 +4675,22 @@
         "countedFrom": "Só o valor do dia foi anotado: o aplicado e o resultado contam a partir de {date}.",
         "checkedOn": "Valor anotado em {date}",
         "quantityOf": "{quantity} cotas · preço médio {price}",
+        "unknownQuantity": "A quantidade de cotas não foi informada. Use \"Editar\" para dizer quantas você tem e o app calcular o preço médio.",
+        "quotas": "Cotas",
+        "quantityBought": "Quantas cotas você comprou",
+        "quantitySold": "Quantas cotas você vendeu",
+        "youHave": "Você tem {quantity}",
+        "tooManyQuotas": "Você não tem tantas cotas. O máximo é {quantity}.",
+        "pricePerQuota": "Preço de cada cota",
+        "fees": "Taxas (opcional)",
+        "totalPaid": "Total pago",
+        "totalReceived": "Total recebido",
+        "priceSetsValue": "Depois de salvar, o valor passa a ser as cotas que ficarem vezes este preço.",
+        "priceToday": "Preço de uma cota hoje",
+        "priceTodayHint": "Vezes as suas {quantity} cotas. Ou digite o total abaixo.",
+        "priceOptional": "Preço de cada cota (opcional)",
+        "priceTodayOptional": "Preço de uma cota hoje (opcional)",
+        "priceFillsHint": "Com a quantidade, preenche o total",
         "delete": "Excluir investimento",
         "deleteQuestion": "Excluir {name}?",
         "deleteMoney": "{name} tem {amount}. O que fazer com esse dinheiro?",
@@ -4684,5 +4700,5 @@
         "deleteHint": "O histórico de lançamentos continua no extrato."
     },
     "explain.screen.investmentsMarket": "Taxas oficiais do Banco Central, cada uma com sua data, e uma calculadora: quanto sobra de um CDB e de uma LCI ou LCA depois dos impostos, com os números que você digitar. O app não indica produto.",
-    "explain.screen.investments": "O que você comprou, anotado à mão: quanto colocou, quanto vale hoje e o resultado. O dinheiro aplicado de uma conta sai como transferência, e rendimento ou perda não conta como salário nem como gasto. Atualize o valor com o que o banco mostrar. \"Disponível\" é o que sai em até um dia. O app não indica produto."
+    "explain.screen.investments": "O que você comprou, anotado à mão: quanto colocou, quanto vale hoje e o resultado. O dinheiro aplicado de uma conta sai como transferência, e rendimento ou perda não conta como salário nem como gasto. Atualize o valor com o que o banco mostrar. \"Disponível\" é o que sai em até um dia. Em FII e ETF com a quantidade de cotas anotada, o app mostra o preço médio de uma cota. O app não indica produto."
 }

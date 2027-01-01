@@ -17,9 +17,10 @@ import {
     parseInvestmentAmount,
     parseQuantityMicro,
     toInvestmentCreateRequest,
-    toInvestmentDetails
+    toInvestmentDetails,
+    typedQuotaTotal
 } from '@/lib/finance/investments.ts';
-import { todayDate } from '@/lib/finance/save.ts';
+import { centsToText, todayDate } from '@/lib/finance/save.ts';
 import { generateRandomUUID } from '@/lib/misc.ts';
 import { useInvestmentAccounts } from './accounts.ts';
 import { useInvestmentRefresh } from './refresh.ts';
@@ -37,6 +38,8 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
     const editing = ref<InvestmentResponse | null>(null);
     const fields = ref<InvestmentFields>(emptyInvestmentFields());
     const opening = ref<InvestmentOpening>({ amountText: '', date: '', fromAccountId: '0', valueText: '' });
+    // optional price of one quota: with the quantity it fills the amount (or the value of today)
+    const priceText = ref<string>('');
     let requestKey = '';
 
     const currency = computed<string>(() => editing.value?.currency ?? defaultCurrency.value);
@@ -49,6 +52,7 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
     const valueError = computed<boolean>(() => value.value === null);
     const quantityError = computed<boolean>(() => typeInfo.value.quantity && parseQuantityMicro(fields.value.quantity) === null);
     const rateError = computed<boolean>(() => !!typeInfo.value.indexers.length && !toInvestmentDetails({ ...fields.value, quantity: '' }));
+    const priceError = computed<boolean>(() => parseInvestmentAmount(priceText.value) === null);
     const source = computed(() => accountOptions.value.find(account => account.id === opening.value.fromAccountId));
     const notEnough = computed<boolean>(() => !editing.value && mode.value === 'amount' && !!source.value
         && (amount.value ?? 0) > Number(source.value.balance));
@@ -56,7 +60,7 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
     const request = computed(() => toInvestmentCreateRequest(mode.value, fields.value, opening.value, currency.value, todayDate()));
     const canSubmit = computed<boolean>(() => editing.value
         ? !!fields.value.name.trim() && !!toInvestmentDetails(fields.value)
-        : !!request.value && !notEnough.value);
+        : !!request.value && !notEnough.value && !priceError.value);
 
     // What the app works out from what was typed.
     const available = computed<boolean>(() => {
@@ -91,6 +95,7 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
         fields.value = holding ? fieldsOfHolding(holding) : emptyInvestmentFields();
         opening.value = { amountText: '', date: todayDate(), fromAccountId: '0', valueText: '' };
         opening.value.fromAccountId = defaultAccountId();
+        priceText.value = '';
         requestKey = generateRandomUUID();
         submitting.value = false;
         opened.value = true;
@@ -102,6 +107,7 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
     }
 
     function chooseType(type: InvestmentType): void {
+        priceText.value = '';
         fields.value = { ...emptyInvestmentFields(type), name: fields.value.name, institution: fields.value.institution };
         step.value = 'fields';
     }
@@ -111,6 +117,33 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
         const indexers = getInvestmentType(type).indexers;
 
         fields.value = { ...fields.value, type, indexer: indexers.includes(fields.value.indexer) ? fields.value.indexer : indexers[0] ?? 'none' };
+    }
+
+    function fillFromPrice(): void {
+        const total = typedQuotaTotal(fields.value.quantity, priceText.value);
+
+        if (total !== null) {
+            opening.value[mode.value === 'amount' ? 'amountText' : 'valueText'] = centsToText(total);
+        }
+    }
+
+    function setQuantity(text: string): void {
+        fields.value.quantity = text;
+
+        if (!editing.value) {
+            fillFromPrice();
+        }
+    }
+
+    function setPrice(text: string): void {
+        priceText.value = text;
+        fillFromPrice();
+    }
+
+    // A total typed by hand replaces the price, so a later change of quantity keeps it.
+    function setTotal(text: string): void {
+        opening.value[mode.value === 'amount' ? 'amountText' : 'valueText'] = text;
+        priceText.value = '';
     }
 
     function back(): void {
@@ -155,6 +188,7 @@ export function useInvestmentForm(ui: SaveUi, emit: (name: 'changed') => void) {
         title, sources, typeOptions, indexerOptions, liquidityOptions,
         opened, submitting, step, mode, editing, fields, opening, currency, accountOptions, typeInfo, source,
         amount, value, amountError, valueError, quantityError, rateError, notEnough, canSubmit, available, result, quotaPrice,
-        open, chooseMode, chooseType, changeType, back, submit
+        priceText, priceError,
+        open, chooseMode, chooseType, changeType, setQuantity, setPrice, setTotal, back, submit
     };
 }

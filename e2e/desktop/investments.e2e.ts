@@ -120,3 +120,54 @@ test('an investment is noted both ways, moved, checked and deleted', async ({ pa
     await open(page, 'account/list');
     await expect(page.getByText(money('4.960,00')).first()).toBeVisible();
 });
+
+test('quotas of a FII are bought and sold by quantity and price', async ({ page }) => {
+    await signUp(page);
+    await onboard(page, { accountName: 'Conta do banco', openingBalance: '5000' });
+    await open(page, 'finance/investments?pageType=1');
+
+    // the price fills in the total; nothing is in an account before
+    const form = await startAdding(page, 'Digitar o que comprei', 'Fundo imobiliário (FII)');
+    await form.getByRole('textbox', { name: 'Nome no app do banco' }).fill('Fundo imobiliário exemplo');
+    await form.getByRole('textbox', { name: 'Quantas cotas (opcional)' }).fill('10');
+    await form.getByRole('textbox', { name: 'Preço de cada cota (opcional)' }).fill('100');
+    await expect(form.getByRole('textbox', { name: 'Quanto você aplicou' })).toHaveValue('1000,00');
+    await save(form);
+
+    const fii = page.locator('.holding-row').filter({ hasText: 'Fundo imobiliário exemplo' });
+    await expect(fii).toContainText('10 cotas');
+
+    // 10 x 110 + 5 of fees: the average price goes from 100 to 105,25
+    const buy = await act(page, 'Fundo imobiliário exemplo', 'Aplicar mais');
+    await buy.getByRole('textbox', { name: 'Quantas cotas você comprou' }).fill('10');
+    await buy.getByRole('textbox', { name: 'Preço de cada cota' }).fill('110');
+    await buy.getByRole('textbox', { name: 'Taxas (opcional)' }).fill('5');
+    await expect(buy.locator('.investment-trade-total')).toContainText(money('1.105,00'));
+    await save(buy);
+    await expect(fii).toContainText('20 cotas');
+    await expect(fii).toContainText(money('105,25'));
+
+    const sell = await act(page, 'Fundo imobiliário exemplo', 'Resgatar');
+    await sell.getByRole('textbox', { name: 'Quantas cotas você vendeu' }).fill('21');
+    await sell.getByRole('textbox', { name: 'Preço de cada cota' }).fill('120');
+    await expect(sell).toContainText('Você não tem tantas cotas. O máximo é 20.');
+    await expect(sell.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await sell.getByRole('textbox', { name: 'Quantas cotas você vendeu' }).fill('5');
+    await expect(sell.locator('.investment-trade-total')).toContainText(money('600,00'));
+    await save(sell);
+    // selling keeps the average price
+    await expect(fii).toContainText('15 cotas');
+    await expect(fii).toContainText(money('105,25'));
+
+    const value = await act(page, 'Fundo imobiliário exemplo', 'Valor no banco hoje');
+    await value.getByRole('textbox', { name: 'Preço de uma cota hoje' }).fill('100');
+    await expect(value.getByRole('textbox', { name: 'Valor que o banco mostra' })).toHaveValue('1500,00');
+    await save(value);
+
+    await fii.click();
+    const detail = page.getByRole('dialog');
+    await expect(detail.locator('.investment-quotas')).toContainText('15');
+    await expect(detail.locator('.investment-quotas')).toContainText(money('105,25'));
+    // 1.500,00 today against 15 x 105,25
+    await expect(detail).toContainText(/R\$\s-78,75/);
+});

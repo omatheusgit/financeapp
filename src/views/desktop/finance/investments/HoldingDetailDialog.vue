@@ -21,7 +21,19 @@
                         <div class="investment-figure" :class="{ 'text-error': holding.result < 0 }">{{ formatResult(holding.result, holding.currency) }}</div>
                     </v-sheet>
                 </div>
-                <div class="text-medium-emphasis mt-3" v-if="holding.quantityMicro">{{ describeQuantity(holding) }}</div>
+                <div class="d-flex flex-wrap ga-3 mt-3 investment-quotas" v-if="holding.quantityMicro">
+                    <v-sheet class="investment-stat">
+                        <div class="text-caption text-medium-emphasis">{{ tt('investments.quotas') }}</div>
+                        <div class="investment-figure">{{ formatQuantityMicro(holding.quantityMicro) }}</div>
+                    </v-sheet>
+                    <v-sheet class="investment-stat">
+                        <div class="text-caption text-medium-emphasis">{{ tt('investments.quotaPrice') }}</div>
+                        <div class="investment-figure">{{ holding.averagePrice ? ui.formatCents(holding.averagePrice, holding.currency) : '-' }}</div>
+                    </v-sheet>
+                </div>
+                <div class="text-medium-emphasis mt-3" v-else-if="getInvestmentType(holding.type).quantity && (holding.value || holding.invested)">
+                    {{ tt('investments.unknownQuantity') }}
+                </div>
                 <div class="text-medium-emphasis mt-3">{{ tt('investments.checkedOn', { date: ui.formatDate(holding.valueUnixTime) }) }}</div>
                 <div class="text-caption text-medium-emphasis mt-1" v-if="!holding.investedKnown">
                     {{ tt('investments.countedFrom', { date: ui.formatDate(holding.createdUnixTime) }) }}
@@ -52,11 +64,10 @@ import type { InvestmentMoneyKind } from '@/views/base/finance/investments/money
 import { useDesktopSaveUi } from '../save/ui.ts';
 
 import type { InvestmentResponse } from '@/models/finance_investment.ts';
-import { getInvestmentType } from '@/lib/finance/investments.ts';
+import { formatQuantityMicro, getInvestmentType } from '@/lib/finance/investments.ts';
 
 defineProps<{
     describe: (holding: InvestmentResponse) => string;
-    describeQuantity: (holding: InvestmentResponse) => string;
     formatResult: (cents: number, currency: string) => string;
     isAvailable: (holding: InvestmentResponse) => boolean;
 }>();

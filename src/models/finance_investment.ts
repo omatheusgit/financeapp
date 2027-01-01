@@ -16,6 +16,8 @@ export interface InvestmentResponse {
     readonly liquidity: InvestmentLiquidity;
     // quotas of a FII or ETF in millionths, 0 when not informed
     readonly quantityMicro: number;
+    // centavos per quota, 0 when unknown
+    readonly averagePrice: number;
     // false when only the value of that day was noted: invested and result count from that day
     readonly investedKnown: boolean;
     readonly createdUnixTime: number;
@@ -66,6 +68,8 @@ export interface InvestmentDepositRequest {
     readonly fromAccountId: string;
     readonly amount: number;
     readonly unixTime: number;
+    // quotas bought, in millionths (FII and ETF only)
+    readonly quantityMicro?: number;
 }
 
 export interface InvestmentRedeemRequest {
@@ -73,6 +77,8 @@ export interface InvestmentRedeemRequest {
     readonly toAccountId: string;
     readonly amount: number;
     readonly unixTime: number;
+    // quotas sold, in millionths (FII and ETF only)
+    readonly quantityMicro?: number;
 }
 
 export interface InvestmentValueRequest {

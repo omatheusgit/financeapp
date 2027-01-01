@@ -87,7 +87,7 @@
                         <v-card class="h-100">
                             <v-card-text>
                                 <h2 class="text-subtitle-1 mb-1">{{ tt('investments.largest') }}</h2>
-                                <holding-list :holdings="largest" :describe="describe" :format-cents="ui.formatCents" :format-result="formatResult"
+                                <holding-list :holdings="largest" :describe="describe" :describe-quantity="describeQuantity" :format-cents="ui.formatCents" :format-result="formatResult"
                                               :is-available="isAvailable" @select="detail?.open($event)" />
                                 <v-btn class="mt-2" variant="tonal" color="primary" rounded="pill" to="/finance/investments?pageType=1">{{ tt('investments.seeAll') }}</v-btn>
                             </v-card-text>
@@ -103,13 +103,13 @@
                         <v-chip value="">{{ tt('investments.all') }}</v-chip>
                         <v-chip :value="info.type" :key="info.type" v-for="info in types">{{ tt(info.name) }}</v-chip>
                     </v-chip-group>
-                    <holding-list :holdings="shown" :describe="describe" :format-cents="ui.formatCents" :format-result="formatResult"
+                    <holding-list :holdings="shown" :describe="describe" :describe-quantity="describeQuantity" :format-cents="ui.formatCents" :format-result="formatResult"
                                   :is-available="isAvailable" @select="detail?.open($event)" />
                     <div class="text-caption text-medium-emphasis mt-3">{{ tt('investments.portfolioHint') }}</div>
                 </v-card-text>
             </v-card>
 
-            <holding-detail-dialog ref="detail" :describe="describe" :describe-quantity="describeQuantity" :format-result="formatResult" :is-available="isAvailable"
+            <holding-detail-dialog ref="detail" :describe="describe" :format-result="formatResult" :is-available="isAvailable"
                                    @money="(kind, holding) => money?.open(kind, holding)"
                                    @edit="form?.open($event)" @remove="removal?.open($event)" />
             <holding-form-dialog ref="form" @changed="reload()" />
