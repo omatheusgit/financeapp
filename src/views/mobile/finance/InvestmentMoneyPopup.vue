@@ -10,10 +10,33 @@
             </f7-navbar>
             <template v-if="holding">
                 <f7-block class="text-color-gray">{{ holding.name }} · {{ formatCents(holding.value, currency) }}</f7-block>
+                <f7-block strong inset class="investment-unknown" v-if="unknownQuantity">{{ tt('investments.unknownQuantity') }}</f7-block>
                 <f7-list strong inset dividers>
-                    <f7-list-input type="text" inputmode="decimal" placeholder="0,00" :label="amountLabel"
-                                   :error-message="errorText" :error-message-force="!!errorText"
-                                   :value="amountText" @input="amountText = $event.target.value" />
+                    <template v-if="trade">
+                        <f7-list-input type="text" inputmode="decimal" :label="tt(kind === 'deposit' ? 'investments.quantityBought' : 'investments.quantitySold')"
+                                       :info="kind === 'redeem' ? tt('investments.youHave', { quantity: heldText }) : ''"
+                                       :error-message="quantityErrorText" :error-message-force="!!quantityErrorText"
+                                       :value="quantityText" @input="quantityText = $event.target.value" />
+                        <f7-list-input type="text" inputmode="decimal" placeholder="0,00" :label="tt('investments.pricePerQuota')"
+                                       :error-message="priceErrorText" :error-message-force="!!priceErrorText"
+                                       :value="priceText" @input="priceText = $event.target.value" />
+                        <f7-list-input type="text" inputmode="decimal" placeholder="0,00" :label="tt('investments.fees')" v-if="kind === 'deposit'"
+                                       :error-message="feesErrorText" :error-message-force="!!feesErrorText"
+                                       :value="feesText" @input="feesText = $event.target.value" />
+                        <f7-list-item class="investment-trade-total" :title="tt(kind === 'deposit' ? 'investments.totalPaid' : 'investments.totalReceived')">
+                            <template #after><strong>{{ total === null ? '-' : formatCents(total, currency) }}</strong></template>
+                            <template #footer v-if="errorText"><span class="finance-text-over">{{ errorText }}</span></template>
+                        </f7-list-item>
+                    </template>
+                    <template v-else>
+                        <f7-list-input type="text" inputmode="decimal" placeholder="0,00" v-if="byPrice" :label="tt('investments.priceToday')"
+                                       :info="tt('investments.priceTodayHint', { quantity: heldText })"
+                                       :error-message="priceErrorText" :error-message-force="!!priceErrorText"
+                                       :value="priceText" @input="setPrice($event.target.value)" />
+                        <f7-list-input type="text" inputmode="decimal" placeholder="0,00" :label="amountLabel"
+                                       :error-message="errorText" :error-message-force="!!errorText"
+                                       :value="amountText" @input="setAmount($event.target.value)" />
+                    </template>
                     <template v-if="kind !== 'value'">
                         <f7-list-input type="select" :label="tt(kind === 'deposit' ? 'investments.from' : 'investments.to')"
                                        :value="otherAccountId" @change="otherAccountId = $event.target.value">
@@ -23,6 +46,7 @@
                                        :value="date" @input="date = $event.target.value" />
                     </template>
                 </f7-list>
+                <f7-block class="text-color-gray" v-if="trade">{{ tt('investments.priceSetsValue') }}</f7-block>
                 <f7-list strong inset v-if="difference !== null">
                     <f7-list-item :title="tt('investments.difference')"
                                   :footer="tt(difference === 0 ? 'investments.noChange' : difference > 0 ? 'investments.gain' : 'investments.loss')">
@@ -49,10 +73,18 @@ const { tt, formatCents } = ui;
 const {
     title, amountLabel, others, errorText,
     opened, submitting, kind, holding, amountText, otherAccountId, date, currency, difference, canSubmit,
-    open, submit
-} = useInvestmentMoney(ui, emit);
+    unknownQuantity, trade, byPrice, heldText, quantityText, priceText, feesText,
+    quantityErrorText, priceErrorText, feesErrorText, total,
+    open, setPrice, setAmount, submit
+} = useInvestmentMoney(ui, emit, { quotas: true });
 
 const today = todayDate();
 
 defineExpose({ open });
 </script>
+
+<style>
+.investment-trade-total .item-after {
+    color: var(--f7-text-color);
+}
+</style>

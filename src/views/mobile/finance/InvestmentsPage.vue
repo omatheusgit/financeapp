@@ -83,7 +83,7 @@
             <div class="card">
                 <div class="card-content card-content-padding">
                     <strong>{{ tt('investments.largest') }}</strong>
-                    <investment-holding-list :holdings="largest" :describe="describe" :format-cents="formatCents" :format-result="formatResult"
+                    <investment-holding-list :holdings="largest" :describe="describe" :describe-quantity="describeQuantity" :format-cents="formatCents" :format-result="formatResult"
                                              :is-available="isAvailable" @select="detail?.open($event)" />
                     <f7-button role="button" tonal round large class="margin-top-half" @click="pageType = 1">{{ tt('investments.seeAll') }}</f7-button>
                 </div>
@@ -98,13 +98,13 @@
                     <f7-button role="button" round :fill="activeFilter === info.type" :tonal="activeFilter !== info.type" :aria-pressed="activeFilter === info.type"
                                :key="info.type" @click="filter = info.type" v-for="info in types">{{ tt(info.name) }}</f7-button>
                 </div>
-                <investment-holding-list :holdings="shown" :describe="describe" :format-cents="formatCents" :format-result="formatResult"
+                <investment-holding-list :holdings="shown" :describe="describe" :describe-quantity="describeQuantity" :format-cents="formatCents" :format-result="formatResult"
                                          :is-available="isAvailable" @select="detail?.open($event)" />
                 <div class="investment-note">{{ tt('investments.portfolioHint') }}</div>
             </div>
         </div>
 
-        <investment-detail-popup ref="detail" :describe="describe" :describe-quantity="describeQuantity" :format-result="formatResult"
+        <investment-detail-popup ref="detail" :describe="describe" :format-result="formatResult"
                                  :is-available="isAvailable" @money="(kind, holding) => money?.open(kind, holding)"
                                  @edit="form?.open($event)" @remove="removal?.open($event)" />
         <investment-form-popup ref="form" @changed="reload()" />

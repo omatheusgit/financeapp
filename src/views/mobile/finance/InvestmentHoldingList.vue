@@ -5,6 +5,7 @@
             <span class="holding-text">
                 <strong>{{ holding.name }}</strong>
                 <span class="investment-label">{{ describe(holding) }}</span>
+                <span class="investment-label holding-quotas" v-if="holding.quantityMicro">{{ describeQuantity(holding) }}</span>
             </span>
             <span class="holding-values">
                 <strong>{{ formatCents(holding.value, holding.currency) }}</strong>
@@ -24,6 +25,7 @@ import { getInvestmentType } from '@/lib/finance/investments.ts';
 defineProps<{
     holdings: InvestmentResponse[];
     describe: (holding: InvestmentResponse) => string;
+    describeQuantity: (holding: InvestmentResponse) => string;
     formatCents: (cents: number, currency?: string) => string;
     formatResult: (cents: number, currency: string) => string;
     isAvailable: (holding: InvestmentResponse) => boolean;

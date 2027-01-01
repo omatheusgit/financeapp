@@ -43,10 +43,21 @@
                     <f7-list-input type="text" maxlength="64" :label="tt('investments.institution')"
                                    :value="fields.institution" @input="fields.institution = $event.target.value" />
 
+                    <template v-if="typeInfo.quantity">
+                        <f7-list-input type="text" inputmode="decimal" :label="tt('investments.quantity')"
+                                       :error-message="tt('investments.invalidQuantity')" :error-message-force="quantityError"
+                                       :value="fields.quantity" @input="setQuantity($event.target.value)" />
+                        <f7-list-input type="text" inputmode="decimal" placeholder="0,00" v-if="!editing"
+                                       :label="tt(mode === 'amount' ? 'investments.priceOptional' : 'investments.priceTodayOptional')"
+                                       :info="tt('investments.priceFillsHint')"
+                                       :error-message="tt('Type a valid amount')" :error-message-force="priceError"
+                                       :value="priceText" @input="setPrice($event.target.value)" />
+                    </template>
+
                     <template v-if="!editing && mode === 'amount'">
                         <f7-list-input type="text" inputmode="decimal" placeholder="0,00" :label="tt('investments.amount')"
                                        :error-message="tt('Type a valid amount')" :error-message-force="amountError"
-                                       :value="opening.amountText" @input="opening.amountText = $event.target.value" />
+                                       :value="opening.amountText" @input="setTotal($event.target.value)" />
                         <f7-list-input type="date" :label="tt('investments.date')" :max="today"
                                        :value="opening.date" @input="opening.date = $event.target.value" />
                         <f7-list-input type="select" :label="tt('investments.from')"
@@ -58,7 +69,8 @@
                     <f7-list-input type="text" inputmode="decimal" placeholder="0,00" v-if="!editing"
                                    :label="tt(mode === 'amount' ? 'investments.valueTodayOptional' : 'investments.valueToday')"
                                    :error-message="tt('Type a valid amount')" :error-message-force="valueError"
-                                   :value="opening.valueText" @input="opening.valueText = $event.target.value" />
+                                   :value="opening.valueText"
+                                   @input="mode === 'value' ? setTotal($event.target.value) : (opening.valueText = $event.target.value)" />
 
                     <template v-if="typeInfo.indexers.length">
                         <f7-list-input type="select" :label="tt('investments.indexerLabel')"
@@ -75,9 +87,6 @@
                                    :value="fields.liquidity" @change="fields.liquidity = $event.target.value">
                         <option :key="option.value" :value="option.value" v-for="option in liquidityOptions">{{ option.title }}</option>
                     </f7-list-input>
-                    <f7-list-input type="text" inputmode="decimal" :label="tt('investments.quantity')" v-if="typeInfo.quantity"
-                                   :error-message="tt('investments.invalidQuantity')" :error-message-force="quantityError"
-                                   :value="fields.quantity" @input="fields.quantity = $event.target.value" />
                 </f7-list>
 
                 <f7-block-title>{{ tt('investments.appFills') }}</f7-block-title>
@@ -117,7 +126,8 @@ const {
     title, sources, typeOptions, indexerOptions, liquidityOptions,
     opened, submitting, step, mode, editing, fields, opening, currency, typeInfo, source,
     amountError, valueError, quantityError, rateError, notEnough, canSubmit, available, result, quotaPrice,
-    open, chooseMode, chooseType, changeType, back, submit
+    priceText, priceError,
+    open, chooseMode, chooseType, changeType, setQuantity, setPrice, setTotal, back, submit
 } = useInvestmentForm(ui, emit);
 
 const today = todayDate();

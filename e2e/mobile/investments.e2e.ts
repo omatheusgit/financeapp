@@ -156,6 +156,88 @@ test('phone: an investment is noted both ways, moved, edited, checked and delete
     await expect(current(page).locator('.holding-row')).toHaveCount(1);
 });
 
+test('phone: quotas of a FII are bought and sold by quantity and price', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await signUp(page);
+    await onboard(page, 'Conta do banco', '5000');
+    await openPlanned(page, 'Investimentos');
+
+    // the price fills in the total
+    await current(page).getByRole('button', { name: 'Anotar investimento' }).click();
+    let form = popup(page);
+    await form.getByText('Digitar o que comprei').click();
+    await form.getByRole('link', { name: /Fundo imobiliário/ }).click();
+    await field(form, 'Nome no app do banco').fill('Fundo imobiliário exemplo');
+    await field(form, 'Quantas cotas (opcional)').fill('10');
+    await field(form, 'Preço de cada cota (opcional)').fill('100');
+    await expect(field(form, 'Quanto você aplicou')).toHaveValue('1000,00');
+    await shot(page, 'quota-form');
+    await save(page);
+
+    await current(page).locator('.section-tabs').getByRole('link', { name: 'Carteira', exact: true }).click();
+    const fii = current(page).locator('.holding-row').filter({ hasText: 'Fundo imobiliário exemplo' });
+    await expect(fii).toContainText('10 cotas');
+
+    // 10 x 110 + 5 of fees: the average price goes from 100 to 105,25
+    form = await act(page, 'Fundo imobiliário exemplo', 'Aplicar mais');
+    await field(form, 'Quantas cotas você comprou').fill('10');
+    await field(form, 'Preço de cada cota').fill('110');
+    await field(form, 'Taxas (opcional)').fill('5');
+    await expect(form.locator('.investment-trade-total')).toContainText(money('1.105,00'));
+    await shot(page, 'quota-buy');
+    await save(page);
+    await expect(fii).toContainText('20 cotas');
+    await expect(fii).toContainText(money('105,25'));
+
+    form = await act(page, 'Fundo imobiliário exemplo', 'Resgatar');
+    await field(form, 'Quantas cotas você vendeu').fill('21');
+    await field(form, 'Preço de cada cota').fill('120');
+    await expect(form).toContainText('Você não tem tantas cotas. O máximo é 20.');
+    await expect(form.locator('.navbar a').filter({ hasText: 'Salvar' })).toHaveClass(/disabled/);
+    await field(form, 'Quantas cotas você vendeu').fill('5');
+    await expect(form.locator('.investment-trade-total')).toContainText(money('600,00'));
+    await save(page);
+    // selling keeps the average price
+    await expect(fii).toContainText('15 cotas');
+    await expect(fii).toContainText(money('105,25'));
+
+    form = await act(page, 'Fundo imobiliário exemplo', 'Valor no banco hoje');
+    await field(form, 'Preço de uma cota hoje').fill('100');
+    await expect(field(form, 'Valor que o banco mostra')).toHaveValue('1500,00');
+    await save(page);
+
+    await fii.click();
+    await expect(popup(page).locator('.investment-quotas')).toContainText('15');
+    await expect(popup(page).locator('.investment-quotas')).toContainText(money('105,25'));
+    // 1.500,00 today against 15 x 105,25
+    await expect(popup(page)).toContainText(/R\$\s-78,75/);
+    await shot(page, 'quota-detail');
+    await popup(page).getByText('Fechar').click();
+    await expect(popup(page)).toHaveCount(0);
+
+    // quotas noted as worth nothing can still be sold
+    form = await act(page, 'Fundo imobiliário exemplo', 'Valor no banco hoje');
+    await field(form, 'Valor que o banco mostra').fill('0');
+    await save(page);
+    form = await act(page, 'Fundo imobiliário exemplo', 'Resgatar');
+    await field(form, 'Quantas cotas você vendeu').fill('15');
+    await field(form, 'Preço de cada cota').fill('90');
+    await save(page);
+    await expect(fii).not.toContainText('cotas');
+
+    // a holding with money and no quantity says so and asks only the amount
+    await current(page).getByRole('link', { name: 'Anotar investimento' }).click();
+    form = popup(page);
+    await form.getByText('Já tenho, só o valor de hoje').click();
+    await form.getByRole('link', { name: /ETF/ }).click();
+    await field(form, 'Nome no app do banco').fill('ETF exemplo');
+    await field(form, 'Quanto vale hoje').fill('300');
+    await save(page);
+    form = await act(page, 'ETF exemplo', 'Aplicar mais');
+    await expect(form.locator('.investment-unknown')).toContainText('A quantidade de cotas não foi informada.');
+    await expect(field(form, 'Quanto você aplicou')).toBeVisible();
+});
+
 test.describe('without a connection', () => {
     // the offline copy is kept by the service worker, which the other tests block
     test.use({ serviceWorkers: 'allow' });
