@@ -10,6 +10,7 @@ const {
     evolutionSentenceKey,
     firstSince,
     formatEvolutionMonth,
+    toEvolutionBars,
     toEvolutionMonths
 } = await import('@/views/base/finance/investments/evolution.ts');
 
@@ -41,6 +42,19 @@ describe('evolution months', () => {
         expect(firstSince([account('')])).toBe('');
         expect(compareEvolutionToday(points, '')).toBeNull();
         expect(compareEvolutionToday([point('2030-02-15', 0, 0)], '2029-12-10')).toBeNull();
+    });
+});
+
+describe('evolution bars', () => {
+    test('are a share of the highest amount, empty in a gap, with every third month named', () => {
+        const points = [point('2029-11-30', 0, 0), point('2029-12-31', 500, 1000), point('2030-01-31', null, 2000), point('2030-02-15', 2000, -100)];
+        const { highest, bars } = toEvolutionBars(toEvolutionMonths(points, '2029-12-10'));
+
+        expect(highest).toBe(2000);
+        expect(bars.map(bar => [bar.value, bar.invested, bar.labelled])).toEqual([
+            [null, null, true], [25, 50, false], [null, 100, false], [100, 0, true]
+        ]);
+        expect(toEvolutionBars([]).highest).toBe(0);
     });
 });
 

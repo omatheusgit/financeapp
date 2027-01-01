@@ -135,6 +135,31 @@ export function evolutionSentenceKey(today: EvolutionToday): string {
     return cdi < 0 ? 'investments.evolution.sentence.belowCdi' : cdi > 0 ? 'investments.evolution.sentence.aboveCdi' : 'investments.evolution.sentence.sameCdi';
 }
 
+export interface EvolutionBar {
+    readonly month: string;
+    // percent of the highest amount of the period; null leaves the month empty
+    readonly value: number | null;
+    readonly invested: number | null;
+    // whether the axis names this month: every third one, counting back from today
+    readonly labelled: boolean;
+}
+
+// The bars of a chart drawn without a chart library, as on the phone.
+export function toEvolutionBars(months: readonly EvolutionMonth[]): { highest: number, bars: EvolutionBar[] } {
+    const highest = Math.max(0, ...months.flatMap(month => [month.value ?? 0, month.invested ?? 0]));
+    const height = (cents: number | null): number | null => cents === null ? null : highest ? Math.max(0, cents) * 100 / highest : 0;
+
+    return {
+        highest,
+        bars: months.map((month, index) => ({
+            month: month.month,
+            value: height(month.value),
+            invested: height(month.invested),
+            labelled: (months.length - 1 - index) % 3 === 0
+        }))
+    };
+}
+
 // "MM/YY" for the axis, the same in both languages
 export function formatEvolutionMonth(month: string): string {
     return `${month.substring(5, 7)}/${month.substring(2, 4)}`;
