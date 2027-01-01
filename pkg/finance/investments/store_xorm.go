@@ -83,10 +83,18 @@ func (XormStore) MarkMaturitySeen(ctx context.Context, uid, accountId int64, see
 }
 
 // Delete implements Store.
-func (XormStore) Delete(ctx context.Context, uid, accountId int64) error {
+func (XormStore) Delete(ctx context.Context, uid, accountId int64, name string) error {
 	return userDB(uid).DoTransaction(coreContext(ctx), func(sess datastore.DatabaseSession) error {
 		if _, err := sess.Where("uid=? AND account_id=?", uid, accountId).Delete(&Event{}); err != nil {
 			return err
+		}
+		if _, err := sess.Where("uid=? AND account_id=? AND status=?", uid, accountId, DividendExpected).Delete(&Dividend{}); err != nil {
+			return err
+		}
+		if name != "" {
+			if _, err := sess.Cols("holding_name").Where("uid=? AND account_id=?", uid, accountId).Update(&Dividend{HoldingName: name}); err != nil {
+				return err
+			}
 		}
 
 		_, err := sess.Where("uid=? AND account_id=?", uid, accountId).Delete(&Holding{})
@@ -146,6 +154,74 @@ func (XormStore) AddEvent(ctx context.Context, event *Event, holding *Holding, k
 		return strconv.FormatInt(event.AccountId, 10), nil
 	})
 	return replayed, err
+}
+
+// ListDividends implements Store.
+func (XormStore) ListDividends(ctx context.Context, uid int64) ([]*Dividend, error) {
+	var dividends []*Dividend
+	err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=?", uid).OrderBy("dividend_date desc, dividend_id desc").Find(&dividends)
+	return dividends, err
+}
+
+// GetDividend implements Store.
+func (XormStore) GetDividend(ctx context.Context, uid, dividendId int64) (*Dividend, error) {
+	dividend := &Dividend{}
+	found, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND dividend_id=?", uid, dividendId).Get(dividend)
+	if err != nil || !found {
+		return nil, err
+	}
+
+	return dividend, nil
+}
+
+// AddDividend implements Store.
+func (XormStore) AddDividend(ctx context.Context, dividend *Dividend, key string) (int64, bool, error) {
+	id := uuid.Container.GenerateUuid(uuid.UUID_TYPE_DEFAULT)
+	if id < 1 {
+		return 0, false, errs.ErrSystemIsBusy
+	}
+	now := time.Now().Unix()
+	dividend.DividendId, dividend.CreatedUnixTime, dividend.UpdatedUnixTime = id, now, now
+
+	stored, replayed, err := idempotency.Run(coreContext(ctx), dividend.Uid, idempotency.ScopeInvestmentDividend, key, func(sess datastore.DatabaseSession) (string, error) {
+		if _, err := sess.Insert(dividend); err != nil {
+			return "", err
+		}
+		return strconv.FormatInt(dividend.DividendId, 10), nil
+	})
+	if err != nil {
+		return 0, false, err
+	}
+
+	dividendId, err := strconv.ParseInt(stored, 10, 64)
+	return dividendId, replayed, err
+}
+
+// UpdateDividend implements Store.
+func (XormStore) UpdateDividend(ctx context.Context, dividend *Dividend, key string) (bool, error) {
+	dividend.UpdatedUnixTime = time.Now().Unix()
+	_, replayed, err := idempotency.Run(coreContext(ctx), dividend.Uid, idempotency.ScopeInvestmentDividendReceipt, key, func(sess datastore.DatabaseSession) (string, error) {
+		_, err := sess.Cols("amount", "dividend_date", "to_account_id", "status", "transaction_id", "updated_unix_time").
+			Where("uid=? AND dividend_id=?", dividend.Uid, dividend.DividendId).Update(dividend)
+		return strconv.FormatInt(dividend.DividendId, 10), err
+	})
+	return replayed, err
+}
+
+// DeleteDividend implements Store.
+func (XormStore) DeleteDividend(ctx context.Context, uid, dividendId int64) error {
+	_, err := userDB(uid).NewSession(coreContext(ctx)).Where("uid=? AND dividend_id=?", uid, dividendId).Delete(&Dividend{})
+	return err
+}
+
+// ReplayedDividend implements Store.
+func (XormStore) ReplayedDividend(ctx context.Context, uid int64, key string) (int64, bool, error) {
+	return replayed(ctx, uid, idempotency.ScopeInvestmentDividend, key)
+}
+
+// ReplayedReceipt implements Store.
+func (XormStore) ReplayedReceipt(ctx context.Context, uid int64, key string) (int64, bool, error) {
+	return replayed(ctx, uid, idempotency.ScopeInvestmentDividendReceipt, key)
 }
 
 // prepare sets the primary key from the base uuid generator (ADR-0003: no autoincrement).

@@ -476,8 +476,19 @@ func (s *Service) Evolution(ctx context.Context, sources EvolutionSources, uid i
 		}
 		return true
 	}
+	// paid are the dividends received from each holding.
+	paid := map[int64][]dated{}
 	add := func(account EvolutionAccount, h history) {
 		account.Since = firstDay(h)
+		// For the comparisons a dividend is money taken out, so a holding that pays them is not
+		// beaten by the CDI for having paid. It is not a redemption: invested stays. Into a counted
+		// box the same money comes in as a deposit, so the two cancel. Before the holding counts
+		// there is nothing to take it from.
+		for _, d := range paid[account.AccountId] {
+			if account.Since != "" && d.day >= account.Since {
+				h.money = append(h.money, dated{d.day, -d.amount})
+			}
+		}
 		result.Accounts = append(result.Accounts, account)
 		histories = append(histories, h)
 	}
@@ -485,6 +496,17 @@ func (s *Service) Evolution(ctx context.Context, sources EvolutionSources, uid i
 	holdings, err := s.Store.List(ctx, uid)
 	if err != nil {
 		return nil, err
+	}
+	if len(holdings) > 0 {
+		dividends, err := s.Store.ListDividends(ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+		for _, d := range dividends {
+			if d.Status == DividendReceived {
+				paid[d.AccountId] = append(paid[d.AccountId], dated{d.Date, d.Amount})
+			}
+		}
 	}
 	for _, holding := range holdings {
 		account, err := s.Accounts.GetAccount(ctx, uid, holding.AccountId)

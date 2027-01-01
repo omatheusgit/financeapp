@@ -49,6 +49,7 @@ const (
 	EntityLoanEvent          = "loan_event"
 	EntityInvestment         = "investment"
 	EntityInvestmentMovement = "investment_movement"
+	EntityInvestmentDividend = "investment_dividend"
 )
 
 // maxChangesBytes caps one event so a huge request cannot bloat the table. Over the cap the

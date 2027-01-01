@@ -28,8 +28,9 @@ type Store interface {
 	Update(ctx context.Context, holding *Holding) error
 	// MarkMaturitySeen records the dismissed maturity notice of a holding.
 	MarkMaturitySeen(ctx context.Context, uid, accountId int64, seen string) error
-	// Delete removes the holding and its events. The account and its transactions stay.
-	Delete(ctx context.Context, uid, accountId int64) error
+	// Delete removes the holding, its events and its expected dividends. Received dividends stay,
+	// under name (the one stored when name is ""). The account and its transactions stay.
+	Delete(ctx context.Context, uid, accountId int64, name string) error
 	// ReplayedAdd and ReplayedEvent return the account id stored for a key.
 	ReplayedAdd(ctx context.Context, uid int64, key string) (int64, bool, error)
 	ReplayedEvent(ctx context.Context, uid int64, key string) (int64, bool, error)
@@ -37,6 +38,20 @@ type Store interface {
 	// AddEvent inserts an event under an idempotency key and, when holding is not nil, stores its
 	// quantity in the same transaction; replayed=true changes nothing.
 	AddEvent(ctx context.Context, event *Event, holding *Holding, key string) (replayed bool, err error)
+
+	ListDividends(ctx context.Context, uid int64) ([]*Dividend, error)
+	// GetDividend returns (nil, nil) when there is none.
+	GetDividend(ctx context.Context, uid, dividendId int64) (*Dividend, error)
+	// AddDividend inserts a dividend under an idempotency key; a replay returns the id of the first
+	// one with replayed=true and inserts nothing.
+	AddDividend(ctx context.Context, dividend *Dividend, key string) (dividendId int64, replayed bool, err error)
+	// UpdateDividend replaces amount, date, destination, status and transaction. key, when not "", records a
+	// receipt; replayed=true changes nothing.
+	UpdateDividend(ctx context.Context, dividend *Dividend, key string) (replayed bool, err error)
+	DeleteDividend(ctx context.Context, uid, dividendId int64) error
+	// ReplayedDividend and ReplayedReceipt return the dividend id stored for a key.
+	ReplayedDividend(ctx context.Context, uid int64, key string) (int64, bool, error)
+	ReplayedReceipt(ctx context.Context, uid int64, key string) (int64, bool, error)
 }
 
 // AccountWriter creates and changes the base accounts that hold investments.
@@ -652,7 +667,13 @@ func (s *Service) Delete(ctx context.Context, uid, accountId int64, in DeleteInp
 		}
 	}
 
-	if err := s.Store.Delete(ctx, uid, accountId); err != nil {
+	// Kept on the received dividends; the account may be gone already.
+	name := ""
+	if account, err := s.Accounts.GetAccount(ctx, uid, accountId); err == nil && account != nil {
+		name = account.Name
+	}
+
+	if err := s.Store.Delete(ctx, uid, accountId, name); err != nil {
 		if transferId != 0 {
 			_ = s.Writer.Delete(ctx, uid, transferId)
 		}
