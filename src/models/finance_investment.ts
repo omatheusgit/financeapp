@@ -145,3 +145,55 @@ export interface EvolutionResponse {
     readonly ipcaThrough: string;
     readonly skippedCurrencies: string[];
 }
+
+export type InvestmentDividendStatus = 'received' | 'expected';
+
+// What a holding paid, or what is expected from it (ADR-0048).
+export interface InvestmentDividend {
+    readonly id: string;
+    // the holding
+    readonly accountId: string;
+    readonly holdingName: string;
+    readonly holdingDeleted: boolean;
+    readonly currency: string;
+    readonly amount: number;
+    // "YYYY-MM-DD"
+    readonly date: string;
+    // account that got the money, "0" for outside the app
+    readonly toAccountId: string;
+    readonly status: InvestmentDividendStatus;
+    // the income entry, "0" when no money moved in the app
+    readonly transactionId: string;
+}
+
+export interface InvestmentDividendMonth {
+    readonly year: number;
+    readonly month: number;
+    readonly total: number;
+}
+
+export interface InvestmentDividendsResponse {
+    readonly currency: string;
+    readonly dividends: InvestmentDividend[];
+    // the last 12, oldest first
+    readonly months: InvestmentDividendMonth[];
+    readonly yearTotal: number;
+    readonly yearAverage: number;
+    readonly expectedTotal: number;
+    readonly skippedCurrencies: string[];
+}
+
+export interface InvestmentDividendModifyRequest {
+    readonly id: string;
+    readonly amount: number;
+    readonly date: string;
+    readonly toAccountId: string;
+}
+
+export interface InvestmentDividendCreateRequest {
+    readonly accountId: string;
+    readonly amount: number;
+    readonly date: string;
+    readonly toAccountId: string;
+    readonly status: InvestmentDividendStatus;
+}

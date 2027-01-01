@@ -262,6 +262,9 @@ import type {
 } from '@/models/finance_savings.ts';
 import type {
     EvolutionResponse,
+    InvestmentDividendsResponse,
+    InvestmentDividendCreateRequest,
+    InvestmentDividendModifyRequest,
     InvestmentResponse,
     InvestmentCreateRequest,
     InvestmentModifyRequest,
@@ -1230,6 +1233,21 @@ export default {
     },
     getAllInvestments: (): ApiResponsePromise<InvestmentResponse[]> => {
         return axios.get<ApiResponse<InvestmentResponse[]>>('v1/finance/investments/list.json');
+    },
+    getInvestmentDividends: (): ApiResponsePromise<InvestmentDividendsResponse> => {
+        return axios.get<ApiResponse<InvestmentDividendsResponse>>('v1/finance/investments/dividends/list.json');
+    },
+    createInvestmentDividend: (req: InvestmentDividendCreateRequest, idempotencyKey?: string): ApiResponsePromise<unknown> => {
+        return axios.post<ApiResponse<unknown>>('v1/finance/investments/dividends/create.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    modifyInvestmentDividend: (req: InvestmentDividendModifyRequest): ApiResponsePromise<unknown> => {
+        return axios.post<ApiResponse<unknown>>('v1/finance/investments/dividends/modify.json', req);
+    },
+    receiveInvestmentDividend: (req: InvestmentDividendModifyRequest, idempotencyKey?: string): ApiResponsePromise<unknown> => {
+        return axios.post<ApiResponse<unknown>>('v1/finance/investments/dividends/receive.json', req, idempotencyHeaders(idempotencyKey));
+    },
+    deleteInvestmentDividend: (req: { id: string }): ApiResponsePromise<unknown> => {
+        return axios.post<ApiResponse<unknown>>('v1/finance/investments/dividends/delete.json', req);
     },
     getInvestmentEvolution: (): ApiResponsePromise<EvolutionResponse> => {
         return axios.get<ApiResponse<EvolutionResponse>>('v1/finance/investments/evolution.json');

@@ -1,4 +1,4 @@
-# ADR-0049: Portões de segurança em todo PR
+# ADR-0050: Portões de segurança em todo PR
 
 - **Status:** aceita
 - **Data:** 2027-01-01T17:35-03:00 (ISO 8601, horário de Brasília)

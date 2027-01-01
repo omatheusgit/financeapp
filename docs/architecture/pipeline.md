@@ -1,6 +1,6 @@
 # Pipeline e segurança
 
-> Atualizado em 2027-01-01 · ADR-0005, 0010, 0040, 0049
+> Atualizado em 2027-01-01 · ADR-0005, 0010, 0040, 0050
 
 ## Etapas
 

@@ -2,7 +2,7 @@
 
 > How the system runs and how its parts connect, as of this branch. Read before touching deploy, backup, updates or hosting.
 > Skip for screens and business rules.
-> Updated 2027-01-01 · ADR-0005, 0017, 0040, 0049
+> Updated 2027-01-01 · ADR-0005, 0017, 0040, 0050
 
 - `pipeline.md`: CI/CD stages, security gates and what is missing before a public deployment.
 - Describe what runs today. A move to another host (OCI) rewrites `README.md` in the branch that does it and adds a line to the history table.

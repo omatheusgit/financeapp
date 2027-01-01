@@ -5,7 +5,7 @@
                          v-for="tab in section.tabs">
                 <a class="section-tab" :href="href"
                    :class="{ 'section-tab-active': isActive(tab) }"
-                   :aria-current="isActive(tab) ? 'page' : undefined"
+                   :aria-current="isActive(tab) ? 'page' : undefined" :data-tour="tab.tour"
                    @click="select(tab, $event, navigate)">{{ tt(tab.title) }}</a>
             </router-link>
         </nav>

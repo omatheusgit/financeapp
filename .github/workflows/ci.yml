@@ -195,7 +195,7 @@ jobs:
           BUILD_SKIP_TYPECHECK: "1"
         run: npm run build
 
-  # Known vulnerabilities (ADR-0049). govulncheck fails only on vulnerable code the app actually calls.
+  # Known vulnerabilities (ADR-0050). govulncheck fails only on vulnerable code the app actually calls.
   # npm checks what ships to the browser; build tools and the Amplify test copy are only in the weekly report (with osv-scanner).
   security:
     name: Dependency vulnerabilities

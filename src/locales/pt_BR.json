@@ -4279,7 +4279,8 @@
             "fiado": "Use \"Novo\" para anotar quem te deve, ou marque \"É fiado\" ao anotar um gasto. Cada cartão mostra o que já voltou e o que falta.",
             "investmentViews": "\"Resumo\" mostra os totais. \"Carteira\" lista cada investimento que você anotou. \"Mercado\" mostra as taxas oficiais.",
             "newInvestment": "Anote aqui o que você já tem. O app só acompanha o que você digita e não indica produto.",
-            "investmentEvolution": "\"Evolução em 12 meses\" mostra o seu dinheiro ao lado do que você colocou, do CDI e da inflação."
+            "investmentEvolution": "\"Evolução em 12 meses\" mostra o seu dinheiro ao lado do que você colocou, do CDI e da inflação.",
+            "dividends": "Em Proventos você anota o que seus investimentos pagam e vê quanto já recebeu."
         },
         "end": "Pronto! Clique no \"i\" para entender cada número.",
         "endMobile": "Pronto! Toque no \"i\" para entender cada número.",
@@ -4545,6 +4546,46 @@
     },
     "Unable to dismiss the notice": "Não foi possível esconder o aviso",
     "investments": {
+        "dividends": {
+            "add": "Anotar provento",
+            "fromHolding": "Recebi provento",
+            "editTitle": "Editar provento",
+            "receiveTitle": "Marcar como recebido",
+            "receive": "Recebi",
+            "saved": "Provento salvo",
+            "deleted": "Provento excluído",
+            "yearTotal": "Recebido este ano",
+            "yearAverage": "Média por mês no ano",
+            "expectedTotal": "A receber",
+            "perMonth": "Recebido por mês",
+            "chartLabel": "Gráfico do que você recebeu em cada um dos últimos 12 meses",
+            "expected": "A receber",
+            "received": "Recebidos",
+            "empty": "Nenhum provento anotado ainda.",
+            "emptyHint": "Provento é o dinheiro que um investimento paga, como o rendimento de um fundo imobiliário.",
+            "noHoldings": "Anote um investimento primeiro: o provento é sempre de um investimento seu.",
+            "otherCurrencies": "Proventos em outra moeda ficam fora destas somas.",
+            "deletedHolding": "{name} (investimento excluído)",
+            "overdue": "a data já passou",
+            "holding": "De qual investimento?",
+            "amount": "Quanto",
+            "date": "Em que dia?",
+            "to": "Para onde foi o dinheiro?",
+            "toExpected": "Para onde vai o dinheiro?",
+            "status": "Já recebeu?",
+            "statusReceived": "Já recebi",
+            "statusExpected": "Ainda vou receber",
+            "noteIncome": "Vai aparecer no extrato de {name} como entrada \"Rendimentos\" nesse dia e aumentar o saldo.",
+            "noteOutside": "Fica só anotado: nenhum saldo muda.",
+            "noteExpected": "Nenhum saldo muda até você marcar como recebido.",
+            "futureDate": "Um provento recebido não pode ter data no futuro.",
+            "noCategory": "Falta uma categoria de entrada chamada \"Rendimentos\". Crie a categoria e salve de novo.",
+            "beforeOpening": "Essa data é anterior ao saldo inicial da conta {name}. Use um dia a partir dele, outra conta ou \"Para fora do app\".",
+            "deleteQuestion": "Excluir o provento de {amount} de {name}, em {date}?",
+            "deleteIncome": "A entrada \"Rendimentos\" em {account} também é excluída, e o saldo da conta diminui {amount}.",
+            "deleteNothing": "Nenhum saldo muda.",
+            "deleteTitle": "Excluir provento"
+        },
         "evolution": {
             "title": "Evolução em 12 meses",
             "help": "Mostra, no fim de cada mês, quanto o seu dinheiro valia e quanto você tinha colocado. O mês atual é hoje.\n\nContam os investimentos e as caixinhas de reserva de emergência e de renda fixa, na sua moeda principal, sem contas da empresa.\n\nO rendimento aparece no mês em que você o anotou. Mês sem números no app fica vazio.",
@@ -4759,8 +4800,13 @@
         "deleteKeep": "Deixar na conta {name}",
         "deleteMove": "Transferir para outra conta",
         "deleteMoveTo": "Para qual conta",
-        "deleteHint": "O histórico de lançamentos continua no extrato."
+        "deleteHint": "O histórico de lançamentos continua no extrato. Os proventos recebidos continuam anotados; os que você ainda ia receber são apagados."
     },
     "explain.screen.investmentsMarket": "Taxas oficiais do Banco Central, cada uma com sua data, e uma calculadora: quanto sobra de um CDB e de uma LCI ou LCA depois dos impostos, com os números que você digitar. O app não indica produto.",
-    "explain.screen.investments": "O que você comprou, anotado à mão: quanto colocou, quanto vale hoje e o resultado. O dinheiro aplicado de uma conta sai como transferência, e rendimento ou perda não conta como salário nem como gasto. Atualize o valor com o que o banco mostrar. \"Disponível\" é o que sai em até um dia. Em FII e ETF com a quantidade de cotas anotada, o app mostra o preço médio de uma cota. O app não indica produto."
+    "explain.screen.investments": "O que você comprou, anotado à mão: quanto colocou, quanto vale hoje e o resultado. O dinheiro aplicado de uma conta sai como transferência, e rendimento ou perda não conta como salário nem como gasto. Atualize o valor com o que o banco mostrar. \"Disponível\" é o que sai em até um dia. Em FII e ETF com a quantidade de cotas anotada, o app mostra o preço médio de uma cota. O app não indica produto.",
+    "Dividends": "Proventos",
+    "explain.screen.investmentsDividends": "Provento é o dinheiro que um investimento seu paga. Anote o que já recebeu ou o que ainda vai receber.\n\nRecebido com uma conta de destino aparece nela como entrada \"Rendimentos\" e conta como renda. Para fora do app, ou ainda a receber, nenhum saldo muda.\n\nO valor do investimento não muda. O app não indica produto.",
+    "Unable to retrieve the dividends": "Não foi possível carregar os proventos",
+    "Unable to save the dividend": "Não foi possível salvar o provento",
+    "Unable to delete the dividend": "Não foi possível excluir o provento"
 }

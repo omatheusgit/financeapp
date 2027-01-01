@@ -1,6 +1,6 @@
 name: CodeQL
 
-# Runs on every pull request, on main and weekly (docs/adr/0049-portoes-de-seguranca.md).
+# Runs on every pull request, on main and weekly (docs/adr/0050-portoes-de-seguranca.md).
 on:
   pull_request:
     paths-ignore:
