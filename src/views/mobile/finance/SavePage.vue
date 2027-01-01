@@ -55,7 +55,7 @@
                     </div>
                     <FinanceAssistant character="piggy" :size="56" :mood="getMood(item)" />
                     <f7-button role="button" tonal round class="save-add" icon-f7="plus" :aria-label="tt('Add')"
-                               @click="item.kind === 'goal' ? goalMoney?.open(item.goal) : addToJar(item.box)" v-if="item.kind === 'jar' || (item.box && ownsJar(item.goal))"></f7-button>
+                               @click="item.kind === 'goal' ? putIn(item.goal) : addToJar(item.box)" v-if="item.kind === 'jar' || (item.box && ownsJar(item.goal))"></f7-button>
                 </div>
 
                 <template v-if="item.kind === 'goal'">
@@ -96,7 +96,7 @@
                     <div class="text-color-gray finance-page-hint" v-if="isReserved(item.goal)">{{ tt('save.reserved') }}</div>
                     <save-jar-info :box="item.box" @edit="jarForm?.open(item.box)" v-if="item.box" />
 
-                    <f7-button role="button" fill round large class="save-main" @click="goalMoney?.open(item.goal)">{{ getMainAction(item.goal) }}</f7-button>
+                    <f7-button role="button" fill round large class="save-main" @click="putIn(item.goal)">{{ getMainAction(item.goal) }}</f7-button>
                     <div class="save-actions">
                         <f7-button role="button" tonal round @click="takeOut(item.goal)" v-if="item.goal.progress?.saved">{{ tt('save.takeOut') }}</f7-button>
                         <f7-button role="button" tonal round @click="goalHistory?.open(item.goal)">{{ tt('save.history') }}</f7-button>
@@ -221,6 +221,7 @@ import { DEFAULT_ACCOUNT_COLOR } from '@/consts/color.ts';
 import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import { getJarTotal, getJarEntry, getJarWithdrawal, ownsJar } from '@/lib/finance/save.ts';
+import { TransactionType } from '@/core/transaction.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
 import { useSaveList } from '@/views/base/finance/save/saveList.ts';
@@ -255,6 +256,17 @@ function openEntry(entry: ReturnType<typeof getJarEntry>): void {
     const query = new URLSearchParams(Object.entries(entry).map(([key, value]) => [key, String(value)])).toString();
 
     f7.views.main.router.navigate(`/transaction/add?${query}&noTransactionDraft=true`);
+}
+
+// With no other account to move money from, a goal's own box records an income, like a box alone.
+function putIn(goal: GoalResponse): void {
+    const box = boxes.value.find(item => item.accountId === goal.accountId);
+
+    if (ownsJar(goal) && box && getJarEntry(box, accountsStore.allVisiblePlainAccounts).type === TransactionType.Income) {
+        addToJar(box);
+    } else {
+        goalMoney.value?.open(goal);
+    }
 }
 
 // Money leaves a goal's own box only by a real transfer: writing it down would change nothing.
