@@ -351,7 +351,12 @@ func (m InstallmentsModule) pending(ctx context.Context, uid int64, loc *time.Lo
 				continue
 			}
 
-			result = append(result, Payable{AccountId: plan.AccountId, Amount: parts[n-1], Currency: account.Currency,
+			others, err := planOthers(ctx, plan, n, parts[n-1])
+			if err != nil {
+				return nil, err
+			}
+
+			result = append(result, Payable{AccountId: plan.AccountId, Amount: parts[n-1], Currency: account.Currency, Others: others,
 				Name: plan.Description, DueUnixTime: due.Unix(), CategoryId: plan.CategoryId})
 		}
 	}

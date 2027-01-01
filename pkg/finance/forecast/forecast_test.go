@@ -373,3 +373,22 @@ func TestOverdueInstallments(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestPendingInstallmentsCarryTheLentPart(t *testing.T) {
+	installments.PlanOthers = func(context.Context, *installments.Plan, int, int64) (int64, error) { return 4000, nil }
+	defer func() { installments.PlanOthers = nil }()
+
+	checking := identified(1, account(models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, models.ACCOUNT_TYPE_SINGLE_ACCOUNT, "BRL", 0, false))
+	m := InstallmentsModule{
+		Store: fakeInstallmentStore{plans: []*installments.Plan{{
+			PlanId: 1, AccountId: 1, TotalAmount: 40000, Count: 4,
+			NextDueYear: 2027, NextDueMonth: 1, DueDay: 25, TimezoneUtcOffset: -180,
+		}}},
+		Accounts: fakeAccounts{accounts: []*models.Account{checking}},
+	}
+
+	got, err := m.MonthInstallments(context.Background(), 7, 2027, 1, time.Date(2027, time.January, 1, 0, 0, 0, 0, brt), brt)
+	if err != nil || len(got) != 1 || got[0].Amount != 10000 || got[0].Others != 4000 {
+		t.Fatalf("got %+v %v", got, err)
+	}
+}
