@@ -27,7 +27,7 @@
 
 - English: code, comments, commits, branches, issues, PRs, labels and every `AGENTS.md`.
 - Portuguese (pt-BR): user interface text, `README.md` and ADRs.
-- Plain text: no marketing tone, emoji or filler.
+- Plain text: no hype, emoji or filler.
 
 ## Workflow
 
@@ -39,13 +39,13 @@
 - `release.yml` cuts tags and releases; never tag by hand.
 - CI fails a PR with stale docs (rules and waiver in `docs/AGENTS.md`).
 - Metrics go in the PR's "Metrics" line, not in `docs/metrics/log.md`.
-- Credit agents as co-authors (`Co-Authored-By`), Gemini too when fixing its finding.
-- Three failed attempts at one problem: stop, comment the cause, set `blocked`.
+- Credit agents (`Co-Authored-By`), Gemini too when fixing its finding.
+- Three failed attempts at one problem: stop, comment why, set `blocked`.
 - Never weaken, skip or delete a test or a check to make a PR pass.
 
 ## Merge policy
 
-- The agent merges its own PR when "CI result" is green and "CodeQL" reports no new high or critical alert. Gemini review is advisory.
+- The agent merges its own PR when "CI result" is green and CodeQL has no new high alert. Gemini review is advisory.
 - `risk:high`: workflows, `CODEOWNERS`, auth and permissions, reference cases (`testdata/finance/`, `docs/domain/reference-cases.md`).
 - Never change an expected value of a reference case without the owner's agreement.
 - Outside contributions are merged by the owner.
