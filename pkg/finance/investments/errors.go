@@ -18,4 +18,7 @@ var (
 	ErrAccountNotUsable = errs.NewNormalError(errorSubcategory, 3, http.StatusBadRequest, "this account cannot send or receive investment money")
 	ErrRedeemTooMuch    = errs.NewNormalError(errorSubcategory, 4, http.StatusBadRequest, "the investment does not have this amount")
 	ErrNoRate           = errs.NewNormalError(errorSubcategory, 5, http.StatusBadRequest, "official CDI rate is not available yet")
+
+	ErrDividendNotFound    = errs.NewNormalError(errorSubcategory, 6, http.StatusBadRequest, "dividend not found")
+	ErrDividendNotExpected = errs.NewNormalError(errorSubcategory, 7, http.StatusBadRequest, "dividend was already received")
 )

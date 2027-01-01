@@ -1296,6 +1296,8 @@
         "this account cannot send or receive investment money": "This account cannot send or receive investment money.",
         "the investment does not have this amount": "The investment does not have this amount.",
         "official CDI rate is not available yet": "The official CDI rate is not available yet.",
+        "dividend not found": "Dividend not found.",
+        "dividend was already received": "This dividend was already received.",
         "system error": "System Error",
         "api not found": "Failed to request API",
         "not implemented": "Not implemented",

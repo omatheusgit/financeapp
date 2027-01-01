@@ -27,6 +27,9 @@ const (
 	ScopeLoanWriteOff       = "loan_write_off"
 	ScopeInvestment         = "investment"
 	ScopeInvestmentMovement = "investment_movement"
+	ScopeInvestmentDividend = "investment_dividend"
+	// ScopeInvestmentDividendReceipt marks an expected dividend as received.
+	ScopeInvestmentDividendReceipt = "investment_dividend_receipt"
 )
 
 // Header is the request header that carries the key.

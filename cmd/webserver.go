@@ -635,6 +635,12 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.GET("/finance/investments/market.json", bindApi(investments.MarketHandler, config))
 			apiV1Route.GET("/finance/investments/compare.json", bindApi(investments.CompareHandler, config))
 			apiV1Route.GET("/finance/investments/evolution.json", bindApi(investments.EvolutionHandler, config))
+			// Finance: dividends received or expected (issue #665)
+			apiV1Route.GET("/finance/investments/dividends/list.json", bindApi(investments.DividendsHandler, config))
+			apiV1Route.POST("/finance/investments/dividends/create.json", bindApi(investments.CreateDividendHandler, config))
+			apiV1Route.POST("/finance/investments/dividends/modify.json", bindApi(investments.ModifyDividendHandler, config))
+			apiV1Route.POST("/finance/investments/dividends/receive.json", bindApi(investments.ReceiveDividendHandler, config))
+			apiV1Route.POST("/finance/investments/dividends/delete.json", bindApi(investments.DeleteDividendHandler, config))
 
 			// Finance: scheduled transaction month overrides (issue #77)
 			apiV1Route.GET("/finance/schedules/overrides/list.json", bindApi(schedules.ListOverridesHandler, config))

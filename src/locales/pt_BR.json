@@ -1296,6 +1296,8 @@
         "this account cannot send or receive investment money": "Esta conta não pode enviar nem receber dinheiro de investimento.",
         "the investment does not have this amount": "O investimento não tem esse valor.",
         "official CDI rate is not available yet": "A taxa oficial do CDI ainda não chegou.",
+        "dividend not found": "Provento não encontrado.",
+        "dividend was already received": "Esse provento já foi recebido.",
         "system error": "Erro do sistema",
         "api not found": "API não encontrada",
         "not implemented": "Não implementado",
