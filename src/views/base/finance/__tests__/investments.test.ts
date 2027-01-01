@@ -14,6 +14,7 @@ vi.mock('@/stores/transaction.ts', () => ({ useTransactionsStore: () => ({ updat
 const { useInvestmentMoney } = await import('@/views/base/finance/investments/money.ts');
 const { useInvestmentForm } = await import('@/views/base/finance/investments/form.ts');
 const { useInvestmentList } = await import('@/views/base/finance/investments/list.ts');
+const { useDividendForm } = await import('@/views/base/finance/investments/dividends.ts');
 
 const ui = {
     tt: (key: string) => key,
@@ -155,5 +156,17 @@ describe('investment list', () => {
 
         expect(list.describeQuantity(holding)).toBe('');
         expect(list.describeQuantity({ ...holding, type: 'fii', quantityMicro: 10000000, averagePrice: 980 })).toBe('investments.quantityOf');
+    });
+});
+
+describe('dividend form', () => {
+    test('a holding in another currency drops the destination of the previous one', () => {
+        const foreign = { ...holding, accountId: '30', currency: 'USD' };
+        const form = useDividendForm(ui, () => [holding, foreign], () => {});
+
+        form.open();
+        expect(form.fields.value.toAccountId).toBe('10');
+        form.set('accountId', '30');
+        expect(form.fields.value.toAccountId).toBe('0');
     });
 });

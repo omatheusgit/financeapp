@@ -35,7 +35,7 @@ export function useDividends(ui: SaveUi) {
     const agenda = computed(() => toDividendAgenda(dividends.value));
     const chart = computed(() => toDividendBars(data.value?.months ?? []));
     const skippedCurrencies = computed(() => data.value?.skippedCurrencies ?? []);
-    const format = (cents: number): string => formatCents(cents, data.value?.currency);
+    const format = (cents: number, currency?: string): string => formatCents(cents, currency ?? data.value?.currency);
 
     function holdingName(dividend: InvestmentDividend): string {
         return dividend.holdingDeleted ? tt('investments.dividends.deletedHolding', { name: dividend.holdingName }) : dividend.holdingName;
@@ -109,6 +109,11 @@ export function useDividendForm(ui: SaveUi, holdings: () => readonly InvestmentR
     function set<K extends keyof DividendFields>(name: K, value: DividendFields[K]): void {
         fields.value = { ...fields.value, [name]: value };
         refusal.value = '';
+
+        // another holding may be in another currency, where the chosen destination does not exist
+        if (name === 'accountId' && !destinations.value.some(account => account.id === fields.value.toAccountId)) {
+            fields.value.toAccountId = defaultAccountId();
+        }
     }
 
     function show(chosen: DividendFormKind, dividend: InvestmentDividend | null, values: DividendFields): void {

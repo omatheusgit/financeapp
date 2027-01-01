@@ -63,7 +63,7 @@
                         <strong>{{ holdingName(item) }}</strong>
                         <div class="text-caption text-medium-emphasis">{{ describe(item) }}</div>
                     </div>
-                    <strong class="investment-figure">{{ format(item.amount) }}</strong>
+                    <strong class="investment-figure">{{ format(item.amount, item.currency) }}</strong>
                     <div class="d-flex ga-1">
                         <v-btn color="primary" variant="tonal" rounded="pill" @click="form?.openExpected('receive', item)">{{ tt('investments.dividends.receive') }}</v-btn>
                         <v-btn variant="text" @click="form?.openExpected('edit', item)">{{ tt('Edit') }}</v-btn>
@@ -83,7 +83,7 @@
                             <strong>{{ holdingName(item) }}</strong>
                             <div class="text-caption text-medium-emphasis">{{ describe(item) }}</div>
                         </div>
-                        <strong class="investment-figure">{{ format(item.amount) }}</strong>
+                        <strong class="investment-figure">{{ format(item.amount, item.currency) }}</strong>
                         <v-btn color="error" variant="text" @click="removal?.open(item)">{{ tt('Delete') }}</v-btn>
                     </div>
                 </template>
