@@ -151,6 +151,50 @@ jobs:
             ~/.cache/go-build
           key: ${{ steps.gocache.outputs.cache-primary-key }}
 
+  # The cloud database is PostgreSQL. The finance tests that accept it run one package at a time,
+  # because they drop the public schema.
+  postgres:
+    name: Backend on PostgreSQL
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true' && needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_USER: financeapp
+          POSTGRES_PASSWORD: ci-throwaway
+          POSTGRES_DB: financeapp
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U financeapp"
+          --health-interval 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-backend-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-backend-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-
+            go-backend-${{ runner.os }}-${{ steps.go.outputs.go-version }}-
+      - name: Test
+        env:
+          FINANCE_TEST_POSTGRES_DSN: postgres://financeapp:ci-throwaway@127.0.0.1:5432/financeapp?sslmode=disable
+        run: CGO_ENABLED=1 go test -p 1 ./pkg/finance/...
+
   frontend:
     name: Frontend (lint, test, build)
     needs: changes
@@ -233,6 +277,20 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
+    # Used only by the weekly run; every other run tests on SQLite.
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_USER: financeapp
+          POSTGRES_PASSWORD: ci-throwaway
+          POSTGRES_DB: financeapp
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U financeapp"
+          --health-interval 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -293,7 +351,15 @@ jobs:
       - name: Install the browser
         run: npx playwright install --only-shell chromium
       - name: Test
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+        env:
+          EVENT: ${{ github.event_name }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [ "$EVENT" = "schedule" ]; then
+            export EBK_DATABASE_TYPE=postgres EBK_DATABASE_HOST=127.0.0.1:5432 EBK_DATABASE_NAME=financeapp \
+              EBK_DATABASE_USER=financeapp EBK_DATABASE_PASSWD=ci-throwaway EBK_DATABASE_SSL_MODE=disable
+          fi
+          npm run test:e2e -- --shard="$SHARD/3"
       - name: Keep the screenshots of what failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -306,7 +372,7 @@ jobs:
 
   result:
     name: CI result
-    needs: [changes, backend, frontend, e2e, security]
+    needs: [changes, backend, frontend, e2e, security, postgres]
     if: always() && needs.changes.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -321,6 +387,7 @@ jobs:
           FRONTEND: ${{ needs.frontend.result }}
           E2E: ${{ needs.e2e.result }}
           SECURITY: ${{ needs.security.result }}
+          POSTGRES: ${{ needs.postgres.result }}
         run: |
           [ "$CHANGES" = "success" ] || { echo "::error::Quick checks failed"; exit 1; }
           if [ "$NEED_BACKEND" != "true" ] && [ "$NEED_FRONTEND" != "true" ]; then
@@ -334,6 +401,7 @@ jobs:
           done
           [ "$E2E" = "success" ] || { echo "::error::Browser tests did not succeed ($E2E)"; exit 1; }
           [ "$SECURITY" = "success" ] || { echo "::error::Dependency vulnerability check did not succeed ($SECURITY)"; exit 1; }
+          [ "$NEED_BACKEND" != "true" ] || [ "$POSTGRES" = "success" ] || { echo "::error::PostgreSQL tests did not succeed ($POSTGRES)"; exit 1; }
           echo "All required jobs passed."
 
   # Publishes the image of a main commit only after it passed everything above.
