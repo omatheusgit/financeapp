@@ -17,7 +17,7 @@
                     <tr>
                         <th class="batch-add-time-column">
                             <div class="d-inline-block h-100 align-content-center">
-                                {{ tt('Transaction Time') }}
+                                {{ tt('Date') }}
                             </div>
                         </th>
                         <th class="batch-add-type-column">

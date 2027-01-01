@@ -123,7 +123,7 @@
                         <v-card-actions class="px-4 pb-4">
                             <template v-if="item.kind === 'goal'">
                                 <v-btn class="flex-grow-1" color="primary" variant="flat" rounded="pill" :prepend-icon="mdiPlus"
-                                       :disabled="item.goal.status === 'archived'" @click="goalMoney?.open(item.goal)">{{ getMainAction(item.goal) }}</v-btn>
+                                       :disabled="item.goal.status === 'archived'" @click="putIn(item.goal)">{{ getMainAction(item.goal) }}</v-btn>
                             </template>
                             <template v-else>
                                 <v-btn class="flex-grow-1" color="primary" variant="flat" rounded="pill" :prepend-icon="mdiPlus"
@@ -193,7 +193,7 @@
                     <v-card-text class="d-flex flex-column ga-2" @click="options = null">
                         <template v-if="options.kind === 'goal'">
                             <v-btn color="primary" variant="flat" rounded="pill" :disabled="options.goal.status === 'archived'"
-                                   @click="goalMoney?.open(options.goal)">{{ getMainAction(options.goal) }}</v-btn>
+                                   @click="putIn(options.goal)">{{ getMainAction(options.goal) }}</v-btn>
                             <v-btn variant="tonal" color="primary" rounded="pill" @click="takeOut(options.goal)" v-if="options.goal.progress?.saved">{{ tt('save.takeOut') }}</v-btn>
                             <v-btn variant="tonal" color="primary" rounded="pill" @click="goalHistory?.open(options.goal)">{{ tt('save.history') }}</v-btn>
                             <v-btn variant="tonal" color="primary" rounded="pill" @click="goalForm?.open(options.goal)">{{ tt(options.box ? 'save.editGoal' : 'Edit') }}</v-btn>
@@ -277,6 +277,7 @@ import type { GoalResponse } from '@/models/finance_goal.ts';
 
 import { buildYieldByClass } from '@/lib/finance/savings.ts';
 import { type SaveItem, getJarTotal, getJarEntry, getJarWithdrawal, getAssetClassOptions, ownsJar } from '@/lib/finance/save.ts';
+import { TransactionType } from '@/core/transaction.ts';
 import { getChartFontFamily } from '@/lib/ui/chart.ts';
 import { getAccountTone } from '@/lib/tone.ts';
 
@@ -360,6 +361,17 @@ function addToJar(box: { accountId: string, currency: string, parentAccountId?: 
 
 function takeFromJar(box: { accountId: string, currency: string, parentAccountId?: string }): void {
     openEntry(getJarWithdrawal(box, accountsStore.allVisiblePlainAccounts));
+}
+
+// With no other account to move money from, a goal's own box records an income, like a box alone.
+function putIn(goal: GoalResponse): void {
+    const box = boxes.value.find(item => item.accountId === goal.accountId);
+
+    if (ownsJar(goal) && box && getJarEntry(box, accountsStore.allVisiblePlainAccounts).type === TransactionType.Income) {
+        addToJar(box);
+    } else {
+        goalMoney.value?.open(goal);
+    }
 }
 
 // Money leaves a goal's own box only by a real transfer: writing it down would change nothing.
