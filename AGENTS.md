@@ -45,7 +45,7 @@
 
 ## Merge policy
 
-- The agent merges its own PR when "CI result" is green. Gemini review is advisory.
+- The agent merges its own PR when "CI result" is green and "CodeQL" reports no new high or critical alert. Gemini review is advisory.
 - `risk:high`: workflows, `CODEOWNERS`, auth and permissions, reference cases (`testdata/finance/`, `docs/domain/reference-cases.md`).
 - Never change an expected value of a reference case without the owner's agreement.
 - Outside contributions are merged by the owner.

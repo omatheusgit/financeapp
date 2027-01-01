@@ -195,6 +195,32 @@ jobs:
           BUILD_SKIP_TYPECHECK: "1"
         run: npm run build
 
+  # Known vulnerabilities (ADR-0049). govulncheck fails only on vulnerable code the app actually calls.
+  # npm checks what ships to the browser; build tools and the Amplify test copy are in the weekly report.
+  security:
+    name: Dependency vulnerabilities
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Go (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: npm, production dependencies (high or critical)
+        # Reads the lockfile only: nothing is installed.
+        run: npm audit --omit=dev --audit-level=high
+
   # Real browser against the built app and an empty database (docs/runbooks/e2e.md).
   e2e:
     name: Browser tests (${{ matrix.shard }}/3)
@@ -280,7 +306,7 @@ jobs:
 
   result:
     name: CI result
-    needs: [changes, backend, frontend, e2e]
+    needs: [changes, backend, frontend, e2e, security]
     if: always() && needs.changes.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -294,6 +320,7 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           E2E: ${{ needs.e2e.result }}
+          SECURITY: ${{ needs.security.result }}
         run: |
           [ "$CHANGES" = "success" ] || { echo "::error::Quick checks failed"; exit 1; }
           if [ "$NEED_BACKEND" != "true" ] && [ "$NEED_FRONTEND" != "true" ]; then
@@ -306,4 +333,5 @@ jobs:
             esac
           done
           [ "$E2E" = "success" ] || { echo "::error::Browser tests did not succeed ($E2E)"; exit 1; }
+          [ "$SECURITY" = "success" ] || { echo "::error::Dependency vulnerability check did not succeed ($SECURITY)"; exit 1; }
           echo "All required jobs passed."

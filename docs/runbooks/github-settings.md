@@ -18,7 +18,7 @@ Settings that make automatic merge safe. They need admin rights, so they are app
 
 - No deletion, no force push.
 - Changes only through PRs, squash merge.
-- Required checks: Backend, Frontend, CodeQL Go and JavaScript/TypeScript.
+- Required check: `CI result` (it covers build, tests and dependency vulnerabilities). CodeQL runs on PRs and is not required by the ruleset.
 - Required approvals: 0 for now. PRs are opened with the owner's account, and GitHub does not let an author approve their own PR. When agents open PRs with the `financeapp-agent-pwmj` GitHub App, raise this to 1 and turn on CODEOWNERS review.
 - `risk:high` marks workflow, permission and reference-case changes; the agent still merges them on green CI (see `AGENTS.md`).
 
