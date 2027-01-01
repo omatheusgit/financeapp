@@ -8,6 +8,7 @@
 |---|---|---|
 | Todo PR | Segredos (gitleaks), documentação, formatação | merge |
 | PR com código | Build, testes, lint, tipos, testes no navegador | merge |
+| PR com servidor | Testes de migração e dados também no PostgreSQL | merge |
 | PR com código | Vulnerabilidades: `govulncheck` e `npm audit` (produção, alta ou crítica) | merge |
 | PR com código | CodeQL (Go, TypeScript, workflows) | merge, se houver alerta novo alto ou crítico (regra dos agentes, não do ruleset) |
 | PR em `deploy/` ou no Dockerfile | Sobe o Compose ou a imagem e confere a saúde | só avisa |
@@ -15,7 +16,7 @@
 | Antes de publicar imagem (`main` e release) | Varredura da imagem (grype): alta ou crítica com correção | publicação |
 | Notebook | Backup, troca de versão, volta sozinho se não subir | versão com defeito |
 | Diário | Release com tag e imagem, se entrou `feat` ou `fix` e o CI está verde | |
-| Semanal | CI completo, CodeQL, teste de carga, relatório de CVEs do notebook | |
+| Semanal | CI completo (testes no navegador sobre PostgreSQL), CodeQL, teste de carga, relatório de CVEs do notebook | |
 
 "CI result" é o único check obrigatório. Os workflows usam só ações do GitHub fixadas por commit, com a menor permissão por job, sem runner próprio e sem chave paga.
 
