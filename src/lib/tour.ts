@@ -115,6 +115,7 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             steps: [
                 { targets: ['section-tabs'], text: 'tour.step.investmentViews' },
                 { targets: ['new'], text: 'tour.step.newInvestment' },
+                { targets: ['dividends-tab'], text: 'tour.step.dividends' },
                 { targets: ['investment-evolution'], text: 'tour.step.investmentEvolution' }
             ]
         },

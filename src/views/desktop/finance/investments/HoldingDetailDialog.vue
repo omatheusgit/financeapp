@@ -43,6 +43,7 @@
                     <v-btn color="primary" variant="flat" rounded="pill" @click="act('deposit')">{{ tt('investments.deposit') }}</v-btn>
                     <v-btn color="primary" variant="tonal" rounded="pill" :disabled="!canRedeem(holding)" @click="act('redeem')">{{ tt('investments.redeem') }}</v-btn>
                     <v-btn color="primary" variant="tonal" rounded="pill" @click="act('value')">{{ tt('investments.confirmValue') }}</v-btn>
+                    <v-btn color="primary" variant="tonal" rounded="pill" @click="leave(target => emit('dividend', target))">{{ tt('investments.dividends.fromHolding') }}</v-btn>
                 </div>
             </v-card-text>
             <v-card-actions>
@@ -73,6 +74,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{
     money: [kind: InvestmentMoneyKind, holding: InvestmentResponse];
+    dividend: [holding: InvestmentResponse];
     edit: [holding: InvestmentResponse];
     remove: [holding: InvestmentResponse];
 }>();

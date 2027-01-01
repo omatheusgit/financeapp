@@ -4279,7 +4279,8 @@
             "fiado": "Use \"New\" to record who owes you, or turn on \"It's on credit\" when recording an expense. Each card shows what was received and what is left.",
             "investmentViews": "\"Summary\" shows the totals. \"Portfolio\" lists each investment you noted. \"Market\" shows the official rates.",
             "newInvestment": "Note here what you already have. The app only follows what you type and recommends no product.",
-            "investmentEvolution": "\"Evolution over 12 months\" shows your money next to what you put in, the CDI and inflation."
+            "investmentEvolution": "\"Evolution over 12 months\" shows your money next to what you put in, the CDI and inflation.",
+            "dividends": "In Dividends you record what your investments pay and see how much you received."
         },
         "end": "Done! Click the \"i\" to understand each number.",
         "endMobile": "Done! Tap the \"i\" to understand each number.",
@@ -4545,6 +4546,46 @@
     },
     "Unable to dismiss the notice": "Unable to dismiss the notice",
     "investments": {
+        "dividends": {
+            "add": "Record dividend",
+            "fromHolding": "I got a dividend",
+            "editTitle": "Edit dividend",
+            "receiveTitle": "Mark as received",
+            "receive": "Received",
+            "saved": "Dividend saved",
+            "deleted": "Dividend deleted",
+            "yearTotal": "Received this year",
+            "yearAverage": "Monthly average this year",
+            "expectedTotal": "To receive",
+            "perMonth": "Received per month",
+            "chartLabel": "Chart of what you received in each of the last 12 months",
+            "expected": "To receive",
+            "received": "Received",
+            "empty": "No dividends recorded yet.",
+            "emptyHint": "A dividend is money an investment pays out, such as the income of a real estate fund.",
+            "noHoldings": "Record an investment first: a dividend always belongs to one of your investments.",
+            "otherCurrencies": "Dividends in another currency are left out of these totals.",
+            "deletedHolding": "{name} (deleted investment)",
+            "overdue": "the date has passed",
+            "holding": "From which investment?",
+            "amount": "Amount",
+            "date": "On which day?",
+            "to": "Where did the money go?",
+            "toExpected": "Where will the money go?",
+            "status": "Received already?",
+            "statusReceived": "I received it",
+            "statusExpected": "I will receive it",
+            "noteIncome": "It will show in the statement of {name} as income \"Rendimentos\" on that day and raise the balance.",
+            "noteOutside": "It is only noted: no balance changes.",
+            "noteExpected": "No balance changes until you mark it as received.",
+            "futureDate": "A received dividend cannot be dated in the future.",
+            "noCategory": "An income category called \"Rendimentos\" is missing. Create it and save again.",
+            "beforeOpening": "This date is before the opening balance of {name}. Use a day from it on, another account or \"Outside the app\".",
+            "deleteQuestion": "Delete the dividend of {amount} from {name}, on {date}?",
+            "deleteIncome": "The \"Rendimentos\" income in {account} is deleted too, and the account balance goes down by {amount}.",
+            "deleteNothing": "No balance changes.",
+            "deleteTitle": "Delete dividend"
+        },
         "evolution": {
             "title": "Evolution over 12 months",
             "help": "It shows, at the end of each month, what your money was worth and what you had put in. The current month is today.\n\nIt counts the investments and the emergency reserve and fixed income savings boxes, in your main currency, without company accounts.\n\nA yield shows up in the month you noted it. A month the app has no numbers for stays empty.",
@@ -4759,8 +4800,13 @@
         "deleteKeep": "Keep it on the account {name}",
         "deleteMove": "Transfer to another account",
         "deleteMoveTo": "Which account",
-        "deleteHint": "The entries stay in your history."
+        "deleteHint": "The entries stay in your history. Received dividends stay recorded; the ones still to be received are erased."
     },
     "explain.screen.investmentsMarket": "Official rates of the Central Bank, each with its date, and a calculator: what is left of a CDB and of an LCI or LCA after tax, with the numbers you type. It does not recommend products.",
-    "explain.screen.investments": "What you bought, noted by hand: what you put in, what it is worth today and the result. Money from an account leaves it as a transfer, and yield or loss is neither salary nor spending. Update the value with what the bank shows. \"Available\" is what comes out within a day. For FII and ETF with the number of quotas noted, the app shows the average price of a quota. The app does not recommend products."
+    "explain.screen.investments": "What you bought, noted by hand: what you put in, what it is worth today and the result. Money from an account leaves it as a transfer, and yield or loss is neither salary nor spending. Update the value with what the bank shows. \"Available\" is what comes out within a day. For FII and ETF with the number of quotas noted, the app shows the average price of a quota. The app does not recommend products.",
+    "Dividends": "Dividends",
+    "explain.screen.investmentsDividends": "A dividend is money one of your investments pays out. Record what you already received or what you will receive.\n\nOne received into an account shows there as income \"Rendimentos\" and counts as income. Outside the app, or still to be received, no balance changes.\n\nThe value of the investment does not change. The app recommends no product.",
+    "Unable to retrieve the dividends": "Unable to retrieve the dividends",
+    "Unable to save the dividend": "Unable to save the dividend",
+    "Unable to delete the dividend": "Unable to delete the dividend"
 }

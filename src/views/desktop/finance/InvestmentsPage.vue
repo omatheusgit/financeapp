@@ -18,6 +18,9 @@
 
             <v-skeleton-loader type="card, list-item-two-line@3" :loading="true" v-else-if="loading && !loaded" />
 
+            <!-- before the empty state: dividends of a deleted investment stay here -->
+            <dividends-tab ref="dividendsTab" :holdings="holdings" @changed="reload()" v-else-if="loaded && dividendsView" />
+
             <v-card v-else-if="loaded && !holdings.length">
                 <v-card-text>
                     <EmptyState illustration="wallet" :title="tt('investments.empty')" :hint="tt('investments.emptyHint')" />
@@ -110,11 +113,13 @@
             </v-card>
 
             <!-- also without investments: the counted savings boxes have their evolution (ADR-0047) -->
-            <evolution-section class="mt-3" ref="evolution" v-if="!market && !portfolio && loaded" />
+            <evolution-section class="mt-3" ref="evolution" v-if="!market && !portfolio && !dividendsView && loaded" />
 
             <holding-detail-dialog ref="detail" :describe="describe" :format-result="formatResult" :is-available="isAvailable"
                                    @money="(kind, holding) => money?.open(kind, holding)"
+                                   @dividend="dividendForm?.open($event)"
                                    @edit="form?.open($event)" @remove="removal?.open($event)" />
+            <dividend-form-dialog ref="dividendForm" :holdings="holdings" @changed="reloadHoldings()" />
             <holding-form-dialog ref="form" @changed="reloadHoldings()" />
             <holding-money-dialog ref="money" @changed="reloadHoldings()" />
             <holding-delete-dialog ref="removal" @changed="reloadHoldings()" />
@@ -127,6 +132,8 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import ExplainTip from '@/components/desktop/ExplainTip.vue';
 import MarketTab from './investments/MarketTab.vue';
 import EvolutionSection from './investments/EvolutionSection.vue';
+import DividendsTab from './investments/DividendsTab.vue';
+import DividendFormDialog from './investments/DividendFormDialog.vue';
 import HoldingList from './investments/HoldingList.vue';
 import HoldingDetailDialog from './investments/HoldingDetailDialog.vue';
 import HoldingFormDialog from './investments/HoldingFormDialog.vue';
@@ -162,6 +169,10 @@ const portfolio = computed<boolean>(() => route.query['pageType'] === '1');
 // the official rates and the calculator, which need no holding (#629)
 const market = computed<boolean>(() => route.query['pageType'] === '2');
 const marketTab = useTemplateRef<InstanceType<typeof MarketTab>>('marketTab');
+// what the investments paid or are expected to pay (ADR-0048)
+const dividendsView = computed<boolean>(() => route.query['pageType'] === '3');
+const dividendsTab = useTemplateRef<InstanceType<typeof DividendsTab>>('dividendsTab');
+const dividendForm = useTemplateRef<InstanceType<typeof DividendFormDialog>>('dividendForm');
 const defaultCurrency = computed<string>(() => ui.defaultCurrency.value);
 
 function color(type: InvestmentType): string {
@@ -178,6 +189,7 @@ function reloadHoldings(): void {
 function reloadAll(): void {
     reloadHoldings();
     marketTab.value?.reload();
+    dividendsTab.value?.reload();
 }
 
 onMounted(() => {

@@ -11,6 +11,8 @@ export interface MenuSectionTab {
     desktopOnly?: boolean;
     // tells apart tabs that are views of the same screen
     pageType?: string;
+    // what the guided tour points at
+    tour?: string;
 }
 
 export interface MenuSection {
@@ -74,6 +76,7 @@ export const INVESTMENTS_SECTION: MenuSection = {
     tabs: [
         { title: 'Summary', path: '/finance/investments', pageType: '0' },
         { title: 'Portfolio', path: '/finance/investments', desktopLink: '/finance/investments?pageType=1', pageType: '1' },
+        { title: 'Dividends', path: '/finance/investments', desktopLink: '/finance/investments?pageType=3', pageType: '3', tour: 'dividends-tab', desktopOnly: true },
         { title: 'Market', path: '/finance/investments', desktopLink: '/finance/investments?pageType=2', pageType: '2' }
     ]
 };
