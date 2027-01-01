@@ -2,7 +2,7 @@
 
 > Planning screens (desktop): bills, limits, goals, savings boxes, installments, reports and others. Skip for Início and entries.
 > Find your screen below.
-> Updated 2026-12-31 · ADR-0012 to 0016, 0022, 0023, 0041, 0042
+> Updated 2026-12-31 · ADR-0012 to 0016, 0022, 0023, 0041, 0042, 0049
 
 | Screen | First on screen | Assistant | Do not |
 |---|---|---|---|

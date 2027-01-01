@@ -68,6 +68,7 @@ Passo de uma função nova: acrescente à tela dela em `TOUR_PAGES` (tela nova: 
 - Aba "Mercado" (#629): "i" no topo (`explain.screen.investmentsMarket`) e outro em "Compare uma oferta" (`market.compareHelp`).
 - Tutorial: tela própria em `TOUR_PAGES`, depois de Guardar: as abas (`tour.step.investmentViews`, que cita "Mercado") e "Anotar" (`tour.step.newInvestment`). As taxas têm `data-tour="market-rates"`.
 - "Evolução em 12 meses" e "Rendimento comparado" (#666, computador e celular): "i" em cada cartão (`investments.evolution.help` e `compareHelp`) e passo `tour.step.investmentEvolution` (`data-tour="investment-evolution"`), pulado sem conta contada.
+- Aba "Proventos" (#665, computador): "i" no topo (`explain.screen.investmentsDividends`) e passo `tour.step.dividends`, que aponta a aba (`data-tour="dividends-tab"`).
 - Celular (#626): "i" na barra do topo (mesmo texto) e o de "Quando o dinheiro sai" no cartão. O "+" da barra tem `data-tour="new"`. O tutorial tem os mesmos passos. A aba "Mercado" (#629) tem os dois "i" do computador.
 
 ## Fiado (finance/third-party)

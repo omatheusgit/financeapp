@@ -33,6 +33,16 @@ describe('isActiveTab', () => {
     });
 });
 
+describe('investment views', () => {
+    test('has the dividends as a view of the same screen', () => {
+        const tab = INVESTMENTS_SECTION.tabs.find(item => item.title === 'Dividends')!;
+
+        expect(findMenuSection(tab.path)).toBe(INVESTMENTS_SECTION);
+        expect(isActiveTab(tab, '/finance/investments', '3')).toBe(true);
+        expect(isActiveTab(tab, '/finance/investments', '1')).toBe(false);
+    });
+});
+
 describe('getMobileTabs', () => {
     test('keeps the three views of the investments on the phone', () => {
         expect(getMobileTabs(INVESTMENTS_SECTION).map(tab => tab.title)).toEqual(['Summary', 'Portfolio', 'Market']);
