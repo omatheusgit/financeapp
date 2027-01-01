@@ -3,9 +3,10 @@ package savings
 import "github.com/mayswind/ezbookkeeping/pkg/models"
 
 // CheckFunds refuses to save money an account does not have. Saving is the only move that is
-// blocked: an expense or a transfer records what already happened at the bank.
+// blocked: an expense or a transfer records what already happened at the bank. Saving nothing
+// needs no money, even from an account below zero.
 func CheckFunds(from *models.Account, amount int64) error {
-	if !canKeepMoney(from.Category) || from.Balance < amount {
+	if !canKeepMoney(from.Category) || (amount > 0 && from.Balance < amount) {
 		return ErrNotEnoughMoney
 	}
 

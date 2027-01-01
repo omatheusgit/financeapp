@@ -29,5 +29,5 @@
 
 // Six weeks of day, inflow and outflow do not fit in a normal row: the calendar block is taller.
 .overview-dashboard-item:has(.transaction-calendar-container) {
-    min-height: 460px;
+    min-height: 510px;
 }

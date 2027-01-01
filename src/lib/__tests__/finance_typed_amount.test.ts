@@ -28,3 +28,12 @@ describe('amount typed on the device keyboard', () => {
         expect(getTypedAmountDigits(0, 2)).toBe('');
     });
 });
+
+describe('editing a negative amount', () => {
+    test('keeps the minus sign, which the keyboard cannot type', () => {
+        expect(getTypedAmount('500', 2, 999999, -5000)).toBe(-500);
+        expect(getTypedAmount('500000', 2, 999999, -5000)).toBe(-500000);
+        expect(getTypedAmount('', 2, 999999, -5000)).toBe(0);
+        expect(getTypedAmount('500', 2, 999999, 5000)).toBe(500);
+    });
+});

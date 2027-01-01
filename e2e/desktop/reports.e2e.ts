@@ -11,9 +11,10 @@ const card = (page: Page, title: string) => main(page).locator('.v-card').filter
 test('two months in the reports: table, days, flow and export', async ({ page }) => {
     test.slow();
     const now = new Date();
-    // Noon on the 5th, so the date never crosses a month boundary in any time zone.
-    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 5, 12);
-    const lastMonthDate = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, '0')}-05`;
+    // The 1st: the running month is compared with the same days of the month before, so a later day
+    // would be left out in the first days of a month. Noon never crosses a month boundary.
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1, 12);
+    const lastMonthDate = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, '0')}-01`;
 
     await test.step('types one entry and one expense in each month', async () => {
         await page.clock.setSystemTime(lastMonth);

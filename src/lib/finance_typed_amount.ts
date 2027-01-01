@@ -5,12 +5,17 @@ export function getTypedAmountDigits(amount: number, fraction: number): string {
     return digits ? digits.toString() : '';
 }
 
-// Undefined when the typed number goes past the largest amount.
-export function getTypedAmount(text: string, fraction: number, maxValue: number): number | undefined {
+// Undefined when the typed number goes past the largest amount. The keyboard has no minus sign, so
+// the sign comes from the amount being edited (previous).
+export function getTypedAmount(text: string, fraction: number, maxValue: number, previous: number = 0): number | undefined {
     const digits = text.replace(/\D/g, '');
     const amount = digits ? Number(digits) * unitOf(fraction) : 0;
 
-    return amount <= maxValue ? amount : undefined;
+    if (amount > maxValue) {
+        return undefined;
+    }
+
+    return previous < 0 && amount ? -amount : amount;
 }
 
 // Hundredths that the last typed digit stands for.
