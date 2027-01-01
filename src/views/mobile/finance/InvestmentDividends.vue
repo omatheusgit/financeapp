@@ -54,7 +54,7 @@
                 <div class="dividend-row" :key="item.id" v-for="item in agenda.expected">
                     <div class="dividend-line">
                         <strong class="dividend-name">{{ holdingName(item) }}</strong>
-                        <strong class="dividend-amount">{{ format(item.amount) }}</strong>
+                        <strong class="dividend-amount">{{ format(item.amount, item.currency) }}</strong>
                     </div>
                     <div class="investment-label">{{ describe(item) }}</div>
                     <div class="dividend-actions">
@@ -74,7 +74,7 @@
                     <div class="dividend-row" :key="item.id" v-for="item in group.dividends">
                         <div class="dividend-line">
                             <strong class="dividend-name">{{ holdingName(item) }}</strong>
-                            <strong class="dividend-amount">{{ format(item.amount) }}</strong>
+                            <strong class="dividend-amount">{{ format(item.amount, item.currency) }}</strong>
                         </div>
                         <div class="dividend-line">
                             <span class="investment-label dividend-name">{{ describe(item) }}</span>
