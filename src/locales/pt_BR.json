@@ -4276,7 +4276,8 @@
             "reportBuilder": "Faça sua própria pergunta aqui: o quê, quando e em quais dias.",
             "fiado": "Use \"Novo\" para anotar quem te deve, ou marque \"É fiado\" ao anotar um gasto. Cada cartão mostra o que já voltou e o que falta.",
             "investmentViews": "\"Resumo\" mostra os totais. \"Carteira\" lista cada investimento que você anotou. \"Mercado\" mostra as taxas oficiais.",
-            "newInvestment": "Anote aqui o que você já tem. O app só acompanha o que você digita e não indica produto."
+            "newInvestment": "Anote aqui o que você já tem. O app só acompanha o que você digita e não indica produto.",
+            "investmentEvolution": "\"Evolução em 12 meses\" mostra o seu dinheiro ao lado do que você colocou, do CDI e da inflação."
         },
         "end": "Pronto! Clique no \"i\" para entender cada número.",
         "endMobile": "Pronto! Toque no \"i\" para entender cada número.",
@@ -4541,6 +4542,63 @@
     },
     "Unable to dismiss the notice": "Não foi possível esconder o aviso",
     "investments": {
+        "evolution": {
+            "title": "Evolução em 12 meses",
+            "help": "Mostra, no fim de cada mês, quanto o seu dinheiro valia e quanto você tinha colocado. O mês atual é hoje.\n\nContam os investimentos e as caixinhas de reserva de emergência e de renda fixa, na sua moeda principal, sem contas da empresa.\n\nO rendimento aparece no mês em que você o anotou. Mês sem números no app fica vazio.",
+            "value": "Seu dinheiro",
+            "invested": "O que você colocou",
+            "chartLabel": "Gráfico do seu dinheiro e do que você colocou, mês a mês",
+            "showNumbers": "Ver os números",
+            "hideNumbers": "Esconder os números",
+            "month": "Mês",
+            "noNumbers": "sem números",
+            "noData": "Ainda não há dinheiro nessas contas.",
+            "oneMonth": "Por enquanto só há um mês. Os próximos aparecem aqui.",
+            "gapOne": "{from}: vazio, {reason}.",
+            "gapRange": "De {from} a {to}: vazio, {reason}.",
+            "gap": {
+                "before": "antes do seu primeiro registro",
+                "value": "uma compra ou venda antiga de cotas não guardou o valor do mês"
+            },
+            "counted": "O que está na conta",
+            "account": "{name} ({kind}), desde {date}",
+            "accountValueOnly": "{name} ({kind}), desde {date}: só o valor foi anotado, e ele conta como o que você colocou",
+            "accountEmpty": "{name} ({kind}): ainda sem dinheiro",
+            "kind": {
+                "holding": "investimento",
+                "box": "caixinha"
+            },
+            "otherCurrencies": "Contas em outra moeda ficam de fora.",
+            "compareTitle": "Rendimento comparado",
+            "compareHelp": "Compara, hoje, o seu dinheiro com os mesmos valores, colocados nos mesmos dias.\n\nSe rendesse 100% do CDI: quanto valeriam rendendo o CDI, antes do Imposto de Renda.\n\nSó acompanhando a inflação: quanto precisariam valer para comprar o mesmo, pelo IPCA. Só contam meses inteiros.\n\nO seu dinheiro vale o que você anotou por último: rendimento ainda não confirmado não entra.",
+            "cdi": "Se rendesse 100% do CDI (antes do imposto)",
+            "ipca": "Só acompanhando a inflação (IPCA)",
+            "more": "Você tem {amount} a mais",
+            "less": "Você tem {amount} a menos",
+            "same": "O mesmo valor",
+            "reason": {
+                "cdi": {
+                    "missing": "Falta a taxa do CDI de parte do período."
+                },
+                "ipca": {
+                    "missing": "Falta o IPCA de parte do período.",
+                    "tooSoon": "A inflação conta meses inteiros: ainda não há um para comparar."
+                }
+            },
+            "sentence": {
+                "aboveBoth": "Hoje seu dinheiro ganha da inflação e não perde para 100% do CDI.",
+                "aboveIpcaBelowCdi": "Hoje seu dinheiro ganha da inflação, mas está abaixo do que daria 100% do CDI.",
+                "aboveIpca": "Hoje seu dinheiro ganha da inflação.",
+                "belowIpca": "Hoje seu dinheiro está abaixo da inflação: compra menos do que quando você guardou.",
+                "sameIpca": "Hoje seu dinheiro está empatado com a inflação.",
+                "aboveCdi": "Hoje seu dinheiro está acima de 100% do CDI.",
+                "belowCdi": "Hoje seu dinheiro está abaixo de 100% do CDI.",
+                "sameCdi": "Hoje seu dinheiro está empatado com 100% do CDI."
+            },
+            "partial": "A inflação do mês passado ainda não saiu.",
+            "cdiThrough": "CDI até {date}",
+            "ipcaThrough": "IPCA até {month}"
+        },
         "notice": {
             "title": "Investimento vencendo",
             "inDays": "{name} vence em {days} dias ({date})",

@@ -37,6 +37,7 @@ const CACHEABLE_API_PATHS: readonly string[] = [
     'finance/savings/get.json',
     'finance/investments/list.json',
     'finance/investments/market.json',
+    'finance/investments/evolution.json',
     'finance/reserve.json',
     'finance/networth/summary.json',
     'finance/schedules/overrides/list.json'
