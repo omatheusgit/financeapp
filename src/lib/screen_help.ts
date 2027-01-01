@@ -85,6 +85,7 @@ export const MOBILE_SCREEN_HELP: Record<string, ScreenHelpText> = {
     '/finance/investments': { title: 'Investments', text: 'explain.screen.investments' },
     '/finance/investments?1': { title: 'Investments', text: 'explain.screen.investments' },
     '/finance/investments?2': { title: 'Market', text: 'explain.screen.investmentsMarket' },
+    '/finance/investments?3': { title: 'Dividends', text: 'explain.screen.investmentsDividends' },
     '/settings': { title: 'Menu', text: 'explain.screen.menu' },
     '/settings/organize': { title: 'Organize', text: 'explain.screen.menuOrganize' },
     '/settings/app': { title: 'Application', text: 'explain.screen.menuApp' },

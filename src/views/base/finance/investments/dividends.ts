@@ -1,4 +1,4 @@
-// Dividends ("Proventos", ADR-0048), shared by the computer and the phone: the list with its
+// Dividends ("Proventos", ADR-0048 and 0049), shared by the computer and the phone: the list with its
 // totals, the form (new, edit expected, mark as received) and the delete confirmation.
 import { ref, computed } from 'vue';
 

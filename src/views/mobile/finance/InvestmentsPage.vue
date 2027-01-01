@@ -19,6 +19,9 @@
 
         <f7-block class="text-align-center" v-else-if="loading && !loaded"><f7-preloader /></f7-block>
 
+        <!-- before the empty state: dividends of a deleted investment stay here -->
+        <investment-dividends ref="dividends" :holdings="holdings" @changed="reload()" v-else-if="loaded && pageType === 3" />
+
         <div class="card" v-else-if="loaded && !holdings.length">
             <div class="card-content card-content-padding">
                 <EmptyState class="finance-empty-state" illustration="wallet" :title="tt('investments.empty')" :hint="tt('investments.emptyHint')">
@@ -109,7 +112,9 @@
 
         <investment-detail-popup ref="detail" :describe="describe" :format-result="formatResult"
                                  :is-available="isAvailable" @money="(kind, holding) => money?.open(kind, holding)"
+                                 @dividend="dividendForm?.open($event)"
                                  @edit="form?.open($event)" @remove="removal?.open($event)" />
+        <investment-dividend-popup ref="dividendForm" :holdings="holdings" @changed="reloadHoldings()" />
         <investment-form-popup ref="form" @changed="reloadHoldings()" />
         <investment-money-popup ref="money" @changed="reloadHoldings()" />
         <investment-delete-popup ref="removal" @changed="reloadHoldings()" />
@@ -124,6 +129,8 @@ import ExplainTip from '@/components/mobile/ExplainTip.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import InvestmentMarket from './InvestmentMarket.vue';
 import InvestmentEvolution from './InvestmentEvolution.vue';
+import InvestmentDividends from './InvestmentDividends.vue';
+import InvestmentDividendPopup from './InvestmentDividendPopup.vue';
 import InvestmentHoldingList from './InvestmentHoldingList.vue';
 import InvestmentDetailPopup from './InvestmentDetailPopup.vue';
 import InvestmentFormPopup from './InvestmentFormPopup.vue';
@@ -159,8 +166,12 @@ const removal = useTemplateRef<InstanceType<typeof InvestmentDeletePopup>>('remo
 
 const market = useTemplateRef<InstanceType<typeof InvestmentMarket>>('market');
 
-// 0 is the summary, 1 the portfolio, 2 the official rates and the calculator, as on the computer
-const pageType = ref<number>(['1', '2'].includes(String(props.f7route.query['pageType'])) ? Number(props.f7route.query['pageType']) : 0);
+const dividends = useTemplateRef<InstanceType<typeof InvestmentDividends>>('dividends');
+const dividendForm = useTemplateRef<InstanceType<typeof InvestmentDividendPopup>>('dividendForm');
+
+// 0 is the summary, 1 the portfolio, 2 the official rates and the calculator, 3 the dividends,
+// as on the computer
+const pageType = ref<number>(['1', '2', '3'].includes(String(props.f7route.query['pageType'])) ? Number(props.f7route.query['pageType']) : 0);
 
 function color(type: InvestmentType): string {
     return `#${getInvestmentType(type).color}`;
@@ -174,7 +185,7 @@ function reloadHoldings(): void {
 }
 
 function refresh(done?: () => void): void {
-    Promise.all([reload(), market.value?.reload(), evolution.value?.reload()]).finally(() => done?.());
+    Promise.all([reload(), market.value?.reload(), dividends.value?.reload(), evolution.value?.reload()]).finally(() => done?.());
 }
 
 reload();
