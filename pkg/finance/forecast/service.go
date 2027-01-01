@@ -60,6 +60,10 @@ type Payable struct {
 	Currency  string // empty means the user's default currency
 	Paid      bool
 
+	// Others is the part of Amount spent for other people ("De terceiros"). It is still paid, but
+	// the projection does not take it for the user's own commitment.
+	Others int64
+
 	// What the list of upcoming payments shows; the sums above ignore them.
 	Name        string
 	DueUnixTime int64
@@ -202,6 +206,21 @@ func SumUnpaid(items []Payable, leftOut map[int64]bool, currency string, skipped
 		}
 
 		total += p.Amount
+	}
+
+	return total
+}
+
+// SumOthers is the part of what SumUnpaid counts that was spent for other people.
+func SumOthers(items []Payable, leftOut map[int64]bool, currency string) int64 {
+	var total int64
+
+	for _, p := range items {
+		if p.Paid || p.Amount <= 0 || leftOut[p.AccountId] || (p.Currency != "" && p.Currency != currency) {
+			continue
+		}
+
+		total += min(p.Others, p.Amount)
 	}
 
 	return total

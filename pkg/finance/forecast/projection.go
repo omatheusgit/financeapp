@@ -83,6 +83,8 @@ type Due struct {
 	Bills        int64
 	Statements   int64
 	Installments int64
+	// Others is the part of Statements and Installments spent for other people.
+	Others int64
 	// Overdue is what is late from earlier months. It is paid with the month but is not a
 	// monthly commitment, so it does not lower the variable estimate.
 	Overdue int64
@@ -105,7 +107,7 @@ type ProjectionInput struct {
 
 // BuildProjection applies the rule. Variable spending is what the last months spent beyond the
 // known commitments (average expense minus the average commitments of the projected months,
-// never negative). In the current month income is what is still expected (average minus what
+// never negative). The average leaves third-party spending out, so the commitments do too. In the current month income is what is still expected (average minus what
 // came in) and variable spending is prorated by the days left.
 func BuildProjection(in ProjectionInput) ([]ProjectionMonth, int64) {
 	if len(in.Dues) == 0 {
@@ -114,7 +116,7 @@ func BuildProjection(in ProjectionInput) ([]ProjectionMonth, int64) {
 
 	var commitments int64
 	for _, d := range in.Dues {
-		commitments += d.Bills + d.Statements + d.Installments
+		commitments += d.Bills + d.Statements + d.Installments - d.Others
 	}
 
 	variable := in.AvgExpense - commitments/int64(len(in.Dues))
@@ -309,6 +311,7 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 
 		due.Bills = SumUnpaid(bills, leftOut, currency, skipped)
 		due.Statements = SumUnpaid(statements, leftOut, currency, skipped)
+		due.Others = SumOthers(statements, leftOut, currency)
 
 		if source, ok := s.Cards.(CardInstallments); ok {
 			pending, err := source.PendingCardInstallments(ctx, uid, year, month, now, loc)
@@ -317,6 +320,7 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 			}
 
 			due.Statements += SumUnpaid(pending, leftOut, currency, skipped)
+			due.Others += SumOthers(pending, leftOut, currency)
 		}
 
 		if s.Installments != nil {
@@ -326,6 +330,7 @@ func (s *Service) Projection(ctx context.Context, uid int64, months int, now tim
 			}
 
 			due.Installments = SumUnpaid(installments, leftOut, currency, skipped)
+			due.Others += SumOthers(installments, leftOut, currency)
 		}
 
 		if i == 0 {

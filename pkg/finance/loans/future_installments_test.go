@@ -35,6 +35,13 @@ func TestInstallmentsPostedInLaterMonthsAreNotTheUsersSpending(t *testing.T) {
 			}
 			balance := b.balance(b.card)
 
+			// the projection learns the lent part before the installment exists
+			others, err := Default.PlanOthers(b.c, plan, 1, 30000)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want(t, "lent part to come", others, 30000-tc.mine)
+
 			for posted, month := range []int{2, 3, 4} {
 				// every user at once, as the background job runs it
 				res, err := installments.Default.GenerateDue(b.c, 0, at(2027, month, 15))
@@ -75,6 +82,12 @@ func TestInstallmentsPostedInLaterMonthsAreNotTheUsersSpending(t *testing.T) {
 					t.Fatal(err)
 				}
 				want(t, "forecast history", history.Expense, tc.mine)
+
+				tagged, err := thirdparty.AccountTotal(b.c, b.uid, b.card.AccountId, time.Unix(from, 0), time.Unix(to, 0))
+				if err != nil {
+					t.Fatal(err)
+				}
+				want(t, "lent part on the card", tagged, 30000-tc.mine)
 
 				// the card still owes the whole installment
 				want(t, "card balance", balance-b.balance(b.card), int64(posted+1)*30000)

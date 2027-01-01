@@ -30,6 +30,10 @@ type Share struct {
 // run retries, rather than posting it unsplit.
 var PlanShare func(ctx context.Context, plan *Plan, number int, amount int64) (Share, error)
 
+// PlanOthers returns the part of an installment not generated yet that someone else pays back. It
+// only reads; the loans module sets it.
+var PlanOthers func(ctx context.Context, plan *Plan, number int, amount int64) (int64, error)
+
 // CreateInstallmentExpense implements TransactionCreator.
 func (LedgerCreator) CreateInstallmentExpense(ctx context.Context, plan *Plan, number int, amount int64, due time.Time) (int64, error) {
 	c := coreContext(ctx)

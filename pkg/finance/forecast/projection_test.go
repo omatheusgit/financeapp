@@ -181,7 +181,7 @@ func TestCardInstallmentPayables(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got, err := CardInstallmentPayables(card(c.statement), plans, map[int64][]int{1: c.created}, 2027, 2, brt)
+		got, err := CardInstallmentPayables(card(c.statement), plans, map[int64][]int{1: c.created}, 2027, 2, brt, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -247,5 +247,49 @@ func TestProjectionFirstMonthAlsoRepeatsSpending(t *testing.T) {
 
 	if got.AverageExpense != 300000 || got.Months[1].Variable != 300000 {
 		t.Fatalf("unexpected projection %+v", got)
+	}
+}
+
+// What is paid for other people is left out of the average expense, so it must not count as the
+// user's own commitment either.
+func TestBuildProjectionOthersShare(t *testing.T) {
+	in := ProjectionInput{AvgExpense: 300000, DaysInMonth: 31, DaysLeft: 31,
+		Dues: []Due{{Year: 2027, Month: 1, Statements: 150000, Others: 50000}}}
+
+	months, variable := BuildProjection(in)
+
+	if variable != 200000 {
+		t.Fatalf("variable %d", variable)
+	}
+
+	// the whole statement still leaves the accounts
+	if months[0].Statements != 150000 || months[0].Net != -350000 {
+		t.Fatalf("month %+v", months[0])
+	}
+}
+
+func TestSumOthers(t *testing.T) {
+	items := []Payable{
+		{AccountId: 1, Amount: 1000, Others: 400},
+		{AccountId: 2, Amount: 1000, Others: 400},
+		{AccountId: 3, Amount: 100, Others: 400},
+		{AccountId: 4, Amount: 1000, Others: 400, Paid: true},
+		{AccountId: 5, Amount: 1000, Others: 400, Currency: "USD"},
+	}
+
+	if got := SumOthers(items, map[int64]bool{2: true}, "BRL"); got != 500 {
+		t.Fatalf("got %d", got)
+	}
+}
+
+func TestCardInstallmentPayablesOthersShare(t *testing.T) {
+	list := []*cards.CardView{{AccountId: 3, Currency: "BRL", Configured: true, ClosingDay: 10, DueDay: 17}}
+	plans := []*installments.Plan{{PlanId: 1, AccountId: 3, TotalAmount: 400000, Count: 10, NextDueYear: 2027, NextDueMonth: 1, DueDay: 5, TimezoneUtcOffset: -180}}
+
+	got, err := CardInstallmentPayables(list, plans, map[int64][]int{1: {1}}, 2027, 2, brt,
+		func(*installments.Plan, int, int64) (int64, error) { return 15000, nil })
+
+	if err != nil || len(got) != 1 || got[0].Amount != 40000 || got[0].Others != 15000 {
+		t.Fatalf("got %+v %v", got, err)
 	}
 }
