@@ -44,5 +44,5 @@ Nenhum item abaixo está pronto. Cada um vira issue quando a publicação for de
 ## Limites conhecidos
 
 - Ferramentas de build do npm e a cópia do Amplify ficam fora do portão (a do Amplify tem uma falha alta sem correção publicada); só aparecem no relatório semanal do notebook quando ele usa o osv-scanner.
-- Uma falha nova na imagem base para a publicação até a base ser atualizada; o notebook segue na versão anterior.
+- Cada build atualiza os pacotes do Alpine. Uma falha grave com correção fora deles para a publicação até ser resolvida; o notebook segue na versão anterior.
 - Alertas e correções automáticas do Dependabot estão desligados nas configurações do repositório; só o dono liga.

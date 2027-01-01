@@ -115,6 +115,7 @@ jobs:
             --cache-from "type=registry,ref=$image:buildcache" \
             --build-arg RELEASE_BUILD=1 \
             --build-arg BUILD_PIPELINE=1 \
+            --build-arg APK_REFRESH="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             --build-arg SKIP_LINT=1 \
             --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144
       - name: Scan the image
@@ -138,6 +139,7 @@ jobs:
             --label "org.opencontainers.image.version=$VERSION" \
             --build-arg RELEASE_BUILD=1 \
             --build-arg BUILD_PIPELINE=1 \
+            --build-arg APK_REFRESH="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             --build-arg SKIP_LINT=1 \
             --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144 \
             --metadata-file "$RUNNER_TEMP/build-metadata.json"
