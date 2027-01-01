@@ -65,7 +65,7 @@ import type { TransactionCategory } from '@/models/transaction_category.ts';
 import { type TransactionInfoResponse, Transaction } from '@/models/transaction.ts';
 
 import { parseBigDecimal } from '@/lib/numeral.ts';
-import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { parseDateTimeFromUnixTimeWithTimezoneOffset } from '@/lib/datetime.ts';
 import { getCategoryIconType } from '@/lib/icon.ts';
 import { getTransactionTone } from '@/lib/tone.ts';
 import { getOverviewRecentTransactionsQuery } from '@/lib/overview_layout.ts';
@@ -95,7 +95,7 @@ const emit = defineEmits<{
     (e: 'refresh'): void
 }>();
 
-const { tt, formatDateTimeToShortDateTime, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
+const { tt, formatDateTimeToShortDate, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
 
 const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
@@ -139,7 +139,7 @@ watch([() => overviewStore.getRecentTransactions(recentTransactionsQuery.value),
 
 function getDisplayDescription(transaction: TransactionInfoResponse): string {
     const accountName = accountsStore.allAccountsMap[transaction.sourceAccountId]?.name ?? '';
-    return `${formatDateTimeToShortDateTime(parseDateTimeFromUnixTime(transaction.time))}${accountName ? ` · ${accountName}` : ''}${transaction.comment ? ` · ${transaction.comment}` : ''}`;
+    return `${formatDateTimeToShortDate(parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset))}${accountName ? ` · ${accountName}` : ''}${transaction.comment ? ` · ${transaction.comment}` : ''}`;
 }
 
 function getDisplayTransactionAmount(transaction: TransactionInfoResponse): string {

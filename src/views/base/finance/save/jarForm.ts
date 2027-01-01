@@ -71,7 +71,7 @@ export function useSaveJarForm(ui: SaveUi, props: { readonly boxes: SavingsBoxRe
     const amountParsed = computed<number | null>(() => amountText.value.trim() ? parseAmountTextToCents(amountText.value) : 0);
     const amountCents = computed<number>(() => amountParsed.value ?? 0);
     const sourceBalance = computed<number>(() => Number(source.value?.balance ?? 0));
-    const notEnough = computed<boolean>(() => !!source.value && amountCents.value > sourceBalance.value);
+    const notEnough = computed<boolean>(() => !!source.value && amountCents.value > 0 && amountCents.value > sourceBalance.value);
     const amountError = computed<boolean>(() => creating.value && amountParsed.value === null);
 
     const canSubmit = computed<boolean>(() => !!accountId.value

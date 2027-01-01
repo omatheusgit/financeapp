@@ -204,7 +204,7 @@ const amountText = computed<string>(() => padDisplay.value || format(transaction
 const amountTitle = computed<string>(() => transaction.value.type === TransactionType.Income ? 'Income Amount' : (transaction.value.type === TransactionType.Transfer ? 'Transfer Out Amount' : 'Expense Amount'));
 const amountClass = computed<string>(() => transaction.value.type === TransactionType.Expense ? 'text-expense' : (transaction.value.type === TransactionType.Income ? 'text-income' : ''));
 const secondAmountTitle = 'Transfer In Amount';
-const secondAmountText = computed<string>(() => transaction.value.type === TransactionType.Transfer && destinationCurrency.value && destinationCurrency.value !== currency.value
+const secondAmountText = computed<string>(() => transaction.value.type === TransactionType.Transfer && currency.value && destinationCurrency.value && destinationCurrency.value !== currency.value
     ? format(transaction.value.destinationAmount, destinationCurrency.value) : '');
 
 const accountFields = computed(() => {
@@ -323,7 +323,7 @@ function syncDeviceInput(): void {
 }
 
 function typeAmount(text: string): void {
-    const amount = getTypedAmount(text, fraction.value, TRANSACTION_MAX_AMOUNT);
+    const amount = getTypedAmount(text, fraction.value, TRANSACTION_MAX_AMOUNT, transaction.value.sourceAmount);
 
     if (amount !== undefined) {
         transaction.value.sourceAmount = amount;

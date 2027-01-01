@@ -15,6 +15,8 @@ func TestCheckFunds(t *testing.T) {
 	assert.NoError(t, CheckFunds(checking, 100))
 	assert.Equal(t, ErrNotEnoughMoney, CheckFunds(checking, 101))
 	assert.Equal(t, ErrNotEnoughMoney, CheckFunds(card, 1))
+	assert.NoError(t, CheckFunds(&models.Account{Category: models.ACCOUNT_CATEGORY_CHECKING_ACCOUNT, Balance: -1000}, 0))
+	assert.Equal(t, ErrNotEnoughMoney, CheckFunds(card, 0))
 	assert.Equal(t, ErrNotEnoughMoney, CheckFunds(&models.Account{Category: models.ACCOUNT_CATEGORY_MEAL_VOUCHER, Balance: 100}, 1))
 }
 

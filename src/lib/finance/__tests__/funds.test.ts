@@ -34,3 +34,10 @@ describe('transferSource', () => {
         expect(transferSource([short, account('empty', '0'), box, card], short)).toBe('');
     });
 });
+
+describe('saving nothing', () => {
+    it('is never short, even from an account below zero', () => {
+        expect(missingAmount('-1000', 0)).toBe(0);
+        expect(missingAmount('-1000', 100)).toBe(1100);
+    });
+});

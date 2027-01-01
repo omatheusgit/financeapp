@@ -65,20 +65,24 @@ export function buildSaveList(goals: readonly GoalResponse[], boxes: readonly Sa
 type JarMoney = { accountId: string, currency: string, parentAccountId?: string };
 type JarEntry = { type: number, accountId: string, destinationAccountId?: string };
 
-function getOtherSide(box: JarMoney, accounts: readonly { id: string, currency: string }[]): string | undefined {
-    const usable = accounts.filter(account => account.id !== box.accountId && account.currency === box.currency);
+type OtherAccount = { id: string, currency: string, category: number, isAsset?: boolean };
+
+// A card or a meal voucher is never the other side: a box keeps real money.
+function getOtherSide(box: JarMoney, accounts: readonly OtherAccount[]): string | undefined {
+    const usable = accounts.filter(account => account.id !== box.accountId && account.currency === box.currency
+        && !!account.isAsset && AccountCategory.countsInNetWorth(account.category));
 
     return (usable.find(account => account.id === box.parentAccountId) ?? usable[0])?.id;
 }
 
-export function getJarEntry(box: JarMoney, accounts: readonly { id: string, currency: string }[]): JarEntry {
+export function getJarEntry(box: JarMoney, accounts: readonly OtherAccount[]): JarEntry {
     const from = getOtherSide(box, accounts);
 
     return from ? { type: TransactionType.Transfer, accountId: from, destinationAccountId: box.accountId }
         : { type: TransactionType.Income, accountId: box.accountId };
 }
 
-export function getJarWithdrawal(box: JarMoney, accounts: readonly { id: string, currency: string }[]): JarEntry {
+export function getJarWithdrawal(box: JarMoney, accounts: readonly OtherAccount[]): JarEntry {
     const to = getOtherSide(box, accounts);
 
     return to ? { type: TransactionType.Transfer, accountId: box.accountId, destinationAccountId: to }
