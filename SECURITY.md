@@ -17,4 +17,5 @@ Vulnerabilities in the upstream code should also be reported to [ezBookkeeping](
 
 - No real financial data, spreadsheets, invoices, bank statements, backups or secrets in Git.
 - Secret scanning and push protection are enabled.
+- Every pull request runs secret scanning, a dependency vulnerability check and CodeQL (`docs/architecture/pipeline.md`).
 - CI runs only on GitHub-hosted runners; no self-hosted runner is used.

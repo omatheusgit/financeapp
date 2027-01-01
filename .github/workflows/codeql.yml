@@ -1,7 +1,11 @@
 name: CodeQL
 
-# Runs on main and weekly only, not on every PR (docs/adr/0004-custo-do-ci.md).
+# Runs on every pull request, on main and weekly (docs/adr/0050-portoes-de-seguranca.md).
 on:
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   push:
     branches: [main]
     paths-ignore:
@@ -13,6 +17,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
