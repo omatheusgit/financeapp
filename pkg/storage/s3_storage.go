@@ -34,11 +34,16 @@ func NewS3ObjectStorage(config *settings.Config, pathPrefix string) (*S3ObjectSt
 		awsconfig.WithRegion(s3Config.Region),
 		awsconfig.WithRequestChecksumCalculation(aws.RequestChecksumCalculationWhenRequired),
 		awsconfig.WithResponseChecksumValidation(aws.ResponseChecksumValidationWhenRequired),
-		awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
+	}
+
+	// financeapp: with no key set, the AWS default chain is used (the role of the machine), so no
+	// long-lived key has to be stored on the server.
+	if s3Config.AccessKeyID != "" {
+		loadOptions = append(loadOptions, awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			s3Config.AccessKeyID,
 			s3Config.SecretAccessKey,
 			s3Config.SessionToken,
-		)),
+		)))
 	}
 
 	if s3Config.SkipTLSVerify {

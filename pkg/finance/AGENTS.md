@@ -2,7 +2,7 @@
 
 > New backend: one Go package per finance module, over ezBookkeeping. Skip for screens (`src/`).
 > Detail: `docs/domain/finance-modules.md`; read only the bullet of your module.
-> Updated 2026-12-30 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023, 0036, 0037, 0041
+> Updated 2027-01-01 · ADR-0001, 0002, 0003, 0006, 0007, 0008, 0009, 0011, 0018, 0023, 0036, 0037, 0041
 
 ## Modules
 
@@ -18,9 +18,9 @@
 | `achievements` | Paid-off items, goals, streaks, reserve (own `AGENTS.md`) |
 | `capture`, `suggest`, `statementcheck`, `currentbalance` | Data entry and checks |
 | `rates`, `taxrules` | Official CDI and IPCA, IOF and income tax rules |
-| `tour` | Guided tour answers (screen preference, not audited) |
+| `tour` | Guided tour answers (not audited) |
 | `audit`, `security`, `idempotency`, `loginevents` | Safety |
-| `categoryrepair`, `migrations`, `userdata`, `referencecases` | Fixes, schema, erase all, reference tests |
+| `categoryrepair`, `migrations`, `dbcopy`, `userdata`, `referencecases` | Fixes, schema, SQLite to PostgreSQL, erase all, reference tests |
 
 ## Rules
 
@@ -29,12 +29,12 @@
 - Business rules have table-driven tests.
 - Goal money (ADR-0023, owner): never split a place's balance between goals, cut a noted value (except to what a whole box owner showed when its box is deleted), move money when a goal is deleted (a deleted box gives its money back, ADR-0029) or link an existing goal to a box by itself.
 - Investments (ADR-0041): never rank or recommend products.
-- Meal and food vouchers only buy food (ADR-0036): never add them to money to spend, net worth or goal places.
+- Meal and food vouchers only buy food (ADR-0036): never count them as money to spend, net worth or goals.
 - Only saving needs the money (ADR-0030, owner): `savings.CheckFunds` and `CheckBoxOutflow`. Never block an expense or transfer outside a box.
 - Owed money (ADR-0037, owner) never counts as money the user has. Loans are not spending or income.
 - `referencecases` holds only tests (`docs/domain/reference-cases.md`): fix the code, never the expected value.
 - A new table with a `uid` goes into `userdata/purge.go`, so "clear all data" erases it.
-- A module that changes data calls `audit.Record*` after success (no passwords, tokens, comments or pictures). A failed audit never fails the request.
+- A module that changes data calls `audit.Record*` after success (no passwords, tokens, comments or pictures). A failed audit never fails it.
 - A new endpoint that creates money movement uses `idempotency.Run`, own scope.
 - Scheduled jobs are idempotent by a unique database key.
 - No external API on a request; a job stores the data (`rates`).

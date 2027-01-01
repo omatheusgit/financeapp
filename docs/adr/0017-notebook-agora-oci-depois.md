@@ -1,6 +1,6 @@
 # ADR-0017: Infraestrutura: notebook agora, OCI depois
 
-- **Status:** aceita
+- **Status:** aceita (exceção de teste: ver [ADR-0040](0040-amplify-so-para-teste.md))
 - **Data:** 2026-12-27T00:44-03:00 (ISO 8601, horário de Brasília)
 - **Decidido por:** Matheus
 - **Substitui:** nenhuma
