@@ -76,7 +76,7 @@ export const INVESTMENTS_SECTION: MenuSection = {
     tabs: [
         { title: 'Summary', path: '/finance/investments', pageType: '0' },
         { title: 'Portfolio', path: '/finance/investments', desktopLink: '/finance/investments?pageType=1', pageType: '1' },
-        { title: 'Dividends', path: '/finance/investments', desktopLink: '/finance/investments?pageType=3', pageType: '3', tour: 'dividends-tab', desktopOnly: true },
+        { title: 'Dividends', path: '/finance/investments', desktopLink: '/finance/investments?pageType=3', pageType: '3', tour: 'dividends-tab' },
         { title: 'Market', path: '/finance/investments', desktopLink: '/finance/investments?pageType=2', pageType: '2' }
     ]
 };

@@ -3,7 +3,7 @@
         <nav ref="nav" :aria-label="tt(section.title)">
             <f7-link class="section-tab" :class="{ 'section-tab-active': isActive(tab) }"
                      :href="getHref(tab)" :reload-current="!isActive(tab)"
-                     :aria-current="isActive(tab) ? 'page' : undefined"
+                     :aria-current="isActive(tab) ? 'page' : undefined" :data-tour="tab.tour"
                      @click="onClick(tab)"
                      :key="tab.title" v-for="tab in getMobileTabs(section)">{{ tt(tab.title) }}</f7-link>
         </nav>

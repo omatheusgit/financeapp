@@ -44,8 +44,8 @@ describe('investment views', () => {
 });
 
 describe('getMobileTabs', () => {
-    test('keeps the three views of the investments on the phone', () => {
-        expect(getMobileTabs(INVESTMENTS_SECTION).map(tab => tab.title)).toEqual(['Summary', 'Portfolio', 'Market']);
+    test('keeps the four views of the investments on the phone', () => {
+        expect(getMobileTabs(INVESTMENTS_SECTION).map(tab => tab.title)).toEqual(['Summary', 'Portfolio', 'Dividends', 'Market']);
     });
 
     test('leaves out the screens the phone opens from the Menu only', () => {

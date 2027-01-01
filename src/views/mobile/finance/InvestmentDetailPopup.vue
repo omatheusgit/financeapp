@@ -44,6 +44,7 @@
                     <f7-button role="button" tonal round large :class="{ disabled: !canRedeem(holding) }" :aria-disabled="!canRedeem(holding)"
                                @click="act('redeem')">{{ tt('investments.redeem') }}</f7-button>
                     <f7-button role="button" tonal round large @click="act('value')">{{ tt('investments.confirmValue') }}</f7-button>
+                    <f7-button role="button" tonal round large @click="leave(target => emit('dividend', target))">{{ tt('investments.dividends.fromHolding') }}</f7-button>
                     <f7-button role="button" tonal round large @click="leave(target => emit('edit', target))">{{ tt('Edit') }}</f7-button>
                     <f7-button role="button" round large color="red" @click="leave(target => emit('remove', target))">{{ tt('Delete') }}</f7-button>
                 </f7-block>
@@ -70,6 +71,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{
     money: [kind: InvestmentMoneyKind, holding: InvestmentResponse];
+    dividend: [holding: InvestmentResponse];
     edit: [holding: InvestmentResponse];
     remove: [holding: InvestmentResponse];
 }>();
