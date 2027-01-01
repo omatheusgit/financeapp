@@ -498,6 +498,10 @@ func (s *Service) move(ctx context.Context, uid int64, kind string, in MoveInput
 	event := &Event{Uid: uid, AccountId: in.AccountId, Kind: kind, Amount: in.Amount, External: in.OtherAccountId == 0,
 		QuantityMicro: quantity, Priced: priced, UnixTime: unixTime}
 	before := account.Balance
+	if priced {
+		revalued := after.revalued - before
+		event.RevaluedAmount = &revalued
+	}
 	target := before + in.Amount
 	if kind == EventRedeem {
 		target = before - in.Amount

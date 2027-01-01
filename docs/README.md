@@ -74,3 +74,4 @@ Mapa da documentação e de como as decisões ficam registradas, para pessoas e 
 | [0044](adr/0044-aba-mercado-em-investimentos.md) | aceita | Aba "Mercado" em Investimentos |
 | [0045](adr/0045-broto-na-turma.md) | aceita (completa a 0014) | O Broto entra na turma |
 | [0046](adr/0046-custo-medio-em-fii-e-etf.md) | aceita (completa a 0041) | Cotas e preço médio em FII e ETF |
+| [0047](adr/0047-evolucao-contra-cdi-e-ipca.md) | aceita (completa a 0041) | Evolução de 12 meses contra CDI e IPCA |

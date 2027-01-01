@@ -273,6 +273,21 @@ func (s *Service) ListBoxes(ctx context.Context, uid int64, now time.Time) ([]Bo
 	return views, nil
 }
 
+// BoxMovements returns every movement of a box, oldest first.
+func (s *Service) BoxMovements(ctx context.Context, uid, accountId int64) ([]Movement, error) {
+	transactions, err := s.Ledger.AccountTransactions(ctx, uid, accountId)
+	if err != nil {
+		return nil, err
+	}
+
+	yieldIds, err := s.Store.YieldTransactionIds(ctx, uid, accountId)
+	if err != nil {
+		return nil, err
+	}
+
+	return Movements(transactions, accountId, yieldIds), nil
+}
+
 // GetBox returns one box with its open deposits and recent checks.
 func (s *Service) GetBox(ctx context.Context, uid, accountId int64, now time.Time) (*BoxDetail, error) {
 	box, account, err := s.load(ctx, uid, accountId)
