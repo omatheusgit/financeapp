@@ -109,11 +109,14 @@ type Event struct {
 	QuantityMicro int64 `xorm:"NOT NULL" json:"quantityMicro"`
 	// Priced says the trade moved a known quantity, so it set the value from its price and, on a
 	// sale, removed CostAmount from the invested principal instead of Amount (ADR-0046).
-	Priced          bool  `xorm:"NOT NULL" json:"priced"`
-	CostAmount      int64 `xorm:"NOT NULL" json:"costAmount"`
-	TransactionId   int64 `xorm:"NOT NULL" json:"transactionId,string"`
-	UnixTime        int64 `xorm:"NOT NULL" json:"unixTime"`
-	CreatedUnixTime int64 `json:"createdUnixTime"`
+	Priced     bool  `xorm:"NOT NULL" json:"priced"`
+	CostAmount int64 `xorm:"NOT NULL" json:"costAmount"`
+	// RevaluedAmount is what a priced trade changed the value of the position before the money
+	// moved. It is set on priced trades only; nil on one recorded before the column existed.
+	RevaluedAmount  *int64 `json:"-"`
+	TransactionId   int64  `xorm:"NOT NULL" json:"transactionId,string"`
+	UnixTime        int64  `xorm:"NOT NULL" json:"unixTime"`
+	CreatedUnixTime int64  `json:"createdUnixTime"`
 }
 
 // TableName returns the database table name.

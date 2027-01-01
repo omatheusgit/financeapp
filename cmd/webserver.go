@@ -634,6 +634,7 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/finance/investments/confirm_value.json", bindApi(investments.ConfirmValueHandler, config))
 			apiV1Route.GET("/finance/investments/market.json", bindApi(investments.MarketHandler, config))
 			apiV1Route.GET("/finance/investments/compare.json", bindApi(investments.CompareHandler, config))
+			apiV1Route.GET("/finance/investments/evolution.json", bindApi(investments.EvolutionHandler, config))
 
 			// Finance: scheduled transaction month overrides (issue #77)
 			apiV1Route.GET("/finance/schedules/overrides/list.json", bindApi(schedules.ListOverridesHandler, config))
