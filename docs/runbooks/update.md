@@ -2,7 +2,7 @@
 
 > **Atualizado:** 2026-12-18 · **Decisões em vigor:** ADR-0003, ADR-0005
 
-Cada merge na `main` publica a imagem `ghcr.io/omatheusgit/financeapp:main` (workflow `Image`). No notebook, `scripts/update/update.sh` puxa essa imagem e troca o app com segurança:
+Cada merge na `main` com o CI verde e sem falha grave na varredura publica a imagem `ghcr.io/omatheusgit/financeapp:main` (workflow `CI`, job `Image`). No notebook, `scripts/update/update.sh` puxa essa imagem e troca o app com segurança:
 
 1. resolve `:main` para um digest fixo (`ghcr.io/omatheusgit/financeapp@sha256:...`);
 2. se o `deploy/.env` já aponta para esse digest, não faz nada;

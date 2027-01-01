@@ -103,6 +103,22 @@ jobs:
         env:
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      # Built twice on the same builder: the push below reuses every layer that was scanned.
+      - name: Build for the scan
+        run: |
+          image="${IMAGE,,}"
+          docker buildx create --use --name financeapp-builder > /dev/null
+          docker buildx build . \
+            --platform linux/amd64 \
+            --load \
+            --tag financeapp:scan \
+            --cache-from "type=registry,ref=$image:buildcache" \
+            --build-arg RELEASE_BUILD=1 \
+            --build-arg BUILD_PIPELINE=1 \
+            --build-arg SKIP_LINT=1 \
+            --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144
+      - name: Scan the image
+        run: scripts/ci/scan_image.sh financeapp:scan
       - id: build
         name: Build and push
         env:
@@ -110,7 +126,6 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           image="${IMAGE,,}"
-          docker buildx create --use --name financeapp-builder > /dev/null
           docker buildx build . \
             --platform linux/amd64 \
             --push \

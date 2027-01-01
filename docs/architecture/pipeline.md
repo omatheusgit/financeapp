@@ -11,7 +11,8 @@
 | PR com código | Vulnerabilidades: `govulncheck` e `npm audit` (produção, alta ou crítica) | merge |
 | PR com código | CodeQL (Go, TypeScript, workflows) | merge, se houver alerta novo alto ou crítico (regra dos agentes, não do ruleset) |
 | PR em `deploy/` ou no Dockerfile | Sobe o Compose ou a imagem e confere a saúde | só avisa |
-| `main` | CI de novo, CodeQL, imagem `:main` no GHCR com atestado | o notebook confere o atestado |
+| `main` | CI de novo e CodeQL; só com o CI verde, imagem `:main` no GHCR com atestado | publicação |
+| Antes de publicar imagem (`main` e release) | Varredura da imagem (grype): alta ou crítica com correção | publicação |
 | Notebook | Backup, troca de versão, volta sozinho se não subir | versão com defeito |
 | Diário | Release com tag e imagem, se entrou `feat` ou `fix` e o CI está verde | |
 | Semanal | CI completo, CodeQL, teste de carga, relatório de CVEs do notebook | |
@@ -34,6 +35,7 @@ Nenhum item abaixo está pronto. Cada um vira issue quando a publicação for de
 - **Borda:** HTTPS com domínio, filtro de requisições (WAF) e registro de acesso.
 - **Deploy:** credencial temporária por OIDC do GitHub (nunca chave da AWS guardada no repositório), ambiente `production` com aprovação do dono, mesma imagem já testada (por digest).
 - **Infraestrutura em código**, revisada por PR como o resto.
+- **arm64:** a imagem só é gerada para amd64; Graviton (AWS) e Ampere (OCI) pedem arm64, em runner ARM do GitHub.
 - **Segredos** num cofre do provedor; chave do app nova, diferente da do notebook.
 - **Dados:** banco sem endereço público, criptografado, backup com restauração testada fora da máquina; apagar conta de verdade (hoje só marca como apagado).
 - **Vigia:** alerta de queda, de erro e de custo.
@@ -42,4 +44,5 @@ Nenhum item abaixo está pronto. Cada um vira issue quando a publicação for de
 ## Limites conhecidos
 
 - Ferramentas de build do npm e a cópia do Amplify ficam fora do portão (a do Amplify tem uma falha alta sem correção publicada); só aparecem no relatório semanal do notebook quando ele usa o osv-scanner.
+- Uma falha nova na imagem base para a publicação até a base ser atualizada; o notebook segue na versão anterior.
 - Alertas e correções automáticas do Dependabot estão desligados nas configurações do repositório; só o dono liga.
