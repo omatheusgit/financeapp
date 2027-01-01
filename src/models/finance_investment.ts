@@ -111,3 +111,37 @@ export interface InvestmentDismissNoticeRequest {
     readonly maturityDate: string;
     readonly step: number;
 }
+
+// A month of evolution.json: the position at its end, today for the current one. null = not computable.
+export interface EvolutionPoint {
+    readonly year: number;
+    readonly month: number;
+    // "YYYY-MM-DD"
+    readonly date: string;
+    readonly value: number | null;
+    readonly invested: number;
+    // the same money at 100% of the CDI, before tax, and only corrected by the IPCA
+    readonly cdiValue: number | null;
+    readonly ipcaValue: number | null;
+    readonly ipcaPartial: boolean;
+    readonly missing: string[];
+}
+
+export interface EvolutionAccount {
+    readonly accountId: string;
+    readonly name: string;
+    readonly kind: 'holding' | 'box';
+    // "YYYY-MM-DD" of its first money, "" when it never had any
+    readonly since: string;
+    readonly investedKnown: boolean;
+}
+
+export interface EvolutionResponse {
+    readonly currency: string;
+    readonly points: EvolutionPoint[];
+    readonly accounts: EvolutionAccount[];
+    readonly cdiThrough: string;
+    // "YYYY-MM"
+    readonly ipcaThrough: string;
+    readonly skippedCurrencies: string[];
+}

@@ -10,6 +10,7 @@ describe('isCacheableApiRequest', () => {
         expect(isCacheableApiRequest('GET', '/api/v1/finance/limits/status.json')).toBe(true);
         expect(isCacheableApiRequest('GET', '/api/v1/finance/networth/summary.json')).toBe(true);
         expect(isCacheableApiRequest('GET', '/api/v1/finance/investments/list.json')).toBe(true);
+        expect(isCacheableApiRequest('GET', '/api/v1/finance/investments/evolution.json')).toBe(true);
         expect(isCacheableApiRequest('GET', '/api/v1/finance/investments/market.json')).toBe(true);
     });
 

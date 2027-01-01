@@ -109,12 +109,15 @@
                 </v-card-text>
             </v-card>
 
+            <!-- also without investments: the counted savings boxes have their evolution (ADR-0047) -->
+            <evolution-section class="mt-3" ref="evolution" v-if="!market && !portfolio && loaded" />
+
             <holding-detail-dialog ref="detail" :describe="describe" :format-result="formatResult" :is-available="isAvailable"
                                    @money="(kind, holding) => money?.open(kind, holding)"
                                    @edit="form?.open($event)" @remove="removal?.open($event)" />
-            <holding-form-dialog ref="form" @changed="reload()" />
-            <holding-money-dialog ref="money" @changed="reload()" />
-            <holding-delete-dialog ref="removal" @changed="reload()" />
+            <holding-form-dialog ref="form" @changed="reloadHoldings()" />
+            <holding-money-dialog ref="money" @changed="reloadHoldings()" />
+            <holding-delete-dialog ref="removal" @changed="reloadHoldings()" />
         </template>
     </main-page-layout>
 </template>
@@ -123,6 +126,7 @@
 import EmptyState from '@/components/common/EmptyState.vue';
 import ExplainTip from '@/components/desktop/ExplainTip.vue';
 import MarketTab from './investments/MarketTab.vue';
+import EvolutionSection from './investments/EvolutionSection.vue';
 import HoldingList from './investments/HoldingList.vue';
 import HoldingDetailDialog from './investments/HoldingDetailDialog.vue';
 import HoldingFormDialog from './investments/HoldingFormDialog.vue';
@@ -164,8 +168,15 @@ function color(type: InvestmentType): string {
     return `#${getInvestmentType(type).color}`;
 }
 
-function reloadAll(): void {
+const evolution = useTemplateRef<InstanceType<typeof EvolutionSection>>('evolution');
+
+function reloadHoldings(): void {
     reload();
+    evolution.value?.reload();
+}
+
+function reloadAll(): void {
+    reloadHoldings();
     marketTab.value?.reload();
 }
 

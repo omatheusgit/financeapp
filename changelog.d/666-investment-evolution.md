@@ -1,3 +1,3 @@
 ### Added
 
-- The server can show the invested money of the last 12 months (investments and reserve or fixed income boxes) against the CDI and the IPCA; the screens come next.
+- On the computer, Investimentos > Resumo shows "Evolução em 12 meses" (your money and what you put in, month by month) and "Rendimento comparado" (today against 100% of the CDI, before tax, and the IPCA), counting investments and reserve or fixed income boxes. The phone comes next.

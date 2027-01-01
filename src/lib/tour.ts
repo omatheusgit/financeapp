@@ -114,7 +114,8 @@ export const TOUR_PAGES: Record<TourPlatform, readonly TourPage[]> = {
             key: 'investments', title: 'Investments', path: '/finance/investments',
             steps: [
                 { targets: ['section-tabs'], text: 'tour.step.investmentViews' },
-                { targets: ['new'], text: 'tour.step.newInvestment' }
+                { targets: ['new'], text: 'tour.step.newInvestment' },
+                { targets: ['investment-evolution'], text: 'tour.step.investmentEvolution' }
             ]
         },
         {

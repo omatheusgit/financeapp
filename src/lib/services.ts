@@ -261,6 +261,7 @@ import type {
     SavingsSuggestionResponse
 } from '@/models/finance_savings.ts';
 import type {
+    EvolutionResponse,
     InvestmentResponse,
     InvestmentCreateRequest,
     InvestmentModifyRequest,
@@ -1229,6 +1230,9 @@ export default {
     },
     getAllInvestments: (): ApiResponsePromise<InvestmentResponse[]> => {
         return axios.get<ApiResponse<InvestmentResponse[]>>('v1/finance/investments/list.json');
+    },
+    getInvestmentEvolution: (): ApiResponsePromise<EvolutionResponse> => {
+        return axios.get<ApiResponse<EvolutionResponse>>('v1/finance/investments/evolution.json');
     },
     getInvestmentNotices: (): ApiResponsePromise<InvestmentNotice[]> => {
         return axios.get<ApiResponse<InvestmentNotice[]>>('v1/finance/investments/notices.json');

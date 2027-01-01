@@ -4276,7 +4276,8 @@
             "reportBuilder": "Ask your own question here: what, when and which days.",
             "fiado": "Use \"New\" to record who owes you, or turn on \"It's on credit\" when recording an expense. Each card shows what was received and what is left.",
             "investmentViews": "\"Summary\" shows the totals. \"Portfolio\" lists each investment you noted. \"Market\" shows the official rates.",
-            "newInvestment": "Note here what you already have. The app only follows what you type and recommends no product."
+            "newInvestment": "Note here what you already have. The app only follows what you type and recommends no product.",
+            "investmentEvolution": "\"Evolution over 12 months\" shows your money next to what you put in, the CDI and inflation."
         },
         "end": "Done! Click the \"i\" to understand each number.",
         "endMobile": "Done! Tap the \"i\" to understand each number.",
@@ -4541,6 +4542,63 @@
     },
     "Unable to dismiss the notice": "Unable to dismiss the notice",
     "investments": {
+        "evolution": {
+            "title": "Evolution over 12 months",
+            "help": "It shows, at the end of each month, what your money was worth and what you had put in. The current month is today.\n\nIt counts the investments and the emergency reserve and fixed income savings boxes, in your main currency, without company accounts.\n\nA yield shows up in the month you noted it. A month the app has no numbers for stays empty.",
+            "value": "Your money",
+            "invested": "What you put in",
+            "chartLabel": "Chart of your money and what you put in, by month",
+            "showNumbers": "See the numbers",
+            "hideNumbers": "Hide the numbers",
+            "month": "Month",
+            "noNumbers": "no numbers",
+            "noData": "There is no money in these accounts yet.",
+            "oneMonth": "There is only one month so far. The next ones show up here.",
+            "gapOne": "{from}: empty, {reason}.",
+            "gapRange": "{from} to {to}: empty, {reason}.",
+            "gap": {
+                "before": "before your first record",
+                "value": "an old quota trade did not keep the value of the month"
+            },
+            "counted": "What is counted",
+            "account": "{name} ({kind}), since {date}",
+            "accountValueOnly": "{name} ({kind}), since {date}: only the value was noted, and it counts as what you put in",
+            "accountEmpty": "{name} ({kind}): no money yet",
+            "kind": {
+                "holding": "investment",
+                "box": "savings box"
+            },
+            "otherCurrencies": "Accounts in another currency are left out.",
+            "compareTitle": "Yield compared",
+            "compareHelp": "Today, it compares your money with the same amounts, put in on the same days.\n\nAt 100% of the CDI: what they would be worth yielding the CDI, before income tax.\n\nKeeping up with inflation: what they would have to be worth to buy the same, by the IPCA. It only counts whole months.\n\nYour money is worth what you noted last: yields not confirmed yet are not in it.",
+            "cdi": "At 100% of the CDI (before tax)",
+            "ipca": "Only keeping up with inflation (IPCA)",
+            "more": "You have {amount} more",
+            "less": "You have {amount} less",
+            "same": "The same amount",
+            "reason": {
+                "cdi": {
+                    "missing": "The CDI rate is missing for part of the period."
+                },
+                "ipca": {
+                    "missing": "The IPCA is missing for part of the period.",
+                    "tooSoon": "Inflation counts whole months: there is none to compare yet."
+                }
+            },
+            "sentence": {
+                "aboveBoth": "Today your money beats inflation and does not lose to 100% of the CDI.",
+                "aboveIpcaBelowCdi": "Today your money beats inflation, but is below what 100% of the CDI would give.",
+                "aboveIpca": "Today your money beats inflation.",
+                "belowIpca": "Today your money is below inflation: it buys less than when you saved it.",
+                "sameIpca": "Today your money is even with inflation.",
+                "aboveCdi": "Today your money is above 100% of the CDI.",
+                "belowCdi": "Today your money is below 100% of the CDI.",
+                "sameCdi": "Today your money is even with 100% of the CDI."
+            },
+            "partial": "The inflation of last month is not out yet.",
+            "cdiThrough": "CDI up to {date}",
+            "ipcaThrough": "IPCA up to {month}"
+        },
         "notice": {
             "title": "Investment maturing",
             "inDays": "{name} matures in {days} days ({date})",
