@@ -104,12 +104,15 @@
             </div>
         </div>
 
+        <!-- also without investments: the counted savings boxes have their evolution (ADR-0047) -->
+        <investment-evolution ref="evolution" v-if="pageType === 0 && loaded" />
+
         <investment-detail-popup ref="detail" :describe="describe" :format-result="formatResult"
                                  :is-available="isAvailable" @money="(kind, holding) => money?.open(kind, holding)"
                                  @edit="form?.open($event)" @remove="removal?.open($event)" />
-        <investment-form-popup ref="form" @changed="reload()" />
-        <investment-money-popup ref="money" @changed="reload()" />
-        <investment-delete-popup ref="removal" @changed="reload()" />
+        <investment-form-popup ref="form" @changed="reloadHoldings()" />
+        <investment-money-popup ref="money" @changed="reloadHoldings()" />
+        <investment-delete-popup ref="removal" @changed="reloadHoldings()" />
     </f7-page>
 </template>
 
@@ -120,6 +123,7 @@ import ScreenHelp from '@/components/mobile/ScreenHelp.vue';
 import ExplainTip from '@/components/mobile/ExplainTip.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import InvestmentMarket from './InvestmentMarket.vue';
+import InvestmentEvolution from './InvestmentEvolution.vue';
 import InvestmentHoldingList from './InvestmentHoldingList.vue';
 import InvestmentDetailPopup from './InvestmentDetailPopup.vue';
 import InvestmentFormPopup from './InvestmentFormPopup.vue';
@@ -162,8 +166,15 @@ function color(type: InvestmentType): string {
     return `#${getInvestmentType(type).color}`;
 }
 
+const evolution = useTemplateRef<InstanceType<typeof InvestmentEvolution>>('evolution');
+
+function reloadHoldings(): void {
+    reload();
+    evolution.value?.reload();
+}
+
 function refresh(done?: () => void): void {
-    Promise.all([reload(), market.value?.reload()]).finally(() => done?.());
+    Promise.all([reload(), market.value?.reload(), evolution.value?.reload()]).finally(() => done?.());
 }
 
 reload();

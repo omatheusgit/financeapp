@@ -4548,6 +4548,7 @@
             "value": "Your money",
             "invested": "What you put in",
             "chartLabel": "Chart of your money and what you put in, by month",
+            "tapMonth": "Tap a month to see its amounts.",
             "showNumbers": "See the numbers",
             "hideNumbers": "Hide the numbers",
             "month": "Month",
