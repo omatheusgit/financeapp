@@ -26,6 +26,8 @@ notebook: puxa a imagem do GHCR; backup criptografado ──> Google Drive
 | Jobs a cada 15 min | lançamentos agendados e atrasados, parcelas, CDI/IPCA, fechamento de mês das caixinhas (`pkg/cron/`) |
 | IA (MCP) | `pkg/mcp/`, desligado |
 
+Mudança para a AWS, ainda não decidida: `aws.md`.
+
 ## O que roda no notebook
 
 Existem **duas montagens**, e é preciso saber qual está em uso:
@@ -54,3 +56,4 @@ Separada do app em uso, só com dados fictícios (ADR-0040, `docs/runbooks/ampli
 |---|---|
 | 2026-12-27 | Primeiro registro: tudo no notebook. Próximo passo decidido: OCI com o mesmo Compose (ADR-0017), ainda não iniciado. |
 | 2026-12-30 | Preparada a cópia de teste no AWS Amplify (ADR-0040). |
+| 2027-01-01 | Preparação para a AWS: desenho proposto (`aws.md`) e cópia de SQLite para PostgreSQL. |
