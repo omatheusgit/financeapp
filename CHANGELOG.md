@@ -6,6 +6,11 @@ All notable changes to this project are listed here. Format: [Keep a Changelog](
 
 Changes not published yet are in [changelog.d/](changelog.d/), one file each. They get a section here after their release.
 
+## [0.11.0] - 2026-12-31
+
+### Changed
+- Taking the whole value out of a FII or ETF that has a number of quotas now also clears the quotas and what was invested.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added
