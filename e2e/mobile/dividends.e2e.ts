@@ -97,6 +97,8 @@ test('phone: a dividend is noted, expected, received and deleted', async ({ page
     const form = page.locator('.dividend-form.modal-in');
     await expect(form).toContainText('Fundo exemplo');
     await expect(page.locator('.investment-detail.modal-in')).toHaveCount(0);
+    // the Proventos tab mounted a second form: this one still shows which status is chosen
+    await expect(form.locator('input[type="radio"]:checked')).toHaveCount(1);
     await field(form, 'Quanto').fill('5');
     await save(page);
 

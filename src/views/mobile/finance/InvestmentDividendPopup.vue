@@ -17,9 +17,9 @@
                 </f7-list-input>
             </f7-list>
             <f7-list strong inset dividers v-if="kind === 'new'">
-                <f7-list-item radio name="dividend-status" :title="tt('investments.dividends.statusReceived')"
+                <f7-list-item radio :name="statusName" :title="tt('investments.dividends.statusReceived')"
                               :checked="fields.status === 'received'" @change="set('status', 'received')" />
-                <f7-list-item radio name="dividend-status" :title="tt('investments.dividends.statusExpected')"
+                <f7-list-item radio :name="statusName" :title="tt('investments.dividends.statusExpected')"
                               :checked="fields.status === 'expected'" @change="set('status', 'expected')" />
             </f7-list>
             <f7-list strong inset dividers>
@@ -39,6 +39,8 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue';
+
 import { useDividendForm } from '@/views/base/finance/investments/dividends.ts';
 import { useMobileSaveUi } from './financePageHelpers.ts';
 
@@ -57,6 +59,8 @@ const {
 } = useDividendForm(ui, () => props.holdings, emit);
 
 const today = todayDate();
+// more than one of these popups is mounted at once, and radios with one name share a group
+const statusName = `dividend-status-${useId()}`;
 
 defineExpose({ open, openExpected });
 </script>
