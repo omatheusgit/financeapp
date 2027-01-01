@@ -5,7 +5,7 @@ import { AccountCategory } from '@/core/account.ts';
 export function missingAmount(balance: string | number | undefined, amount: number): number {
     const short = amount - Number(balance ?? 0);
 
-    return short > 0 ? short : 0;
+    return amount > 0 && short > 0 ? short : 0;
 }
 
 interface Source {
