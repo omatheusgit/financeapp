@@ -41,5 +41,5 @@ Nenhum item abaixo está pronto. Cada um vira issue quando a publicação for de
 
 ## Limites conhecidos
 
-- Ferramentas de build do npm e a cópia do Amplify ficam fora do portão (a do Amplify tem uma falha alta sem correção publicada); aparecem no relatório semanal.
+- Ferramentas de build do npm e a cópia do Amplify ficam fora do portão (a do Amplify tem uma falha alta sem correção publicada); só aparecem no relatório semanal do notebook quando ele usa o osv-scanner.
 - Alertas e correções automáticas do Dependabot estão desligados nas configurações do repositório; só o dono liga.
