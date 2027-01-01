@@ -19,7 +19,7 @@ import { useInvestmentRefresh } from './refresh.ts';
 
 export type InvestmentMoneyKind = 'deposit' | 'redeem' | 'value';
 
-// quotas: the screen has the quantity and price fields of FII and ETF (the computer, for now).
+// quotas: the screen has the quantity and price fields of FII and ETF.
 export function useInvestmentMoney(ui: SaveUi, emit: (name: 'changed') => void, options: { quotas?: boolean } = {}) {
     const { showToast, handleError } = ui;
     const refresh = useInvestmentRefresh();

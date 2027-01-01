@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { InvestmentResponse } from '@/models/finance_investment.ts';
 import {
+    canRedeem,
     INVESTMENT_TYPES,
     averagePrice,
     emptyInvestmentFields,
@@ -204,5 +205,13 @@ describe('quotaTotal', () => {
         expect(typedQuotaTotal('', '10')).toBeNull();
         expect(typedQuotaTotal('2', '')).toBeNull();
         expect(typedQuotaTotal('1.5', '10')).toBeNull();
+    });
+});
+
+describe('canRedeem', () => {
+    it('money or quotas can be redeemed, even quotas noted as worth nothing', () => {
+        expect(canRedeem({ value: 100, quantityMicro: 0 })).toBe(true);
+        expect(canRedeem({ value: 0, quantityMicro: 2000000 })).toBe(true);
+        expect(canRedeem({ value: 0, quantityMicro: 0 })).toBe(false);
     });
 });

@@ -170,4 +170,12 @@ test('quotas of a FII are bought and sold by quantity and price', async ({ page 
     await expect(detail.locator('.investment-quotas')).toContainText(money('105,25'));
     // 1.500,00 today against 15 x 105,25
     await expect(detail).toContainText(/R\$\s-78,75/);
+    await detail.getByRole('button', { name: 'Fechar' }).click();
+
+    // quotas noted as worth nothing can still be sold
+    const zero = await act(page, 'Fundo imobiliário exemplo', 'Valor no banco hoje');
+    await zero.getByRole('textbox', { name: 'Valor que o banco mostra' }).fill('0');
+    await save(zero);
+    const last = await act(page, 'Fundo imobiliário exemplo', 'Resgatar');
+    await expect(last.getByRole('textbox', { name: 'Quantas cotas você vendeu' })).toBeVisible();
 });

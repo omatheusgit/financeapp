@@ -25,13 +25,23 @@
                             <div class="investment-figure" :class="{ 'finance-text-over': holding.result < 0 }">{{ formatResult(holding.result, holding.currency) }}</div>
                         </div>
                     </div>
-                    <div class="investment-note" v-if="holding.quantityMicro">{{ describeQuantity(holding) }}</div>
+                    <div class="investment-stats investment-quotas" v-if="holding.quantityMicro">
+                        <div class="investment-stat">
+                            <div class="investment-label">{{ tt('investments.quotas') }}</div>
+                            <div class="investment-figure">{{ formatQuantityMicro(holding.quantityMicro) }}</div>
+                        </div>
+                        <div class="investment-stat">
+                            <div class="investment-label">{{ tt('investments.quotaPrice') }}</div>
+                            <div class="investment-figure">{{ holding.averagePrice ? formatCents(holding.averagePrice, holding.currency) : '-' }}</div>
+                        </div>
+                    </div>
+                    <div class="investment-note" v-else-if="getInvestmentType(holding.type).quantity && (holding.value || holding.invested)">{{ tt('investments.unknownQuantity') }}</div>
                     <div class="investment-note">{{ tt('investments.checkedOn', { date: formatDate(holding.valueUnixTime) }) }}</div>
                     <div class="investment-note" v-if="!holding.investedKnown">{{ tt('investments.countedFrom', { date: formatDate(holding.createdUnixTime) }) }}</div>
                 </f7-block>
                 <f7-block class="investment-actions">
                     <f7-button role="button" fill round large @click="act('deposit')">{{ tt('investments.deposit') }}</f7-button>
-                    <f7-button role="button" tonal round large :class="{ disabled: holding.value <= 0 }" :aria-disabled="holding.value <= 0"
+                    <f7-button role="button" tonal round large :class="{ disabled: !canRedeem(holding) }" :aria-disabled="!canRedeem(holding)"
                                @click="act('redeem')">{{ tt('investments.redeem') }}</f7-button>
                     <f7-button role="button" tonal round large @click="act('value')">{{ tt('investments.confirmValue') }}</f7-button>
                     <f7-button role="button" tonal round large @click="leave(target => emit('edit', target))">{{ tt('Edit') }}</f7-button>
@@ -51,11 +61,10 @@ import type { InvestmentMoneyKind } from '@/views/base/finance/investments/money
 import { useMobileSaveUi } from './financePageHelpers.ts';
 
 import type { InvestmentResponse } from '@/models/finance_investment.ts';
-import { getInvestmentType } from '@/lib/finance/investments.ts';
+import { canRedeem, formatQuantityMicro, getInvestmentType } from '@/lib/finance/investments.ts';
 
 defineProps<{
     describe: (holding: InvestmentResponse) => string;
-    describeQuantity: (holding: InvestmentResponse) => string;
     formatResult: (cents: number, currency: string) => string;
     isAvailable: (holding: InvestmentResponse) => boolean;
 }>();
@@ -96,6 +105,11 @@ defineExpose({ open });
 .investment-detail-name {
     font-size: 17px;
     overflow-wrap: anywhere;
+}
+
+/* two boxes side by side on a 360px phone */
+.investment-detail .investment-stat {
+    flex-basis: 100px;
 }
 
 .investment-actions {

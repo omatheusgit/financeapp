@@ -41,7 +41,7 @@
 
                 <div class="d-flex flex-wrap ga-2 mt-4">
                     <v-btn color="primary" variant="flat" rounded="pill" @click="act('deposit')">{{ tt('investments.deposit') }}</v-btn>
-                    <v-btn color="primary" variant="tonal" rounded="pill" :disabled="holding.value <= 0" @click="act('redeem')">{{ tt('investments.redeem') }}</v-btn>
+                    <v-btn color="primary" variant="tonal" rounded="pill" :disabled="!canRedeem(holding)" @click="act('redeem')">{{ tt('investments.redeem') }}</v-btn>
                     <v-btn color="primary" variant="tonal" rounded="pill" @click="act('value')">{{ tt('investments.confirmValue') }}</v-btn>
                 </div>
             </v-card-text>
@@ -64,7 +64,7 @@ import type { InvestmentMoneyKind } from '@/views/base/finance/investments/money
 import { useDesktopSaveUi } from '../save/ui.ts';
 
 import type { InvestmentResponse } from '@/models/finance_investment.ts';
-import { formatQuantityMicro, getInvestmentType } from '@/lib/finance/investments.ts';
+import { canRedeem, formatQuantityMicro, getInvestmentType } from '@/lib/finance/investments.ts';
 
 defineProps<{
     describe: (holding: InvestmentResponse) => string;

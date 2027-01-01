@@ -68,6 +68,11 @@ export function isWithdrawable(holding: Pick<InvestmentDetailsRequest, 'type' | 
     return holding.liquidity === 'daily' || (!!holding.maturityDate && holding.maturityDate <= today);
 }
 
+// Quotas can be sold even when their value was noted as zero.
+export function canRedeem(holding: Pick<InvestmentResponse, 'value' | 'quantityMicro'>): boolean {
+    return holding.value > 0 || holding.quantityMicro > 0;
+}
+
 export interface InvestmentShare {
     readonly type: InvestmentType;
     readonly value: number;
