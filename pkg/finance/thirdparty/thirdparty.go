@@ -162,6 +162,36 @@ func (BaseSource) Expenses(ctx context.Context, uid int64, from, to time.Time) (
 	return entries, user.DefaultCurrency, true, nil
 }
 
+// AccountTotal is what the tagged expenses of one account add up to between from and to.
+func AccountTotal(ctx context.Context, uid, accountId int64, from, to time.Time) (int64, error) {
+	c := coreContext(ctx)
+
+	tags, err := services.TransactionTags.GetAllTagsByUid(c, uid)
+	if err != nil {
+		return 0, err
+	}
+
+	id, found := FindTagId(tags)
+	if !found {
+		return 0, nil
+	}
+
+	filters := []*models.TransactionTagFilter{{TagIds: []int64{id}, Type: models.TRANSACTION_TAG_FILTER_HAS_ANY}}
+	transactions, err := services.Transactions.GetAllSpecifiedTransactions(c, uid,
+		utils.GetMaxTransactionTimeFromUnixTime(to.Unix()), utils.GetMinTransactionTimeFromUnixTime(from.Unix()),
+		models.TRANSACTION_TYPE_EXPENSE, nil, []int64{accountId}, filters, false, "", "", core.MATCH_MODE_DEFAULT, false, pageCount, false)
+	if err != nil {
+		return 0, err
+	}
+
+	var total int64
+	for _, t := range transactions {
+		total += t.Amount
+	}
+
+	return total, nil
+}
+
 // Service builds the pending list.
 type Service struct{ Source Source }
 

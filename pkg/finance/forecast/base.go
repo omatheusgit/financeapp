@@ -14,6 +14,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/finance/installments"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/savings"
 	"github.com/mayswind/ezbookkeeping/pkg/finance/schedules"
+	"github.com/mayswind/ezbookkeeping/pkg/finance/thirdparty"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/models"
 	"github.com/mayswind/ezbookkeeping/pkg/services"
@@ -128,7 +129,17 @@ func (CardsModule) MonthStatements(ctx context.Context, uid int64, year, month i
 			continue
 		}
 
+		var others int64
+		if card.Configured && card.Statement.Status != cards.StatusPaid {
+			period := cards.StatementPeriod(card.ClosingDay, card.DueDay, year, time.Month(month), loc)
+			others, err = thirdparty.AccountTotal(ctx, uid, card.AccountId, period.Start, period.End)
+			if err != nil {
+				return nil, err
+			}
+		}
+
 		result = append(result, Payable{
+			Others: others,
 			// the card itself, so that the statement of a company card is left out
 			AccountId: card.AccountId,
 			Amount:    card.Statement.Amount,
@@ -185,14 +196,29 @@ func (m CardsModule) PendingCardInstallments(ctx context.Context, uid int64, yea
 		}
 	}
 
-	return CardInstallmentPayables(list, plans, created, year, month, loc)
+	others := func(plan *installments.Plan, number int, amount int64) (int64, error) {
+		return planOthers(ctx, plan, number, amount)
+	}
+
+	return CardInstallmentPayables(list, plans, created, year, month, loc, others)
+}
+
+// OthersShare is the part of an installment that someone else pays back.
+type OthersShare func(plan *installments.Plan, number int, amount int64) (int64, error)
+
+func planOthers(ctx context.Context, plan *installments.Plan, number int, amount int64) (int64, error) {
+	if installments.PlanOthers == nil {
+		return 0, nil
+	}
+
+	return installments.PlanOthers(ctx, plan, number, amount)
 }
 
 // CardInstallmentPayables is what the installments not generated yet will add to the statements
 // due in year/month: the ones dated inside each statement period (the month itself for a card
 // without closing and due days). A paid statement takes nothing more, and an informed total
 // already holds them up to the part not detailed.
-func CardInstallmentPayables(list []*cards.CardView, plans []*installments.Plan, created map[int64][]int, year, month int, loc *time.Location) ([]Payable, error) {
+func CardInstallmentPayables(list []*cards.CardView, plans []*installments.Plan, created map[int64][]int, year, month int, loc *time.Location, share OthersShare) ([]Payable, error) {
 	result := make([]Payable, 0)
 
 	for _, card := range list {
@@ -208,7 +234,7 @@ func CardInstallmentPayables(list []*cards.CardView, plans []*installments.Plan,
 			start, end = period.Start, period.End
 		}
 
-		var total int64
+		var total, others int64
 		for _, plan := range plans {
 			if plan.AccountId != card.AccountId {
 				continue
@@ -232,6 +258,14 @@ func CardInstallmentPayables(list []*cards.CardView, plans []*installments.Plan,
 
 				if !done[n] && !due.Before(start) {
 					total += parts[n-1]
+
+					if share != nil {
+						part, err := share(plan, n, parts[n-1])
+						if err != nil {
+							return nil, err
+						}
+						others += part
+					}
 				}
 			}
 		}
@@ -241,7 +275,7 @@ func CardInstallmentPayables(list []*cards.CardView, plans []*installments.Plan,
 		}
 
 		if total > 0 {
-			result = append(result, Payable{AccountId: card.AccountId, Amount: total, Currency: card.Currency, CardAccountId: card.AccountId})
+			result = append(result, Payable{AccountId: card.AccountId, Amount: total, Currency: card.Currency, CardAccountId: card.AccountId, Others: min(others, total)})
 		}
 	}
 

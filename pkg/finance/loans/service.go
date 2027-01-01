@@ -139,6 +139,7 @@ var Default = &Service{Pending: thirdparty.Default}
 
 func init() {
 	installments.PlanShare = Default.PlanShare
+	installments.PlanOthers = Default.PlanOthers
 	installments.CheckLoweredTotal = Default.CheckPurchaseTotal
 }
 
@@ -187,16 +188,30 @@ func stillSplits(ctx context.Context, loan *Loan) (bool, error) {
 	return slices.ContainsFunc(events, func(e *Event) bool { return e.Kind == EventPayment }), nil
 }
 
+// PlanOthers is what someone else pays back of an installment, without writing anything.
+func (s *Service) PlanOthers(ctx context.Context, plan *installments.Plan, number int, amount int64) (int64, error) {
+	_, part, err := s.lentPart(ctx, plan, number)
+
+	return min(part, amount), err
+}
+
+// lentPart returns the loan that splits a purchase and its part of one installment; 0 without one.
+func (s *Service) lentPart(ctx context.Context, plan *installments.Plan, number int) (*Loan, int64, error) {
+	loan, err := planLoan(ctx, plan.Uid, plan.PlanId)
+	if err != nil || loan == nil {
+		return nil, 0, err
+	}
+
+	part, err := InstallmentShare(loan.PrincipalAmount, plan.TotalAmount, plan.Count, number)
+
+	return loan, part, err
+}
+
 // PlanShare implements installments.PlanShare for the installments posted after the loan was made.
 func (s *Service) PlanShare(ctx context.Context, plan *installments.Plan, number int, amount int64) (installments.Share, error) {
 	var share installments.Share
 
-	loan, err := planLoan(ctx, plan.Uid, plan.PlanId)
-	if err != nil || loan == nil {
-		return share, err
-	}
-
-	part, err := InstallmentShare(loan.PrincipalAmount, plan.TotalAmount, plan.Count, number)
+	loan, part, err := s.lentPart(ctx, plan, number)
 	if err != nil || part == 0 {
 		return share, err
 	}
