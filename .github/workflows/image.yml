@@ -1,18 +1,15 @@
 name: Image
 
 # Builds the app image from main and publishes it to GHCR with a build provenance attestation.
+# ci.yml calls it after "CI result" passed on main, so a commit that fails CI is never published.
+# The image is scanned first (scripts/ci/scan_image.sh).
 # The notebook pulls it with scripts/update/update.sh, which checks the attestation before switching
 # (docs/runbooks/update.md). Only main is published: PR code never reaches the registry.
 # Unit tests still run inside the build; lint and type check do not (CI runs them on the PR and on main).
 # The layer cache is kept in the registry under the "buildcache" tag, written only from main.
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
-  workflow_dispatch:
+  workflow_call:
   # A broken Dockerfile shows up on the pull request, not after the merge. Nothing is published here.
   pull_request:
     paths:
@@ -20,6 +17,7 @@ on:
       - ".dockerignore"
       - "docker/**"
       - ".github/workflows/image.yml"
+      - "scripts/ci/**"
 
 permissions:
   contents: read
@@ -50,8 +48,11 @@ jobs:
             --cache-from "type=registry,ref=$image:buildcache" \
             --build-arg RELEASE_BUILD=1 \
             --build-arg BUILD_PIPELINE=1 \
+            --build-arg APK_REFRESH="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             --build-arg SKIP_LINT=1 \
             --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144
+      - name: Scan the image
+        run: scripts/ci/scan_image.sh financeapp:check
       - name: Start it and ask for its health
         run: |
           docker run -d --name app -p 127.0.0.1:8080:8080 \
@@ -60,7 +61,7 @@ jobs:
 
   publish:
     name: Build and publish image
-    # workflow_dispatch can pick any branch; only main may be published and attested.
+    # Only main may be published and attested.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -82,6 +83,23 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      # Built twice on the same builder: the push below reuses every layer that was scanned.
+      - name: Build for the scan
+        run: |
+          image="${IMAGE,,}"
+          docker buildx create --use --name financeapp-builder > /dev/null
+          docker buildx build . \
+            --platform linux/amd64 \
+            --load \
+            --tag financeapp:scan \
+            --cache-from "type=registry,ref=$image:buildcache" \
+            --build-arg RELEASE_BUILD=1 \
+            --build-arg BUILD_PIPELINE=1 \
+            --build-arg APK_REFRESH="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --build-arg SKIP_LINT=1 \
+            --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144
+      - name: Scan the image
+        run: scripts/ci/scan_image.sh financeapp:scan
       - id: build
         name: Build and push
         env:
@@ -89,7 +107,6 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           image="${IMAGE,,}"
-          docker buildx create --use --name financeapp-builder > /dev/null
           docker buildx build . \
             --platform linux/amd64 \
             --push \
@@ -101,6 +118,7 @@ jobs:
             --label "org.opencontainers.image.revision=$SHA" \
             --build-arg RELEASE_BUILD=1 \
             --build-arg BUILD_PIPELINE=1 \
+            --build-arg APK_REFRESH="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             --build-arg SKIP_LINT=1 \
             --build-arg BUILD_NODE_OPTIONS=--max-old-space-size=6144 \
             --metadata-file "$RUNNER_TEMP/build-metadata.json"

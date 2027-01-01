@@ -51,7 +51,10 @@ RUN BUILD_SKIP_TYPECHECK="$SKIP_LINT" ./build.sh frontend ${SKIP_LINT:+--no-lint
 FROM alpine:3.24.4
 LABEL maintainer="MaysWind <i@mayswind.net>"
 RUN addgroup -S -g 1000 ezbookkeeping && adduser -S -G ezbookkeeping -u 1000 ezbookkeeping
-RUN apk --no-cache add tzdata
+# Alpine publishes security fixes between image tags. The workflows pass a new APK_REFRESH on each
+# run, so the registry cache cannot keep an old upgrade layer.
+ARG APK_REFRESH
+RUN apk --no-cache upgrade && apk --no-cache add tzdata
 COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 RUN mkdir -p /ezbookkeeping && chown 1000:1000 /ezbookkeeping \
